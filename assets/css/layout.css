@@ -129,38 +129,86 @@
 
 /* ---------- section ---------- */
 
-/* The section you are reading gets an accent frame. Two sources feed it: a
-   pointer resting on the section, and, as described in main.js, the section crossing the
-   middle of the viewport as you scroll.
+/* The section you are reading gets an accent marker. Two sources feed
+   it: a pointer resting on the section, and, as described in main.js, the
+   section crossing the middle of the viewport as you scroll.
 
-   outline, not border: an outline is drawn outside the box and takes no
-   layout space, so switching it on cannot shift a single line off the --step
-   grid. --step-half of offset puts it midway between the section and the ░
-   rule above it, so the frame never collides with the divider. */
+   The marker is four pixel corner brackets, the selection cursor of an
+   old game menu, drawn in whole UI pixels (--px) like the art around
+   it. It used to be a 1px outline that faded in; a hairline sits at
+   half the grain of every picture on the page, and a fade is the one
+   kind of motion the pixel pieces never make. The brackets live on a
+   pseudo-element, absolutely placed, so switching them on takes no
+   layout space and cannot move a line off the --step grid. They sit
+   --step-half out, midway between the section and the rule above it,
+   where the outline sat.
+
+   They arrive the way the loader's cells do: in whole steps. On the
+   frame a section becomes the one you are reading, the brackets start
+   four UI pixels further out and close in on it in three frames, two
+   UI pixels a frame, a cursor locking on, then hold still. No fade, no easing. */
 .section {
-  outline: 1px solid transparent;
-  outline-offset: var(--step-half);
-  transition: outline-color calc(var(--motion-step) * 2) linear;
+  position: relative;
   /* A keyed jump lands the heading here rather than flush against the top
-     edge, leaving room for the frame's own offset. */
+     edge, leaving room for the marker's own offset. */
   scroll-margin-block-start: var(--step-2);
 }
 
-.section.is-active {
-  outline-color: var(--accent-color);
+.section::before {
+  --arm: calc(var(--px) * 4);
+  --bracket: var(--accent-color);
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--step-half));
+  /* display, not visibility: the boot screen hides main with
+     visibility, and a visible pseudo-element would poke through it. */
+  display: none;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--bracket) 0 0) 0 0 / var(--arm) var(--px),
+    linear-gradient(var(--bracket) 0 0) 0 0 / var(--px) var(--arm),
+    linear-gradient(var(--bracket) 0 0) 100% 0 / var(--arm) var(--px),
+    linear-gradient(var(--bracket) 0 0) 100% 0 / var(--px) var(--arm),
+    linear-gradient(var(--bracket) 0 0) 0 100% / var(--arm) var(--px),
+    linear-gradient(var(--bracket) 0 0) 0 100% / var(--px) var(--arm),
+    linear-gradient(var(--bracket) 0 0) 100% 100% / var(--arm) var(--px),
+    linear-gradient(var(--bracket) 0 0) 100% 100% / var(--px) var(--arm);
+  background-repeat: no-repeat;
+}
+
+@keyframes section-lock-on {
+  from {
+    inset: calc(-1 * var(--step-half) - var(--px) * 4);
+  }
+  to {
+    inset: calc(-1 * var(--step-half));
+  }
+}
+
+.section.is-active::before {
+  display: block;
+  animation: section-lock-on calc(var(--motion-step) * 3) steps(3, jump-none) both;
 }
 
 @media (hover: hover) {
-  .section:hover {
-    outline-color: var(--accent-color);
+  .section:hover::before {
+    display: block;
+    animation: section-lock-on calc(var(--motion-step) * 3) steps(3, jump-none) both;
   }
 
   /* Both sources can be live at once: the pointer on one section while
-     another sits at the centre line, and two frames read as a bug. The
+     another sits at the centre line, and two markers read as a bug. The
      pointer is the more deliberate signal, so while it is over any section
-     the scroll-tracked frame stands down. */
-  .page:has(.section:hover) .section.is-active:not(:hover) {
-    outline-color: transparent;
+     the scroll-tracked marker stands down. */
+  .page:has(.section:hover) .section.is-active:not(:hover)::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section.is-active::before,
+  .section:hover::before {
+    animation: none;
   }
 }
 
@@ -202,6 +250,13 @@
 
 /* ---------- divider ---------- */
 
+/* The ░ rule. The glyph row stays in the markup, and is what shows where
+   masks are not supported, but the rule itself is drawn as an ordered
+   dither: a band of whole 2px cells that runs 25%, 50%, 50%, 50%, 50%,
+   25% from top to bottom, the same Bayer-style ramp the portrait is
+   built from, in the rule colour. The font's ░ is antialiased and
+   lands between pixels; this lands on them. The mask is an 8 x 24
+   tile, one step tall, so the rule keeps its line on the grid. */
 .divider {
   color: var(--page-rule);
   /* Body text is Iosevka now; ░ isn't in its charset, so this stays pinned to
@@ -210,6 +265,16 @@
   white-space: pre;
   overflow: hidden;
   user-select: none;
+}
+
+@supports (mask-image: none) or (-webkit-mask-image: none) {
+  .divider {
+    --dither-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='24' shape-rendering='crispEdges'%3E%3Cpath d='M0 6h2v2H0zM2 8h2v2H2zM6 8h2v2H6zM0 10h2v2H0zM4 10h2v2H4zM2 12h2v2H2zM6 12h2v2H6zM0 14h2v2H0zM4 14h2v2H4zM4 16h2v2H4z'/%3E%3C/svg%3E");
+    color: transparent;
+    background: var(--page-rule);
+    -webkit-mask: var(--dither-rule) 0 0 / 8px 24px repeat-x;
+    mask: var(--dither-rule) 0 0 / 8px 24px repeat-x;
+  }
 }
 
 /* ---------- identity ---------- */
