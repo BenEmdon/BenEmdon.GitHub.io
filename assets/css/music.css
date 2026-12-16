@@ -605,7 +605,7 @@
      The maker section is the wide one; how-it-works keeps its
      frame, and below the threshold nothing changes. */
   .maker.section::before {
-    visibility: hidden;
+    display: none;
   }
 }
 

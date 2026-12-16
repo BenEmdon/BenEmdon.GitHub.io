@@ -160,7 +160,9 @@
   content: "";
   position: absolute;
   inset: calc(-1 * var(--step-half));
-  visibility: hidden;
+  /* display, not visibility: the boot screen hides main with
+     visibility, and a visible pseudo-element would poke through it. */
+  display: none;
   pointer-events: none;
   background:
     linear-gradient(var(--bracket) 0 0) 0 0 / var(--arm) var(--px),
@@ -184,13 +186,13 @@
 }
 
 .section.is-active::before {
-  visibility: visible;
+  display: block;
   animation: section-lock-on calc(var(--motion-step) * 3) steps(3, jump-none) both;
 }
 
 @media (hover: hover) {
   .section:hover::before {
-    visibility: visible;
+    display: block;
     animation: section-lock-on calc(var(--motion-step) * 3) steps(3, jump-none) both;
   }
 
@@ -199,7 +201,7 @@
      pointer is the more deliberate signal, so while it is over any section
      the scroll-tracked marker stands down. */
   .page:has(.section:hover) .section.is-active:not(:hover)::before {
-    visibility: hidden;
+    display: none;
   }
 }
 
