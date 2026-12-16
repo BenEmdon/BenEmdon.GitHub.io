@@ -37,8 +37,8 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" />
 
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2ead8" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a37a6" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#1f3fb5" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1747" />
 
     <!-- The shared chrome (assets/js/chrome.js): one definition of
          the pieces every page carries. The pre-paint theme read and
@@ -62,7 +62,7 @@
     <link rel="stylesheet" href="assets/css/base.css?v=20261122h" />
     <link rel="stylesheet" href="assets/css/layout.css?v=20261216-pixel2" />
     <link rel="stylesheet" href="assets/css/components.css?v=20261216-pixel2" />
-    <link rel="stylesheet" href="assets/css/engraved.css?v=1" />
+    <link rel="stylesheet" href="assets/css/terminal.css?v=1" />
 
     <!-- Visit counting: GoatCounter; the config lives in chrome.js. -->
     <script
@@ -368,8 +368,9 @@
     <figure
       class="engraving"
       data-engraving
+      data-engraving-rays
       role="img"
-      aria-label="A line engraving in one ink: a lone tree on a rise, a path winding down toward the viewer with one walker on it, a hazy far ridge with a small tower, long etched clouds, and grass in the foreground."
+      aria-label="A line engraving in one ink: a lone tree on a rise, a path winding down toward the viewer with one walker on it, a hazy far ridge with a small tower, long etched clouds, rays of light fanning from the horizon, and grass in the foreground."
     >
       <canvas class="engraving__plate" data-engraving-canvas aria-hidden="true"></canvas>
     </figure>
@@ -378,7 +379,7 @@
 
     <script type="module" src="assets/js/main.js?v=20261216-boot"></script>
     <script type="module" src="assets/js/engrave.js?v=1"></script>
-    <script type="module" src="assets/js/keycaps.js"></script>
+    <script type="module" src="assets/js/keycaps.js?v=terminal1"></script>
     <script type="module" src="assets/js/music-demo.js?v=20261216-voices"></script>
   </body>
 </html>

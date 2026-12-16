@@ -71,24 +71,24 @@ const GLYPHS = {
 // accent-pulse as the bevel, so a lit cap is the site's own blue, lit.
 const PALETTE = {
   light: {
-    face: "#dfe6f0", // --ink-200
-    hi: "#f3f5fa", // --ink-100
-    edge: "#8296b1", // --ink-400
-    base: "#52637c", // --ink-500
-    glyph: "#1e5aa8", // accent, light
-    litFace: "#1e5aa8",
-    litHi: "#6ea8e1", // accent pulse, light
-    litGlyph: "#ffffff", // --inverted-color, light
+    face: "#2747c2", // cobalt, lifted
+    hi: "#3d5bd0", // cobalt lit
+    edge: "#15256e", // cobalt deep
+    base: "#0c1650", // cobalt deepest
+    glyph: "#ffe6a3", // cream-gold
+    litFace: "#ffe6a3",
+    litHi: "#fff3cf", // accent pulse, light
+    litGlyph: "#1f3fb5", // the page
   },
   dark: {
-    face: "#212b3d", // --ink-700
-    hi: "#33415a", // --ink-600
-    edge: "#121826", // --ink-800
-    base: "#090d16", // --ink-900
-    glyph: "#6ea8e1", // accent, dark
-    litFace: "#6ea8e1",
-    litHi: "#a9cdf2", // accent pulse, dark
-    litGlyph: "#090d16", // --inverted-color, dark
+    face: "#182562", // navy, lifted
+    hi: "#22327a", // navy lit
+    edge: "#0a1238", // navy shade
+    base: "#060b26", // navy deep
+    glyph: "#ffd98a", // gold
+    litFace: "#ffd98a",
+    litHi: "#ffefc4", // accent pulse, dark
+    litGlyph: "#0d1747", // night page
   },
 };
 

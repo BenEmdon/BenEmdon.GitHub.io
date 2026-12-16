@@ -1,0 +1,94 @@
+/*
+  Experiment (engraved-terminal): the in-between. The page is the
+  cobalt plate itself, cream type on solid blue, the way two of the
+  etched footers Ben liked on 2026-12-16 flip their inks. Everything
+  pixel stays exactly as it is today: Iosevka, the block wordmark, the
+  ░ dividers, the section brackets, the notched frames, the theme
+  picker and the loader. Only the palette moves. The closing landscape
+  is the line engraving from engrave.js, cut in cream, with a sunburst
+  of etched rays behind it that follows the pointer.
+
+  Light is cream on cobalt. Dark is the same print after hours: cream
+  on a deep ink navy, the engraving cut in a lighter cobalt.
+*/
+:root {
+  --paper: #f2ead8;
+  --cobalt: #1f3fb5;
+  --cobalt-deep: #15256e;
+  --navy: #0d1747;
+
+  --page-background: light-dark(var(--cobalt), var(--navy));
+  --page-subtle: light-dark(#2747c2, #142060);
+  --page-rule: light-dark(#4a66d0, #26357a);
+  --page-color: light-dark(#f5eedd, var(--paper));
+  --muted-color: light-dark(#c3cbf0, #a9b3dc);
+  --accent-color: light-dark(#ffe6a3, #ffd98a);
+  --accent-pulse-color: light-dark(#fff3cf, #ffefc4);
+  --inverted-color: light-dark(var(--cobalt), var(--navy));
+  --art-ink: light-dark(var(--paper), #8a9ef0);
+
+  /* The portrait is a small print pasted onto the plate: cobalt on
+     cream in both themes, never inverted. */
+  --dither-ink: var(--cobalt-deep);
+  --dither-paper: var(--paper);
+}
+
+.hiring-frame {
+  --crystal-deep: light-dark(#6f86e0, #2a3d9a);
+  --crystal-mid: light-dark(#c9d2f5, #5d74d8);
+  --crystal-core: light-dark(#ffe6a3, #ffd98a);
+  --crystal-glint: light-dark(#fff8e6, #fff3cf);
+}
+
+/* The engraving bleeds off the bottom, so the page stops at it. */
+body {
+  padding-block-end: 0;
+}
+
+::selection {
+  background: var(--accent-color);
+  color: var(--inverted-color);
+}
+
+/* ---------- the closing engraving ---------- */
+
+/* Full bleed: the figure sits after main, as wide as the window, and
+   runs off the bottom of the page. The canvases hold ink only; the
+   paper is the page itself. */
+.engraving {
+  position: relative;
+  margin-inline: calc(-1 * var(--page-gutter));
+  margin-block-start: var(--step-2);
+  color: var(--art-ink);
+}
+
+.engraving__plate,
+.engraving__rays {
+  display: block;
+  width: 100%;
+  height: clamp(200px, 34vw, 600px);
+}
+
+.engraving__rays {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- staging badge, the same as blog.css's ---------- */
+
+.tag {
+  display: inline-block;
+  font-size: var(--text-caption);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-color);
+  border: var(--px, 2px) solid var(--page-rule);
+  padding-inline: 1ch;
+}
+
+.tag-link,
+.tag-link:hover,
+.tag-link:focus-visible {
+  background: none;
+  color: inherit;
+}
