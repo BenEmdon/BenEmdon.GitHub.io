@@ -46,7 +46,7 @@
          both nav rows, the scene controls, the footer, and the keys
          panel are rendered from it below. A plain script, not a
          module: it has to be loaded before the body parses. -->
-    <script src="assets/js/chrome.js?v=20261216-notes"></script>
+    <script src="assets/js/chrome.js?v=20261216-notesnav"></script>
 
     <!-- Body/UI text: Iosevka, the same base typeface opentui.com's own
          "OpenTUI Mono" is a custom build of (confirmed via their public
@@ -185,39 +185,6 @@
       </section>
 
       <pre class="divider" aria-hidden="true">░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
-
-      <section class="section">
-        <h2 class="section__title" id="interesting"><span class="prompt" aria-hidden="true">$</span> interesting<a class="anchor" href="#interesting" aria-label="Link to this section">#</a></h2>
-        <p class="muted">Posts I have read and found interesting lately.</p>
-        <nav class="links links--posts" aria-label="Interesting posts">
-          <a href="https://claude.com/resources/webinars/how-the-claude-code-team-does-code-review">
-            <span class="links__key">How the Claude Code team does code review</span>
-            <span class="links__value">How Anthropic reviews agent-written code, with machines doing most of the reading.</span>
-          </a>
-          <a href="https://www.anthropic.com/engineering/redesigning-source-control">
-            <span class="links__key">Redesigning source control at Anthropic</span>
-            <span class="links__value">Scion, the in-house version control system Anthropic built to replace git.</span>
-          </a>
-          <a href="https://openai.com/index/scaling-git-at-openai/">
-            <span class="links__key">Scaling Git at OpenAI</span>
-            <span class="links__value">Pando, the Git backend OpenAI built for parallel pushes and fast reads.</span>
-          </a>
-          <a href="https://claude.dev/blog/automating-eval-design-and-hillclimbing/">
-            <span class="links__key">Automating eval design and hillclimbing with Claude</span>
-            <span class="links__value">Principles for eval design, and hillclimbing an app against its eval with Claude Code.</span>
-          </a>
-          <div class="links__pair" role="group" aria-label="Two posts about Code Mode">
-            <span class="links__key links__key--pair">
-              <a href="https://developers.cloudflare.com/agents/tools/codemode/how-it-works/">How Code Mode works</a>
-              <a href="https://code.claude.com/docs/en/code-mode">Run tool calls from code with Code Mode</a>
-            </span>
-            <span class="links__value">Both are about Code Mode, where the model writes code that calls tools instead of calling them one at a time: Cloudflare's explainer, and the Claude Code docs.</span>
-          </div>
-        </nav>
-      </section>
-
-      <pre class="divider" aria-hidden="true">░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
-
 
       <section class="section">
         <h2 class="section__title" id="notes"><span class="prompt" aria-hidden="true">$</span> notes<a class="anchor" href="#notes" aria-label="Link to this section">#</a></h2>
@@ -373,7 +340,7 @@
       <script>window.SiteChrome && SiteChrome.footer()</script>
     </main>
 
-    <script>window.SiteChrome && SiteChrome.keys([["1","whoami"],["2","about"],["3","interesting"],["4","notes"],["5","music"],["6","work"],["7","elsewhere"]])</script>
+    <script>window.SiteChrome && SiteChrome.keys([["1","whoami"],["2","about"],["3","notes"],["4","music"],["5","work"],["6","elsewhere"]])</script>
 
     <script type="module" src="assets/js/main.js?v=20261216-boot"></script>
     <script type="module" src="assets/js/meadow.js"></script>
