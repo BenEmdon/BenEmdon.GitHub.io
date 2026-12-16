@@ -24,9 +24,14 @@
   position: relative;
   display: block;
   overflow: hidden;
-  border: 1px solid var(--accent-color);
+  /* A pixel frame (see "pixel frames" below): two UI pixels of accent
+     with the corners notched. The padding gives back what the frame
+     takes, so the block is whole steps tall and its copy stays on
+     the grid. */
+  border: var(--px) solid var(--accent-color);
+  clip-path: var(--pixel-notch);
   background: var(--page-subtle);
-  padding: var(--step);
+  padding: calc(var(--step) - var(--px));
   color: var(--page-color);
   text-decoration: none;
 }
@@ -41,6 +46,14 @@
   background: var(--page-subtle);
   color: var(--page-color);
   text-decoration: none;
+}
+
+/* The notch clips anything drawn outside the box, the base focus ring
+   included, so the keyboard ring is drawn inside instead: a second
+   UI pixel of accent within the frame, doubling it. */
+.hiring:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--px) var(--accent-color);
 }
 
 .hiring > * + * {
@@ -266,7 +279,8 @@
   inset-inline-end: var(--step);
   padding: var(--step-half) var(--step);
   background: var(--page-background);
-  border: 1px solid var(--accent-color);
+  border: var(--px) solid var(--accent-color);
+  clip-path: var(--pixel-notch);
   font-size: var(--text-small);
   line-height: var(--step);
 }
@@ -667,7 +681,8 @@ html[data-boot-hide] main {
   width: 100%;
   height: auto;
   image-rendering: pixelated;
-  border: 1px solid var(--page-rule);
+  border: var(--px) solid var(--page-rule);
+  clip-path: var(--pixel-notch);
   background: var(--page-subtle);
 }
 
@@ -687,7 +702,7 @@ html[data-boot-hide] main {
   padding: 0 calc(var(--step) / 2);
   background: var(--page-subtle);
   color: var(--page-color);
-  border: 1px solid var(--page-rule);
+  border: var(--px) solid var(--page-rule);
   cursor: pointer;
   /* Play and restart get tapped in time with the music; keep
      the taps, drop the double-tap zoom. */
@@ -767,7 +782,8 @@ html[data-boot-hide] main {
    meadow use, with the subtle page wash behind the canvas so the
    pixel backdrop sits on something quieter than the page itself. */
 .mochi-figure {
-  border: 1px solid var(--page-rule);
+  border: var(--px) solid var(--page-rule);
+  clip-path: var(--pixel-notch);
   background: var(--page-subtle);
   padding: var(--step);
 }
@@ -811,7 +827,8 @@ html[data-boot-hide] main {
 }
 
 .lab__map {
-  border: 1px solid var(--page-rule);
+  border: var(--px) solid var(--page-rule);
+  clip-path: var(--pixel-notch);
   background: var(--page-subtle);
   padding: calc(var(--step) / 2);
   font-size: 10px;
@@ -823,12 +840,14 @@ html[data-boot-hide] main {
   width: 216px;
   max-width: 100%;
   height: auto;
-  border: 1px solid var(--page-rule);
+  border: var(--px) solid var(--page-rule);
+  clip-path: var(--pixel-notch);
   image-rendering: pixelated;
 }
 
 .process {
-  border: 1px solid var(--page-rule);
+  border: var(--px) solid var(--page-rule);
+  clip-path: var(--pixel-notch);
   background: var(--page-subtle);
   padding: var(--step);
   margin-block: var(--step);
@@ -864,7 +883,8 @@ html[data-boot-hide] main {
 }
 
 .code {
-  border: 1px solid var(--page-rule);
+  border: var(--px) solid var(--page-rule);
+  clip-path: var(--pixel-notch);
   background: var(--page-subtle);
   padding: calc(var(--step) / 2);
   margin-block: var(--step);
@@ -875,3 +895,62 @@ html[data-boot-hide] main {
   overflow-wrap: anywhere;
 }
 
+
+/* ---------- pixel frames and pixel buttons ---------- */
+
+/*
+  The pieces that already feel right, the loader's framed field, the
+  theme scene, the meadow, the dithered portrait and the wordmark, share
+  a few rules: hard cells of 2 to 5px, colour changes in whole steps,
+  shade ramps of a few solid colours, and dither where a fade would be.
+  The UI around them now follows the same rules.
+
+  Frames. Every box the page draws itself (the hiring block, the music
+  roll, the key legend, the code blocks, and on the music page the song
+  list, the grid panel and the song text) is two UI pixels of frame
+  with its four corner pixels notched out by --pixel-notch, the pixel
+  art corner the loader's frame and the keycaps already have. The
+  pictures Ben singled out keep their own frames untouched.
+
+  Buttons. A pixel button is a framed key with one UI pixel of shade
+  along its bottom edge, the lip of the keycaps in the key legend. The
+  shade is a solid colour, not a shadow, and a press moves it to the
+  top edge in one step: the key goes down. Nothing transitions. The
+  hover and keyboard fill stay the site's terminal fill, the accent
+  cell with inverted text. The buttons are music-demo__button here and
+  music-btn on the music page, which restates nothing but its own
+  variants.
+*/
+.music-demo__button,
+.music-btn {
+  --key-shade: color-mix(in srgb, var(--page-rule) 55%, var(--page-color) 18%);
+  clip-path: var(--pixel-notch);
+  box-shadow: inset 0 calc(-1 * var(--px)) 0 var(--key-shade);
+}
+
+.music-demo__button:focus-visible,
+.music-btn:focus-visible {
+  /* The notch clips an outside ring; the fill already marks focus. */
+  outline: none;
+}
+
+@media (hover: hover) {
+  .music-demo__button:hover,
+  .music-btn:hover {
+    --key-shade: color-mix(in srgb, var(--accent-color) 70%, black);
+  }
+}
+
+.music-demo__button:focus-visible,
+.music-btn:focus-visible,
+.music-demo__button[aria-pressed="true"],
+.music-btn[aria-pressed="true"] {
+  --key-shade: color-mix(in srgb, var(--accent-color) 70%, black);
+}
+
+.music-demo__button:active:not(:disabled),
+.music-btn:active:not(:disabled),
+.music-demo__button[aria-pressed="true"],
+.music-btn[aria-pressed="true"] {
+  box-shadow: inset 0 var(--px) 0 var(--key-shade);
+}

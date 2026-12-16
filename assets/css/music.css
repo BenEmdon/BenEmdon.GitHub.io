@@ -51,7 +51,8 @@
   min-width: 0;
   max-height: calc(var(--step) * 11);
   overflow-y: auto;
-  border: 1px solid var(--page-rule);
+  border: var(--px) solid var(--page-rule);
+  clip-path: var(--pixel-notch);
   background: var(--page-subtle);
 }
 
@@ -66,9 +67,12 @@
   display: block;
   width: 100%;
   padding: calc(var(--step) / 4) var(--step-half);
-  background: none;
+  /* Rows are parted by a dotted rule of whole UI pixels, one pixel on,
+     one off, the divider's dither at its lightest, not a 1px line. */
+  background:
+    linear-gradient(to right, var(--page-rule) 50%, transparent 0) 0 0 /
+      calc(var(--px) * 2) var(--px) repeat-x;
   border: none;
-  border-top: 1px solid var(--page-rule);
   color: inherit;
   font: inherit;
   font-size: var(--text-small);
@@ -98,6 +102,12 @@
 .songrow[aria-current="true"] {
   background: var(--accent-color);
   color: var(--inverted-color);
+}
+
+/* The current song carries the page nav's own current marker, so the
+   one selected thing in a list reads the same on every list. */
+.songrow[aria-current="true"] .songrow__title::before {
+  content: "> ";
 }
 
 .songrow[aria-current="true"] .songrow__meta {
@@ -153,7 +163,7 @@
   padding: 0 calc(var(--step) / 2);
   background: var(--page-subtle);
   color: var(--page-color);
-  border: 1px solid var(--page-rule);
+  border: var(--px) solid var(--page-rule);
   cursor: pointer;
   /* Rapid taps on the tempo buttons are a rhythm, not a zoom:
      manipulation keeps the taps and drops the double-tap zoom. */
@@ -216,9 +226,13 @@
    meadow use. The grid itself can outgrow the text column on narrow
    screens, so the panel scrolls sideways rather than squeezing. */
 .music-panel {
-  border: 1px solid var(--page-rule);
+  border: var(--px) solid var(--page-rule);
+  clip-path: var(--pixel-notch);
   background: var(--page-subtle);
-  padding: var(--step-half);
+  /* The frame is a UI pixel now, one more than the old 1px border, so
+     the padding gives that pixel back: the pinned label rail keeps the
+     25px inset from the panel's edge the design settled on. */
+  padding: calc(var(--step-half) - (var(--px) - 1px));
   overflow-x: auto;
 }
 
@@ -372,15 +386,19 @@
 
 /* One block per note: the head step wears the full accent,
    as the note's first cell did, and the sustain runs behind
-   it at the sustain cells' opacity, as a gradient, so a
-   long note reads the way its cells did. */
+   it as a 50% ordered dither of the accent, a checker of
+   whole 2px cells, where it used to be the accent at 42%
+   opacity. A long note reads the way its cells did, and the
+   tail is built the way the portrait and the meadow build
+   their half tones: from pixels, not from alpha. */
 .gblock {
   position: absolute;
   height: var(--cell);
   padding: 0;
-  background: linear-gradient(to right,
-    var(--accent-color) 0, var(--accent-color) var(--cell),
-    color-mix(in srgb, var(--accent-color) 42%, transparent) var(--cell));
+  background:
+    linear-gradient(var(--accent-color) 0 0) 0 0 / var(--cell) 100% no-repeat,
+    repeating-conic-gradient(var(--accent-color) 0 25%, transparent 0 50%) 0 0 /
+      calc(var(--px) * 2) calc(var(--px) * 2);
   border: 1px solid var(--accent-color);
   cursor: pointer;
 }
@@ -461,7 +479,8 @@
   overflow-y: hidden;
   background: var(--page-subtle);
   color: var(--page-color);
-  border: 1px solid var(--page-rule);
+  border: var(--px) solid var(--page-rule);
+  clip-path: var(--pixel-notch);
   padding: var(--step-half);
 }
 
@@ -473,7 +492,8 @@
   white-space: pre-wrap;
   overflow-wrap: break-word;
   margin-block: var(--step);
-  border: 1px solid var(--page-rule);
+  border: var(--px) solid var(--page-rule);
+  clip-path: var(--pixel-notch);
   background: var(--page-subtle);
   padding: var(--step-half);
 }
@@ -566,7 +586,10 @@
      padding and the scroll containment are unchanged. */
   .music-panel {
     border: none;
+    clip-path: none;
     background: transparent;
+    /* Unboxed, no frame pixel to give back. */
+    padding: var(--step-half);
   }
 
   /* The labels occlude the notes passing beneath them with the
@@ -581,8 +604,8 @@
      fall, so on this page at this width the frame stands down.
      The maker section is the wide one; how-it-works keeps its
      frame, and below the threshold nothing changes. */
-  .maker.section {
-    outline: none;
+  .maker.section::before {
+    visibility: hidden;
   }
 }
 
