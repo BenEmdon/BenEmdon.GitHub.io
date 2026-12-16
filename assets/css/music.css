@@ -15,6 +15,40 @@
   margin-block: var(--step) calc(var(--step) / 2);
 }
 
+/* The grid's own settings sit just above it, outside the boxed
+   panel: how long the grid runs, and how long a placed note is. */
+.music-gridbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--step) / 2) var(--step);
+  margin-block: calc(var(--step) / 2);
+}
+
+.music-field {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--step) / 2);
+}
+
+.music-select {
+  font: inherit;
+  font-size: var(--text-small);
+  line-height: var(--step);
+  padding: 0 calc(var(--step) / 4);
+  background: var(--page-subtle);
+  color: var(--page-color);
+  border: var(--px) solid var(--page-rule);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.music-select:hover,
+.music-select:focus-visible {
+  border-color: var(--accent-color);
+  outline: none;
+}
+
 .music-group {
   display: flex;
   align-items: baseline;
@@ -576,6 +610,7 @@
    nothing in here applies and the page is exactly as it was. */
 @media (min-width: 48rem) {
   .music-transport,
+  .music-gridbar,
   .music-group--songs,
   .music-panel {
     width: calc(100vw - 2 * var(--page-gutter));

@@ -767,7 +767,11 @@ C @9 v9 o5 r1 r1 r1 r1 r1 r1 r1 r1 r1 d8 <b8 >d8 f#4 g4 d8 c#8 <a8 >c#8 g4 a4 e8
 // before it plays once, as an intro). { } sounds its notes
 // together, as one chord with one length: {ceg}4. Inside the
 // braces only note letters, accidentals, and < > octave steps
-// (local to the chord) may appear. ; starts a comment.
+// (local to the chord) may appear, and a tone may carry a
+// length of its own, ties and all: {c2.^16 e}8 sounds c for
+// 13 steps and e for 2, and the next note starts 2 steps on.
+// That is how a note that starts while another still sounds
+// keeps its place. ; starts a comment.
 // Lengths land on a 16th-note grid: that grid is the single source
 // of truth for time, which is what lets the grid view and the text
 // stay two views of one song.
@@ -796,7 +800,10 @@ function tokenizeMML(body, letter, errors) {
     if (ch === "L") { tokens.push({ k: "L" }); i++; continue; }
     if (ch === "{") {
       // A chord: the notes inside the braces sound together and
-      // share the one length written after the closing brace.
+      // share the one length written after the closing brace,
+      // which is also how far the channel moves on. A tone may
+      // carry its own length (with ^ ties) right after its
+      // letter, and then sounds for that long instead.
       // < and > inside step the octave for the notes after them
       // in that chord only; the channel's octave is untouched.
       i++;
@@ -814,7 +821,18 @@ function tokenizeMML(body, letter, errors) {
           let acc = 0;
           if (body[i] === "#" || body[i] === "+") { acc = 1; i++; }
           else if (body[i] === "-") { acc = -1; i++; }
-          tones.push({ pc: NOTE_PC[nc], acc, off });
+          let lens = null;
+          const own = readLength(body, () => i, (v) => { i = v; });
+          if (own) {
+            lens = [own];
+            while (body[i] === "^") {
+              i++;
+              const more = readLength(body, () => i, (v) => { i = v; });
+              if (more) lens.push(more);
+              else fail("a ^ inside a chord needs a length after it");
+            }
+          }
+          tones.push({ pc: NOTE_PC[nc], acc, off, lens });
           continue;
         }
         fail(`"${c}" cannot sit inside a chord`);
@@ -947,6 +965,7 @@ function parseSong(text) {
       tokenizeMML(bodies.get(letter), letter, errors), 0, errors, letter);
     const st = { oct: 4, def: { n: 4, dots: 0 }, vol: 12, inst: 1 };
     const notes = [];
+    const ownLen = new Set();
     let step = 0, lastGroup = null;
     for (const tok of tokens) {
       if (tok.k === "t") {
@@ -974,12 +993,14 @@ function parseSong(text) {
         step += lengthSteps(tok.len, st.def, warnings, letter);
         lastGroup = null;
       } else if (tok.k === "^") {
-        // A tie extends every note of the last event, one note
-        // or a whole chord, and the cursor moves to its end.
+        // A tie extends the last event, one note or a whole
+        // chord, and the cursor moves on with it. Chord tones
+        // that carry their own length keep it: the tie belongs
+        // to the chord's shared length.
         if (lastGroup) {
           const extra = lengthSteps(tok.len, st.def, warnings, letter);
-          for (const n of lastGroup) n.len += extra;
-          step = Math.max(step, ...lastGroup.map((n) => n.step + n.len));
+          for (const n of lastGroup) if (!ownLen.has(n)) n.len += extra;
+          step += extra;
         } else warnings.push(`Channel ${letter}: a ^ tie with no note before it`);
       } else if (tok.k === "n") {
         const len = lengthSteps(tok.len, st.def, warnings, letter);
@@ -993,7 +1014,11 @@ function parseSong(text) {
         const group = [];
         for (const tone of tok.tones) {
           const midi = (st.oct + 1 + tone.off) * 12 + tone.pc + tone.acc;
-          const note = { step, len, midi, inst: st.inst, vol: st.vol };
+          const own = tone.lens
+            ? tone.lens.reduce((sum, l) => sum + lengthSteps(l, st.def, warnings, letter), 0)
+            : null;
+          const note = { step, len: own ?? len, midi, inst: st.inst, vol: st.vol };
+          if (own !== null) ownLen.add(note);
           notes.push(note);
           group.push(note);
         }
@@ -1065,7 +1090,7 @@ function lengthChunks(steps) {
   return out;
 }
 
-function channelToMML(letter, ch, tempo, withTempo) {
+function channelToMML(letter, ch, tempo, withTempo, loopStep = 0) {
   const parts = [letter];
   let curOct = null, curInst = null, curVol = null;
   let cursor = 0;
@@ -1075,23 +1100,38 @@ function channelToMML(letter, ch, tempo, withTempo) {
     for (let i = 1; i < chunks.length; i++) s += tie ? `^${chunks[i]}` : ` ${base}${chunks[i]}`;
     return s;
   };
-  // Notes are written out one step-group at a time: everything
-  // sounding from the same step is one event, spelled as a chord
-  // when it holds more than one pitch. When a group's tones run
-  // for different lengths, the group takes the shortest length
-  // and the longer tones re-enter as a fresh group where the
-  // short ones end, so the text re-reads as the same events in
-  // the same groups.
-  const pending = ch.notes.map((n) => ({ ...n }));
-  const byStepThenPitch = (a, b) => a.step - b.step || a.midi - b.midi;
-  pending.sort(byStepThenPitch);
-  while (pending.length) {
-    const step = pending[0].step;
-    const group = [];
-    for (let i = pending.length - 1; i >= 0; i--) {
-      if (pending[i].step === step) group.unshift(pending.splice(i, 1)[0]);
+  // Notes are written out one onset at a time: everything that
+  // starts on the same step is one event, spelled as a chord
+  // when it holds more than one pitch. The event moves the
+  // channel on to the next onset (or to its own end, if that
+  // comes first, with a rest after). A tone that sounds longer
+  // or shorter than that move carries its own length inside the
+  // braces, so a note that starts while another still sounds
+  // is written exactly where it is, and every note keeps its
+  // own start and length through any number of rewrites.
+  const sorted = [...ch.notes].sort((a, b) => a.step - b.step || a.midi - b.midi);
+  // The loop point, when the song has one past its start, is
+  // written as L on this line, so it survives the rewrite: it
+  // counts as a boundary like an onset, so an event never
+  // straddles it.
+  const onsets = [...new Set(sorted.map((n) => n.step))];
+  let loopLeft = loopStep > 0;
+  const toLoop = () => {
+    if (!loopLeft || cursor > loopStep) return;
+    if (loopStep > cursor) {
+      parts.push(emitLen("r", loopStep - cursor, false));
+      cursor = loopStep;
     }
-    group.sort((a, b) => a.midi - b.midi);
+    parts.push("L");
+    loopLeft = false;
+  };
+  onsets.forEach((step, oi) => {
+    const group = sorted.filter((n) => n.step === step);
+    const longest = Math.max(...group.map((n) => n.len));
+    const gap = oi + 1 < onsets.length ? onsets[oi + 1] - step : Infinity;
+    const toL = loopLeft && loopStep > step ? loopStep - step : Infinity;
+    const adv = Math.min(gap, longest, toL);
+    if (loopLeft && loopStep <= step) toLoop();
     if (step > cursor) {
       parts.push(emitLen("r", step - cursor, false));
       cursor = step;
@@ -1100,11 +1140,10 @@ function channelToMML(letter, ch, tempo, withTempo) {
     if (first.inst !== curInst) { parts.push(`@${first.inst}`); curInst = first.inst; }
     if (withTempo && tempo !== null) { parts.push(`t${tempo}`); tempo = null; }
     if (first.vol !== curVol) { parts.push(`v${first.vol}`); curVol = first.vol; }
-    const minLen = Math.min(...group.map((n) => n.len));
-    if (group.length === 1) {
+    if (group.length === 1 && first.len === adv) {
       const oct = Math.floor(first.midi / 12) - 1;
       if (oct !== curOct) { parts.push(`o${oct}`); curOct = oct; }
-      parts.push(emitLen(PC_NAME[first.midi % 12], minLen, true));
+      parts.push(emitLen(PC_NAME[first.midi % 12], adv, true));
     } else {
       // The chord's home octave is its lowest tone's; the tones
       // ascend from there, stepping octaves inside the braces.
@@ -1117,18 +1156,15 @@ function channelToMML(letter, ch, tempo, withTempo) {
         const oct = Math.floor(n.midi / 12) - 1;
         while (prevOct < oct) { inner += ">"; prevOct++; }
         while (prevOct > oct) { inner += "<"; prevOct--; }
+        if (/[\d.]$/.test(inner)) inner += " ";
         inner += PC_NAME[n.midi % 12];
+        if (n.len !== adv) inner += lengthChunks(n.len).join("^");
       }
-      parts.push(emitLen(`{${inner}}`, minLen, true));
+      parts.push(emitLen(`{${inner}}`, adv, true));
     }
-    cursor = Math.max(cursor, step + minLen);
-    for (const n of group) {
-      if (n.len > minLen) {
-        pending.push({ ...n, step: step + minLen, len: n.len - minLen });
-      }
-    }
-    pending.sort(byStepThenPitch);
-  }
+    cursor = step + adv;
+  });
+  toLoop();
   if (!ch.notes.length) {
     // An empty channel still says which voice it is, so a
     // new song's lines keep their instruments through every
@@ -1144,7 +1180,8 @@ function songToText(song) {
   const lines = [...song.header];
   while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
   song.channels.forEach((ch, i) => {
-    lines.push(channelToMML(ch.letter, ch, i === 0 ? song.tempo : null, i === 0));
+    lines.push(channelToMML(ch.letter, ch, i === 0 ? song.tempo : null, i === 0,
+      i === 0 ? song.loopStep || 0 : 0));
   });
   return lines.join("\n") + "\n";
 }
@@ -2278,7 +2315,12 @@ function updateTempoUI() {
 
 /* ----- grid ----- */
 
-const gridState = { letter: null };
+const gridState = { letter: null, noteLen: 2 };
+
+// Each channel's lanes, as last drawn. An edit keeps them, so
+// placing or removing a note never shifts the rows under the
+// finger; picking or typing a song draws them afresh.
+const laneHold = new Map();
 
 // The labels a person reads: E♭4, not the MML spelling e-4.
 const pitchName = (midi) =>
@@ -2525,7 +2567,10 @@ function* channelStripSteps(ch, song) {
     `<span class="gchan__inst">${used}</span>`;
   gridEl.appendChild(head);
 
-  const rows = laneRows(ch, !!song?.minSteps);
+  let rows = laneRows(ch, !!song?.minSteps);
+  const held = laneHold.get(ch.letter);
+  if (held && ch.notes.every((n) => held.includes(n.midi))) rows = held;
+  laneHold.set(ch.letter, rows);
   const entry = {
     ch, rows,
     laneOf: new Map(rows.map((m, i) => [m, i])),
@@ -2712,7 +2757,14 @@ function followPlayhead(step) {
 }
 
 
+// A tap on an empty cell only ever adds: one new note of the
+// length picked under "new notes", stopping short of the next
+// note at its pitch and of the song's end. Nothing else on the
+// grid moves, shrinks or goes away, and the song keeps its
+// length. A tap on a note's first cell removes it; a tap
+// further in trims it to end there.
 function gridEdit(ch, step, midi) {
+  const song = player.song;
   const notes = ch.notes;
   const hit = notes.find(
     (n) => n.midi === midi && step >= n.step && step < n.step + n.len);
@@ -2720,51 +2772,52 @@ function gridEdit(ch, step, midi) {
     if (step === hit.step) notes.splice(notes.indexOf(hit), 1);
     else hit.len = step - hit.step;
   } else {
-    let fresh = notes.find((n) => n.midi === midi && n.step + n.len === step);
-    if (fresh) {
-      fresh.len += 2;
-    } else {
-      const before =
-        [...notes].reverse().find((n) => n.step <= step) || notes[0];
-      fresh = {
-        step, len: 2, midi,
-        inst: before ? before.inst : (ch.inst ?? 1),
-        vol: before ? before.vol : (ch.vol ?? 12),
-      };
-      notes.push(fresh);
-    }
-    // A channel is one voice, but a voice may sound a chord:
-    // notes at different pitches may overlap freely, so the
-    // overlap cleanup and the next-note clamp below only apply
-    // to notes at the same pitch as the new one. Same-pitch
-    // conflicts under the new span are cut back or removed, and
-    // the new note stops at the next same-pitch note.
-    const s = fresh.step, e = fresh.step + fresh.len;
-    for (let i = notes.length - 1; i >= 0; i--) {
-      const n = notes[i];
-      if (n === fresh) continue;
-      if (n.midi !== fresh.midi) continue;
-      if (n.step === s) continue;
-      if (n.step < e && n.step + n.len > s) {
-        if (n.step >= s) notes.splice(i, 1);
-        else n.len = s - n.step;
-      }
-    }
+    const before =
+      [...notes].reverse().find((n) => n.step <= step) || notes[0];
     const next = notes
-      .filter((n) => n !== fresh && n.midi === fresh.midi && n.step > s)
+      .filter((n) => n.midi === midi && n.step > step)
       .sort((a, b) => a.step - b.step)[0];
-    if (next && fresh.step + fresh.len > next.step) {
-      fresh.len = Math.max(1, next.step - fresh.step);
-    }
+    let len = Math.min(gridState.noteLen, song.steps - step);
+    if (next) len = Math.min(len, next.step - step);
+    notes.push({
+      step, len: Math.max(1, len), midi,
+      inst: before ? before.inst : (ch.inst ?? 1),
+      vol: before ? before.vol : (ch.vol ?? 12),
+    });
     notes.sort((a, b) => a.step - b.step || a.midi - b.midi);
   }
   ch.steps = notes.reduce((mx, n) => Math.max(mx, n.step + n.len), 0);
-  player.song.steps = Math.max(player.song.minSteps || 0,
-    player.song.channels.reduce((mx, c) => Math.max(mx, c.steps), 0));
+  // The grid keeps its length through every edit: the song
+  // carries it in its header from now on, so neither a note
+  // at the end nor a note taken away changes it. Only the
+  // grid length picker does.
+  song.header = withLength(song.header, song.steps);
+  song.minSteps = song.steps;
+  commitEdit();
+}
+
+// Rewrites the text from the notes and takes the result as
+// the song, keeping each channel's lanes where they were.
+function commitEdit() {
   const text = songToText(player.song);
   textEl.value = notesText(player.song);
   const parsed = parseSong(text);
-  if (parsed.ok) { adoptSong(parsed); saveMine(); }
+  if (parsed.ok) { adoptSong(parsed, { keepLanes: true }); saveMine(); }
+}
+
+// The header with its "; length: N steps" line set to steps,
+// in place, or added under the title line.
+function withLength(header, steps) {
+  const re = /^\s*;\s*length:\s*\d+\s*steps\b/i;
+  const out = [...(header || [])];
+  const at = out.findIndex((l) => re.test(l));
+  if (at >= 0) {
+    out[at] = `; length: ${steps} steps`;
+    return out;
+  }
+  const title = out.findIndex((l) => l.trim().startsWith(";"));
+  out.splice(title < 0 ? 0 : title + 1, 0, `; length: ${steps} steps`);
+  return out;
 }
 
 gridEl.addEventListener("click", (event) => {
@@ -2799,8 +2852,8 @@ gridEl.addEventListener("click", (event) => {
   const before = ch.notes.find(
     (n) => n.midi === midi && step >= n.step && step < n.step + n.len);
   gridEdit(ch, step, midi);
-  // Live feedback: a tap that creates a note (or extends one
-  // into this step) hears that note at once, through the same
+  // Live feedback: a tap that creates a note hears that
+  // note at once, through the same
   // voice the render uses. A tap that deletes or shortens a
   // note stays silent: there is no new note to hear.
   const after = ch.notes.find(
@@ -2917,7 +2970,8 @@ window.__liveNotes = {
 
 /* ----- song adoption ----- */
 
-function adoptSong(parsed, { restart = false, pick = false } = {}) {
+function adoptSong(parsed, { restart = false, pick = false, keepLanes = false } = {}) {
+  if (!keepLanes) laneHold.clear();
   songChanged(parsed, { restart, pick });
   if (!gridState.letter ||
       !parsed.channels.some((c) => c.letter === gridState.letter)) {
@@ -2925,6 +2979,7 @@ function adoptSong(parsed, { restart = false, pick = false } = {}) {
   }
   buildGrid();
   updateTempoUI();
+  updateLengthUI();
   updateSongFacts(parsed);
   fitText();
   showIssues(parsed);
@@ -3227,10 +3282,65 @@ for (const btn of document.querySelectorAll("[data-tempo]")) {
     textEl.value = lines.join("\n");
     const parsed = parseBoxText();
     if (parsed.ok) {
-      adoptSong(parsed);
+      adoptSong(parsed, { keepLanes: true });
       saveMine();
     }
   });
+}
+
+/* ----- grid length and new-note length ----- */
+
+// The grid's length is the song's, in bars of 16 steps. It
+// changes only here: a length shorter than where the last note
+// ends is offered but greyed out, so no note is ever cut.
+const lengthSel = document.querySelector("[data-length]");
+const noteLenSel = document.querySelector("[data-note-len]");
+const LENGTH_BARS = [1, 2, 4, 8, 12, 16, 24, 32, 48, 64];
+
+function lengthLabel(steps) {
+  if (steps % 16) return `${steps} steps`;
+  const bars = steps / 16;
+  return `${bars} ${bars === 1 ? "bar" : "bars"}`;
+}
+
+function updateLengthUI() {
+  if (!lengthSel || !player.song) return;
+  const song = player.song;
+  const used = song.channels.reduce((mx, c) => Math.max(mx, c.steps), 0);
+  const options = [...new Set([...LENGTH_BARS.map((b) => b * 16), song.steps])]
+    .sort((a, b) => a - b);
+  lengthSel.innerHTML = "";
+  for (const steps of options) {
+    const opt = document.createElement("option");
+    opt.value = String(steps);
+    opt.textContent = lengthLabel(steps);
+    opt.disabled = steps < used;
+    opt.selected = steps === song.steps;
+    lengthSel.appendChild(opt);
+  }
+}
+
+lengthSel?.addEventListener("change", () => {
+  const song = player.song;
+  if (!song) return;
+  const steps = Number(lengthSel.value);
+  const used = song.channels.reduce((mx, c) => Math.max(mx, c.steps), 0);
+  if (!(steps >= used && steps >= 1 && steps <= 8192)) {
+    updateLengthUI();
+    return;
+  }
+  song.header = withLength(song.header, steps);
+  song.minSteps = song.steps = steps;
+  commitEdit();
+});
+
+noteLenSel?.addEventListener("change", () => {
+  const len = Number(noteLenSel.value);
+  if ([1, 2, 4, 8, 16].includes(len)) gridState.noteLen = len;
+});
+// A browser may bring back the last choice on reload.
+if (noteLenSel && [1, 2, 4, 8, 16].includes(Number(noteLenSel.value))) {
+  gridState.noteLen = Number(noteLenSel.value);
 }
 
 /* ----- text editing ----- */
