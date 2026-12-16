@@ -45,14 +45,15 @@ import { runBoot, registerTask } from "./boot.js?v=20261122s";
 // indicator's total both measure from the top of the module.
 const bootT0 = performance.now();
 
-/* ----- editing switch (Ben's call, 2026-11-23) ----- */
-// The maker is play-and-listen only for now. Editing is
-// disabled, not deleted: every editing path below (grid
-// clicks, the notes text input, live-note preview, and the
-// pending and ghost note states) checks this one switch.
-// Set MAKER_EDITING_ENABLED to true to re-enable editing
-// in a later experiment.
-const MAKER_EDITING_ENABLED = false;
+/* ----- editing switch ----- */
+// Editing was switched off on 2026-11-23 while it was not
+// ready; it is back on now that an edit is heard within a
+// step instead of at the loop's end. Every editing path
+// below (grid clicks, the notes text input, live-note
+// preview, and the pending and ghost note states) still
+// checks this one switch, so false makes the page
+// play-and-listen only again.
+const MAKER_EDITING_ENABLED = true;
 
 // The clock's first tick, handed to the boot where the page
 // starts up below.
@@ -1002,24 +1003,43 @@ function parseSong(text) {
       if (step > 8192) { errors.push(`Channel ${letter}: the song runs past 8192 steps`); break; }
     }
     notes.sort((a, b) => a.step - b.step || a.midi - b.midi);
-    if (notes.length) {
-      channels.push({
-        letter, notes,
-        steps: notes.reduce((mx, n) => Math.max(mx, n.step + n.len), 0),
-      });
-    }
+    // A channel with no notes yet (a new song's empty line)
+    // is kept, with the instrument, volume and octave it set,
+    // so a note placed on its grid takes that voice. end is
+    // where the channel's text runs to, rests included; steps
+    // is where its last note stops.
+    channels.push({
+      letter, notes, end: step,
+      inst: st.inst, vol: st.vol, oct: st.oct,
+      steps: notes.reduce((mx, n) => Math.max(mx, n.step + n.len), 0),
+    });
   }
 
   if (tempo === null) { tempo = 120; warnings.push("No tempo anywhere; playing at 120"); }
   if (tempo < 30 || tempo > 300) errors.push(`Tempo ${tempo} is outside 30-300`);
-  const steps = channels.reduce((mx, c) => Math.max(mx, c.steps), 0);
+  // A song made here carries its length in its header, as
+  // "; length: 128 steps", so its empty bars survive until
+  // notes fill them. The catalogue songs carry no such line:
+  // their length is where their last note stops, as always.
+  let minSteps = 0;
+  for (const l of header) {
+    const lm = l.match(/^\s*;\s*length:\s*(\d+)\s*steps\b/i);
+    if (lm) minSteps = Math.min(8192, Number(lm[1]));
+  }
+  const steps = Math.max(minSteps,
+    channels.reduce((mx, c) => Math.max(mx, c.steps), 0));
+  // A channel that stops early only by its own rests is
+  // fine; the warning is for one whose text really ends
+  // before the song does.
   for (const c of channels) {
-    if (c.steps < steps) warnings.push(`Channel ${c.letter} ends early, at step ${c.steps} of ${steps}`);
+    if (c.notes.length && Math.max(c.end, c.steps) < steps) {
+      warnings.push(`Channel ${c.letter} ends early, at step ${Math.max(c.end, c.steps)} of ${steps}`);
+    }
   }
   if (!steps) errors.push("The channels hold no notes.");
   return {
     ok: errors.length === 0, errors, warnings, header,
-    tempo, loopStep: loopStep ?? 0, steps, channels,
+    tempo, loopStep: loopStep ?? 0, steps, minSteps, channels,
   };
 }
 
@@ -1105,6 +1125,14 @@ function channelToMML(letter, ch, tempo, withTempo) {
       }
     }
     pending.sort(byStepThenPitch);
+  }
+  if (!ch.notes.length) {
+    // An empty channel still says which voice it is, so a
+    // new song's lines keep their instruments through every
+    // rewrite until the first note lands.
+    parts.push(`@${ch.inst ?? 1}`);
+    if (withTempo && tempo !== null) parts.push(`t${tempo}`);
+    parts.push(`v${ch.vol ?? 12}`, `o${ch.oct ?? 4}`);
   }
   return parts.join(" ");
 }
@@ -1768,7 +1796,7 @@ async function obtainVerifiedRender(song, key, announce, quiet = false) {
   if (announce && !samplesReady) setStatus("loading samples\u2026");
   await loadSamples();
   const hit = await readRender(key);
-  if (hit && checkBuffer(hit.buffer).ok) {
+  if (hit && checkBuffer(hit.buffer, song).ok) {
     // A cache hit renders nothing, but the stored buffer
     // still passes the band above before it may play, so
     // verification is the step that ran: its task completes
@@ -1787,7 +1815,7 @@ async function obtainVerifiedRender(song, key, announce, quiet = false) {
   let rendered = await renderSongBest(song, quiet);
   const work = quiet ? QUIET_TASK : registerTask("verifying " + songName(song));
   if (announce) setStatus("verifying\u2026");
-  let check = checkBuffer(rendered.buffer);
+  let check = checkBuffer(rendered.buffer, song);
   if (!check.ok) {
     // A wrong-but-complete render, the failure the parallel
     // path can produce without throwing, earns exactly one
@@ -1800,7 +1828,7 @@ async function obtainVerifiedRender(song, key, announce, quiet = false) {
     // tells every caller so.
     if (announce) setStatus("rendering\u2026");
     rendered = await renderSong(song, quiet);
-    check = checkBuffer(rendered.buffer);
+    check = checkBuffer(rendered.buffer, song);
     if (!check.ok) {
       const err = verifyError(check.reason);
       work.fail(err.message);
@@ -1825,9 +1853,30 @@ function songName(song) {
   return (head[0] || "song").split(":")[0].trim() || "song";
 }
 
-function checkBuffer(buffer) {
-  return verifyRenderData(
-    [buffer.getChannelData(0), buffer.getChannelData(1)]);
+// The full band (render-cache.js) holds a catalogue song to
+// what a finished arrangement sounds like: loud enough, both
+// sides present, no long flat runs. A song being written
+// fails that honestly (one note in eight bars of silence is
+// a long flat run), so an edited or new song gets the checks
+// that catch a broken render and nothing that judges the
+// music: the right length, finite samples, not too loud.
+const EDIT_MAX_PEAK = 2.0;
+function checkBuffer(buffer, song) {
+  const data = [buffer.getChannelData(0), buffer.getChannelData(1)];
+  if (!song || song.catalogue) return verifyRenderData(data);
+  const [a, b] = data;
+  if (!a.length || a.length !== b.length) return { ok: false, reason: "length" };
+  let peak = 0;
+  for (const arr of data) {
+    for (let i = 0; i < arr.length; i++) {
+      const v = arr[i];
+      if (!Number.isFinite(v)) return { ok: false, reason: "garbage" };
+      const m = v < 0 ? -v : v;
+      if (m > peak) peak = m;
+    }
+  }
+  if (peak > EDIT_MAX_PEAK) return { ok: false, reason: "peak" };
+  return { ok: true, peak };
 }
 
 // Verification failures carry the check's own reason, so
@@ -1890,75 +1939,90 @@ function stepAt(now) {
   return song.loopStep + Math.floor(inLoop / rendered.stepDur);
 }
 
+// One looping source per recording, each through its own
+// gain, so a swap can cross-fade the outgoing recording into
+// the incoming one over a few milliseconds instead of
+// cutting between them.
+function loopSource(rendered, when, offset) {
+  const gain = player.ctx.createGain();
+  gain.connect(player.ctx.destination);
+  const src = player.ctx.createBufferSource();
+  src.buffer = rendered.buffer;
+  src.loop = true;
+  src.loopStart = rendered.loopStart;
+  src.loopEnd = rendered.dur;
+  src.connect(gain);
+  src.gainNode = gain;
+  src.start(when, offset);
+  return src;
+}
+
+function killSource(src) {
+  if (!src) return;
+  try { src.stop(); } catch { /* already stopped */ }
+  src.disconnect();
+  src.gainNode?.disconnect();
+}
+
+// Stage a verified render as the one play would start.
+function stageRender(song, rendered) {
+  player.rendered = rendered;
+  player.dirty = false;
+  player.pending = null;
+  renderedKeys = keySetOf(song);
+  pendingRenderKeys = null;
+  window.__lastRender = rendered;
+}
+
 async function startPlayback() {
   const gen = ++playGeneration;
   if (!player.ctx) player.ctx = new AudioContext();
   await player.ctx.resume();
   await loadSamples();
   if (gen !== playGeneration) return; // a stop landed while starting
-  if (player.dirty || !player.rendered) {
+  // The song can change while its render runs (a pick or an
+  // edit during the wait), so the loop renders whatever the
+  // song is when the last render lands, never a song that
+  // has already been replaced.
+  while (player.dirty || !player.rendered) {
     const song = player.song;
+    if (!player.rendered || player.dirty) {
+      setStatus(`loading ${songName(song)}…`);
+    }
     const rendered = await obtainRender(song);
+    if (player.song !== song) continue; // replaced mid-render
     if (gen !== playGeneration) {
       // A stop landed while rendering. The render is
-      // verified and paid for; if its song is still the
-      // current one, stage it before standing down, so
-      // the play gate tells the truth about a song that
-      // is in fact ready. With no catalogue pass warming
-      // every song at load, this landing may be the only
-      // one this pick ever gets, and dropping it would
-      // leave the gate closed behind nothing.
-      if (player.song === song) {
-        player.rendered = rendered;
-        player.dirty = false;
-        player.pending = null;
-        renderedKeys = keySetOf(song);
-        pendingRenderKeys = null;
-        window.__lastRender = rendered;
-        refreshPlayGate();
-        setStatus(readyText());
-      }
+      // verified and paid for, and its song is still the
+      // current one, so stage it: play is ready at once.
+      stageRender(song, rendered);
+      refreshNoteStates();
+      refreshPlayGate();
+      setStatus(readyText());
       return;
     }
-    player.rendered = rendered;
-    player.dirty = false;
-    player.pending = null;
-    renderedKeys = keySetOf(player.song);
-    pendingRenderKeys = null;
-    window.__lastRender = player.rendered;
+    stageRender(song, rendered);
   }
+  if (gen !== playGeneration) return;
   stopSource();
-  const src = player.ctx.createBufferSource();
-  src.buffer = player.rendered.buffer;
-  src.loop = true;
-  src.loopStart = player.rendered.loopStart;
-  src.loopEnd = player.rendered.dur;
-  src.connect(player.ctx.destination);
   const startCtxTime = player.ctx.currentTime + 0.08;
-  src.start(startCtxTime);
-  player.src = src;
+  player.src = loopSource(player.rendered, startCtxTime, 0);
   player.seg = { startCtxTime, rendered: player.rendered, song: player.song };
   player.playing = true;
   setPlayUI(true);
+  refreshNoteStates();
   refreshPlayGate();
   setStatus(readyText());
   runPlayhead();
 }
 
 function stopSource() {
-  if (player.src) {
-    try { player.src.stop(); } catch { /* already stopped */ }
-    player.src.disconnect();
-    player.src = null;
-  }
-  // A swap keeps the outgoing source reachable until its
-  // boundary: a stop inside that window silences it at once
-  // too, instead of letting it play out to the boundary.
-  if (player.outSrc) {
-    try { player.outSrc.stop(); } catch { /* already stopped */ }
-    player.outSrc.disconnect();
-    player.outSrc = null;
-  }
+  killSource(player.src);
+  player.src = null;
+  // A swap keeps the outgoing source reachable through its
+  // fade: a stop inside that window silences it at once.
+  killSource(player.outSrc);
+  player.outSrc = null;
 }
 
 function stopPlayback() {
@@ -1966,6 +2030,7 @@ function stopPlayback() {
   stopSource();
   player.pending = null;
   player.playing = false;
+  player.seg = null;
   cancelAnimationFrame(player.raf);
   setPlayUI(false);
   clearPlayhead();
@@ -1973,42 +2038,83 @@ function stopPlayback() {
   setStatus(readyText());
 }
 
-// When the song changes under a playing loop, the new render is
-// swapped in at the next loop boundary: the old source stops and
-// the new one starts there, already inside its loop.
+// A pick while a song plays: the old song stops at once, so
+// it never plays on under the new song's grid, and the new
+// one starts as soon as its render is ready.
+function restartPlayback() {
+  cancelAnimationFrame(player.raf);
+  stopSource();
+  player.seg = null;
+  player.pending = null;
+  clearPlayhead();
+  startPlayback().catch((err) => {
+    player.playing = false;
+    setPlayUI(false);
+    refreshPlayGate();
+    setStatus(renderFailureText(err, "so nothing was played."), true);
+  });
+}
+
+// Where a segment is at a context time, in steps (fractional).
+// The buffer position maps straight to a step: the intro is
+// steps 0 to loopStep, the loop region the steps after it.
+function segStepAt(seg, t) {
+  const { startCtxTime, rendered } = seg;
+  const elapsed = Math.max(0, t - startCtxTime);
+  const introDur = rendered.loopStart;
+  const bufTime = elapsed < introDur
+    ? elapsed
+    : introDur + ((elapsed - introDur) % rendered.loopDur);
+  return bufTime / rendered.stepDur;
+}
+
+// When the song changes under a playing loop (an edit or a
+// tempo change), the new recording takes over on the next
+// step, at the same place in the song, cross-fading over
+// SWAP_FADE seconds. Both recordings hold every note's tail,
+// so the new one starting mid-song already rings with what
+// came before; only the change itself is new.
+const SWAP_LEAD = 0.05;
+const SWAP_FADE = 0.03;
 function maybeSwap() {
   if (!player.pending || !player.seg) return;
-  const now = player.ctx.currentTime;
-  const { startCtxTime, rendered } = player.seg;
-  const introDur = rendered.loopStart;
-  const cycles = Math.max(
-    0, Math.ceil((now - startCtxTime - introDur) / rendered.loopDur));
-  const boundary = startCtxTime + introDur + cycles * rendered.loopDur;
-  if (boundary - now > 0.25) return; // not close enough yet; keep checking
+  const ctx = player.ctx;
   const next = player.pending;
   player.pending = null;
-  const src = player.ctx.createBufferSource();
-  src.buffer = next.buffer;
-  src.loop = true;
-  src.loopStart = next.loopStart;
-  src.loopEnd = next.dur;
-  src.connect(player.ctx.destination);
-  src.start(boundary, next.loopStart);
-  player.src.stop(boundary);
-  player.outSrc = player.src;
+  const cur = player.seg;
+  const t0 = ctx.currentTime + SWAP_LEAD;
+  const stepF = segStepAt(cur, t0);
+  let step = Math.ceil(stepF);
+  const at = t0 + (step - stepF) * cur.rendered.stepDur;
+  const song = player.song;
+  // The step past the end of the old loop is the new loop's
+  // start; a step the shorter new song no longer has wraps
+  // there too.
+  if (step >= cur.song.steps || step >= song.steps) step = song.loopStep;
+  const offset = step * next.stepDur;
+  const src = loopSource(next, at, offset);
+  src.gainNode.gain.setValueAtTime(0, at);
+  src.gainNode.gain.linearRampToValueAtTime(1, at + SWAP_FADE);
+  const out = player.src;
+  out.gainNode.gain.setValueAtTime(1, at);
+  out.gainNode.gain.linearRampToValueAtTime(0, at + SWAP_FADE);
+  out.stop(at + SWAP_FADE + 0.01);
+  killSource(player.outSrc);
+  player.outSrc = out;
   player.src = src;
   player.rendered = next;
   renderedKeys = pendingRenderKeys;
   pendingRenderKeys = null;
   refreshNoteStates();
-  player.seg = { startCtxTime: boundary - next.loopStart, rendered: next, song: player.song };
+  player.seg = { startCtxTime: at - offset, rendered: next, song };
   setStatus(readyText());
 }
 
 function runPlayhead() {
+  cancelAnimationFrame(player.raf);
   let lastStep = -1;
   const tick = () => {
-    if (!player.playing) return;
+    if (!player.playing || !player.seg) return;
     maybeSwap();
     const step = stepAt(player.ctx.currentTime);
     if (step !== lastStep) {
@@ -2023,217 +2129,73 @@ function runPlayhead() {
 
 /* ----- background render scheduling ----- */
 
-// A background re-render (the two songChanged paths below)
-// waits for a quiet moment before it starts: no scroll or
-// pointer interaction for QUIET_MS, and, while a loop is
-// playing, a browser idle callback on top of that, so a
-// heavy render never lands in the middle of scrolling or
-// listening. Browsers without idle callbacks fall back to
-// the quiet check alone. The foreground render behind a
-// press of play is exempt: the press is the intent. Each
-// song change takes a generation number, and a queued
-// request whose generation has been superseded never
-// starts at all.
-const QUIET_MS = 1200;
-// Starts in the past: a page that has seen no interaction
-// yet is quiet by definition.
-let lastInteractAt = -QUIET_MS;
+// A pick renders at once: the pick is the intent. An edit
+// waits EDIT_SETTLE_MS first, so a run of quick taps on the
+// grid renders once, for the last of them, instead of once
+// per tap. Each song change takes a generation number, and a
+// render whose generation has been superseded before it
+// starts never starts at all.
+const EDIT_SETTLE_MS = 180;
 let bgGeneration = 0;
 
-// While a song plays, the playhead's follow scrolls the
-// grid panel on every step. That scroll is the site's own,
-// not the visitor's, and it must not count as interaction:
-// it lands about every 80 ms, so the quiet window above
-// could never open during playback, and a note added while
-// listening would stay pending forever, its render never
-// staged. followPlayhead stamps each of its scrolls here,
-// and a panel scroll landing within FOLLOW_SCROLL_GRACE_MS
-// of the stamp is the follow's own. Every other scroll,
-// and every pointer press, still counts.
-const FOLLOW_SCROLL_GRACE_MS = 250;
-let lastFollowScrollAt = -Infinity;
-
-function markInteract(event) {
-  if (event && event.type === "scroll" &&
-      event.target === panelEl &&
-      performance.now() - lastFollowScrollAt < FOLLOW_SCROLL_GRACE_MS) {
-    return;
-  }
-  lastInteractAt = performance.now();
-}
-window.addEventListener("scroll", markInteract,
-  { passive: true, capture: true });
-window.addEventListener("pointerdown", markInteract, { passive: true });
-
-// Resolves once the moment is quiet. onWait, if given, is
-// called once, at the moment the wait actually engages.
-function whenQuiet(onWait) {
-  return new Promise((resolve) => {
-    let waited = false;
-    const defer = () => {
-      if (waited) return;
-      waited = true;
-      if (onWait) onWait();
-    };
-    const check = () => {
-      const since = performance.now() - lastInteractAt;
-      if (since < QUIET_MS) {
-        defer();
-        setTimeout(check, QUIET_MS - since);
-        return;
-      }
-      if (player.playing && "requestIdleCallback" in window) {
-        defer();
-        requestIdleCallback(() => {
-          // An interaction may have landed during the idle
-          // wait; if so, the quiet clock starts over.
-          if (performance.now() - lastInteractAt < QUIET_MS) check();
-          else resolve();
-        });
-        return;
-      }
-      resolve();
-    };
-    check();
-  });
+function settle(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-// A background render reports itself to the corner loader
-// from the moment it is queued, not only from the moment the
-// quiet-guarded render starts: while the visitor keeps
-// tapping and scrolling, the wait below can stretch on, and
-// the loader should show the work sitting in the queue the
-// whole time, the way it shows a play-press render at once.
-// The queued task ends when the render actually starts (the
-// pipeline's own tasks take over from there: one per bin,
-// plus verification), as superseded when a newer song change
-// replaces it before its turn comes, or as failed when the
-// chain dies before the render could start.
-function registerQueuedRender(song) {
-  const work = registerTask("waiting to render " + songName(song));
-  let settled = false;
-  return {
-    start() {
-      if (settled) return;
-      settled = true;
-      work.complete();
-    },
-    supersede() {
-      if (settled) return;
-      settled = true;
-      work.status("superseded");
-      work.complete();
-    },
-    fail(err) {
-      if (settled) return;
-      settled = true;
-      work.fail(err && err.message ? err.message : "render failed");
-    },
-  };
-}
-
-// A song change: if it parses, it becomes the song. While playing,
-// the re-render is prepared in the background and swapped at the
-// loop boundary; while stopped, it simply waits for the next play.
-function songChanged(parsed, { restart = false } = {}) {
+// A song change: if it parses, it becomes the song. While
+// playing, a pick restarts on the new song and an edit
+// renders in the background and takes over on the next step;
+// while stopped, the render runs in the background so play
+// is ready, and play pressed sooner simply waits for it.
+function songChanged(parsed, { restart = false, pick = false } = {}) {
   player.song = parsed;
   player.dirty = true;
   refreshPlayGate();
   const gen = ++bgGeneration;
+  if (player.playing && restart) {
+    restartPlayback();
+    return;
+  }
   if (!player.playing) {
-    const queued = registerQueuedRender(parsed);
-    // Experiment (live note feedback): while stopped, still
-    // render in the background, so a note wearing the pending
-    // colour clears at the moment its render actually lands,
-    // not when a timer guesses it might have. Samples first:
-    // a render without them would miss every sampled voice.
-    // The render itself waits for a quiet moment; while it
-    // waits, the status line says so, once.
-    let saidWaiting = false;
-    loadSamples()
-      .then(() => whenQuiet(() => {
-        if (!saidWaiting && player.song === parsed && !player.playing) {
-          saidWaiting = true;
-          setStatus("waiting for a quiet moment to render\u2026");
-        }
-      }))
-      .then(() => {
-        if (gen !== bgGeneration) {
-          queued.supersede();
-          return null;
-        }
-        queued.start();
-        return obtainRender(parsed, { announce: false });
-      })
-      .then((rendered) => {
-        if (!rendered) return; // superseded while waiting
-        if (player.song === parsed && !player.playing) {
-          player.rendered = rendered;
-          player.dirty = false;
-          player.pending = null;
-          renderedKeys = keySetOf(parsed);
-          pendingRenderKeys = null;
-          window.__lastRender = rendered;
-          refreshNoteStates();
-          refreshPlayGate();
-          setStatus(readyText());
-        }
-      })
-      .catch((err) => {
-        // A failed background render leaves the notes pending
-        // and the play gate closed, which is the truth; the
-        // status line says so too, naming what failed.
-        queued.fail(err);
-        if (player.song === parsed && !player.playing) {
-          setStatus(
-            renderFailureText(err, "so this song cannot play yet."), true);
-        }
-      });
-    return;
+    setStatus(pick ? `loading ${songName(parsed)}…` : "rendering…");
   }
-  if (restart) {
-    startPlayback();
-    return;
-  }
-  const queued = registerQueuedRender(parsed);
-  whenQuiet()
+  // Samples first: a render without them would miss every
+  // sampled voice.
+  loadSamples()
+    .then(() => (pick ? null : settle(EDIT_SETTLE_MS)))
     .then(() => {
-      if (gen !== bgGeneration || player.song !== parsed) {
-        queued.supersede();
-        return null;
-      }
-      queued.start();
+      if (gen !== bgGeneration || player.song !== parsed) return null;
       return obtainRender(parsed, { announce: false });
     })
     .then((rendered) => {
-      if (!rendered) return; // superseded while waiting
-      if (player.song === parsed && player.playing) {
+      if (!rendered || player.song !== parsed) return;
+      if (player.playing && player.seg) {
         player.pending = rendered;
         pendingRenderKeys = keySetOf(parsed);
         window.__lastRender = rendered;
+        return;
       }
-      if (player.song === parsed && !player.playing) {
-        // A stop landed while this render ran. Stage it
-        // the way the stopped path stages its render, so
-        // the picked song is ready to play instead of
-        // sitting dirty behind a gate nothing reopens:
-        // with no catalogue pass warming every song at
-        // load, this landing is the only one this pick
-        // will ever get.
-        player.rendered = rendered;
-        player.dirty = false;
-        player.pending = null;
-        renderedKeys = keySetOf(parsed);
-        pendingRenderKeys = null;
-        window.__lastRender = rendered;
+      if (!player.playing) {
+        stageRender(parsed, rendered);
         refreshNoteStates();
         refreshPlayGate();
         setStatus(readyText());
       }
+      // Playing but not yet sounding (a start still waiting
+      // on its render): startPlayback's own loop picks up
+      // this song, and the shared in-flight render, itself.
     })
-    .catch(() => {
-      queued.fail();
-      /* a render that fails the gate simply never swaps in */
+    .catch((err) => {
+      // A failed render leaves the notes pending, which is
+      // the truth; the status line says so, naming what
+      // failed. While a loop plays, the last good recording
+      // simply plays on.
+      if (player.song === parsed) {
+        setStatus(
+          renderFailureText(err, player.playing
+            ? "so the last version keeps playing."
+            : "so this song cannot play yet."), true);
+      }
     });
 }
 
@@ -2271,7 +2233,10 @@ function readyText() {
       ? " · from cache"
       : ` · rendered in ${Math.round(player.rendered.renderMs)} ms`;
   }
-  if (s.warnings.length) msg += ` · ${s.warnings[0]}`;
+  // A catalogue song's transcription quirks are not the
+  // visitor's to fix, so its warnings stay out of the line;
+  // an edited or new song shows the first one.
+  if (s.warnings.length && !s.catalogue) msg += ` · ${s.warnings[0]}`;
   return msg;
 }
 
@@ -2283,16 +2248,16 @@ function showIssues(parsed) {
   setStatus(readyText());
 }
 
-// The play gate: while stopped, play is enabled only when
-// a verified render is staged for the current song and the
-// song has not been edited since. Every staging path calls
-// this when a render lands, and every adoption calls it when
-// it dirties the song, so the button always tells the truth
-// about whether pressing it could play.
+// The play gate. It used to stay shut until a render was
+// staged, which left play greyed out for the whole render
+// after every pick and read as broken; now a press simply
+// waits for the render that is already running.
 function refreshPlayGate() {
-  playBtn.disabled = player.playing
-    ? false
-    : !(player.rendered && !player.dirty);
+  // Play is open whenever there is a song: pressed before
+  // the song's render lands, it waits for that render (the
+  // same one already running, never a second) and then
+  // plays. Only a song that failed to parse closes it.
+  playBtn.disabled = !player.playing && !player.song;
 }
 
 function setPlayUI(playing) {
@@ -2308,8 +2273,10 @@ function updateTempoUI() {
 
 const gridState = { letter: null };
 
+// The labels a person reads: E♭4, not the MML spelling e-4.
 const pitchName = (midi) =>
-  PC_NAME[midi % 12].replace(/^./, (c) => c.toUpperCase()) +
+  PC_NAME[midi % 12].replace(/^./, (c) => c.toUpperCase())
+    .replace("-", "\u266d") +
   (Math.floor(midi / 12) - 1);
 
 function currentChannel() {
@@ -2385,11 +2352,25 @@ function blockTop(lane, cell) {
 // The pitch lanes of a channel, highest first, with one
 // spare lane above and below the used pitches: the same rows
 // the cell grid built.
+// Every semitone between the channel's lowest and highest
+// note gets a lane, with LANE_SPARE more above and below, so
+// a note can go on any pitch in the channel's range and a
+// little past it, not only on pitches the song already uses.
+// An empty channel gets two octaves up from its own octave.
+const LANE_SPARE = 2;
 function laneRows(ch) {
-  const pitches = [...new Set(ch.notes.map((n) => n.midi))].sort((a, b) => b - a);
-  if (!pitches.length) return [];
-  return [pitches[0] + 1, ...pitches, pitches[pitches.length - 1] - 1]
-    .filter((m, i, a) => m >= 24 && m <= 96 && a.indexOf(m) === i);
+  let hi, lo;
+  if (ch.notes.length) {
+    const pitches = ch.notes.map((n) => n.midi);
+    hi = Math.max(...pitches) + LANE_SPARE;
+    lo = Math.min(...pitches) - LANE_SPARE;
+  } else {
+    lo = ((ch.oct ?? 4) + 1) * 12;
+    hi = lo + 24;
+  }
+  const rows = [];
+  for (let m = Math.min(96, hi); m >= Math.max(24, lo); m--) rows.push(m);
+  return rows;
 }
 
 // The steps the viewport shows, as [lo, hi): originX is the
@@ -2516,8 +2497,10 @@ function buildGrid() {
 function* channelStripSteps(ch, song) {
   const head = document.createElement("div");
   head.className = "gchan";
-  const used = [...new Set(ch.notes.map((n) => n.inst))]
-    .map((i) => INSTRUMENTS[i].name).join(", ");
+  const insts = ch.notes.length
+    ? [...new Set(ch.notes.map((n) => n.inst))]
+    : [ch.inst ?? 1];
+  const used = insts.map((i) => INSTRUMENTS[i].name).join(", ");
   head.innerHTML =
     `<span class="gchan__name">${ch.letter}</span>` +
     `<span class="gchan__inst">${used}</span>`;
@@ -2705,9 +2688,6 @@ function followPlayhead(step) {
   const maxScroll = Math.max(0, panelEl.scrollWidth - panelEl.clientWidth);
   const target = Math.min(Math.max(0, x - lead), maxScroll);
   if (panelEl.scrollLeft !== target) {
-    // Stamp before assigning: the scroll event this causes
-    // is the follow's own, and markInteract lets it pass.
-    lastFollowScrollAt = performance.now();
     panelEl.scrollLeft = target;
   }
 }
@@ -2729,8 +2709,8 @@ function gridEdit(ch, step, midi) {
         [...notes].reverse().find((n) => n.step <= step) || notes[0];
       fresh = {
         step, len: 2, midi,
-        inst: before ? before.inst : 1,
-        vol: before ? before.vol : 12,
+        inst: before ? before.inst : (ch.inst ?? 1),
+        vol: before ? before.vol : (ch.vol ?? 12),
       };
       notes.push(fresh);
     }
@@ -2760,12 +2740,12 @@ function gridEdit(ch, step, midi) {
     notes.sort((a, b) => a.step - b.step || a.midi - b.midi);
   }
   ch.steps = notes.reduce((mx, n) => Math.max(mx, n.step + n.len), 0);
-  player.song.steps = player.song.channels
-    .reduce((mx, c) => Math.max(mx, c.steps), 0);
+  player.song.steps = Math.max(player.song.minSteps || 0,
+    player.song.channels.reduce((mx, c) => Math.max(mx, c.steps), 0));
   const text = songToText(player.song);
   textEl.value = notesText(player.song);
   const parsed = parseSong(text);
-  if (parsed.ok) adoptSong(parsed);
+  if (parsed.ok) { adoptSong(parsed); saveMine(); }
 }
 
 gridEl.addEventListener("click", (event) => {
@@ -2918,8 +2898,8 @@ window.__liveNotes = {
 
 /* ----- song adoption ----- */
 
-function adoptSong(parsed, { restart = false } = {}) {
-  songChanged(parsed, { restart });
+function adoptSong(parsed, { restart = false, pick = false } = {}) {
+  songChanged(parsed, { restart, pick });
   if (!gridState.letter ||
       !parsed.channels.some((c) => c.letter === gridState.letter)) {
     gridState.letter = parsed.channels[0]?.letter ?? null;
@@ -3004,9 +2984,15 @@ function loadSong(key, { restart = false } = {}) {
   const song = SONGS[key];
   if (!song) return;
   const parsed = parseSong(song.text + "\n");
+  // A catalogue song as written: held to the full render
+  // check, and its transcription warnings kept quiet. Any
+  // edit re-parses it into a song without this mark.
+  parsed.catalogue = key;
+  currentMine = null;
   markSongButton(key);
+  updateMineUI();
   if (panelEl) panelEl.scrollLeft = 0;
-  if (parsed.ok) adoptSong(parsed, { restart });
+  if (parsed.ok) adoptSong(parsed, { restart, pick: true });
   else showIssues(parsed);
   textEl.value = notesText(parsed);
   fitText();
@@ -3017,6 +3003,163 @@ for (const btn of document.querySelectorAll("[data-song]")) {
     loadSong(btn.dataset.song, { restart: player.playing });
   });
 }
+
+/* ----- your songs ----- */
+
+// A new song starts empty, with one line per channel of the
+// song on screen and each line keeping that channel's
+// instrument, volume and octave, at the same tempo: the
+// same band, a blank page. Songs made here are kept in this
+// browser's localStorage, listed under "your songs" at the
+// top of the song list, and saved again on every edit.
+const MINE_KEY = "music-maker:songs";
+const NEW_SONG_STEPS = 128; // eight bars of 4/4
+const mineGroupEl = document.querySelector("[data-mine-group]");
+const mineListEl = document.querySelector("[data-mine-list]");
+const newSongBtn = document.querySelector("[data-new-song]");
+const deleteSongBtn = document.querySelector("[data-delete-song]");
+let currentMine = null;
+
+function readMine() {
+  try {
+    const list = JSON.parse(localStorage.getItem(MINE_KEY) || "[]");
+    return Array.isArray(list)
+      ? list.filter((m) => m && typeof m.id === "string" && typeof m.text === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeMine(list) {
+  try {
+    localStorage.setItem(MINE_KEY, JSON.stringify(list));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function mineName(text) {
+  const first = (text.split("\n").find((l) => l.trim().startsWith(";")) || "")
+    .replace(/^\s*;\s*/, "");
+  return first.split(":")[0].trim() || "untitled";
+}
+
+function renderMineList() {
+  if (!mineListEl || !mineGroupEl) return;
+  const list = readMine();
+  mineListEl.innerHTML = "";
+  mineGroupEl.hidden = list.length === 0;
+  for (const m of list) {
+    const btn = document.createElement("button");
+    btn.className = "songrow";
+    btn.type = "button";
+    btn.dataset.mine = m.id;
+    btn.setAttribute("aria-current", String(m.id === currentMine));
+    const title = document.createElement("span");
+    title.className = "songrow__title";
+    title.textContent = mineName(m.text);
+    const meta = document.createElement("span");
+    meta.className = "songrow__meta";
+    meta.textContent = "your song";
+    btn.append(title, meta);
+    btn.addEventListener("click", () => {
+      loadMine(m.id, { restart: player.playing });
+    });
+    mineListEl.appendChild(btn);
+  }
+}
+
+function updateMineUI() {
+  if (deleteSongBtn) deleteSongBtn.hidden = !currentMine;
+  for (const btn of document.querySelectorAll("[data-mine]")) {
+    const current = btn.dataset.mine === currentMine;
+    btn.setAttribute("aria-current", String(current));
+    if (current) markSongButton(null);
+  }
+}
+
+function loadMine(id, { restart = false } = {}) {
+  const m = readMine().find((x) => x.id === id);
+  if (!m) return;
+  const parsed = parseSong(m.text);
+  currentMine = id;
+  markSongButton(null);
+  updateMineUI();
+  if (panelEl) panelEl.scrollLeft = 0;
+  if (parsed.ok) adoptSong(parsed, { restart, pick: true });
+  else showIssues(parsed);
+  textEl.value = notesText(parsed);
+  fitText();
+}
+
+// Save the song on screen, if it is one of yours: its
+// header plus the notes box, which every edit path has
+// already brought up to date by the time this runs.
+function saveMine() {
+  if (!currentMine || !player.song) return;
+  const list = readMine();
+  const m = list.find((x) => x.id === currentMine);
+  if (!m) return;
+  const head = (player.song.header || []).filter((l) => l.trim()).join("\n");
+  m.text = (head ? head + "\n" : "") + textEl.value.trim() + "\n";
+  if (!writeMine(list)) setStatus("Could not save: this browser's storage is full or off.", true);
+}
+
+function newSongText(from) {
+  const list = readMine();
+  let n = list.length + 1;
+  const names = new Set(list.map((m) => mineName(m.text)));
+  while (names.has(`My song ${n}`)) n++;
+  const year = new Date().getFullYear();
+  const lines = [
+    `; My song ${n}: your song (this browser, ${year})`,
+    `; length: ${NEW_SONG_STEPS} steps`,
+  ];
+  from.channels.forEach((ch, i) => {
+    const first = ch.notes[0];
+    const inst = first ? first.inst : (ch.inst ?? 1);
+    const vol = first ? first.vol : (ch.vol ?? 12);
+    const mids = ch.notes.map((x) => x.midi).sort((a, b) => a - b);
+    const mid = mids.length ? mids[Math.floor(mids.length / 2)] : ((ch.oct ?? 4) + 1) * 12;
+    // The lanes start an octave below the channel's middle
+    // note, so the two octaves on show sit where it played.
+    const oct = Math.max(1, Math.min(6, Math.floor(mid / 12) - 2));
+    lines.push(`${ch.letter} @${inst}${i === 0 ? ` t${from.tempo}` : ""} v${vol} o${oct}`);
+  });
+  return lines.join("\n") + "\n";
+}
+
+newSongBtn?.addEventListener("click", () => {
+  if (!player.song) return;
+  const text = newSongText(player.song);
+  const id = "s" + Date.now().toString(36);
+  const list = readMine();
+  list.unshift({ id, text });
+  if (!writeMine(list)) {
+    setStatus("Could not save a new song: this browser's storage is full or off.", true);
+    return;
+  }
+  // Stop first, so the old song's audio never runs on under
+  // the empty grid of the new one.
+  if (player.playing) stopPlayback();
+  renderMineList();
+  loadMine(id, { restart: false });
+  mineListEl?.closest(".songlist")?.scrollTo({ top: 0 });
+});
+
+deleteSongBtn?.addEventListener("click", () => {
+  if (!currentMine) return;
+  const list = readMine();
+  const m = list.find((x) => x.id === currentMine);
+  if (!m || !window.confirm(`Delete ${mineName(m.text)}? This cannot be undone.`)) return;
+  writeMine(list.filter((x) => x.id !== currentMine));
+  currentMine = null;
+  renderMineList();
+  if (player.playing) stopPlayback();
+  loadSong("storms");
+});
 
 /* ----- transport ----- */
 
@@ -3064,7 +3207,11 @@ for (const btn of document.querySelectorAll("[data-tempo]")) {
     }
     textEl.value = lines.join("\n");
     const parsed = parseBoxText();
-    if (parsed.ok) { markSongButton(null); adoptSong(parsed); }
+    if (parsed.ok) {
+      if (!currentMine) markSongButton(null);
+      adoptSong(parsed);
+      saveMine();
+    }
   });
 }
 
@@ -3097,8 +3244,9 @@ textEl.addEventListener("input", () => {
   textTimer = setTimeout(() => {
     const parsed = parseBoxText();
     if (!parsed.ok) { showIssues(parsed); return; }
-    markSongButton(null);
+    if (!currentMine) markSongButton(null);
     adoptSong(parsed);
+    saveMine();
   }, 300);
 });
 
@@ -3133,6 +3281,7 @@ if (wordmark && !window.matchMedia("(hover: hover)").matches) {
 setUpThemeToggle();
 setUpClock();
 setUpKeys();
+renderMineList();
 loadSong("storms");
 
 // The boot's view of this page's real startup work: the samples

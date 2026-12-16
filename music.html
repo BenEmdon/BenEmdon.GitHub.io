@@ -87,7 +87,9 @@
       <section class="section maker">
         <h2 class="section__title" id="music-maker"><span class="prompt" aria-hidden="true">$</span> music-maker<a class="anchor" href="#music-maker" aria-label="Link to this section">#</a></h2>
         <p>
-          A small music maker. Pick a song and press play.
+          A small music maker. Pick a song and press play, then
+          change it while it plays, or start your own with the
+          same instruments.
         </p>
         <div class="music-transport">
           <button class="music-btn music-btn--play" type="button" data-play aria-pressed="false">play</button>
@@ -97,11 +99,17 @@
             <span class="music-tempo__value" data-tempo-value>120 bpm</span>
             <button class="music-btn" type="button" data-tempo="1" aria-label="Faster">+</button>
           </span>
+          <button class="music-btn" type="button" data-new-song>new song</button>
+          <button class="music-btn" type="button" data-delete-song hidden>delete song</button>
         </div>
         <p class="music-status" data-status aria-live="polite"></p>
         <div class="music-group music-group--songs">
           <span class="music-group__label" id="songs-label">songs</span>
           <div class="songlist" role="group" aria-labelledby="songs-label">
+            <div data-mine-group hidden>
+              <p class="songlist__group">Your songs</p>
+              <div data-mine-list></div>
+            </div>
             <p class="songlist__group">The Legend of Zelda: Ocarina of Time</p>
             <button class="songrow" type="button" data-song="storms" aria-current="false">
               <span class="songrow__title">Song of Storms</span>
@@ -212,9 +220,20 @@
           <div data-grid></div>
         </div>
         <p class="music-hint">
-          Every channel has its own grid, one under another. Rows
-          are pitches, high at the top. Notes in the same column
-          on one channel sound together, as a chord.
+          Every channel has its own grid, one under another. Click
+          an empty cell to place a note, click the end of a note to
+          trim it, click its first cell to remove it, and click the
+          cell just after a note to stretch it. Rows are pitches,
+          high at the top. Notes in the same column on one channel
+          sound together, as a chord. A note you place sounds at
+          once, and wears amber until the music catches up with it,
+          a moment later; a note you remove lingers as a dashed
+          ghost until then.
+        </p>
+        <p class="music-hint">
+          New song starts an empty song with the instruments of the
+          one on screen. Your songs are kept in this browser, at the
+          top of the list, and saved as you go.
         </p>
         <pre class="divider" aria-hidden="true">░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
         <div class="music-group" data-song-facts hidden>
@@ -246,7 +265,10 @@
         <p>
           Every song is written as text, one line per channel, in a
           tiny music language. The grid and the text are two views
-          of one song.
+          of one song: edit either one and the other follows, even
+          mid-song. A typo never breaks the page: the problem shows
+          in plain words above the text, and the last good version
+          is the one that plays.
         </p>
         <p>
           The language is a small subset of MML, the format Japanese
@@ -281,8 +303,10 @@
         <p>
           Everything lands on a sixteenth-note grid. That grid is
           what lets the text and the grid view stay two views of
-          one song, one line per channel with every length spelled
-          out.
+          one song. After a grid edit the text is rewritten in a
+          plain standard form, one line per channel with every
+          length spelled out. Text you type by hand is left as you
+          typed it until then.
         </p>
         <pre class="code">A @6 t190 o4 d f >d</pre>
         <p>
@@ -295,8 +319,9 @@
           whole loop into one stretch of audio, start to finish,
           and then loops that recording. No timer places notes
           while the music plays, so a busy page cannot make it
-          stutter. A tempo change renders again and
-          swaps in at the next loop boundary.
+          stutter. An edit or a tempo change renders again, and
+          the new recording takes over on the next step, at the
+          same spot in the song.
         </p>
         <p>
           The rendering path, in three small pictures:
@@ -334,21 +359,22 @@ F to H      ----/</pre>
           is one recording per song, not one per channel, and
           nothing is mixed live while the music plays.
         </p>
-        <pre class="code">a tempo change
+        <pre class="code">an edit, or a tempo change
             |
             v
 the new loop renders
 in the background
             |
             v
-at the next loop boundary
-the new recording takes over</pre>
+on the next step, at the same
+spot, the new recording takes over</pre>
         <p>
-          Changing the tempo while a song plays does not stop it.
-          The old recording plays on to the boundary, then stops
-          as the new one starts, already inside its loop. While
-          the song is stopped, a tempo change waits for the next
-          press of play.
+          Editing while a song plays does not stop it. The old
+          recording plays on until the new one is ready, then the
+          two cross over in a few hundredths of a second, on a
+          step, so the song carries on from where it was. Picking
+          another song while one plays stops the old one at once
+          and starts the new one as soon as it is rendered.
         </p>
         <p>
           Two families of voices do the playing. The chip voices
@@ -381,7 +407,7 @@ the new recording takes over</pre>
 
     <script>window.SiteChrome && SiteChrome.keys([["1","music maker"],["2","how it works"]])</script>
 
-    <script type="module" src="assets/js/music.js?v=20261123-lazy"></script>
+    <script type="module" src="assets/js/music.js?v=20261216-fixes"></script>
     <script type="module" src="assets/js/keycaps.js"></script>
   </body>
 </html>
