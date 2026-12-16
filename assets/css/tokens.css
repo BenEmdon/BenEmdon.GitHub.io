@@ -70,6 +70,30 @@
   --page-gutter: 1.5rem;
 
   --motion-step: 75ms;
+
+  /* --- pixel UI ---
+     One UI pixel is 2px: the theme scene's cell and the corner
+     loader's cell. Frames, rules and markers that sit beside the
+     pixel art are drawn in whole UI pixels, never 1px hairlines,
+     so the chrome reads at the same grain as the art beside it.
+     The notch is the pixel-art rounded corner: a frame's four
+     corner pixels are left out, the way the loader's gold frame
+     and the keycaps turn their corners. */
+  --px: 2px;
+  --pixel-notch: polygon(
+    var(--px) 0,
+    calc(100% - var(--px)) 0,
+    calc(100% - var(--px)) var(--px),
+    100% var(--px),
+    100% calc(100% - var(--px)),
+    calc(100% - var(--px)) calc(100% - var(--px)),
+    calc(100% - var(--px)) 100%,
+    var(--px) 100%,
+    var(--px) calc(100% - var(--px)),
+    0 calc(100% - var(--px)),
+    0 var(--px),
+    var(--px) var(--px)
+  );
 }
 
 :root[data-theme="light"] {
