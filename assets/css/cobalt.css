@@ -1,0 +1,83 @@
+/*
+  Experiment: engraved-dither. Today's pixel site, printed in two inks.
+
+  Everything pixel stays: Iosevka, the wordmark, the theme picker, the
+  loader, the portrait, the dividers and the bloom. Only the palette
+  moves, to the cobalt and cream of an old engraved print. Light is
+  cobalt ink on cream paper; dark is the inverse plate, cream ink on a
+  deep cobalt ground. The meadow keeps its scene and weather but is
+  dithered to the two inks in meadow.js and moved out of the column to
+  bleed off the bottom of the page, the way a print's illustration runs
+  off its edge.
+
+  Loaded after components.css, so these remaps win without touching the
+  original token file.
+*/
+:root {
+  --paper: #f2ead8;
+  --cobalt: #1f3fb5;
+  --cobalt-deep: #15256e;
+  --cobalt-night: #162c86;
+
+  --page-background: light-dark(var(--paper), var(--cobalt-night));
+  --page-subtle: light-dark(#e9dfc7, #1d369a);
+  --page-rule: light-dark(#d3c6a4, #34509f);
+  --page-color: light-dark(var(--cobalt-deep), #f5eedd);
+  --muted-color: light-dark(#55608f, #b8c1e8);
+  --accent-color: light-dark(var(--cobalt), #ffe6a3);
+  --accent-pulse-color: light-dark(#7d93e6, #fff3cf);
+  --inverted-color: light-dark(var(--paper), var(--cobalt-night));
+
+  /* The portrait is a small print of its own: cobalt on cream in both
+     themes, so it never inverts like a negative. */
+  --dither-ink: var(--cobalt-deep);
+  --dither-paper: var(--paper);
+}
+
+.hiring-frame {
+  --crystal-deep: light-dark(#1f3fb5, #8f9fe0);
+  --crystal-mid: light-dark(#6f86e0, #d9c98e);
+  --crystal-core: light-dark(#b9c6f2, #ffe6a3);
+  --crystal-glint: light-dark(#e8ecfb, #fff8e6);
+}
+
+/* The page ends on the print: no bottom padding under it. */
+body {
+  padding-block-end: 0;
+}
+
+/* The meadow, full-bleed under the footer. Its color is the ink and its
+   background the paper; meadow.js reads both back resolved. */
+.meadow {
+  border: 0;
+  margin-block-start: var(--step-2);
+  margin-inline: calc(-1 * var(--page-gutter));
+  color: light-dark(var(--cobalt), var(--paper));
+  background: var(--page-background);
+  line-height: 0;
+}
+
+.meadow__canvas {
+  display: block;
+  width: 100%;
+  height: clamp(200px, 32vw, 520px);
+  image-rendering: pixelated;
+}
+
+/* The staging badge, the same as blog.css's. */
+.tag {
+  display: inline-block;
+  font-size: var(--text-caption);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-color);
+  border: var(--px, 2px) solid var(--page-rule);
+  padding-inline: 1ch;
+}
+
+.tag-link,
+.tag-link:hover,
+.tag-link:focus-visible {
+  background: none;
+  color: inherit;
+}

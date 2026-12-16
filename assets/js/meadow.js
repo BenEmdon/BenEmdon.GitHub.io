@@ -1082,8 +1082,67 @@ function paint(ctx, frame, revealed, fx) {
       px[o + 3] = 255;
     }
   }
-  ctx.putImageData(frame, 0, 0);
+  blitDuotone(ctx, frame);
 }
+
+
+/* ---------- duotone (experiment: engraved-dither) ----------
+
+   The cobalt experiment keeps the meadow's geometry, weather and both
+   palettes, then prints the frame in two inks. Each 144 x 60 frame is
+   resampled to the canvas, which is sized to the figure in 2px dots
+   (one UI pixel, --px), and every dot is thresholded on a 4 x 4 Bayer
+   matrix by the cell's luminance. The two inks are read back resolved
+   from CSS: the figure's color and background-color. By day the dark
+   tones take the cobalt ink and the light tones the cream page; by
+   night it flips, so the deep sky melts into the cobalt page and the
+   moon, stars and lit grass come up in cream. The crop covers the
+   figure and anchors to the bottom, so the field bleeds off the page. */
+
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(
+  (v) => (v + 0.5) / 16
+);
+// Contrast windows on luminance, per theme: the palette's darkest
+// working colour maps to solid ink and its brightest to solid paper.
+const DUO_RANGE = { day: [0.2, 0.9, 1], night: [0.05, 0.52, 1.15] };
+const duo = { dark: [31, 63, 181], light: [242, 234, 216], range: DUO_RANGE.day };
+let duoOut = null;
+
+function blitDuotone(ctx, frame) {
+  const cw = ctx.canvas.width;
+  const ch = ctx.canvas.height;
+  if (!duoOut || duoOut.width !== cw || duoOut.height !== ch) {
+    duoOut = ctx.createImageData(cw, ch);
+  }
+  const src = frame.data;
+  const out = duoOut.data;
+  const scale = Math.max(cw / W, ch / H);
+  const ox = (W * scale - cw) / 2;
+  const oy = H * scale - ch;
+  const [lo, hi, gamma] = duo.range;
+  const [dr, dg, db] = duo.dark;
+  const [lr, lg, lb] = duo.light;
+  for (let y = 0; y < ch; y += 1) {
+    const sy = Math.min(H - 1, Math.floor((y + oy) / scale));
+    for (let x = 0; x < cw; x += 1) {
+      const sx = Math.min(W - 1, Math.floor((x + ox) / scale));
+      const o = (sy * W + sx) * 4;
+      const lum =
+        (0.2126 * src[o] + 0.7152 * src[o + 1] + 0.0722 * src[o + 2]) / 255;
+      let t = (lum - lo) / (hi - lo);
+      t = t <= 0 ? 0 : t >= 1 ? 1 : Math.pow(t, gamma);
+      const light = t > BAYER4[(y & 3) * 4 + (x & 3)];
+      const q = (y * cw + x) * 4;
+      out[q] = light ? lr : dr;
+      out[q + 1] = light ? lg : dg;
+      out[q + 2] = light ? lb : db;
+      out[q + 3] = 255;
+    }
+  }
+  ctx.putImageData(duoOut, 0, 0);
+}
+
+const parseRgb = (css) => (css.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
 
 /* ---------- wiring ---------- */
 
@@ -1135,12 +1194,42 @@ for (const figure of document.querySelectorAll("[data-meadow]")) {
     (systemDark.matches ? "dark" : "light");
   let theme = null;
 
+  // The two inks, resolved: the canvas's color is the ink, the
+  // figure's background the paper. Night swaps which one the light
+  // tones take.
+  function readInks() {
+    const ink = parseRgb(getComputedStyle(canvas).color);
+    const paper = parseRgb(getComputedStyle(figure).backgroundColor);
+    const night = theme === "dark";
+    duo.dark = night ? paper : ink;
+    duo.light = night ? ink : paper;
+    duo.range = night ? DUO_RANGE.night : DUO_RANGE.day;
+  }
+
+  // The canvas is sized to the figure in 2px dots, so the dither's
+  // grain matches the UI pixel at any width.
+  const DOT = 2;
+  function fit() {
+    const r = canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.round(r.width / DOT));
+    const h = Math.max(1, Math.round(r.height / DOT));
+    if (w === canvas.width && h === canvas.height) return false;
+    canvas.width = w;
+    canvas.height = h;
+    return true;
+  }
+  fit();
+  new ResizeObserver(() => {
+    if (fit()) paint(ctx, frame, revealed, fx);
+  }).observe(canvas);
+
   function applyTheme() {
     const next = resolvedTheme();
     if (next === theme) return;
     theme = next;
     scene = theme === "dark" ? nightBase : base;
     RGB = theme === "dark" ? NIGHT_RGB : DAY_RGB;
+    readInks();
     paint(ctx, frame, revealed, fx);
   }
 
