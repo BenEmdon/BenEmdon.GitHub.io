@@ -7,7 +7,7 @@
     <title>What a git push actually sends · Ben Emdon</title>
     <meta
       name="description"
-      content="A git push is a short conversation between two programs. Walking through its five steps explains why pushing one line to a big repo can still take seconds."
+      content="A git push is a five-step conversation between two programs, and most of the time it takes has nothing to do with your change."
     />
     <!-- An experiment, kept unlisted while it is reviewed. -->
     <meta name="robots" content="noindex" />
@@ -35,7 +35,7 @@
     <link rel="stylesheet" href="../assets/css/base.css?v=20261122h" />
     <link rel="stylesheet" href="../assets/css/layout.css?v=20261216-pixel2" />
     <link rel="stylesheet" href="../assets/css/components.css?v=20261216-pixel2" />
-    <link rel="stylesheet" href="../assets/css/blog.css?v=20261216-pixel" />
+    <link rel="stylesheet" href="../assets/css/blog.css?v=20261216-code" />
 
     <link rel="alternate" type="application/atom+xml" title="Ben Emdon · notes" href="feed.xml" />
   </head>
@@ -81,173 +81,55 @@
 
       <article class="post">
         <p>
-          You change one line, commit, and run <code>git push</code>. In a
-          small repo it is done before you look up. In a big monorepo it
-          can sit for seconds before anything seems to happen. Almost none
-          of that time is your line.
-        </p>
-        <p>
-          A push is a short conversation between two programs:
-          <code>send-pack</code> on your machine and
+          Push one line to a big repo and <code>git push</code> can hang for
+          seconds. Almost none of that is your line. A push is a short
+          conversation between <code>send-pack</code> on your machine and
           <code>receive-pack</code> on the server.<sup><a href="#fn1" id="fnref1">1</a></sup>
-          It has five steps, and the cost of a push lives in the ones you
-          never see.
+          Here is all of it.
         </p>
 
-        <h2>1. The server lists every ref</h2>
-        <p>
-          <code>receive-pack</code> speaks first. It advertises its refs,
-          one line per branch and tag, each an object id and a name. The
-          first line also carries the capabilities it supports, like
-          <code>report-status</code>, <code>delete-refs</code>,
-          <code>ofs-delta</code>, <code>atomic</code> and
-          <code>push-options</code>.
-        </p>
-        <p>
-          It lists all of them. You are pushing one branch, and you still
-          download every ref name and hash the server is willing to show
-          you. The only lever is server-side:
-          <code>receive.hideRefs</code> can keep whole namespaces out of
-          the list.
-        </p>
-        <p>
-          Fetch fixed this years ago with protocol v2. A v2 client asks
-          with <code>ls-refs</code> and a <code>ref-prefix</code>, and gets
-          back roughly what it asked for. Push never moved over. Protocol
-          v2 defines <code>ls-refs</code>, <code>fetch</code>,
-          <code>object-info</code> and <code>bundle-uri</code>, and
-          nothing for push.<sup><a href="#fn2" id="fnref2">2</a></sup> So
-          the full advertisement is the first thing every push pays for.
-        </p>
+        <h2>The conversation</h2>
+        <ol>
+          <li>The server lists every ref it has, with its commit id. Every ref, on every push.</li>
+          <li>Your client sends one line per ref it wants to change: old id, new id, ref name.</li>
+          <li>
+            Your client sends a pack of the objects the server is missing.
+            There's no back and forth to work that out. It compares against the
+            refs the server just listed.<sup><a href="#fn2" id="fnref2">2</a></sup>
+          </li>
+          <li>The server indexes the pack, runs the <code>pre-receive</code> and <code>update</code> hooks, then moves the refs.</li>
+          <li>It reports back, one line per ref.</li>
+        </ol>
 
-        <h2>2. The client says what should change</h2>
-        <p>
-          Next the client sends one command per ref: the old id, the new
-          id, and the ref name. An old id of all zeros means create. A new
-          id of all zeros means delete.
-        </p>
-        <p>
-          The old id is a compare-and-swap. The server only moves the ref
-          if it still points where the client thinks it does. If someone
-          else landed a change in between, that ref is rejected and the
-          others carry on, unless you asked for
-          <code>--atomic</code>, which makes it all or nothing.
-        </p>
+        <pre class="code post__code"><span class="tok-ok">unpack ok</span>
+<span class="tok-ok">ok</span> <span class="tok-ref">refs/heads/debug</span>
+<span class="tok-ng">ng</span> <span class="tok-ref">refs/heads/master</span> <span class="tok-comment">non-fast-forward</span></pre>
 
-        <h2>3. The pack, with no negotiation</h2>
-        <p>
-          Fetch has a negotiation: rounds of &ldquo;have&rdquo; and
-          &ldquo;ACK&rdquo; until both sides agree on commits they share.
-          Push, by default, has none. The client looks at the advertised
-          refs, keeps the ones whose commits it already has locally, and
-          packs everything reachable from the new tips that is not
-          reachable from those.
-        </p>
-        <p>
-          The pack is usually thin. Its deltas can point at objects the
-          client knows the server has, without including them, and the
-          server fills them back in when it indexes the pack. That is why
-          a one-line change sends a few hundred bytes and not a fresh copy
-          of the file.
-        </p>
-        <p>
-          The catch is that the client can only exclude what it
-          recognizes. If the server&rsquo;s tip for <code>main</code> is a
-          commit you have not fetched, it is useless as a boundary, and
-          the client falls back to older commits it does know. A stale
-          clone sends more than it needs to.
-          <code>push.negotiate</code> runs a fetch-style negotiation first
-          to find better common commits. It is off unless you turn it
-          on.<sup><a href="#fn3" id="fnref3">3</a></sup>
-        </p>
-        <p>
-          A pack is sent even when the server already has every object;
-          the spec says it must be an empty one. Only a push that does
-          nothing but delete refs skips the pack.
-        </p>
-
-        <h2>4. The server checks everything</h2>
-        <p>
-          Small pushes, under <code>receive.unpackLimit</code> objects,
-          are exploded into loose objects. Bigger ones are kept as a pack
-          and indexed, which means resolving every delta and hashing every
-          object. With <code>receive.fsckObjects</code> on, each object is
-          also checked for being well formed.
-        </p>
-        <p>
-          All of this happens in quarantine. Incoming objects land in a
-          temporary directory and only move into the real object store
-          once the push is accepted. A rejected push leaves nothing
-          behind.<sup><a href="#fn4" id="fnref4">4</a></sup>
-        </p>
-        <p>
-          Then the connectivity check: every object reachable from the new
-          tips has to exist, either in the pack or already in the repo.
-          This is what stops a push from pointing a branch at history the
-          server does not have. It walks from the new objects back to the
-          existing graph, so its cost grows with what you sent and with
-          how the repo is laid out.
-        </p>
-        <p>
-          Then the hooks. <code>pre-receive</code> runs once and can
-          reject the whole push. <code>update</code> runs once per ref.
-          The refs move, each one checked against its old id. Then
-          <code>post-receive</code> and <code>post-update</code> run, and
-          their exit codes are ignored. Server-side policy lives in these
-          hooks, which is why a push can be slow for reasons that have
-          nothing to do with Git.
-        </p>
-
-        <h2>5. The verdict</h2>
-        <p>
-          The server answers with a report: one line for the pack, then
-          one per ref.
-        </p>
-        <pre class="code">unpack ok
-ok refs/heads/debug
-ng refs/heads/master non-fast-forward</pre>
-        <p>
-          Anything a hook prints rides back alongside it on a side band,
-          which is where the <code>remote:</code> lines in your terminal
-          come from.
-        </p>
-
-        <h2>Where the time goes in a big repo</h2>
+        <h2>Where the time goes</h2>
         <ul>
           <li>
-            <strong>The advertisement.</strong> It scales with the number
-            of refs, on every push. Every CI run or review that leaves a
-            ref behind makes every later push a little slower.
+            <strong>The ref list.</strong> A repo with a few hundred thousand
+            refs sends all of them before you say anything.
+            <code>receive.hideRefs</code> trims it.
           </li>
           <li>
-            <strong>Building the pack.</strong> The client walks history
-            to decide what to send. Reachability bitmaps make this cheap
-            when your clone has them, and <code>push.useBitmaps</code> is
-            on by default.
+            <strong>Building the pack.</strong> Your client walks history to
+            find what's missing. <code>push.useBitmaps</code> makes that walk cheap.
           </li>
           <li>
-            <strong>Indexing and connectivity.</strong> Both grow with the
-            number of objects sent and the shape of the graph they attach
-            to.
+            <strong>Checking the pack.</strong> The server indexes it and
+            checks every new object connects. Small pushes, under
+            <code>receive.unpackLimit</code> objects, get unpacked loose instead.
           </li>
           <li>
-            <strong>Hooks.</strong> Policy checks, CI triggers and
-            mirroring often cost more than all of the Git work combined.
-          </li>
-          <li>
-            <strong>Ref updates.</strong> With tens of thousands of refs,
-            writing one ref can mean rewriting a big
-            <code>packed-refs</code> file. The newer reftable backend
-            exists largely to fix that.
+            <strong>Hooks.</strong> <code>pre-receive</code> holds the whole
+            push until it exits. A slow hook is a slow push.<sup><a href="#fn3" id="fnref3">3</a></sup>
           </li>
         </ul>
-        <p>
-          None of this is visible from <code>git push</code>, and most
-          days that is fine. When a one-line push takes seconds, run it
-          again with <code>GIT_TRACE_PACKET=1</code>. You will see the
-          whole conversation, and usually which of the five steps is
-          eating the time.
-        </p>
+
+        <h2>Watch it yourself</h2>
+        <pre class="code post__code"><span class="tok-env">GIT_TRACE_PACKET</span>=<span class="tok-num">1</span> <span class="tok-cmd">git push</span> <span class="tok-arg">origin debug</span></pre>
+        <p>Every line of the conversation prints to stderr.</p>
 
         <footer class="post__notes">
           <p id="fn1">
@@ -256,19 +138,15 @@ ng refs/heads/master non-fast-forward</pre>
             <a href="#fnref1" aria-label="Back to the reference">&#8617;</a>
           </p>
           <p id="fn2">
-            2. Git, &ldquo;gitprotocol-v2&rdquo;:
-            <a href="https://git-scm.com/docs/gitprotocol-v2">git-scm.com/docs/gitprotocol-v2</a>
+            2. Fetch negotiates. Push doesn't, unless you turn on
+            <code>push.negotiate</code>:
+            <a href="https://git-scm.com/docs/git-config#Documentation/git-config.txt-pushnegotiate">git-scm.com/docs/git-config</a>
             <a href="#fnref2" aria-label="Back to the reference">&#8617;</a>
           </p>
           <p id="fn3">
-            3. Git, push configuration:
-            <a href="https://git-scm.com/docs/git-config#Documentation/git-config.txt-pushnegotiate">git-scm.com/docs/git-config</a>
-            <a href="#fnref3" aria-label="Back to the reference">&#8617;</a>
-          </p>
-          <p id="fn4">
-            4. Git, &ldquo;git-receive-pack&rdquo;, quarantine environment:
+            3. Git, &ldquo;git-receive-pack&rdquo;:
             <a href="https://git-scm.com/docs/git-receive-pack">git-scm.com/docs/git-receive-pack</a>
-            <a href="#fnref4" aria-label="Back to the reference">&#8617;</a>
+            <a href="#fnref3" aria-label="Back to the reference">&#8617;</a>
           </p>
         </footer>
       </article>

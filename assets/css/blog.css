@@ -130,10 +130,37 @@
   gap: var(--step);
 }
 
-/* Inline code in posts. The page is already set in a mono face, and a
-   browser's default monospace runs larger and breaks the 24px grid, so
-   code keeps the body face and size. */
+/* Inline code in posts: a small chip on the subtle page wash, so a
+   command or config key reads as code at a glance. It keeps the body
+   face and size, and pads only sideways, so the 24px rhythm holds. */
 .post code {
   font: inherit;
+  padding-inline: 0.3em;
+  background: var(--page-subtle);
+  box-shadow: inset 0 calc(-1 * var(--px, 2px)) 0 var(--page-rule);
+  overflow-wrap: anywhere;
 }
 
+/* Code blocks in posts use the site's framed .code panel at body size,
+   so a block is whole lines on the grid. */
+.post__code {
+  font-size: var(--text-small);
+  line-height: var(--step);
+  padding-block: calc(var(--step-half) - var(--px, 2px));
+}
+
+/* Syntax colours. Hand-tagged spans, no highlighter script. Each colour
+   is a light-dark pair picked to stay readable on --page-subtle. */
+.post__code {
+  --tok-cmd: var(--accent-color);
+  --tok-env: light-dark(#8a4b00, #e3b25c);
+  --tok-ok: light-dark(#1a7f37, #6fcf8a);
+  --tok-ng: light-dark(#b42318, #f08a7e);
+}
+
+.tok-cmd { color: var(--tok-cmd); }
+.tok-env, .tok-num { color: var(--tok-env); }
+.tok-ok { color: var(--tok-ok); }
+.tok-ng { color: var(--tok-ng); }
+.tok-ref, .tok-arg { color: var(--page-color); }
+.tok-comment { color: var(--muted-color); }
