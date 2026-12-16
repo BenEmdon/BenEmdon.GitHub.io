@@ -1,15 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Ben Emdon · notes</title>
-  <subtitle>Notes on source control and code review at agent scale.</subtitle>
+  <subtitle>Notes on source control and code review, from Git internals up to agent scale.</subtitle>
   <link href="https://benemdon.github.io/blog/" rel="alternate" />
   <link href="https://benemdon.github.io/blog/feed.xml" rel="self" />
   <id>https://benemdon.github.io/blog/</id>
-  <updated>2026-10-21T00:00:00Z</updated>
+  <updated>2026-12-16T00:00:00Z</updated>
   <author>
     <name>Ben Emdon</name>
     <uri>https://benemdon.github.io/</uri>
   </author>
+
+  <entry>
+    <title>What a git push actually sends</title>
+    <link href="https://benemdon.github.io/blog/what-a-git-push-actually-sends.html" />
+    <id>https://benemdon.github.io/blog/what-a-git-push-actually-sends.html</id>
+    <published>2026-12-16T00:00:00Z</published>
+    <updated>2026-12-16T00:00:00Z</updated>
+    <summary>A git push is a short conversation between two programs. Walking through its five steps explains why pushing one line to a big repo can still take seconds.</summary>
+  </entry>
 
   <entry>
     <title>Indexing the commit cloud</title>
