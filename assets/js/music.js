@@ -36,7 +36,8 @@
 
 import { createThemeScene } from "./theme-scene.js";
 import { animateWordmark, setUpStaticWordmark } from "./wordmark.js";
-import { renderCacheKey, readRender, writeRender, verifyRenderData } from "./render-cache.js";
+import { renderCacheKey, readRender, writeRender, verifyRenderData } from "./render-cache.js?v=11";
+import { shapeSample, playSample } from "./sample-voice.js?v=1";
 import { runBoot, registerTask } from "./boot.js?v=20261122s";
 
 /* ---------- boot ---------- */
@@ -1214,7 +1215,7 @@ function loadSamples() {
         fetch(AUDIO_BASE + file)
           .then((r) => { if (!r.ok) throw new Error(file); return r.arrayBuffer(); })
           .then((ab) => decoder.decodeAudioData(ab))
-          .then((buf) => sampleSets.get(idx).push([root, buf]))
+          .then((buf) => sampleSets.get(idx).push([root, shapeSample(decoder, buf, inst.name)]))
           .catch(() => { /* a missing sample silences its notes, nothing more */ })
       );
     }
@@ -1427,73 +1428,10 @@ function pianoRingCap(song) {
     ? 0.25 : null;
 }
 
+// The sampled voices live in sample-voice.js, shared with the
+// home page demo so both render a song the same way.
 function scheduleSample(ctx, outs, n, t, dur, ringCap = null) {
-  const inst = INSTRUMENTS[n.inst];
-  const set = sampleSets.get(n.inst);
-  if (!set || !set.length) return;
-  let [root, buf] = set[0];
-  for (const cand of set) {
-    if (Math.abs(cand[0] - n.midi) < Math.abs(root - n.midi)) [root, buf] = cand;
-  }
-  const src = ctx.createBufferSource();
-  src.buffer = buf;
-  const rate = Math.pow(2, (n.midi - root) / 12);
-  src.playbackRate.value = rate;
-  const g = ctx.createGain();
-  src.connect(g);
-  const p = g.gain, peak = (n.vol / 15) * 0.85;
-  p.setValueAtTime(0, t);
-  p.linearRampToValueAtTime(peak, t + 0.008);
-  let stopAt = t + dur + 0.1;
-  if (inst.name === "piano") {
-    // A long press, simulated. The other sampled voices are faded
-    // to zero at the written end of the note; the piano is not.
-    // Its gain stays at peak past the written end and the
-    // recording's own decay becomes the release, so the note
-    // rings until the sample itself runs out and later notes
-    // sound over the ring, the way they do with the damper pedal
-    // down. The ring can never outlast the recording: 3.6 s of
-    // sample, stretched or squeezed by the shift from the
-    // nearest root. One short fade across the recording's last
-    // 0.12 s keeps a sample that was trimmed before it fully
-    // decayed from clicking off.
-    const ringEnd = t + buf.duration / rate;
-    // In the capped song the fade runs from the written end
-    // of the note across the release instead, so the ring is
-    // done shortly after the note is. A note whose written
-    // end plus the release already runs past the recording
-    // keeps the full ring; the cap only ever shortens.
-    let fadeFrom = ringEnd - 0.12, fadeTo = ringEnd;
-    if (ringCap !== null && t + dur + ringCap < ringEnd) {
-      fadeFrom = t + dur;
-      fadeTo = t + dur + ringCap;
-    }
-    p.setValueAtTime(peak, Math.max(t + 0.008, fadeFrom));
-    p.linearRampToValueAtTime(0, fadeTo);
-    stopAt = fadeTo + 0.1;
-  } else {
-    p.setValueAtTime(peak, Math.max(t + 0.008, t + dur - 0.07));
-    p.linearRampToValueAtTime(0, t + dur + 0.02);
-  }
-  g.connect(outs.dry);
-  if (inst.verb) {
-    const send = ctx.createGain();
-    send.gain.value = inst.verb;
-    g.connect(send).connect(outs.verb);
-  }
-  if (inst.vib && dur > 0.35) {
-    // The susNV flute has no vibrato of its own; the N64 applied
-    // it in the engine, late and shallow, so here it is likewise.
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = 5.2;
-    const depth = ctx.createGain();
-    depth.gain.value = 16;
-    lfo.connect(depth).connect(src.detune);
-    lfo.start(t + 0.18);
-    lfo.stop(t + dur + 0.05);
-  }
-  src.start(t);
-  src.stop(stopAt);
+  playSample(ctx, outs, INSTRUMENTS[n.inst], sampleSets.get(n.inst), n, t, dur, ringCap);
 }
 
 /* ---------- renderer ---------- */
