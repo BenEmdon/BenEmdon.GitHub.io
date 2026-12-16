@@ -1092,20 +1092,37 @@ function paint(ctx, frame, revealed, fx) {
    palettes, then prints the frame in two inks. Each 144 x 60 frame is
    resampled to the canvas, which is sized to the figure in 2px dots
    (one UI pixel, --px), and every dot is thresholded on a 4 x 4 Bayer
-   matrix by the cell's luminance. The two inks are read back resolved
+   matrix by the cell's tone. The two inks are read back resolved
    from CSS: the figure's color and background-color. By day the dark
    tones take the cobalt ink and the light tones the cream page; by
    night it flips, so the deep sky melts into the cobalt page and the
-   moon, stars and lit grass come up in cream. The crop covers the
+   moon, stars and lit grass come up in cream. Tones come from a
+   hand-set table per palette slot, below. The crop covers the
    figure and anchors to the bottom, so the field bleeds off the page. */
 
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(
   (v) => (v + 0.5) / 16
 );
-// Contrast windows on luminance, per theme: the palette's darkest
-// working colour maps to solid ink and its brightest to solid paper.
-const DUO_RANGE = { day: [0.2, 0.9, 1], night: [0.05, 0.52, 1.15] };
-const duo = { dark: [31, 63, 181], light: [242, 234, 216], range: DUO_RANGE.day };
+// Each palette slot's tone in the print, 0 for solid dark ink and 1 for
+// bare paper. Set by hand from what each colour is for, not from its
+// luminance, so the sky prints nearly bare, the way an engraver leaves
+// the sky mostly paper, and the ink gathers on the tree, the shadows
+// and the near grass. The weather only ever steps between palette
+// colours, so every pixel paint() writes is found here.
+const DAY_TONE = [
+  0.72, 0.82, 0.92, 1, 1, 0.86, 0.74, 0.68, 0.54, 0.4, 0.26, 0.13, 0,
+  0.08, 0, 1, 0.8, 0.5, 0.28,
+];
+const NIGHT_TONE = [
+  0, 0.04, 0.1, 0.18, 0.24, 0.1, 0.14, 0.46, 0.32, 0.22, 0.14, 0.07,
+  0.03, 0.1, 0.04, 0.8, 1, 0.74, 1, 0.2, 0.5, 0.94, 1,
+];
+const packRgb = (r, g, b) => (r << 16) | (g << 8) | b;
+const toneMap = (rgbs, tones) =>
+  new Map(rgbs.map(([r, g, b], i) => [packRgb(r, g, b), tones[i]]));
+const DAY_TONES = toneMap(DAY_RGB, DAY_TONE);
+const NIGHT_TONES = toneMap(NIGHT_RGB, NIGHT_TONE);
+const duo = { dark: [31, 63, 181], light: [242, 234, 216], tones: DAY_TONES };
 let duoOut = null;
 
 function blitDuotone(ctx, frame) {
@@ -1119,7 +1136,6 @@ function blitDuotone(ctx, frame) {
   const scale = Math.max(cw / W, ch / H);
   const ox = (W * scale - cw) / 2;
   const oy = H * scale - ch;
-  const [lo, hi, gamma] = duo.range;
   const [dr, dg, db] = duo.dark;
   const [lr, lg, lb] = duo.light;
   for (let y = 0; y < ch; y += 1) {
@@ -1127,10 +1143,10 @@ function blitDuotone(ctx, frame) {
     for (let x = 0; x < cw; x += 1) {
       const sx = Math.min(W - 1, Math.floor((x + ox) / scale));
       const o = (sy * W + sx) * 4;
-      const lum =
-        (0.2126 * src[o] + 0.7152 * src[o + 1] + 0.0722 * src[o + 2]) / 255;
-      let t = (lum - lo) / (hi - lo);
-      t = t <= 0 ? 0 : t >= 1 ? 1 : Math.pow(t, gamma);
+      let t = duo.tones.get(packRgb(src[o], src[o + 1], src[o + 2]));
+      if (t === undefined) {
+        t = (0.2126 * src[o] + 0.7152 * src[o + 1] + 0.0722 * src[o + 2]) / 255;
+      }
       const light = t > BAYER4[(y & 3) * 4 + (x & 3)];
       const q = (y * cw + x) * 4;
       out[q] = light ? lr : dr;
@@ -1203,7 +1219,7 @@ for (const figure of document.querySelectorAll("[data-meadow]")) {
     const night = theme === "dark";
     duo.dark = night ? paper : ink;
     duo.light = night ? ink : paper;
-    duo.range = night ? DUO_RANGE.night : DUO_RANGE.day;
+    duo.tones = night ? NIGHT_TONES : DAY_TONES;
   }
 
   // The canvas is sized to the figure in 2px dots, so the dither's
