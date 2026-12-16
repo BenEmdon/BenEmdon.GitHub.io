@@ -1,0 +1,57 @@
+/* Self-hosted fonts: the @font-face rules for every face the site
+   loads, served from assets/fonts on this origin. The files are the
+   same builds the CDNs served before 2026-11-22, and their licences
+   sit beside them in assets/fonts. */
+
+/* Body/UI text: Iosevka (SIL OFL), Fontsource's latin build of
+   @fontsource/iosevka@5.3.0, weights 400 and 700, the two weights
+   the pages use.
+
+   That build is the whole font (about 30,000 glyphs, 984 KB a
+   weight), so both files are subset to the ranges below, about
+   58 KB a weight. Outlines, advances and hinting are unchanged for
+   every character kept, and the cv and ss variant features are
+   dropped (the site uses the default shapes). The ranges cover
+   Latin, Latin-1 and Extended-A, combining marks, punctuation,
+   arrows, box drawing and blocks, geometric shapes, dingbats and
+   the braille spinner frames. A character outside them falls back
+   to the system monospace, so add its range and re-run:
+
+     pyftsubset ORIGINAL.woff2 --flavor=woff2 --output-file=OUT.woff2 \
+       --unicodes="U+0020-007E,U+00A0-017F,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0300-036F,U+2000-206F,U+20AC,U+2122,U+2190-21FF,U+2212,U+2215,U+2500-25FF,U+2600-26FF,U+2700-27BF,U+2800-28FF,U+FEFF,U+FFFD"
+
+   ORIGINAL is the matching file from @fontsource/iosevka@5.3.0
+   (files/iosevka-latin-400-normal.woff2 and -700-). */
+@font-face {
+  font-family: "Iosevka";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("../fonts/iosevka-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Iosevka";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("../fonts/iosevka-latin-700-normal.woff2") format("woff2");
+}
+
+/* The wordmark and the dividers are built from block glyphs that
+   aren't in Iosevka's or JetBrains Mono's default latin subsets, so
+   this face is JetBrains Mono (SIL OFL) subset to exactly those
+   glyphs: the same file fonts.googleapis.com generated for the
+   site, unicode-range and all, so it never claims another
+   character. display=block holds the art off-screen rather than
+   flashing a misaligned fallback first, since fallback fonts don't
+   share JetBrains Mono's advance width and the columns would
+   drift apart. */
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url("../fonts/jetbrains-mono-blocks-400-normal.woff2") format("woff2");
+  unicode-range: U+20, U+2580, U+2584, U+2588, U+2591;
+}

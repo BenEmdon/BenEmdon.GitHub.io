@@ -36,7 +36,28 @@
 
 import { createThemeScene } from "./theme-scene.js";
 import { animateWordmark, setUpStaticWordmark } from "./wordmark.js";
-import { renderCacheKey, readRender, writeRender } from "./render-cache.js";
+import { renderCacheKey, readRender, writeRender, verifyRenderData } from "./render-cache.js";
+import { runBoot, registerTask } from "./boot.js?v=20261122s";
+
+/* ---------- boot ---------- */
+
+// The boot's zero: this page's task durations and the follow-up
+// indicator's total both measure from the top of the module.
+const bootT0 = performance.now();
+
+/* ----- editing switch (Ben's call, 2026-11-23) ----- */
+// The maker is play-and-listen only for now. Editing is
+// disabled, not deleted: every editing path below (grid
+// clicks, the notes text input, live-note preview, and the
+// pending and ghost note states) checks this one switch.
+// Set MAKER_EDITING_ENABLED to true to re-enable editing
+// in a later experiment.
+const MAKER_EDITING_ENABLED = false;
+
+// The clock's first tick, handed to the boot where the page
+// starts up below.
+let resolveClockTask;
+const clockTask = new Promise((resolve) => { resolveClockTask = resolve; });
 
 /* ---------- theme ---------- */
 
@@ -56,26 +77,41 @@ function storedMode() {
 const nextMode = (mode) => MODES[(MODES.indexOf(mode) + 1) % MODES.length];
 
 function setUpThemeToggle() {
-  const sceneButton = document.querySelector("[data-theme-scene-button]");
-  if (!sceneButton) return;
-  const sceneCurrent = document.querySelector("[data-theme-scene-current]");
+  const controlEls = document.querySelectorAll("[data-theme-scene-control]");
+  if (!controlEls.length) return;
+  // The theme scenes' first paint is loader work, registered
+  // like every other scene on the site: the task completes
+  // when the setup below has painted them (the applyMode at
+  // the end of this function).
+  const sceneWork = registerTask("painting theme scene");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let mode = storedMode();
   let sceneCycleStarted = false;
-  // The mode word beside the scene is a tap's receipt, not a permanent
-  // readout: a tap shows it, it stays for about 2.5 seconds, then the
-  // control is the picture alone again. The theme does not revert when
-  // the word hides, and a fresh tap restarts the window.
-  let sceneRevealed = false;
-  let sceneRevealTimer;
 
   const resolvedDark = () =>
     mode === "dark" || (mode === "system" && systemDark.matches);
 
-  const sceneCanvas = document.querySelector("[data-theme-scene]");
-  const themeScene = sceneCanvas
-    ? createThemeScene(sceneCanvas, { dark: resolvedDark() })
-    : null;
+  // The same little landscape the home page masthead wears, drawn by
+  // the same module: day in light, night in dark, swapped cell by
+  // cell. It lives twice on the page, masthead and footer system
+  // line, and one mode drives both. Each control keeps its own
+  // painter and its own word window: the mode word beside a scene is
+  // a tap's receipt, not a permanent readout, and the receipt shows
+  // where the tap landed. The theme does not revert when the word
+  // hides, and a fresh tap restarts the window on the control that
+  // was tapped.
+  const controls = [...controlEls].map((controlEl) => {
+    const canvas = controlEl.querySelector("[data-theme-scene]");
+    return {
+      button: controlEl.querySelector("[data-theme-scene-button]"),
+      current: controlEl.querySelector("[data-theme-scene-current]"),
+      scene: canvas
+        ? createThemeScene(canvas, { dark: resolvedDark() })
+        : null,
+      revealed: false,
+      revealTimer: undefined,
+    };
+  });
 
   function persistMode() {
     try {
@@ -103,15 +139,17 @@ function setUpThemeToggle() {
     } else {
       document.documentElement.dataset.theme = mode;
     }
-    if (sceneCurrent) {
-      sceneCurrent.textContent = mode;
-      sceneCurrent.hidden = !sceneRevealed;
+    for (const control of controls) {
+      if (control.current) {
+        control.current.textContent = mode;
+        control.current.hidden = !control.revealed;
+      }
+      control.button?.setAttribute(
+        "aria-label",
+        `Theme: ${mode}. Activate to switch to ${nextSceneMode()}`
+      );
+      control.scene?.setDark(resolvedDark(), reduced.matches);
     }
-    sceneButton.setAttribute(
-      "aria-label",
-      `Theme: ${mode}. Activate to switch to ${nextSceneMode()}`
-    );
-    themeScene?.setDark(resolvedDark(), reduced.matches);
   }
 
   systemDark.addEventListener("change", () => {
@@ -119,21 +157,61 @@ function setUpThemeToggle() {
   });
 
   // The picture is the control: clicking it advances the cycle, shows
-  // the word, and restarts the word's window on every tap.
-  sceneButton.addEventListener("click", () => {
-    mode = nextSceneMode();
-    sceneCycleStarted = true;
-    sceneRevealed = true;
-    persistMode();
-    applyMode();
-    clearTimeout(sceneRevealTimer);
-    sceneRevealTimer = setTimeout(() => {
-      sceneRevealed = false;
+  // the word beside that picture, and restarts that word's window on
+  // every tap.
+  for (const control of controls) {
+    control.button?.addEventListener("click", () => {
+      mode = nextSceneMode();
+      sceneCycleStarted = true;
+      control.revealed = true;
+      persistMode();
       applyMode();
-    }, 2500);
-  });
+      clearTimeout(control.revealTimer);
+      control.revealTimer = setTimeout(() => {
+        control.revealed = false;
+        applyMode();
+      }, 2500);
+    });
+  }
 
   applyMode();
+  sceneWork.complete();
+}
+
+/* ---------- clock ---------- */
+
+// The footer system line is the same on every page, this one
+// included: Ottawa, and Ottawa's time. Mirrors the home page's clock
+// in main.js: his time, not the reader's (the footer says Ottawa),
+// and landed on the minute rather than drifting a second past it.
+function setUpClock() {
+  const clock = document.querySelector("[data-clock]");
+  const clockTime = document.querySelector("[data-clock-time]");
+  const hours = document.querySelector("[data-clock-hours]");
+  const minutes = document.querySelector("[data-clock-minutes]");
+  if (!clock || !clockTime || !hours || !minutes) return;
+
+  const inOttawa = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+
+  function tick() {
+    const now = new Date();
+    const parts = Object.fromEntries(
+      inOttawa.formatToParts(now).map(({ type, value }) => [type, value])
+    );
+    hours.textContent = parts.hour;
+    minutes.textContent = parts.minute;
+    clockTime.dateTime = `${parts.hour}:${parts.minute}`;
+    clock.hidden = false;
+    resolveClockTask?.({ value: `ottawa ${parts.hour}:${parts.minute}` });
+    setTimeout(tick, 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds()));
+  }
+
+  tick();
 }
 
 /* ---------- keys ---------- */
@@ -157,15 +235,25 @@ function setUpKeys() {
     }
   }
 
-  const centreLine = new IntersectionObserver(
+  // The frame's scroll source: a zero-height band a third of
+  // the way down the viewport, two-thirds toward the top
+  // (Ben's call, 2026-11-22). Insetting the root 33.333% from
+  // the top and 66.667% from the bottom leaves no box, so a
+  // section "intersects" exactly while it straddles that
+  // line, and the framed section sits in the upper part of
+  // the screen with more of what follows in view. On a
+  // desktop the pointer is the frame's source instead: the
+  // hover rule in layout.css stands this one down while the
+  // mouse is over any section. Dead centre was the old line.
+  const focusLine = new IntersectionObserver(
     (entries) => {
       if (performance.now() < jumpingUntil) return;
       const arrived = entries.findLast((entry) => entry.isIntersecting);
       if (arrived) frame(arrived.target);
     },
-    { rootMargin: "-50% 0px -50% 0px" }
+    { rootMargin: "-33.333% 0px -66.667% 0px" }
   );
-  for (const section of sections) centreLine.observe(section);
+  for (const section of sections) focusLine.observe(section);
 
   function showKeys(open) {
     keys.hidden = !open;
@@ -223,13 +311,22 @@ const INSTRUMENTS = [
   { name: "flute", kind: "sample", verb: 0.45,
     files: [[81, "flute-81.mp3"], [84, "flute-84.mp3"]] },
   { name: "strings", kind: "sample", verb: 0.6,
-    files: [[72, "strings-72.mp3"]] },
+    files: [[55, "strings-55.mp3"], [62, "strings-62.mp3"], [69, "strings-69.mp3"], [72, "strings-72.mp3"]] },
   { name: "cello", kind: "sample", verb: 0.5,
     files: [[60, "cello-60.mp3"]] },
   { name: "harp", kind: "sample", verb: 0.35,
     files: [[48, "harp-48.mp3"], [72, "harp-72.mp3"]] },
   { name: "piano", kind: "sample", verb: 0.4,
     files: [[48, "piano-48.mp3"], [60, "piano-60.mp3"], [72, "piano-72.mp3"], [84, "piano-84.mp3"], [36, "piano-36.mp3"]] },
+  // Two shaped chip voices, appended for Cynthia's battle theme.
+  // The DS has no square-wave generator: its synth leads are
+  // short looped samples, band-limited by the sample rate and
+  // the output path, so an ideal square at full bandwidth is
+  // far brighter than the thing it names. These roll the
+  // square's harmonics off past a knee, filter what is left,
+  // and start slower. See shapedWave.
+  { name: "synth lead", kind: "lead", wave: "lead", cutoff: 2600, attack: 0.025, level: 0.9, detune: 5 },
+  { name: "soft square", kind: "lead", wave: "soft", cutoff: 2400, attack: 0.018, level: 0.9, pluck: 0.3 },
 ];
 const AUDIO_BASE = "assets/audio/";
 
@@ -287,6 +384,109 @@ B @8 v9 o3 f8 {a>c}16 r16 {a>c}16 r16 {a>c}16 r16 f8 {a>c}16 r16 {a>c}16 r16 {a>
 C @9 v11 o3 f16 r4. r16 f16 r4. r16 f16 r4. r16 f16 r4. r16 c16 r4. r16 c16 r4. r16 c16 r4. r16 c16 r4. r16 f16 r4. r16 f16 r4. r16 f16 r4. r16 f16 r4. r16 c16 r4. r16 c16 r4. r16 c16 r4. r16 c16 r4. r16 d16 r16 {fa}16 r16 d16 r16 {fa}16 r16 o2 g16 r16 o3 {dg}16 r16 o2 g16 r16 o3 {dg}16 r16 c16 r16 {e>c}16 r16 c16 r16 {e>c}16 r16 o2 a16 r16 o3 c16 r16 o2 a16 r16 o3 c16 r16 d16 r16 {fa}16 r16 d16 r16 {fa}16 r16 o2 g16 r16 o3 {dg}16 r16 o2 g16 r16 o3 {dg}16 r16 c16 r16 {e>c}16 r16 c16 r16 {e>c}16 r16 o2 a16 r16 o3 c16 r16 o2 a16 r16 o3 c16 r16 d16 r16 {fa}16 r16 d16 r16 {fa}16 r16 o2 g16 r16 o3 {dg}16 r16 o2 g16 r16 o3 {dg}16 r16 c16 r16 {e>c}16 r16 c16 r16 {e>c}16 r16 o2 a16 r16 o3 c16 r16 o2 a16 r16 o3 c16 r16 d16 r16 {fa}16 r16 {fa}16 r8. d16 r16 {fa}16 r16 {fa}16 r8. c16 r16 {gb}16 r16 {gb}16 r8. c16 r16 {gb}16 r16 {gb}16 r8. e16 r16 {ab}16 r8. {ab}16 r16 e16 r16 {ab}16 r8. {ab}16 r16 e16 r16 {a-b}16 r16 {a-b}16 r16 {ea-b}16 r16 {ea-b}16 r8. e4
 D @5 v5 o3 f#16 r16 f#16 f#16 f#16 r16 f#16 r16 f#16 r16 f#16 f#16 f#16 r16 f#16 r16 f#16 r16 f#16 f#16 f#16 r16 f#16 r16 f#16 r16 f#16 f#16 f#16 r16 f#16 r16 f#16 r16 f#16 f#16 f#16 r16 f#16 r16 f#16 r16 f#16 f#16 f#16 r16 f#16 r16 f#16 r16 f#16 f#16 f#16 r16 f#16 r16 f#16 r16 f#16 f#16 f#16 r16 f#16 r16 f#16 r16 f#16 f#16 f#16 r16 f#16 r16 f#16 r16 f#16 f#16 f#16 r16 f#16 r16 f#16 r16 f#16 f#16 f#16 r16 f#16 r16 f#16 r16 f#16 f#16 f#16 r16 f#16 r16 f#16 r16 f#16 f#16 f#16 r16 f#16 r16 f#16 r16 f#16 f#16 f#16 r16 f#16 r16 f#16 r16 f#16 f#16 f#16 r16 f#16 r16 f#16 r16 f#16 f#16 f#16 r16 f#16 r16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r8. f#16 r16 f#16 f#16 f#16 r8. f#16 r16 f#16 f#16 f#16 r8. f#16 r16 f#16 f#16 f#16 r8. f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 f#16 r16 f#16 f#16 r8 f#16 r16 f#16 r16 f#16 r16 f#16 r8. f#16`,
   },
+  gerudo: {
+    title: "Gerudo Valley (Zelda)",
+    text: `; Gerudo Valley: The Legend of Zelda: Ocarina of Time (N64, 1998)
+; Flamenco, 4/4 at 238, the tempo of the game's own
+; loop (about 88 seconds). From a note-for-note MIDI
+; (vgmusic.com). A is the trumpet line, on the synth
+; lead; B is the strummed guitar on harp (the file
+; doubles the strum track, and one copy is kept);
+; C is the bass on cello; D is the castanets on
+; noise, one pitch as written, every hit one step;
+; E is the second guitar's fills on piano. Lengths
+; are capped at the next onset of the same pitch, so
+; the strums re-articulate instead of ringing through
+; each other. The whole form is kept, and it loops.
+A t238 @12 v12 o4 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r8 c#8 f#8 a-8 a8 r4 c#8 f#8 a-8 a2. r8 d8 f#8 a-8 a8 r4 d8 f#8 a-8 a2. r8 <b8 >e8 f#8 a-8 r4 <b8 >e8 f#8 a-2. r8 a4. a-1 ^2 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 a8 a-8 a1 f#8 a-8 a8 b8 a8 a-8 a8 a-8 a1 ^2. a-8 f#8 a-1 e8 f#8 a-8 a8 a-8 f#8 a-8 f#8 f1 ^2. {c#a}8 {<b>a-}8 {c#a}1 {<a>f#}8 {<b>a-}8 {c#a}8 {db}8 {c#a}8 {<b>a-}8 {c#a}8 {<b>a-}8 {c#a}1 ^2. {db}8 {c#a}8 {db}1 {<b>a-}8 {c#a}8 {db}8 {d>c#}8 {e>d}8 {e>e}8 {f>c#}8 {f#>d}8 {f>c#}1 ^2. r1 r1 r1 r1 r1 r1 r1 r1
+B @10 v8 o4 r1 r1 r1 r1 r1 r1 r1 r8 {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {c#f#}8. r16 {c#f#}8 {c#f#}16 r8. {c#f#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {df#}8. r16 {df#}8 {df#}16 r8. {df#}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {<b>e}8. r16 {<b>e}8 {<b>e}16 r8. {<b>e}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4. {c#f}8. r16 {c#f}8 {c#f}16 r8. {c#f}4
+C @9 v11 o3 r2 c#8 {c#a-}8 {c#a-b}8 {c#a-b>d}8 {a-b>d}8 {b>df#}8 {>df#}8 {>f#a}4 {a->f#}8 {fa->f#a-}8 {da->f#a-b}8 {c#a->f#a-b>c#}1 r1 r1 r1 r1 <f#2 f#16 r4. r16 f#2 f#16 r4. r16 >d2 d16 r4. r16 d2 d16 r4. r16 <e2 e16 r4. r16 e2 e16 r4. r16 >c#2 c#16 r4. r16 c#2 c#2 <f#2 f#16 r4. r16 f#2 f#16 r4. r16 >d2 d16 r4. r16 d2 d16 r4. r16 <e2 e16 r4. r16 e2 e16 r4. r16 >c#2 c#16 r4. r16 c#2 c#2 <f#2 f#16 r4. r16 f#2 f#16 r4. r16 >d2 d16 r4. r16 d2 d16 r4. r16 <e2 e16 r4. r16 e2 e16 r4. r16 >c#2 c#16 r4. r16 c#2 c#2 <f#2 f#16 r4. r16 f#2 f#16 r4. r16 >d2 d16 r4. r16 d2 d16 r4. r16 <e2 e16 r4. r16 e2 e16 r4. r16 >c#2 c#16 r4. r16 c#2 c#2 <f#2 f#16 r4. r16 f#2 f#16 r4. r16 >d2 d16 r4. r16 d2 d16 r4. r16 <e2 e16 r4. r16 e2 e16 r4. r16 >c#2 c#16 r4. r16 c#2 c#2 <f#2 f#16 r4. r16 f#2 f#16 r4. r16 >d2 d16 r4. r16 d2 d16 r4. r16 <e2 e16 r4. r16 e2 e16 r4. r16 >c#2 c#16 r4. r16 c#2 c#2 <f#2 f#16 r4. r16 f#2 f#16 r4. r16 >d2 d16 r4. r16 d2 d16 r4. r16 <e2 e16 r4. r16 e2 e16 r4. r16 >c#2 c#16 r4. r16 c#2 c#2 <f#2 f#16 r4. r16 f#2 f#16 r4. r16 >d2 d16 r4. r16 d2 d16 r4. r16 <e2 e16 r4. r16 e2 e16 r4. r16 >c#2 c#16 r4. r16 c#2 c#2 <f#2 f#16 r4. r16 f#2 f#16 r4. r16 >d2 d16 r4. r16 d2 d16 r4. r16 <e2 e16 r4. r16 e2 e16 r4. r16 >c#2 c#16 r4. r16 c#2 c#2 <f#2 f#16 r4. r16 f#2 f#16 r4. r16 >d2 d16 r4. r16 d2 d16 r4. r16 <e2 e16 r4. r16 e2 e16 r4. r16 >c#2 c#16 r4. r16 c#2 c#2
+D @5 v6 o2 r1 r1 r1 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16 d16 r16
+E @11 v8 o4 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r8 c#8 f#8 a-8 a4. c#8 f#8 a-8 a4 r2 r8 d8 f#8 a-8 a4. d8 f#8 a-8 a4 r2 r8 <b8 >e8 f#8 a-4. <b8 >e8 f#8 a-4 r2 r8 f#4. f2 r1 r8 c#8 f#8 a-8 a4. c#8 f#8 a-8 a4 r2 r8 d8 f#8 a-8 a4. d8 f#8 a-8 a4 r2 r8 <b8 >e8 f#8 a-4. <b8 >e8 f#8 a-4 r2 r8 a4. a-2 r1 r4 c#4 ^16 r16 a4 ^16 r16 a-4 ^16 r16 f#4 ^16 r16 c#4 e4. r8 e4. d2 ^8 r2. <b4 ^16 r16 >a-4 ^16 r16 f#4 ^16 r16 e4 ^16 r16 d4 c#4. r8 d4. c#2 ^8 r2. c#4 ^16 r16 a4 ^16 r16 a-4 ^16 r16 f#4 ^16 r16 c#4 e4. r8 e4. d2 ^8 r4 {<f#a}4 {<f#b}2. {df#}4 {c#e}2. {<b>d}4 {<a->c#}1 r1 r4 a4 ^16 r16 a-4 ^16 r16 a4 ^16 r16 a-4 ^16 r16 c#4 e4. r4 d2. r2. r8 a-4 ^16 r16 f#4 ^16 r16 a-4 ^16 r16 e4 ^16 r16 d4 c#4. r8 d4. c#2 ^8 r2. <f#8 a-8 a8 >c#4. <f#8 a-8 a8 >c#2 ^8 r4 <f#8 a-8 a8 >d4. <f#8 a-8 a8 >d4. {<b>d}4 <b2. {>c#e}4 {a-b}2. {f#b}4 {a->c#}1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 f#4 a8 a-4. a4 f#4 a8 a-4. a4 d4 a8 a-4. a4 d4 a8 a-4. a4 e4 b8 b-4. b4 e4 b8 b-4. b4 >d4. c#2 ^8 r1`,
+  },
+  healing: {
+    title: "Song of Healing (Zelda)",
+    text: `; Song of Healing: The Legend of Zelda: Majora's Mask (N64, 2000)
+; 3/4 at 92. The piano piece from the Happy Mask
+; Shop, from a piano and strings MIDI (vgmusic.com):
+; A and B are its two piano parts, both on the piano
+; sample, and C is the string pad on strings. The
+; form is an intro bar, a silent bar, and one full
+; statement; the file states it twice and adds a
+; short outro, and one statement is kept. It loops.
+A t92 @11 v12 o4 f1 ^4. ^16 r16 b4 a4 f4 b4 a4 f4 b4 a4 e8 d8 e2 ^8. r16 b4 a4 f4 b4 a4 f4 b4 a4 e8 d8 e2 ^8. r16 f4 c4 <b4 >f4 c4 <b4 >f4 e4 <b8 a8 b2 ^8. r16 >f4 c4 <b4 >f4 c4 <b4 >f4 e4 {eb}4 {eg}2 ^8. r16 {fa}4 {fa}4 {fa}4 {a>d}4 {a>d}4 {a>d}4 {eg}4 {eg}4 {eg}4 {e>c}4 {eg}4. ^16 r16 {df}4 {df}4 {df}4 {fb-}4 {fb-}4 {fb-}4 {ce}4 {cd}4 {ca}4 {ce}2 ^8. r16 {fa}4 {fa}4 {fa}4 {a>d}4 {a>d}4 {a>d}4 {eg}4 {eg}4 {eg}4 {e>c}4 {eg}4. ^16 r16 {df}4 g4 {dfa}4 {fb-}4 >c4 {<f>d}4 {<fa}4 <b4 {a>d}4 {a->e}4. ^16 r4 r16
+B @11 v8 o2 {f>c}1 ^4. ^16 r8. >>c8 r8 c8 r8 c8 r8 c8 r8 c8 r8 c8 r8 c8 r8 c8 r8 c8 r8 <b8 r8 b8 r8 b8 r8 >c8 r8 c8 r8 c8 r8 c8 r8 c8 r8 c8 r8 c8 r8 c8 r8 c8 r8 <b8 r8 b8 r8 b8 r8 a8 r8 a8 r8 a8 r8 a8 r8 a8 r8 a8 r8 g8 r8 g8 r8 g8 r8 g8 r8 g8 r8 g8 r8 a8 r8 a8 r8 a8 r8 a8 r8 a8 r8 a8 r8 g8 r8 g8 r8 g8 r8 g8 r8 g8 r8 g8 <b-8 >f8 b-8 f8 b-8 f8 <b-8 >f8 b-8 f8 b-8 f8 <a8 >e8 g8 e8 g8 e8 <a8 >e8 g8 e8 g8 e8 <g8 >d8 f8 d8 f8 d8 <g8 >d8 f8 d8 f8 d8 <f8 >c8 f8 c8 f8 c8 <f8 >c8 f8 c8 f8 c8 <b-8 >f8 b-8 f8 b-8 f8 <b-8 >f8 b-8 f8 b-8 f8 <a8 >e8 g8 e8 g8 e8 <a8 >e8 g8 e8 g8 e8 <b-8 >f8 b-8 f8 b-8 f8 <b-8 >f8 b-8 f8 b-8 f8 <b8 >f8 a8 f8 a8 f8 e4 b4 >e4
+C @8 v9 o2 {f>c>f}1 ^4. ^16 r16 >f1 ^1 ^8. r16 e2 ^8. r16 f1 ^1 ^8. r16 e2 ^8. r16 d1 ^4. ^16 r16 c1 ^4. ^16 r16 d1 ^4. ^16 r16 c1 ^4. ^16 r16 <b-1 ^4. ^16 r16 a1 ^4. ^16 r16 g1 ^4. ^16 r16 f1 ^4. ^16 r16 b-1 ^4. ^16 r16 a1 ^4. ^16 r16 b-1 ^4. ^16 r16 b2 ^8. r16 >e2 ^8. r16`,
+  },
+  dragonroost: {
+    title: "Dragon Roost Island (Zelda)",
+    text: `; Dragon Roost Island: The Legend of Zelda: The Wind Waker (GameCube, 2002)
+; 3/4 at 160. From a note-for-note GM MIDI
+; (vgmusic.com). A is the bottle-blow lead on flute,
+; B its background figure on ocarina. C, D and G are
+; the three steel-guitar layers, on harp and piano;
+; E is the acoustic bass on cello; F is the low
+; piano part on strings. H is the wood block,
+; tambourine and hi-hat together on noise, pitches
+; as written, every hit one step long. The file
+; states its form and then repeats it from the
+; second section; the first statement is kept.
+A t160 @7 v12 o5 r1 r1 r1 r1 r1 r2. r8 d8 {ab-}16 b-4 r16 a8 b-8 g16 r16 >c4 ^16 r16 <a4 ^16 r16 {ga}16 g2 ^16 r8 d4. ^16 r16 f8 d16 r16 {ab-}16 b-4 r16 a8 b-8 g16 r16 {b->c}16 >c4 r16 f4 ^16 r16 d1 ^8. r16 <b-8 b-8 >c4 ^16 d16 c2. ^16 r16 <a-8 >c16 r16 <b-4 ^16 r16 g2. ^16 r16 g8 b-16 r16 >c4 ^16 d16 c1 <b-8 g1 ^1 ^2. ^8. r1 r1 r2. r8. d8 {ab-}16 b-4 r16 a8 b-8 g16 r16 >c4 ^16 r16 <a4 ^16 r16 {ga}16 g2 ^16 r8 d4. ^16 r16 f8 d16 r16 {ab-}16 b-4 r16 a8 b-8 g16 r16 {b->c}16 >c4 r16 f4 ^16 r16 d1 ^8. r16 <b-8 b-8 >c4 ^16 d16 c2. ^16 r16 <a-8 >c16 r16 <b-4 ^16 r16 g2. ^16 r16 g8 b-16 r16 >c4 ^16 d16 c1 <b-8 g1 ^1 ^2. ^8 f8 g1 ^1 ^2. ^8. r1 r1 r1 r1 r4. r16 >d16 r16 g4 ^16 r16 f4 ^16 r16 d4 ^16 r16 <b-4 ^16 r16 >c1 ^16 r16 d16 r16 <g16 r16 b-16 r16 >c1 ^4 ^16 r16 <b-8 >c1 ^4 ^16 r16 d16 r16 g4 ^16 r16 f4 ^16 r16 d4 ^16 r16 <b-4 ^16 r16 >c1 ^16 r16 d16 r16 <g16 r16 b-16 r16 >c2 ^8. d16 c2 ^8 <b-8 >c1 ^1 ^2. ^8. r16
+B @6 v7 o4 r1 r1 r1 g8 g8 r8 >d8 d8 g8 <f8 f8 >c8 c8 f8 f8 <g8 g8 r8 >d8 d8 g8 <f8 f8 >c8 c8 f8 f8 <g8 g8 r8 >d8 d8 g8 <f8 f8 >c8 c8 f8 f8 <g8 g8 r8 >d8 d8 g8 <f8 f8 >c8 c8 f8 f8 <g8 g8 r8 >d8 d8 g8 <f8 f8 >c8 c8 f8 f8 <b-8 b-8 r8 >f8 f8 b-8 <b-8 b-8 >f8 f8 b-8 b-8 <a-8 a-8 r8 >e-8 e-8 a-8 <a-8 a-8 >e-8 e-8 a-8 a-8 <g8 g8 r8 >d8 d8 g8 <g8 g8 >d8 d8 g8 g8 <f8 f8 r8 >c8 c8 f8 <f8 f8 >c8 c8 f8 f8 <e-8 e-8 r8 b-8 b-8 >e-8 <e-8 e-8 b-8 b-8 >e-8 e-8 <e-8 e-8 r8 b-8 b-8 >e-8 <e-8 e-8 b-8 b-8 >e-8 e-8 <g8 g8 r8 >d8 d8 g8 <f8 f8 >c8 c8 f8 f8 <g8 g8 r8 >d8 d8 g8 <f8 f8 >c8 c8 f8 f8 <g8 g8 r8 >d8 d8 g8 <f8 f8 >c8 c8 f8 f8 <g8 g8 r8 >d8 d8 g8 <f8 f8 >c8 c8 f8 f8 <g8 g8 r8 >d8 d8 g8 <f8 f8 >c8 c8 f8 f8 <b-8 b-8 r8 >f8 f8 b-8 <b-8 b-8 >f8 f8 b-8 b-8 <a-8 a-8 r8 >e-8 e-8 a-8 <a-8 a-8 >e-8 e-8 a-8 a-8 <g8 g8 r8 >d8 d8 g8 <g8 g8 >d8 d8 g8 g8 <f8 f8 r8 >c8 c8 f8 <f8 f8 >c8 c8 f8 f8 g8 g8 r8 >e-8 e-8 g8 <g8 g8 >e-8 e-8 g8 g8 <g8 g8 r8 >c8 c8 g8 <g8 g8 >c8 c8 g8 g8 <g8 g8 r8 >d8 d8 g8 <g8 g8 >d8 d8 g8 g8 <<g8 g8 r8 >d8 d8 g8 <f8 f8 >c8 c8 f8 f8 <g8 g8 r8 >d8 d8 g8 <f8 f8 >c8 c8 f8 f8 <g8 g8 r8 >d8 d8 g8 <f8 f8 >c8 c8 f8 f8 <g8 g8 r8 >d8 d8 g8 <f8 f8 >c8 c8 f8 f8 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r2
+C @10 v8 o5 d8 d16 d16 d8 d1 ^16 r1 r2 r16 g8 g16 g16 g8 g8. r16 g8 f8 f16 f16 f8 f8 f8 f8 g8 g8 g8 g16 g16 g8 g8 f8 f8 f8 f16 f16 f8 f8 g8 g8 g8 g8 g8 g8 f8 f16 f16 f8 f8 f8 f8 g8 g16 g16 g8 g8 g8 g8 f8 f16 f16 f8 f8 f8 f8 g8 g8 g8 g8 g8 g8 f8 f8 f8 f8 f8 f8 b-8 b-8 b-8 b-16 b-16 b-8 b-8 b-8 b-16 b-16 b-8 b-8 b-8 b-8 a-8 a-8 a-8 a-8 a-8 a-8 a-8 a-16 a-16 a-8 a-8 a-8 a-8 g8 g16 g16 g8 g8 g8 g8 g8 g8 g8 g16 g16 g8 g8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 e-8 e-8 e-8 e-16 e-16 e-8 e-8 e-8 e-16 e-16 e-8 e-8 e-8. r16 e-8 e-8 e-8 e-16 e-16 e-8 e-8 e-8 e-16 e-16 e-8 e-8 e-8. r16 g8 g16 g16 g8 g8. r16 g8 f8 f16 f16 f8 f8 f8 f8 g8 g8 g8 g16 g16 g8 g8 f8 f8 f8 f16 f16 f8 f8 g8 g8 g8 g8 g8 g8 f8 f16 f16 f8 f8 f8 f8 g8 g16 g16 g8 g8 g8 g8 f8 f16 f16 f8 f8 f8 f8 g8 g8 g8 g8 g8 g8 f8 f8 f8 f8 f8 f8 b-8 b-8 b-8 b-16 b-16 b-8 b-8 b-8 b-16 b-16 b-8 b-8 b-8 b-8 a-8 a-8 a-8 a-8 a-8 a-8 a-8 a-16 a-16 a-8 a-8 a-8 a-8 g8 g16 g16 g8 g8 g8 g8 g8 g8 g8 g16 g16 g8 g8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 e-8 e-16 e-16 e-8 e-8. r16 e-8 e-8 e-16 e-16 e-16 e-16 e-8 d8 d8 c8 c8. r16 c8 c8 c8 c8 c16 c16 c16 c16 c8 c8 c8 g8 g16 g16 g8 g8. r16 g8 g8 g16 g16 g8 g8. r16 g8 g8 g16 g16 g8 g8. r16 g8 f8 f16 f16 f8 f8 f8 f8 g8 g8 g8 g16 g16 g8 g8 f8 f8 f8 f16 f16 f8 f8 g8 g16 g16 g8 g8. r16 g8 f8 f16 f16 f8 f8 f8 f8 g8 g8 g8 g16 g16 g8 g8 f8 f8 f8 f16 f16 f8 f8 e-8 e-16 e-16 e-8 e-8 e-8 e-8 e-8 e-16 e-16 e-16 e-16 e-8 e-8 e-8 d8 d8 d8 d8. r16 d8 d8 d16 d16 d16 d16 d8 d8 d16 d16 e-8 e-16 e-16 e-8 e-8. r16 e-8 e-8 e-16 e-16 e-8 e-8. r16 e-8 f8 f16 f16 f8 f8. r16 f8 f8 f16 f16 f8 f8. r16 f8 e-8 e-16 e-16 e-8 e-8 e-8 e-8 e-8 e-16 e-16 e-16 e-16 e-8 e-8 e-8 d8 d8 d8 d8. r16 d8 d8 d16 d16 d16 d16 d8 d8 d16 d16 c8 c8 c8 c8. r16 c8 c8 c16 c16 c16 c16 c8 c8 c16 c16 g8 g16 g16 g8 g8. r16 g8 g8 g16 g16 g8 g8. r16 g8 g8 g8 g8 g8. r16 g8 g8 g16 g16 g16 g16 g8 g8 g8
+D @11 v7 o4 f#8 f#16 f#16 f#8 f#1 ^16 r1 r2 r16 b-8 b-16 b-16 b-8 b-8. r16 b-8 a8 a16 a16 a8 a8 a8 a8 b-8 b-8 b-8 b-16 b-16 b-8 b-8 a8 a8 a8 a16 a16 a8 a8 b-8 b-8 b-8 b-8 b-8 b-8 a8 a16 a16 a8 a8 a8 a8 b-8 b-16 b-16 b-8 b-8 b-8 b-8 a8 a16 a16 a8 a8 a8 a8 b-8 b-8 b-8 b-8 b-8 b-8 a8 a8 a8 a8 a8 a8 >d8 d8 d8 d16 d16 d8 d8 d8 d16 d16 d8 d8 d8 d8 c8 c8 c8 c8 c8 c8 c8 c16 c16 c8 c8 c8 c8 <b-8 b-16 b-16 b-8 b-8 b-8 b-8 b-8 b-8 b-8 b-16 b-16 b-8 b-8 a8 a8 a8 a8 a8 a8 a8 a8 a8 a8 a8 a8 g8 g8 g8 g16 g16 g8 g8 g8 g16 g16 g8 g8 g8. r16 g8 g8 g8 g16 g16 g8 g8 g8 g16 g16 g8 g8 g8. r16 b-8 b-16 b-16 b-8 b-8. r16 b-8 a8 a16 a16 a8 a8 a8 a8 b-8 b-8 b-8 b-16 b-16 b-8 b-8 a8 a8 a8 a16 a16 a8 a8 b-8 b-8 b-8 b-8 b-8 b-8 a8 a16 a16 a8 a8 a8 a8 b-8 b-16 b-16 b-8 b-8 b-8 b-8 a8 a16 a16 a8 a8 a8 a8 b-8 b-8 b-8 b-8 b-8 b-8 a8 a8 a8 a8 a8 a8 >d8 d8 d8 d16 d16 d8 d8 d8 d16 d16 d8 d8 d8 d8 c8 c8 c8 c8 c8 c8 c8 c16 c16 c8 c8 c8 c8 <b-8 b-16 b-16 b-8 b-8 b-8 b-8 b-8 b-8 b-8 b-16 b-16 b-8 b-8 a8 a8 a8 a8 a8 a8 a8 a8 a8 a8 a8 a8 g8 g16 g16 g8 g8. r16 g8 g8 g16 g16 g16 g16 g8 f8 f8 e8 e8. r16 e8 e8 e8 e-8 e-16 e-16 e-16 e-16 e-8 e-8 e-8 >c8 c16 c16 c8 c8. r16 c8 c8 c16 c16 c8 c8. r16 c8 <b-8 b-16 b-16 b-8 b-8. r16 b-8 a8 a16 a16 a8 a8 a8 a8 b-8 b-8 b-8 b-16 b-16 b-8 b-8 a8 a8 a8 a16 a16 a8 a8 b-8 b-16 b-16 b-8 b-8. r16 b-8 a8 a16 a16 a8 a8 a8 a8 b-8 b-8 b-8 b-16 b-16 b-8 b-8 a8 a8 a8 a16 a16 a8 a8 g8 g16 g16 g8 g8 g8 g8 g8 g16 g16 g16 g16 g8 g8 g8 f8 f8 f8 f8. r16 f8 f8 f16 f16 f16 f16 f8 f8 f16 f16 g8 g16 g16 g8 g8. r16 g8 g8 g16 g16 g8 g8. r16 g8 a8 a16 a16 a8 a8. r16 a8 a8 a16 a16 a8 a8. r16 a8 g8 g16 g16 g8 g8 g8 g8 g8 g16 g16 g16 g16 g8 g8 g8 f8 f8 f8 f8. r16 f8 f8 f16 f16 f16 f16 f8 f8 f16 f16 e8 e8 e8 e8. r16 e8 e8 e16 e16 e16 e16 e8 e8 e16 e16 e-8 e-16 e-16 e-8 e-8. r16 e-8 e-8 e-16 e-16 e-8 e-8. r16 e-8 {e-a-}8 {e-a-}8 {e-a-}8 {e-a-}8. r16 {e-a-}8 {e-a-}8 {e-a-}16 {e-a-}16 {e-a-}16 {e-a-}16 {e-a-}8 {e-a-}8 {e-a-}8
+E @9 v11 o3 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r2. g8. r16 e-8. r16 <b-8 <d8 g4 ^16 r16 >d8. r16 g16 r16 <f8. r16 >c8. r16 f8. r16 <g4 ^16 r16 >d8. r16 g16 r16 d8. r16 a8. r16 d8. r16 <g4 ^16 r16 >d8. r16 g16 r16 <f8. r16 >c8. r16 f8. r16 <g4 ^16 r16 >d8. r16 g16 r16 d8. r16 a8. r16 d8. r16 <g4 ^16 r16 >d8. r16 g16 r16 <f8. r16 >c8. r16 f8. r16 <b-4 ^16 r16 >f8. r16 b-16 r16 <b-8. r16 b-8. r16 >f8. r16 <a-4 ^16 r16 >e-8. r16 a-16 r16 <a-8. r16 >e-8. r16 a-8. r16 <g4 ^16 r16 >d8. r16 g16 r16 <g8. r16 >d8. r16 <g8. r16 f4 ^16 r16 >c8. r16 f16 r16 <f8. r16 >c8. r16 f8. r16 <e-4 ^16 r16 b-8. r16 >e-8 f8 e-8 <b-8 >e-8 d8. r16 c4 ^16 r16 g8. r16 >c8 d8 c8 <g8 c8 >c8 <<b-8 a-4 ^16 r16 >e-8. r16 a-8 b-8 a-8 e-8 a-8 <a-8 >e-8 <g4 ^16 r16 >d8. r16 g16 r16 <f8. r16 >c8. r16 f8. r16 <g4 ^16 r16 >d8. r16 g16 r16 d8. r16 a8 r8 d8. r16 <g4 ^16 r16 >d8. r16 g16 r16 <f8. r16 >c8. r16 f8. r16 <g4 ^16 r16 >d8. r16 g16 r16 d8. r16 a8 r8 d8. r16 e-4 ^16 r16 b-8. r16 <b-16 r16 >e-8. r16 b-8. r16 <b-8. r16 >d4 ^16 r16 a8. r16 <a16 r16 >d8. r16 a8. r16 d8. r16 c4 ^16 r16 g8. r16 <g16 r16 >c8. r16 g8. r16 c8. r16 d4 ^16 r16 a8. r16 <a16 r16 >d8. r16 a8. r16 d8. r16 e-4 ^16 r16 b-8. r16 <b-16 r16 >e-8. r16 b-8. r16 <b-8. r16 >d4 ^16 r16 a8. r16 <a16 r16 >d8. r16 a8. r16 d8. r16 c4 ^16 r16 g8. r16 >c8 d8 c8 <g8 c8 >c8 <<b-8 a-4 ^16 r16 >e-8. r16 a-8 b-8. r16 a-8. r16 e-8 <a-16 r16 a-4 ^16 r16 >e-8. r16 a-8 <a-8. r16 >e-8. r16 <a-8. r16
+F @8 v8 o3 d8. r16 d1 ^8. r1 r2 r16 g8. r16 g8 g8 g8 g8 f8. r16 f8. r16 f8. r16 g8. r16 g8. r16 g8 g8 f8. r16 f8. r16 f8. r16 g8. r16 g8 g8 g8 g8 f8. r16 f8 f8 f8 f8 g8. r16 g8 g8 g8 g8 f8. r16 f8 f8 f8 f8 g8. r16 g8 g8 g8 g8 f8. r16 f8 f8 f8 f8 b-8. r16 b-8 b-8 b-8 b-8 b-8. r16 b-8 b-8 b-8 b-8 a-8. r16 a-8 a-8 a-8 a-8 a-8. r16 a-8 a-8 a-8 a-8 g8. r16 g8 g8 g8 g8 g8. r16 g8 g8 g8 g8 f8. r16 f8 f8 f8 f8 f8. r16 f8 f8 f8 f8 e-8. r16 e-8 e-8 e-8 e-8 e-8. r16 e-8 e-8 e-8 e-8 e-8. r16 e-8 e-8 e-8 e-8 e-8. r16 e-8 e-8 e-8 e-8 g8. r16 g8 g8 g8 g8 f8. r16 f8. r16 f8. r16 g8. r16 g8. r16 g8 g8 f8. r16 f8. r16 f8. r16 g8. r16 g8 g8 g8 g8 f8. r16 f8 f8 f8 f8 g8. r16 g8 g8 g8 g8 f8. r16 f8 f8 f8 f8 g8. r16 g8 g8 g8 g8 f8. r16 f8 f8 f8 f8 b-8. r16 b-8 b-8 b-8 b-8 b-8. r16 b-8 b-8 b-8 b-8 a-8. r16 a-8 a-8 a-8 a-8 a-8. r16 a-8 a-8 a-8 a-8 g8. r16 g8 g8 g8 g8 g8. r16 g8 g8 g8 g8 f8. r16 f8 f8 f8 f8 f8. r16 f8 f8 f8 f8 e-8. r16 e-8 e-8 e-8 e-8 e-8. r16 e-8 e-8 d8 d8 c8. r16 c8 c8 c8 c8 c8. r16 c8 c8 c8 c8 a-8. r16 a-8 a-8 a-8 a-8 a-8. r16 a-8 a-8 a-8 a-8 g8. r16 g8 g8 g8 g8 f8. r16 f8. r16 f8. r16 g8. r16 g8. r16 g8 g8 f8. r16 f8. r16 f8. r16 g8. r16 g8 g8 g8 g8 f8. r16 f8. r16 f8. r16 g8. r16 g8. r16 g8 g8 f8. r16 f8. r16 f8. r16 e-8. r16 e-8 e-8 e-8 e-8 e-8. r16 e-8. r16 e-8. r16 d8. r16 d8 d8 d8 d8 d8. r16 d8. r16 d8. r16 e-8. r16 e-8 e-8 e-8 e-8 e-8. r16 e-8. r16 e-8. r16 f8. r16 f8 f8 f8 f8 f8. r16 f8. r16 f8. r16 e-8. r16 e-8 e-8 e-8 e-8 e-8. r16 e-8. r16 e-8. r16 d8. r16 d8 d8 d8 d8 d8. r16 d8. r16 d8. r16 c8. r16 c8 c8 c8 c8 c8. r16 c8 c8 c8 c8 a-8. r16 a-8 a-8 a-8 a-8 a-8. r16 a-8 a-8 a-8 a-8 a-8. r16 a-8 a-8 a-8 a-8 a-8. r16 a-8 a-8 a-8 a-8
+G @10 v6 o4 r1 r1 r1 d8 d16 d16 d8 d8. r16 d8 c8 c16 c16 c8 c8 c8 c8 d8 d8 d8 d16 d16 d8 d8 c8 c8 c8 c16 c16 c8 c8 d8 d8 d8 d8 d8 d8 c8 c16 c16 c8 c8 c8 c8 d8 d16 d16 d8 d8 d8 d8 c8 c16 c16 c8 c8 c8 c8 d8 d8 d8 d8 d8 d8 c8 c8 c8 c8 c8 c8 f8 f8 f8 f16 f16 f8 f8 f8 f16 f16 f8 f8 f8 f8 e-8 e-8 e-8 e-8 e-8 e-8 e-8 e-16 e-16 e-8 e-8 e-8 e-8 d8 d16 d16 d8 d8 d8 d8 d8 d8 d8 d16 d16 d8 d8 c8 c8 c8 c8 c8 c8 c8 c8 c8 c8 c8 c8 <b-8 b-8 b-8 b-16 b-16 b-8 b-8 b-8 b-16 b-16 b-8 b-8 b-8. r16 b-8 b-8 b-8 b-16 b-16 b-8 b-8 b-8 b-16 b-16 b-8 b-8 b-8. r16 >d8 d16 d16 d8 d8. r16 d8 c8 c16 c16 c8 c8 c8 c8 d8 d8 d8 d16 d16 d8 d8 c8 c8 c8 c16 c16 c8 c8 d8 d8 d8 d8 d8 d8 c8 c16 c16 c8 c8 c8 c8 d8 d16 d16 d8 d8 d8 d8 c8 c16 c16 c8 c8 c8 c8 d8 d8 d8 d8 d8 d8 c8 c8 c8 c8 c8 c8 f8 f8 f8 f16 f16 f8 f8 f8 f16 f16 f8 f8 f8 f8 e-8 e-8 e-8 e-8 e-8 e-8 e-8 e-16 e-16 e-8 e-8 e-8 e-8 d8 d16 d16 d8 d8 d8 d8 d8 d8 d8 d16 d16 d8 d8 c8 c8 c8 c8 c8 c8 c8 c8 c8 c8 c8 c8 <b-8 b-16 b-16 b-8 b-8. r16 b-8 b-8 b-16 b-16 b-16 b-16 b-8 b-8 b-8 b-8 b-8. r16 b-8 b-8 b-8 b-8 b-16 b-16 b-16 b-16 b-8 b-8 b-8 >c8 c16 c16 c8 c8. r16 c8 c8 c16 c16 c8 c8. r16 c8 d8 d16 d16 d8 d8. r16 d8 c8 c16 c16 c8 c8 c8 c8 d8 d8 d8 d16 d16 d8 d8 c8 c8 c8 c16 c16 c8 c8 d8 d16 d16 d8 d8. r16 d8 c8 c16 c16 c8 c8 c8 c8 d8 d8 d8 d16 d16 d8 d8 c8 c8 c8 c16 c16 c8 c8 <b-8 b-16 b-16 b-8 b-8 b-8 b-8 b-8 b-16 b-16 b-16 b-16 b-8 b-8 b-8 >c8 c8 c8 c8. r16 c8 c8 c16 c16 c16 c16 c8 c8 c16 c16 <b-8 b-16 b-16 b-8 b-8. r16 b-8 b-8 b-16 b-16 b-8 b-8. r16 b-8 >c8 c16 c16 c8 c8. r16 c8 c8 c16 c16 c8 c8. r16 c8 <b-8 b-16 b-16 b-8 b-8 b-8 b-8 b-8 b-16 b-16 b-16 b-16 b-8 b-8 b-8 >c8 c8 c8 c8. r16 c8 c8 c16 c16 c16 c16 c8 c8 c16 c16 <b-8 b-8 b-8 b-8. r16 b-8 b-8 b-16 b-16 b-16 b-16 b-8 b-8 b-16 b-16 >c8 c16 c16 c8 c8. r16 c8 c8 c16 c16 c8 c8. r16 c8 <a-8 a-8 a-8 a-8. r16 a-8 a-8 a-16 a-16 a-16 a-16 a-8 a-8 a-8
+H @5 v6 o3 {f#>>e}16 r16 {f#>>e}16 r16 {f#>>e}16 r16 {f#>>e}16 r16 {f#>>e}16 r16 {f#>>e}16 r16 {f#>>e}16 r16 {f#>>e}16 r16 {f#>>e}16 r16 {f#>>e}16 r16 {f#>>e}16 r16 {f#>>e}16 r16 {<f#>f#>>e}16 r16 {<f#>f#>>e}16 r16 {<f#>f#>>e}16 r16 {<f#>f#>>e}16 r16 {<f#>f#>>e}16 r16 {<f#>f#>>e}16 r16 {<f#>f#>>e}16 r16 {<f#>f#>>e}16 >>e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 e16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16 {<<<f#>f#>>e}16 r16`,
+  },
+  midna: {
+    title: "Midna's Lament (Zelda)",
+    text: `; Midna's Lament: The Legend of Zelda: Twilight Princess (Wii, 2006)
+; 3/4 at 132. The piano cue (the file calls it
+; Midna's Desperate Hour), from a piano MIDI
+; (vgmusic.com): A is the melody and B the
+; accompaniment, both on the piano sample, and C
+; is the string line on strings. The file states
+; the piece twice; the first statement is kept,
+; and it loops.
+A t132 @11 v11 o4 r1 r1 r1 a2 >f4 e2 c4 <b2 a8 g8 b2. r2. >>d8 a8 e8 r8 d8 a8 e2. r2. <<a2 >f4 e2 c4 d2 e8 f8 g2. r1 >f8 >c8 <g8 f8 e2. r2. <a2. r2. e-4. b-4. a4. f4. g2. r2 f8 g8 e2. r2. <a2 >f4 e2 c4 <b2 a8 g8 b2. r2. >>d8 a8 e8 r8 d8 a8 e2. r2. <<a2 >f4 e2 c4 d2 e8 f8 g2. r1 >f8 >c8 <g8 f8 e2. r1 r1 r1 r1 r1 r1 r1 <<g8 >d8 <a4 g8 >d8 <a2 r1 r2. a8 >e8 <b4 a8 >e8 <b2 r1 r1 r1 r1 r2
+B @11 v8 o3 d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 g8 e8 c8 <a8 f8 e8 d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <e-8 f8 g8 b-8 >d8 f8 <e-8 f8 g8 b-8 >d8 f8 <<a-8 >c8 e-8 g8 a-8 >c8 <<a-8 >c8 e-8 g8 a-8 >c8 <<a8 >c#8 e8 g8 a8 >c#8 <<a8 >c#8 e8 g8 a8 >c#8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <d8 e8 f8 a8 >d8 e8 <<a8 >e8 f8 b8 >c8 e8 <<a8 >e8 f8 b8 >c8 e8 <<g8 >d8 e8 g8 b8 >d8 <<g8 >d8 e8 g8 b8 >d8 <<f8 >c8 d8 f8 a8 >c8 <<f8 >c8 d8 f8 a8 >c8 <<e8 b8 >c8 e8 g8 b8 <e8 b8 >c8 e8 g8 b8 <f8 >c8 d8 f8 a8 >c8 <<f8 >c8 d8 f8 a8 >c8 <<f#8 >c8 e-8 f#8 a8 >c8 <<f#8 >c8 e-8 f#8 a8 >c8 <<g8 >d8 e8 g8 b8 >d8 <<g8 >d8 e8 g8 b8 >d8 <<a-8 >d8 f8 a-8 b8 >d8 <<a-8 >d8 f8 a-8 b8 >d8 <<a8 b8 >c8 e8 g8 b8 <a8 b8 >c8 e8 g8 b8 <a8 b8 >c8 e8 g8 b8 >d8 <b8 g8 e8 c8 <b8
+C @8 v8 o4 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r2. a8 b8 >c1 ^4 e4 d4. <g1 ^8 f1 ^4 >c4 <b4. e1 ^8 r1 r2. g8 >d8 <a1 r1 r2. >c8 g8 d8 c8 <b2. r1 r1 r1`,
+  },
+  ballad: {
+    title: "Ballad of the Goddess (Zelda)",
+    text: `; Ballad of the Goddess: The Legend of Zelda: Skyward Sword (Wii, 2011)
+; 3/4. The file opens with a harp introduction at
+; 90; the song starts where the tempo settles at
+; 138 and the ensemble enters. From an orchestral
+; MIDI (vgmusic.com). A is the flute, B the trumpet
+; on the synth lead, C the violins on strings, D
+; the trombone on strings, E the harp, F the piano.
+; G folds the cello, the double bass and the
+; timpani into one cello line. H is the drum kit
+; and tambourine on noise, every hit one step. The
+; oboe, tubular bells and glockenspiel parts (a
+; handful of notes each) stay unused.
+A t138 @7 v12 o5 r2. d8 r8 d8 a8 r8 d8 >d8 r8 <d8 a8 r8 d8 >d8 r8 <d8 a8 r8 d8 >d8 r8 <d8 a8 r8 d8 >d8 r8 <d8 a8 r8 d8 >d8 r8 <d8 a8 r8 d8 >d8 r8 <d8 a8 r8 d8 >d16 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r2. r8. <<c4 e4 a1 f4 g2 c1 ^2 f2 a4 g2. >d2. c2. <a2 b4 b4 >c4 <g4 a1 ^1 ^4. r1 r2. >f16 e16 d16 e16 d16 c16 <a2. g4 r8 g8 b8 >e8 d2. e4 c2 d8 c8 d2 g4 e2 r1 r8 f16 e16 d16 e16 d16 c16 <a2. g4 r8 g8 b8 >e8 d2. e4 c2 d8 c8 d2 g4 e2 d8 r8 d8 a8 r8 d8 >d8 r8 <d8 a8 r8 d8 >d8 r8 <d8 a8 r8 d8 >d8 r8 <d8 a8 r8 d8 >d8 r8 <d8 a8 r8 d8 >d8 r8 <d8 a8 r8 d8 >d8 r8 <d8 a8 r8 d8 >d16 r2 r8.
+B @12 v9 o4 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r2 d16 {ef}16 {ga}16 {b->c}16 {d>d}2 ^8. r16 {e>e}16 r16 {f>f}16 r16 {g>g}2 {>c>c}4 {>d>d}2 {g>g}4 {e>e}2 {d>d}2. {g>g}4 {e>e}2 {d>d}8 {c>c}8 {d>d}2 {g>g}4 {e>e}2 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r2 r8 a8 >d8 e8 a2. ^8 r2 r8 {<d>d}2. {<e>e}16 r16 {<f>f}16 r16 {<g>g}2 {c>c}4 {d>d}2 {<g>g}4 {<e>e}2 {<d>d}2. {<g>g}4 {<e>e}2 {<d>d}8 {<c>c}8 {<d>d}2 {<g>g}4 {<e>e}2 {<d>d}2. {<e>e}16 r16 {<f>f}16 r16 {<g>g}2 {c>c}4 {d>d}2 {<g>g}4 {<e>e}2 {<d>d}2. {<g>g}4 {<e>e}2 {<d>d}8 {<c>c}8 {<d>d}2 {<g>g}4 {<e>e}2 <d1 ^2 {df}1 ^2 {da}1 ^2 {d>d}2. ^8 r2 r8
+C @8 v9 o4 r2. d1 ^2 d1 ^2 {da}1 ^2 {da}2. {d>d}8 r2 r8 {d>d}2. {e>e}8 {f>f}8 {g>g}2 {>c>c}4 {>d>d}2 {g>g}4 {e>e}2 {d>d}2. {g>g}4 {e>e}2 {d>d}8 {c>c}8 {d>d}2 {g>g}4 {e>e}2 {d>d}2. {e>e}8 {f>f}8 {g>g}2 {>c>c}4 {>d>d}2 {g>g}4 {e>e}2 {d>d}2. {g>g}4 {e>e}2 {d>d}8 {c>c}8 {d>d}2 {g>g}4 {e>e}4. ^16 e16 {fa}2. {ce}2. {<b->d}2. {<a>c}2. {<a>c}2. {<b>e}2. {ce}1 ^8 {ca}8 >e8 g8 {a>a}2. {a>a}8 {g>g}8 {f>f}2 {f>f}4 {e>e}4. {d>d}8 {g>g}2 {e>e}4 {c>c}2 {d>d}2 {e>e}4 {<b>b}4 {<a>a}1 ^1 ^4. r2 r8 {<d>d}2. {<e>e}8 {<f>f}8 {<g>g}2 {c>c}4 {d>d}2 {<g>g}4 {<e>e}2 {<d>d}2. {<g>g}4 {<e>e}2 {<d>d}8 {<c>c}8 {<d>d}2 {<g>g}4 {<e>e}4 {<e>e}16 {<fg>e}16 {<a>e}16 {<b->c}16 {<d>d}2. {<e>e}8 {<f>f}8 {<g>g}2 {c>c}4 {d>d}2 {<g>g}4 {<e>e}2 {<d>d}2. {<g>g}4 {<e>e}2 {<d>d}8 {<c>c}8 {<d>d}2 {<g>g}4 {<e>e}4. ^16 <e16 d1 ^2 d1 ^2 {da}1 ^2 {da}2. {d>d}8 r2 r8
+D @8 v8 o2 r1 r1 r1 r2. d1 ^2 d2. ^8 r2 r8 >>d4 <a8 >d8 f4 e4 <a8 >e8 g4 f4 c8 f8 a4 g8 f8 e2 d4 <a8 >d8 f4 e4 <a8 >e8 g4 f4 c8 f8 a4 g8 f8 e2 d4 <a8 >d8 f4 e4 <a8 >e8 g4 f4 c8 f8 a4 g8 f8 e2 d4 <a8 >d8 f4 e4 <a8 >e8 g4 f4 c8 f8 a4 g8 f8 e2 r1 r1 r1 r1 r1 r1 <f2. c2. <b-2. a2. f2. e2. a1 ^2 a2. ^8 r2 r8 >>d4 <a8 >d8 f4 e4 <a8 >e8 g4 f4 c8 f8 a4 g8 f8 e2 d4 <a8 >d8 f4 e4 <a8 >e8 g4 f4 c8 f8 a4 g8 f8 e2 d4 <a8 >d8 f4 e4 <a8 >e8 g4 f4 c8 f8 a4 g8 f8 e2 d4 <a8 >d8 f4 e4 <a8 >e8 g4 f4 c8 f8 a4 g8 f8 e2 d1 ^2 <d1 ^2 <d1 ^2 d2. ^8 r2 r8
+E @10 v8 o4 r1 r1 r1 r1 r1 r2. d16 {ef}16 {ga}16 {b->c}16 >d8 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r4. <f16 {ga}16 {b->c}16 {>de}16 {<fa>>f}4 {<fa}8 {<fa>c}8 {<fa>d}8 {<fa>f}8 {<ce>g}2. {<<b->d}4. {<<b->d>d}8 {<<b->d>f}8 {<<b->d>g}8 {<<a>c>a}2. {<<fa}4. {<<fa>>f}8 {<<fa>>g}8 {<<fa>>a}8 {<<eg>>b}2. {<<a>c>a}1 ^4 r4 {<fa}4. {<fa>c}8 {<fa>d}8 {<fa>f}8 {<ce>g}2. {<<b->d}4. {<<b->d>d}8 {<<b->d>f}8 {<<b->d>g}8 {<<a>c>a}2. {<<fa}4. {<<fa>>f}8 {<<fa>>g}8 {<<fa>>a}8 {<<eg>>b}2. {<<a>c>a}1 ^4 r1 r1 r1 r1 r1 r1 r1 r4. c16 d16 {ef}16 g16 a16 {b->c}16 >d2. r1 r1 r1 r1 r2. r8 <c16 d16 {ef}16 g16 a16 {b->c}16 >d8 <f8 d8 >d8 <f8 d8 >d8 <f8 d8 >d8 <f8 d8 >d8 <f8 d8 >d8 <f8 d8 >d8 <f8 d8 >d8 <f8 d8 >d8 <f8 d8 >d8 <f8 d8 >d8 <f8 d8 >d8 <f8 d8 >d8 <f8 d8 c8 d16 {ef}16 {ga}16 {b->c}16 >d8 r2 r8
+F @11 v8 o3 r2. {df>d}8 {<d>f>d}4 {<d>f>d}4 {<d>f>d}8 {<d>f>d}8 {<d>f>d}4 {<d>f>d}4 {<d>f>d}8 {<d>df>d}8 {<d>f>d}4 {<d>f>d}4 {<d>f>d}8 {<d>f>d}8 {<d>f>d}4 {<d>f>d}4 {<d>f>d}8 {<d>>>d}8 {<d>>d}4 {<d>>a}8 {<d>>d}8 {<d>>f}8 {<d>>>d}8 {<d>>d}4 {<d>>a}8 {<d>>d}8 {<d>>f}8 {<d>>>d}8 {<d>>d}4 {<d>>a}8 {<d>>d}8 {<d>>f}8 {<d>d>d>d}8 r2 r8 {<d>d>d>d}8 {<d>>d>d}4 {<d>>d>d}4 {<d>>d>d}8 {<c>c>c>c}8 {<c>>c>c}4 {<c>>c>c}4 {<c>>c>c}8 {<f>f>c>c}8 {<f>>c>c}4 {<f>>c>c}4 {<f>>c>c}8 {<g>gb>b}8 {<g>b>b}4 {<g>b>b}4 {<g>b>b}8 {<<b->b->>d>d}8 {<<b->>>d>d}4 {<<b->>>d>d}4 {<<b->>>d>d}8 {<c>c>e>e}8 {<c>>e>e}4 {<c>>e>e}4 {<c>>e>e}8 {<<b->b->>d>d}8 {<<b->>>d>d}4 {<<b->>>d>d}4 {<<b->>>d>d}8 {<c>c>e>e}8 {<c>>e>e}4 {<c>>c>c}8 {<c>>e>e}8 {<c>>g>g}8 {<d>d>f>f}8 {<d>>f>f}4 {<d>>f>f}4 {<d>>f>f}8 {<c>c>e>e}8 {<c>>f>f}8 {<c>>g>g}8 {<c>>g>g}4 {<c>>g>g}8 {<f>f>>c>c}8 {<f>>>c>c}8 {<f>>>d>d}8 {<f>>>d>d}4 {<f>>>d>d}8 {<g>g>g>g}8 {<g>>g>g}8 {<g>>e>e}8 {<g>>e>e}4 {<g>>e>e}8 {<<b->b->>d>d}8 {<<b->>>d>d}4 {<<b->>>d>d}4 {<<b->>>d>d}8 {<c>c>g>g}8 {<c>>g>g}8 {<c>>e>e}8 {<c>>e>e}4 {<c>>e>e}8 {<<b->b->>d>d}8 {<<b->>>c>c}8 {<<b->>>d>d}8 {<<b->>>d>d}4 {<<b->>>d>d}8 {<c>c>g>g}8 {<c>>g>g}8 {<c>>e>e}8 {<c>>e>e}4 {<c>>e>e}8 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r2 {<d>d>d>d}8 {<d>>d>d}4 {<d>>d>d}4 {<d>>d>d}8 {<c>c>e>e}8 {<c>>f>f}8 {<c>>g>g}8 {<c>>g>g}4 {<c>>g>g}8 {<f>f>>c>c}8 {<f>>>c>c}8 {<f>>>d>d}8 {<f>>>d>d}4 {<f>>>d>d}8 {<g>g>g>g}8 {<g>>g>g}8 {<g>>e>e}8 {<g>>e>e}4 {<g>>e>e}8 {<<b->b->>d>d}8 {<<b->>>d>d}4 {<<b->>>d>d}4 {<<b->>>d>d}8 {<c>c>g>g}8 {<c>>g>g}8 {<c>>e>e}8 {<c>>e>e}4 {<c>>e>e}8 {<<b->b->>d>d}8 {<<b->>>c>c}8 {<<b->>>d>d}8 {<<b->>>d>d}4 {<<b->>>d>d}8 {<c>c>g>g}8 {<c>>g>g}8 {<c>>e>e}8 {<c>>e>e}4 {<c>>e>e}8 {<d>d>d>d}8 {<d>>d>d}4 {<d>>d>d}4 {<d>>d>d}8 {<c>c>e>e}8 {<c>>f>f}8 {<c>>g>g}8 {<c>>g>g}4 {<c>>g>g}8 {<f>f>>c>c}8 {<f>>>c>c}8 {<f>>>d>d}8 {<f>>>d>d}4 {<f>>>d>d}8 {<g>g>g>g}8 {<g>>g>g}8 {<g>>e>e}8 {<g>>e>e}4 {<g>>e>e}8 {<<b->b->>d>d}8 {<<b->>>d>d}4 {<<b->>>d>d}4 {<<b->>>d>d}8 {<c>c>g>g}8 {<c>>g>g}8 {<c>>e>e}8 {<c>>e>e}4 {<c>>e>e}8 {<<b->b->>d>d}8 {<<b->>>c>c}8 {<<b->>>d>d}8 {<<b->>>d>d}4 {<<b->>>d>d}8 {<c>c>g>g}8 {<c>>g>g}8 {<c>>e>e}8 {<c>>e>e}4 {<c>>e>e}8 {df>d}8 {<d>f>d}4 {<d>f>d}4 {<d>f>d}8 {<d>f>d}8 {<d>f>d}4 {<d>f>d}4 {<d>f>d}8 {<d>df>d}8 {<d>f>d}4 {<d>f>d}4 {<d>f>d}8 {<d>f>d}8 {<d>f>d}4 {<d>f>d}4 {<d>f>d}8 {<d>>>d}8 {<d>>d}4 {<d>>a}8 {<d>>d}8 {<d>>f}8 {<d>>>d}8 {<d>>d}4 {<d>>a}8 {<d>>d}8 {<d>>f}8 {<d>>>d}8 {<d>>d}4 {<d>>a}8 {<d>>d}8 {<d>>f}8 {<d>d>d>d}8 r2 r8
+G @9 v10 o3 r2 r8. d16 d1 ^2 d1 ^2 {<d>df}2. {<d>df}2. {<d>df}2. {<d>df}8 r2 r8 {<d>df}8 {<d>df}4 {<d>df}4 {<d>df}8 {<c>cg}8 {<c>cg}4 {<c>cg}4 {<c>cg}8 {<<f>f>a}8 {<<f>f>a}4 {<<f>f>a}4 {<<f>f>a}8 {<<g>g>b}8 {<<g>g>b}4 {<<g>g>b}4 {<<g>g>b}8 {<<b->b->b-}8 {<<b->b->b-}4 {<<b->b->b-}4 {<<b->b->b-}8 {<c>cg}8 {<c>cg}4 {<c>cg}4 {<c>cg}8 {<<b->b->b-}8 {<<b->b->b-}4 {<<b->b->b-}4 {<<b->b->b-}8 {<c>cg}8 {<c>cg}4 {<c>cg}4 {<c>cg}8 {<d>df}8 {<d>df}4 {<d>df}4 {<d>df}8 {<c>cg}8 {<c>cg}4 {<c>cg}4 {<c>cg}8 {<<f>f>a}8 {<<f>f>a}4 {<<f>f>a}4 {<<f>f>a}8 {<<g>g>b}8 {<<g>g>b}4 {<<g>g>b}4 {<<g>g>b}8 {<<b->b->b-}8 {<<b->b->b-}4 {<<b->b->b-}4 {<<b->b->b-}8 {<c>cg}8 {<c>cg}4 {<c>cg}4 {<c>cg}8 {<<b->b->b-}8 {<<b->b->b-}4 {<<b->b->b-}4 {<<b->b->b-}8 {<c>cg}8 {<c>cg}4 {<c>cg}4 {<c>cg}16 {<c>fg}16 {<f>f}2. {<c>c}2. {<<b->b-}2. {<<a>a}2 {<<a>g}4 {<<f>f}2. {<<e>g}2. {<<a>>e}1 ^2 {<f>f}2. {<c>c}2. {<<b->b-}2. {<<a>a}2 {<<a>g}4 {<<f>f}2. {<<e>g}2. {<<a>>d}1 ^2 {<<a>>c#}2. ^8 r2 r8 {<d>df}8 {<d>df}4 {<d>df}4 {<d>df}8 {<c>cg}8 {<c>cg}4 {<c>cg}4 {<c>cg}8 {<<f>f>a}8 {<<f>f>a}4 {<<f>f>a}4 {<<f>f>a}8 {<<g>g>b}8 {<<g>g>b}4 {<<g>g>b}4 {<<g>g>b}8 {<<b->b->b-}8 {<<b->b->b-}4 {<<b->b->b-}4 {<<b->b->b-}8 {<c>cg}8 {<c>cg}4 {<c>cg}4 {<c>cg}8 {<<b->b->b-}8 {<<b->b->b-}4 {<<b->b->b-}4 {<<b->b->b-}8 {<c>cg}8 {<c>cg}4 {<c>cg}4 {<c>cg}8 {<d>df}8 {<d>df}4 {<d>df}4 {<d>df}8 {<c>cg}8 {<c>cg}4 {<c>cg}4 {<c>cg}8 {<<f>f>a}8 {<<f>f>a}4 {<<f>f>a}4 {<<f>f>a}8 {<<g>g>b}8 {<<g>g>b}4 {<<g>g>b}4 {<<g>g>b}8 {<<b->b->b-}8 {<<b->b->b-}4 {<<b->b->b-}4 {<<b->b->b-}8 {<c>cg}8 {<c>cg}4 {<c>cg}4 {<c>cg}8 {<<b->b->b-}8 {<<b->b->b-}4 {<<b->b->b-}4 {<<b->b->b-}8 {<c>cg}8 {<c>cg}4 {<c>cg}4 {<c>cg}8 {<d>d}8 {<d>d}4 {<d>d}4 {<d>d}8 {<d>d}8 {<d>d}4 {<d>d}4 {<d>d}8 {<d>d}8 {<d>d}4 {<d>d}4 {<d>d}8 {<d>d}8 {<d>d}4 {<d>d}4 {<d>d}8 {<d>df}8 {<d>df}4 {<d>df}4 {<d>df}8 {<d>df}8 {<d>df}4 {<d>df}4 {<d>df}8 {<d>df}8 {<d>df}4 {<d>df}4 {<d>df}8 {<d>df}8 r2 r8
+H @5 v6 o2 r1 r1 r1 r2. d16 r4 r16 d16 r4 r16 d16 r4 r16 d16 r4 r16 d16 d16 d16 d16 d16 d16 d16 d16 d16 d16 d16 d16 d16 r4 r16 d16 d16 d16 d16 d16 d16 {d>a}16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 {d>a}16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r4 r16 >a16 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r16 <d16 d16 d16 d16 d16 d16 {d>f#a}16 r16 >f#16 r8. {<d>f#}16 r8. {<d>f#}16 <d16 {d>f#}16 r16 >f#16 r8. {<d>f#}16 r8. {<d>f#}16 <d16 {d>f#}16 r16 >f#16 r8. {<d>f#}16 r8. {<d>f#}16 <d16 {d>f#}16 r16 >f#16 r8. {<d>f#}16 r8. {<d>f#}16 <d16 {d>f#}16 r16 >f#16 r8. {<d>f#}16 r8. {<d>f#}16 <d16 {d>f#}16 r16 >f#16 r8. {<d>f#}16 r8. {<d>f#}16 <d16 {d>f#}16 r16 >f#16 r8. {<d>f#}16 r8. {<d>f#}16 <d16 {d>f#}16 r16 >f#16 r8. {<d>f#}16 r8. f#16 r16 {<d>f#a}16 r16 f#16 r8. {<d>f#}16 r8. {<d>f#}16 <d16 {d>f#}16 r16 >f#16 r8. {<d>f#}16 r8. {<d>f#}16 <d16 {d>f#}16 r16 >f#16 r8. {<d>f#}16 r8. {<d>f#}16 <d16 {d>f#}16 r16 >f#16 r8. {<d>f#}16 r8. {<d>f#}16 <d16 {d>f#}16 r16 >f#16 r8. {<d>f#}16 r8. {<d>f#}16 <d16 {d>f#}16 r16 >f#16 r8. {<d>f#}16 r8. {<d>f#}16 <d16 {d>f#}16 r16 >f#16 r8. {<d>f#}16 r8. {<d>f#}16 <d16 {d>f#}16 r16 >f#16 r8. {<d>f#}16 r8. f#16 r16 {<d>f#}16 r4 r16 <d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 r4 r16 d16 r8. d16 d16 d16 d16 d16 d16 d16 d16 d16 d16 d16 d16 d16 d16 d16 r2 r8.`,
+  },
+  kass: {
+    title: "Kass's Theme (Zelda)",
+    text: `; Kass's Theme: The Legend of Zelda: Breath of the Wild (Switch, 2017)
+; 3/4 at 170. The wandering minstrel's accordion
+; tune, from a full piano transcription (vgmusic.com), split at middle C: both hands on the piano
+; sample, the right hand on A and the left on B.
+; The whole statement is kept, and it loops.
+A t170 @11 v10 o4 r1 r8 e8. f16 e16 e-16 e8 >c8 <b4 {dfb}4 {dfb}4 r8 e8 {de}16 {df}16 {de}16 {de-}16 {de}8 {db}8 a4 {cea}4 {cea}4 r8 a8 {c#ega}16 {c#egb}16 {c#ega}16 {c#ega-}16 {c#ega}8 {c#eg>eg}8 {>df}4 {df}8 {df>df}8 {df>df}4 {>df}4 {df>eg}4 {df>df}4 {>df}4 {ce>ce}4 {ce>ce}4 r4 {ce}8 {ce>c}8 {ce>d}8 {ce>e}8 {fb->e}4 {dfb->e}8 {dfb->d}8 {dfb->d}4 {fb->d}4 {df}8 {df>d}8 {df>e}8 {df>d}8 {ea>d}4 {cea>d}8 {cea>c}8 {cea>c}4 {ea>c}4 {ce}4 {cea}8 {ceb}8 {e-a>c}4 {ce-a>c}8 {ce->d}8 {ce->c}4 {ea-b}4 {e>e}4 >c4 <a2. r2 a16 b16 >c#16 d16 e4 {<c#e>e}8 {<c#ea}8 {<c#ea}4 <a4 {c#ea>c#}4 {c#e>c#e}4 {>dg}4 {df>df}4. {df>c#e}8 {>df}2. {gb>d}4 {dgb>d}8 {dg}8 g2 {dfgb}4 {dfb>d}4 {>df}4 {ceg>ce}4. {cegb>e-}8 {>ce}2. {fa}4 {cfa}8 {cfb}8 {cf>c}4 {eg}2 {>ce}4 {a-b>f}4. >e8 <b4 >c4 {<ce>c}8 {<ce>d}8 e4 <a4 {cfa}4 {cf>a}4 >a4 {<ce->a}8 {<ce->a-}8 {<ce->a}4 {<b>ea-}4 {<db>ea-}8 {<d>b}8 {<db>ea-}4 {<a-b>e}2. {<c#ea}4. {<c#e}8 {<c#e}4 r4 {<c#a}8 {<c#b}8 {<c#>c#}8 {<c#>d}8 e4 {<c#ea>c#e}2 {<a>c#e}4 {<c#e}8 {<c#e>e}8 {<c#e>f}8 {<c#e>g}8 {<a>fa}4 {<cfa>fa}2 a4 {<d>a}4 {<d>g}16 {<d>a}16 {<d>g}16 {<d>f}16 g4 {<d>g}4 {<d>f}8 {<d>g}16 {<d>fg}16 e4 {<c#eg>c#e}2 {<fa>d}4. e8 f4 {<a-b>f}4 {<a->e}4 {<a->d}4 {<ea>c}4 {<cea>c}4 d4 e4 {ea}4 {e>c}4 b4 {<ce->b}4 {<ce->a}4 {<b>ea-}4 {<db>ea-}8 {<d>f#}8 {<d>a-}4 a4 {<cea>cea}2 a4 {<a>df#a}2 a4 {<a>cea}2 {<ceb>c}2
+B @11 v8 o2 r1 r2. b4 >b4 b4 e4 {a-b}4 {a-b}4 <a4 >a4 a4 <a4 r2 >d4 a4 a4 g4 b4 b4 c4 g4 g4 c4 g4 g4 <b-4 >b-4 b-4 <b-4 >b-4 b-4 <a4 >a4 a4 <g4 >a4 a4 f4 a4 a4 {eb}4 r2 <a4 >e4 c4 <a4 r2 a4 >a2 <a4 >a2 d4 a2 d2 c4 <b4 {>gb}4 b4 g4 >b2 c4 r2 c4 d4 e4 f4 a2 {eb}2. <a-2. a4 >a4 <g4 f4 >a2 <f4 >a2 <e4 {>a-b}2 e4 f#4 a-4 a4 {>ea}2 a4 {>ea}2 g4 r2 g4 >a2 <f4 >a2 <g4 {>gb}2 e4 {>gb-}2 a4 >a2 <b2. a-2. a4 >a4 <a-4 g2 f#4 f4 >a2 <e4 {>a-b}2 a4 r2 a2. a2 >e4 <a2`,
+  },
   twinleaf: {
     title: "Twinleaf Town (Pokémon)",
     text: `; Twinleaf Town: Pokémon Diamond and Pearl (DS, 2006)
@@ -343,8 +543,12 @@ C @9 v10 o2 g4. r4 g8 r1 r8 g4. r4 g8 g8 r4 f#4. r4 f#8 r1 r8 f#4. r4 f#8 f#8 r4
 ; second bar. Its intro carries a tempo curve, 171 easing
 ; to 185; the song is written at the main tempo, 185.
 ; After a 7-bar intro the body loops, marked by the L.
-; A: the two square-wave leads, on pulse 25%. B: the
-; string tracks, as chords. C: the triangle bass; its
+; A: the two synth leads. The rip's GM map calls them
+; square leads, but the DS plays a sampled synth, and a
+; raw pulse 25% at full bandwidth was harsh enough that
+; Ben flagged the opening by ear; A now plays on the
+; synth lead voice (@12), a shaped and filtered square.
+; B: the string tracks, as chords. C: the triangle bass; its
 ; lowest notes sit below this format's lowest octave and
 ; are written an octave up. D: the drum track, on noise,
 ; pitches kept as written, every hit one step long.
@@ -354,7 +558,8 @@ C @9 v10 o2 g4. r4 g8 r1 r8 g4. r4 g8 g8 r4 f#4. r4 f#8 r1 r8 f#4. r4 f#8 f#8 r4
 ; harp sample; in the game that figure is the piano,
 ; so the whole track moves to piano here. F: the horn,
 ; orchestra hit and synth brass tracks, on strings.
-; G: the agogo and guitar tracks, on pulse 50%. H: the
+; G: the agogo and guitar tracks, on the soft square
+; (@13), shaped and filtered for the same reason. H: the
 ; rip's own piano track (marked bright acoustic piano
 ; in the rip), two fast runs late in the body, dropped
 ; by the last pass and restored on piano. Two tracks
@@ -363,13 +568,13 @@ C @9 v10 o2 g4. r4 g8 r1 r8 g4. r4 g8 g8 r4 f#4. r4 f#8 r1 r8 f#4. r4 f#8 f#8 r4
 ; Note lengths were rounded to
 ; the step grid: the rip's notes are legato and overlap,
 ; and a channel here cannot ring past its next note.
-A @1 t185 v13 o5 a-1^1 r1 r1 r1 r1 r1 L r1 r1 r2. o4 a-16 a16 o5 d16 e-16 a-2. f#8 a-8 a8 a-8 f#8 a8 a-4 g8 f8 f#2. f8 f#8 g8 f#8 f8 g8 f#4 e8 e-8 e2^8 o4 b8 o5 e8 a-8 a8 a-8 a8 b-8 b2 f#2^8 c#8 f#8 b-8 b8 b-8 b8 o6 c8 c#2 o5 a-2. f#8 a-8 a8 a-8 f#8 a8 a-4 g8 f8 f#2. f8 f#8 g8 f#8 f8 g8 f#4 e8 e-8 o4 {b>e}8 a-8 b4. {b>e}8 {b>e}8 {a->a-}8 o5 {ea}8 o4 {b>a-}8 o5 {ea}8 {gb-}8 {a-b}8 e8 c#8 o4 b8 o5 {c#f#}8 o4 b-8 o5 c#4. {c#f#}8 {c#f#}8 o4 {b->b-}8 o5 {f#b}8 {c#b-}8 {f#b}8 {a->c}8 {b->c#}8 f#8 e-8 c#8 {e-a-}8 c8 e-4. {e->c}8 a-8 o6 {ce-}8 {cc#}8 o5 {a->c}8 o6 {c#e-}8 {cd}8 e-8 a-8 e-8 c#8 o5 {e->c}8 c8 e-4. {e->c}8 a-8 o6 {ce-}8 {cc#}8 o5 {a->c}8 {e->c#}8 {f>d}8 {a->e-}8 g8 f8 e-8 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 o4 b4. o5 f#4. e8 e-8 f#4 e8 e-8 o4 b4 a4 b4. o5 f#4. e8 e-8 f#4 e8 e-8 o4 b4 a4 o5 c4. g4. f8 e8 g4 f8 e8 c4 o4 g4 o5 c4. g4. f8 e8 g4 f8 e8 c4 o4 g4 r1 r1 r1 r1 r1 r1 r1 r1 o5 f#8 f1^1^1^2.^8
+A @12 t185 v13 o5 a-1^1 r1 r1 r1 r1 r1 L r1 r1 r2. o4 a-16 a16 o5 d16 e-16 a-2. f#8 a-8 a8 a-8 f#8 a8 a-4 g8 f8 f#2. f8 f#8 g8 f#8 f8 g8 f#4 e8 e-8 e2^8 o4 b8 o5 e8 a-8 a8 a-8 a8 b-8 b2 f#2^8 c#8 f#8 b-8 b8 b-8 b8 o6 c8 c#2 o5 a-2. f#8 a-8 a8 a-8 f#8 a8 a-4 g8 f8 f#2. f8 f#8 g8 f#8 f8 g8 f#4 e8 e-8 o4 {b>e}8 a-8 b4. {b>e}8 {b>e}8 {a->a-}8 o5 {ea}8 o4 {b>a-}8 o5 {ea}8 {gb-}8 {a-b}8 e8 c#8 o4 b8 o5 {c#f#}8 o4 b-8 o5 c#4. {c#f#}8 {c#f#}8 o4 {b->b-}8 o5 {f#b}8 {c#b-}8 {f#b}8 {a->c}8 {b->c#}8 f#8 e-8 c#8 {e-a-}8 c8 e-4. {e->c}8 a-8 o6 {ce-}8 {cc#}8 o5 {a->c}8 o6 {c#e-}8 {cd}8 e-8 a-8 e-8 c#8 o5 {e->c}8 c8 e-4. {e->c}8 a-8 o6 {ce-}8 {cc#}8 o5 {a->c}8 {e->c#}8 {f>d}8 {a->e-}8 g8 f8 e-8 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 o4 b4. o5 f#4. e8 e-8 f#4 e8 e-8 o4 b4 a4 b4. o5 f#4. e8 e-8 f#4 e8 e-8 o4 b4 a4 o5 c4. g4. f8 e8 g4 f8 e8 c4 o4 g4 o5 c4. g4. f8 e8 g4 f8 e8 c4 o4 g4 r1 r1 r1 r1 r1 r1 r1 r1 o5 f#8 f1^1^1^2.^8
 B @8 v9 o4 {a-a}1^1 r1 r1 r1 r1 r1 r1 r1 r2. o3 {e-a-}16 {ea}16 {a>d}16 {b->e-}16 o4 {e-a-}2. {c#f#}8 {e-a-}8 {ea}8 {e-a-}8 {c#f#}8 {ea}8 {e-a-}4 {dg}8 {cf}8 {c#f#}2. {cf}8 {c#f#}8 {dg}8 {c#f#}8 {cf}8 {dg}8 {c#f#}4 o3 {b>e}8 {b->e-}8 {b>e}2^8 {ea-b}8 {b>e}8 o4 {ea-}8 {f#a}16 o3 f16 {f#>ea-}16 g16 {a->f#a}16 a16 {b->gb-}16 b16 o4 {ca-b}16 o3 b16 b-16 a16 a-16 g16 f#16 f16 {f#>c#f#}2^8 {c#b->c#}8 o4 {c#f#}8 {f#b-}8 o3 {f#>a-b}16 g16 {a->f#b-}16 a16 {b->a-b}16 b16 o4 {ca>c}16 c#16 {db->c#}16 c#16 c16 o3 b16 b-16 a16 a-16 g16 o4 {e-a-}2. {c#f#}8 {e-a-}8 {ea}8 {e-a-}8 {c#f#}8 {ea}8 {e-a-}4 {dg}8 {cf}8 {c#f#}2. {cf}8 {c#f#}8 {dg}8 {c#f#}8 {cf}8 {dg}8 {c#f#}4 o3 {b>e}8 {b->e-}8 {b>e}2^8 {ea-b}8 {b>e}8 o4 {ea-}8 {f#a}16 o3 f16 {f#>ea-}16 g16 {a->f#a}16 a16 {b->gb-}16 b16 o4 {ca-b}16 o3 b16 b-16 a16 a-16 g16 f#16 f16 {f#>c#f#}2^8 {c#b->c#}8 o4 {c#f#}8 {f#b-}8 o3 {f#>a-b}16 g16 {a->f#b-}16 a16 {b->a-b}16 b16 o4 {ca>c}16 c#16 {db->c#}16 c#16 c16 o3 b16 b-16 a16 a-16 g16 {a->e-a-}2^8 {e->ce-}8 o4 a-16 e-16 {a->c}8 o3 {a->b->c#}16 a16 {b->a->c}16 b16 o4 {cb->c#}16 c#16 {db>d}16 e-16 {e>ce-}16 e-16 d16 c#16 c16 o3 b16 b-16 a16 {a->a->c}2^8 {e->ce-}8 o4 {e-a-}8 {a->c}8 o3 {a->b->c#}16 a16 {b->a->c}16 b16 o4 {cb->c#}16 c#16 {db>d}16 e-16 {e>ce-}16 e-16 d16 c#16 c16 o3 b16 b-16 a16 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 o4 {b>cf#b}1^1 {b>f#b}16 r4 r16 {b>f#b}16 r4 r16 {b>f#b}16 r4 r16 {b>f#b}16 r4 r16 o5 {da>d}4 {cg>c}4 o4 {b>f#b}8 r2. r8 o1 {b>b}1 o4 b16 f#16 o3 a16 o4 b16 o5 b-16 f16 g16 o4 b16 o6 c#16 o5 e-16 g16 o4 g16 o5 c16 c#16 a16 o4 a16 o5 d16 g16 e16 f16 o6 e16 o5 f#16 o6 c16 o5 c16 a-16 o4 b16 o5 f#16 o4 a-16 d16 a-16 o5 d16 g16 {e-f#}8 {df}1^1^1^2.^8
 C @4 v12 o1 e-4. r8 e-4. r8 e-4. r8 o2 e-8 e8 e-8 a8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 b8 o2 e8 o1 b8 o2 e8 o1 b8 o2 e8 o1 b8 o2 e8 o1 b8 o2 e8 o1 b8 o2 e8 o1 b8 o2 e8 o1 b8 o2 e8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 b8 o2 e8 o1 b8 o2 e8 o1 b8 o2 e8 o1 b8 o2 e8 o1 b8 o2 e8 o1 b8 o2 e8 o1 b8 o2 e8 o1 b8 o2 e8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 e-8 o2 f8 o1 f8 o2 c#8 o1 f8 o2 c#8 o1 {f>e-}8 o2 f8 o1 c#8 o2 f8 o1 c#8 o2 f8 o1 c#8 o2 f8 o1 c#8 o2 f8 o1 f8 o2 a-8 o1 f8 o2 a-8 o1 f8 o2 a-8 o1 f8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 c#8 o2 f#8 o1 c#8 o2 f#8 o1 e-8 o2 f8 o1 f8 o2 c#8 o1 f8 o2 c#8 o1 {f>e-}8 o2 f8 o1 c#8 o2 f8 o1 c#8 o2 f8 o1 c#8 o2 f8 o1 c#8 o2 f8 o1 f8 o2 a-8 o1 f8 o2 a-8 o1 {f>>c#}8 o2 a-8 o1 {fb}8 o2 c8 o1 b8 o2 f#8 f8 d8 o1 b8 o2 c8 o1 b-8 o2 c8 o1 b8 o2 f#8 f8 d8 o1 b8 o2 d8 f8 d8 o1 b8 o2 f#8 f8 d8 o1 b8 o2 d8 o1 b-8 o2 c#8 o1 b8 o2 f#8 f8 c#8 f#8 e8 a8 d8 o1 b8 o2 f#8 f8 d8 o1 b8 o2 c8 o1 b-8 o2 c8 o1 b8 o2 f#8 f8 d8 o1 b8 o2 d8 f8 d8 o1 b8 o2 f#8 f8 d8 o1 b8 o2 d8 o1 b-8 o2 c#8 o1 b8 o2 f#8 f8 c#8 f#8 e8 a8 d8 o1 b8 o2 f#8 f8 d8 o1 b8 o2 c8 o1 b-8 o2 c8 o1 b8 o2 f#8 f8 d8 o1 b8 o2 d8 f8 d8 o1 b8 o2 f#8 f8 d8 o1 b8 o2 d8 o1 b-8 o2 c#8 o1 b8 o2 f#8 f8 c#8 f#8 e8 a8 d8 c8 g8 f#8 e-8 c8 c#8 o1 b8 o2 c#8 c8 g8 f#8 e-8 c8 e-8 f#8 e-8 c8 g8 f#8 e-8 c8 e-8 o1 b8 o2 d8 c8 g8 f#8 d8 g8 f8 b-8 e-8 c8 g8 f#8 e-8 c8 c#8 o1 b8 o2 c#8 c8 g8 f#8 e-8 c8 e-8 f#8 e-8 c8 g8 f#8 e-8 c8 e-8 o1 b8 o2 d8 c8 g8 f#8 d8 g8 f8 b-8 e-8 c8 g8 f#8 e-8 c8 c#8 o1 b8 o2 c#8 c8 g8 f#8 e-8 c8 e-8 f#8 e-8 c8 g8 f#8 e-8 c8 e-8 o1 b8 o2 d8 c8 g8 f#8 d8 g8 f8 b-8 e-8 c8 g8 f#8 e-8 c8 c#8 o1 b8 o2 c#8 c8 g8 f#8 e-8 c8 e-8 f#8 e-8 c8 g8 f#8 e-8 c8 e-8 o1 b8 o2 d8 c8 g8 f#8 d8 g8 f8 b-8 e-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8 o1 e-8 o2 a-8
 D @5 v6 o2 c16 r4. r16 c16 r4. r16 c16 r4. r16 c16 r8. c16 r8. c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {cb-}16 c16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {c>c#}16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 c16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 d16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 r16 {db-}16 r16 c16 c16 c16 c16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 {c>a}16 r16 b-16 r16 c16 r16 {b->c#}16 r16 c16 r16 b-16 r16 {c>a}16 r16 b-16 r16 c16 r16 {b->c#}16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 {c>a}16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 c16 r16 b-16 r16 {c>c#}16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 c16 c16 c16 {cd}16 r16 {db-}16 d16 {cd}16 r16 {db-}16 r16 {cd}16 d16 {db-}16 r16 {cd}16 r16 {db-}16 d16
 E r1 r2. r8 @11 v8 o2 a-16 a-16 o3 e-8 r4 e-8 r4 e-8 r4 e-8 r8 e-8 r4 e-8 r8 e-8 r4 e-8 r4 e-8 r4 e-8 r4 e-8 r8 e-8 r8 e-8 r4 e-8 r4 e-8 r4 e-8 r8 e-8 r4 e-8 r8 e-8 r4 e-8 r4 e-8 r4 e-8 r4 e-8 r8 e-8 r8 e-8 r4 e-8 r4 e-8 r4 e-8 r8 e-8 r4 e-8 r8 c#8 r4 c#8 r4 c#8 r4 c#8 r4 c#8 r8 c#8 r8 o2 b8 r4 b8 r4 b8 r4 b8 r4 b8 r8 b8 r8 o3 c#8 r4 c#8 r4 c#8 r4 c#8 r4 c#8 r8 c#8 r8 e-8 r4 e-8 r4 e-8 r4 e-8 r8 e-8 r4 e-8 r8 c#8 r4 c#8 r4 c#8 r4 c#8 r4 c#8 r8 c#8 r8 o2 b8 r4 b8 r4 b8 r4 b8 r4 b8 r8 b8 r8 o3 c#8 r4 c#8 r4 c#8 r4 c#8 r4 c#8 r8 c#8 r8 e-8 r4 e-8 r4 e-8 r4 e-8 r4 e-8 r8 e-8 r8 e-8 r4 e-8 r4 e-8 r4 e-8 r4 e-8 r8 e-8 r8 e-8 r4 e-8 r4 e-8 r4 e-8 r8 e-8 r4 e-8 r8 e-8 r4 e-8 r4 e-8 r4 e-8 r4 e-8 r8 e-8 r8 e-8 r4 e-8 r4 e-8 r4 e-8 r8 e-8 r4 e-8 r8 e-8 r4 e-8 r4 e-8 r4 e-8 r4 e-8 r8 e-8 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r8 e-8. r8. e-8. r8. e-8. r8. e-8. r16 e-8. r8. e-8. r16 e-8. r8. e-8. r8. e-8. r8. e-8. r8. e-8. r16 e-8. r16 e-8. r8. e-8. r8. e-8. r8. e-8. r16 e-8. r8. e-8. r16 e-8. r8. e-8. r8. e-8. r8. e-8. r8. e-8. r16 e-8. r16 e-8. r8. e-8. r8. e-8. r8. e-8. r16 e-8. r8. e-8. r16 d8. r8. d8. r8. d8. r8. c#8. r8. c#8. r16 c#8. r16 e-8 r4 e-8 r4 e-8
 F @8 v10 o5 c#1^1 o3 {a->a->a-}4. r1 r1 r1 r2 r8 {a->a->a-}4. r1 r1 r1 r1 r1 r1 r1 r1 r4 b8 o4 e8 a-8 a8 a-8 a8 b-8 b2 f#2^8 c#8 f#8 b-8 b8 b-8 b8 o5 c8 c#2 r1 r1 r1 r1 r2 r8 o3 b8 o4 e8 a-8 a8 a-8 a8 b-8 b2 f#2^8 c#8 f#8 b-8 b8 b-8 b8 o5 c8 c#2 o4 a-2^8 e-8 a-8 o5 c8 c#8 c8 c#8 d8 e-2 c2^8 o4 e-8 a-8 o5 c8 c#8 c8 c#8 d8 e-2 o4 e-2 c#2 a-4. f4. c#4 a-4. f4. c#4 o3 a-1 o5 e-2 c#2 o4 a-4. b-4. a-4 o5 c#4. f4. e4 f1 o2 {b>b>b}4. r1 r2 r8 {f#>f#>f#}4. r1 r2 r8 {g>g>g}4. r1 r2 r8 o3 {c>c>c}4. r1 r2 r8 o2 {b>b>b}4. r1 r2 r8 {g>g>g}4. r1 r2 r8 o3 {c>c>c}4. r1 r2 r8 {c>c>c}4. r1 r1 r1 r2 r8 o2 {b>b>b}4 r8 {b>b>b}4 r8 {b>b>b}4 r8 {b>b>b}4 r8 o4 {d>d}4 {c>c}4 o2 {b>b>b}4 r1 r1 r1 r2. o5 e-8 d1^1^1^2.^8 o3 {a->a-}4.
-G @2 v9 o5 {e-a-}8 o4 {a>e-}8 a8 a-8 e-8 o3 b8 a-8 b8 o4 c8 e-8 a8 o5 c8 c#16 e-16 r16 f#16 a-16 a16 r16 b16 r1 r1 r1 r1 r8 o6 a-16 r16 a-16 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r2 r8. e-8 d8 e-8 r4 e8 r8 e-8 r1 c#8 c8 c#8 r4 d8 r8 c#8 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 r8 f#8 r8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 o5 e8 o4 f#8 b8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 r8 f#8 r8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 o5 e8 o4 f#8 b8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 r8 f#8 r8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 o5 e8 o4 f#8 b8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 r8 f#8 r8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 o5 e8 o4 f#8 b8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 r8 f#8 r8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 o5 e8 o4 f#8 b8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 r8 f#8 r8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 o5 e8 o4 f#8 b8 c8 g8 c8 g8 o5 c8 r8 o4 g8 r8 c8 g8 c8 g8 o5 c8 f8 o4 g8 o5 c8 o4 c8 g8 c8 g8 o5 c8 r8 o4 g8 r8 c8 g8 c8 g8 o5 c8 f8 o4 g8 o5 c8 o4 b8 f#8 o5 c8 o6 c8 o5 d8 o6 d8 o5 f#8 a8 o6 a8 f#8 c8 d8 c8 o5 a-8 f#8 d8 o2 b16 b16 b16 b16 b16 r16 b4^16 r16 b16 b16 b16 b16 b16 b16 b4. {f>g}8 o3 f8 o2 {a>b-}8 o3 e-8 o5 b4.^16 r16 b4.^16 r16 b4.^16 r1 r1 r2 r16 o4 c8 g8 f#8 e-8 c8 c#8 o3 b8 o4 c#8 c8 g8 f#8 e-8 c8 e-8 f#8 e-8 c8 g8 f#8 e-8 c8 e-8 o3 b8 o4 d8 c8 g8 f#8 d8 g8 f8 b-8 e-8 r8 o6 a-16 r16 a-16
+G @13 v9 o5 {e-a-}8 o4 {a>e-}8 a8 a-8 e-8 o3 b8 a-8 b8 o4 c8 e-8 a8 o5 c8 c#16 e-16 r16 f#16 a-16 a16 r16 b16 r1 r1 r1 r1 r8 o6 a-16 r16 a-16 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r2 r8. e-8 d8 e-8 r4 e8 r8 e-8 r1 c#8 c8 c#8 r4 d8 r8 c#8 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 r8 f#8 r8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 o5 e8 o4 f#8 b8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 r8 f#8 r8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 o5 e8 o4 f#8 b8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 r8 f#8 r8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 o5 e8 o4 f#8 b8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 r8 f#8 r8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 o5 e8 o4 f#8 b8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 r8 f#8 r8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 o5 e8 o4 f#8 b8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 r8 f#8 r8 o3 b8 o4 f#8 o3 b8 o4 f#8 b8 o5 e8 o4 f#8 b8 c8 g8 c8 g8 o5 c8 r8 o4 g8 r8 c8 g8 c8 g8 o5 c8 f8 o4 g8 o5 c8 o4 c8 g8 c8 g8 o5 c8 r8 o4 g8 r8 c8 g8 c8 g8 o5 c8 f8 o4 g8 o5 c8 o4 b8 f#8 o5 c8 o6 c8 o5 d8 o6 d8 o5 f#8 a8 o6 a8 f#8 c8 d8 c8 o5 a-8 f#8 d8 o2 b16 b16 b16 b16 b16 r16 b4^16 r16 b16 b16 b16 b16 b16 b16 b4. {f>g}8 o3 f8 o2 {a>b-}8 o3 e-8 o5 b4.^16 r16 b4.^16 r16 b4.^16 r1 r1 r2 r16 o4 c8 g8 f#8 e-8 c8 c#8 o3 b8 o4 c#8 c8 g8 f#8 e-8 c8 e-8 f#8 e-8 c8 g8 f#8 e-8 c8 e-8 o3 b8 o4 d8 c8 g8 f#8 d8 g8 f8 b-8 e-8 r8 o6 a-16 r16 a-16
 H r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 @11 v8 o5 d16 e16 f#16 a16 o6 c#16 e16 g16 a-16 o7 c#16 d16 c#16 c16 o6 a16 g16 e16 d16 o5 a16 o6 c16 d16 e-16 f#16 a-16 o7 c16 d16 c#16 e-16 c16 o6 a-16 o7 c16 o6 b16 f16 f#16`,
   },
   route209: {
@@ -485,6 +690,68 @@ B @11 v8 o3 {df}8 {df}8 r8 {df}8 r8 {df}8 r4 {c#fb}8 {c#fb}8 r8 {c#fb}8 r8 {c#fb
 ; group.
 A @11 t116 v10 o4 e8 r8 e8 b8 r8 a8 r16 a-8 r16 f#8 e-8 r2. e-8 r8 e-8 a-8 r8 f#8 r16 e-8 r16 e8 a-8 r8 e-16 e16 r2 e8 r8 e16 b8 r8. a8 r8 a-8 f#16 e-8 r4 c16 c#8 r4. e-8 r8 e-16 a-8 r8. f#8 r8 e-8 e-16 e8 r4. e16 a-16 b16 e16 a-16 b16 o5 e16 a-8 o4 {a-b}16 r8 {a-b}8. o5 b8 o4 {a-b}16 r8 {a-b}8. o5 a8 o4 {a>c#b}8 o5 a16 o4 {a>c#}16 o5 a-8 f#8 o4 {a>c}16 r8 {a>c}8. {b>e-}16 b16 r16 {f#b}16 r16 {f#b}8. {f#>cf#}16 {f#>c}16 r16 o5 {e-f#}16 r16 {e-f#}8. {c#ea-}16 {c#e}16 a16 o4 {a->c#}16 o5 a-16 o4 {a->c#}16 o5 f#8 o4 {a->de}16 {a->d}16 r16 {eb}16 r16 {eb}16 r16 {a->e}16 o5 a-8 a-8 r8 b8 r8 b4 r8 a8 a-8 a8 b8 o4 {b->e>c#}16 {g>c#}16 {eb-}16 e16 c#8 r8 o5 b16 b8 r16 a8 a-8 a4 r4 a-8 a8 a-8 f#8 e8 a-8 o4 {a->b}16 b16 o5 {e>e}16 a-16 {a>e}8 r16 {e>c#}16 r8 {e>c#}8 r8 {e>c#}8 {a>e}8 {a>e}8 {a->e}8 r16 {eb}16 r8 {eb}8 r8 {eb}8 r16 {a->e}16 r16 {a->e}16 {f#>e-}8 {f#>e-}8 {f>d}8 {e>c#}8 r8 {eb}8 r8 {ea-}8 {e-a}8 {f#b}8 {b>e-}8 {a->e}8 r8 b8. o4 b8.
 B @11 v8 o2 e8 {e>b}8 f#16 a-16 r16 e16 r16 e16 b8 r16 c#8 o1 b16 o2 e-8 e-8 f#16 b16 r16 e-16 r16 e-16 {b>f#b}8 r16 {c#>f#b}8 o1 b16 o2 f#8 o3 b16 o2 f#16 a16 b16 r16 f#16 r16 e-16 b8 r16 o1 b8 o2 e-16 e8 e8 a-16 b16 o3 b-16 o2 {e>b}16 r16 {e>gb-}16 {b>a-b}16 o1 b16 o3 {e-g}16 o2 {e>ea-}8 o1 b16 o2 e8 {e>b}8 a-16 b16 r16 e16 r8 e8 r16 e16 c#16 o1 b16 o2 e8 e8 a16 o3 c#16 r16 o2 {e>a-}16 o3 a8 o2 {e>e-a-}16 o3 {ea}16 r16 o2 {e>ce}16 {c#>c#}16 o1 {a>a}16 o2 f#8 o1 {b>>b}8 o2 a16 b16 r16 o1 b16 o2 e-8 o1 b8 o2 a16 b16 r16 o1 b16 o2 e16 e16 r16 f#16 r16 a-8 e16 o3 b16 o2 e16 b8 b16 c#8 e-16 e16 r8 e16 b16 r8 b16 f16 r8 f16 b16 r16 o3 f16 o2 b16 f#16 r8 f#16 o3 c#16 r8 c#16 o2 e16 r8 e16 o3 c16 r16 e16 c16 o1 b16 b16 o3 e-16 o2 f#16 o3 e-16 o2 f#16 o1 b16 o3 e-16 o2 c16 c16 o3 e-16 o2 f#16 o3 e-16 o2 f#16 c16 o3 e-16 o2 c#16 c#16 o3 e16 o2 a-16 o3 e16 o2 a-16 c#16 o3 e16 o1 b16 o2 d16 e16 b16 e16 a-16 b16 o3 d16 e16 e16 r16 o2 b16 r16 e8 r16 o3 d16 d16 r16 o2 b16 r16 e8 r16 a16 a16 e16 e16 a16 a16 o3 c#16 c#16 o2 b-8 r16 o3 b-16 g16 e16 c#16 o2 b-16 b8 b8 o3 e16 f#16 r16 o2 b16 r16 a16 o1 b16 o2 f#16 o1 b16 o2 e16 o1 b16 o2 a16 b8 b8 a16 b16 r16 f#16 e16 e16 o1 b16 o3 e16 r16 o2 b16 e16 b16 a16 a16 r16 o3 c#16 r8 o2 e8 a16 a16 r16 o3 c#16 r8 o2 e8 a-16 a-16 r16 b16 r8 e8 a-16 a-16 r16 b16 r8 o3 e8 o2 {b>b}8 {b>b}8 {b->b-}8 {a>a}8 r8 {a->a-}8 r16 e8 e16 b16 b16 r8 f#16 b16 r16 e16 r16 e16 r16 o3 e16 r16 o2 b16 o1 b16 o2 b16`,
+  },
+  wildbattle: {
+    title: "Battle! (Wild Pokémon) (Pokémon)",
+    text: `; Battle! (Wild Pokémon): Pokémon Diamond and Pearl (DS, 2006)
+; G minor, 4/4 at 184. The wild battle theme, transcribed
+; from the vgmusic.com MIDI: the lead on the synth lead
+; voice, the riff on soft square, the bass on triangle,
+; the kit on noise. Full form, the way the file plays it.
+A t184 @12 v9 o4 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 c8 r8 e8 r4 c8 g8 >c8 r8 <c8 g8 e8 c8 e8 g8 >c8 {<c#>c#}8 r4 {<c#f}8 r8 {<c#a-}8 r8 {<c#>c}8 {<c#>c#}8 r8 {<c#>c#}8 r8 {<c#a-}8 r8 {<c#f}8 <<a-8 >c8 r8 e8 r4 c8 g8 >c8 r8 <c8 g8 e8 c8 e8 g8 >c8 {<c#>c#}8 r4 {<c#f}8 r8 {<c#a-}8 r8 {<c#>c}8 {<c#>c#}8 r8 {<c#>c#}8 r8 {<c#a-}8 r8 {<c#f}8 <<a-8 >d8 r8 f#8 r4 d8 a8 >d8 r8 <d8 a8 f#8 d8 f#8 a8 >d8 {<e->e-}8 r4 {<e-g}8 r8 {<e-b-}8 r8 {<e->d}8 {<e->e-}8 r8 {<e->e-}8 r8 {<e-b-}8 r8 {<e-g}8 <<b-8 >d8 r8 f#8 r4 d8 a8 >d8 r8 <d8 a8 f#8 d8 f#8 a8 >d8 {<e->e-}8 r4 {<e-g}8 r8 {<e-b-}8 r8 {<e->d}8 {<e->e-}8 r8 {<e->e-}8 r8 {<e-b-}8 r8 {<e-g}8 <<b-8 {>gb->b-}8 {>gb->e-}8 {>gb->b-}8 {>gb->>e-}8 {>gb->b-}8 {>gb->e-}8 {>fa->>e-}8 {>e-g>b-}8 {b->e->e-}8 {b->e->b-}8 {b->e->>e-}8 {gb->>b-}8 {gb->>>e-}8 {gb->>>g}8 {gb->>>e-}8 {gb->>b-}8 {>c#f>c#}8 {>c#f>f}8 {>c#f>a-}4 {>fa->c#}8 {>fa->f}8 {>fa->>c#}4 {>a->c#>f}4 {>a->c#>e-}4 {>a->c>c#}4 {>a->c>f}4 {>gb->b-}8 {>fa->e-}8 {>e-g>b-}8 {>fa->>e-}8 {>gb->b-}8 {>gb->e-}8 {>c#gb->>e-}8 {>gb->b-}8 {>e-gb->e-}8 {>c#gb->b-}8 {>cgb->>e-}8 {>c#gb->b-}8 {>e-gb->>e-}8 {>e-gb->>g}8 {>e-gb->>e-}8 {>e-gb->b-}8 {>gb->b-}8 {>fa->e-}8 {>e-g>b-}8 {>fa->>e-}8 {>gb->b-}8 {>gb->e-}8 {>e-gb->>e-}8 {>fgb->b-}8 {>gb->e-}8 {>fgb->b-}8 {>e-gb->>e-}8 {>fgb->b-}8 {>gb->>e-}8 {>gb->>b-}8 {>gb->>e-}8 {>gb->b-}8 {>>fa->a-}8 {>>fa->c#}8 {>>fa->a-}8 {>>fa->>c#}8 {>>fa->a-}8 {>>fa->c#}8 {>>fa->>c#}8 {>>fa->a-}8 {>>f#a>a}8 {>>f#a>d}8 {>>f#a>a}8 {>>f#a>>d}8 {>>f#a>a}8 {>>f#a>d}8 {>>f#a>>d}8 {>>f#a>a}8 {>>gb->b-}8 {>>gb->e-}8 {>>gb->b-}8 {>>gb->>e-}8 {>>gb->b-}8 {>>gb->e-}8 {>>gb->b-}8 {>>gb->>e-}8 {>>gb->b-}8 {>>gb->e-}8 {>>gb->b-}8 {>>gb->>e-}8 {>>gb->b-}8 {>>gb->e-}8 {>>gb->>e-}8 {>>gb->b-}8 >>>c8 <f8 g8 c#8 e-8 <b-8 >c8 <g8 b-8 f8 a-8 e-8 f8 c#8 e-8 c8 >>c8 <f8 g8 c#8 e-8 <b-8 >c8 <g8 b-8 f8 a-8 e-8 f8 c#8 e-8 c8 >>e8 a8 >c8 <e8 a8 e8 f8 d8 e8 c8 d8 <b-8 >c8 <a8 b-8 g8 >e8 a8 >c8 <e8 a8 e8 f8 d8 e8 c8 d8 <b-8 >c8 <a8 b-8 g8 {<e>g}2. {<e>f}8 {<c>e}8 {<<g>>c}4. {<<g>g}2 ^8 {<f>a-}2. {<f>f#}8 {<c#>f}8 {<<a->>c#}4. {<<a->a-}2 ^8 {<f#>a}2. {<f#>g}8 {<d>f#}8 {<<a>>d}4. {<<a>a}2 ^8 r1 {<<a>>d}2 r2
+B @13 v8 o6 c16 <b16 b-16 a16 b-16 a16 a-16 g16 a-16 g16 f#16 f16 f#16 f16 e16 e-16 e16 e-16 d16 c#16 d16 c#16 c16 <b16 >c16 <b16 b-16 a16 b-16 a16 a-16 g16 <<c8 g8 c8 g8 c8 g8 c8 g8 c8 g8 c4 g8 f8 e-8 g8 c#8 a-8 c#8 a-8 c#8 a-8 c#8 a-8 c#8 a-8 c#4 a-8 g8 f8 a-8 c8 g8 c8 g8 c8 g8 c8 g8 c8 g8 c4 g8 f8 e-8 g8 c#8 a-8 c#8 a-8 c#8 a-8 c#8 a-8 c#8 a-8 c#4 a-8 g8 f8 a-8 c8 <g8 >c8 g4. c8 g8 c8 <g8 >c8 f4 g4 f8 c#8 a-8 >e-8 c#4 <a-8 f8 a-8 c#8 a-8 >f8 c#4 <a-8 f8 a-8 c8 <g8 >c8 g4. c8 g8 c8 <g8 >c8 f4 g4 f8 c#8 a-8 >e-8 c#4 <a-8 f8 a-8 c#8 a-8 >f8 c#4 <a-8 f8 a-8 d8 <a8 >d8 a4. d8 a8 d8 <a8 >d8 g4 a4 g8 e-8 b-8 >f8 e-4 <b-8 g8 b-8 e-8 b-8 >g8 e-4 <b-8 g8 b-8 d8 <a8 >d8 a4. d8 a8 d8 <a8 >d8 g4 a4 g8 e-8 b-8 >f8 e-4 <b-8 g8 b-8 e-8 b-8 >g8 e-4 <b-8 g8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 a-8 c#8 >c#4 <a-8 c#8 >f4 <a-8 c#8 >f8 <a-8 >c#8 c8 <b-8 a-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 c8 g8 c8 g8 c8 g8 c8 g8 c#8 a-8 c#8 a-8 c#8 a-8 c#8 a-8 b-8 e-8 b-8 >e-8 <b-8 e-8 b-8 >e-8 <b-8 e-8 b-8 >e-8 <b-8 c8 <b-8 >c4 g8 c8 g4 c8 g8 c8 c#8 a-8 c#8 a-4 c#4 a-8 c8 g8 c8 g4 c8 g8 c8 c#8 a-8 c#8 a-4 c#4 a-8 d8 a8 d8 a4 d8 a8 d8 e-8 b-8 e-8 b-4 e-4 b-8 d8 a8 d8 a4 d8 a8 d8 e-8 b-8 e-8 b-4 e-4 b-8 r1 r1 r1 r1 r1 r1 r1 r1
+C @4 v9 o2 r1 r2 f16 e16 e-16 d16 e-16 d16 c#16 c8. g8 c8 g8 c8 g8 c8 g8 c8 g8 c4 g8 f8 e-8 g8 c#8 a-8 c#8 a-8 c#8 a-8 c#8 a-8 c#8 a-8 c#4 a-8 g8 f8 a-8 c8 g8 c8 g8 c8 g8 c8 g8 c8 g8 c4 g8 f8 e-8 g8 c#8 a-8 c#8 a-8 c#8 a-8 c#8 a-8 c#8 a-8 c#4 a-8 g8 f8 a-8 c8 <g8 >c8 g4. c8 g8 c8 <g8 >c8 f4 g4 f8 c#8 a-8 >e-8 c#4 <a-8 f8 a-8 c#8 a-8 >f8 c#4 <a-8 f8 a-8 c8 <g8 >c8 g4. c8 g8 c8 <g8 >c8 f4 g4 f8 c#8 a-8 >e-8 c#4 <a-8 f8 a-8 c#8 a-8 >f8 c#4 <a-8 f8 a-8 d8 <a8 >d8 a4. d8 a8 d8 <a8 >d8 g4 a4 g8 e-8 b-8 >f8 e-4 <b-8 g8 b-8 e-8 b-8 >g8 e-4 <b-8 g8 b-8 d8 <a8 >d8 a4. d8 a8 d8 <a8 >d8 g4 a4 g8 e-8 b-8 >f8 e-4 <b-8 g8 b-8 e-8 b-8 >g8 e-4 <b-8 g8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 a-8 c#8 >c#4 <a-8 c#8 >f4 <a-8 c#8 >f8 <a-8 >c#8 c8 <b-8 a-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 e-8 b-8 c8 g8 c8 g8 c8 g8 c8 g8 c#8 a-8 c#8 a-8 c#8 a-8 c#8 a-8 b-8 e-8 b-8 >e-8 <b-8 e-8 b-8 >e-8 <b-8 e-8 b-8 >e-8 <b-8 c8 <b-8 >c4 g8 c8 g4 c8 g8 c8 c#8 a-8 c#8 a-4 c#4 a-8 c8 g8 c8 g4 c8 g8 c8 c#8 a-8 c#8 a-4 c#4 a-8 d8 a8 d8 a4 d8 a8 d8 e-8 b-8 e-8 b-4 e-4 b-8 d8 a8 d8 a4 d8 a8 d8 e-8 b-8 e-8 b-4 e-4 b-8 c8 <g8 >c8 g4. c8 g8 c8 <g8 >c8 f4 g8 f8 c8 c#8 a-8 >f8 c#4 <a-8 f8 a-8 c#8 a-8 >c#8 <a-8 f8 c#8 a-8 >c#8 <d8 a8 >f#8 d4 <a8 f#8 a8 d8 a8 >d8 <a8 f#8 d8 a8 >d8 <d8 a8 >f#8 d4 <a8 f#8 a8 d8 a8 >d8 <a8 >d8 <f#8 a8 f#8
+D @5 v5 o2 r1 r1 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r8. c16 r8. c16 r16 c16 r16 c16 r4. r16 c16 r4. r16 c16 r1 r1 r16 c8 r1 r1 r1 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16
+E @12 v5 o3 r1 r1 {g>c}8 r4 {g>g}8 r4 {a->f}8 r2 r8 {g>c}8 r4. {a->c#}8 r4 {a->a-}8 r4 {>c#g}8 r2 r8 {a->c#}2 {g>c>c}8 r4 {g>g>g}8 r4 {a->f>f}8 r2 r8 {g>c>c}8 r4. {a->c#>c#}8 r4 {a->a->a-}8 r4 {>c#g>c#g}8 r2 r8 {a->c#>c#>c#}2 {>e>c}2 ^8 {>cg}8 {>e>c}8 {>g>g}8 {>g>f}8 {>f>e}8 {>e>d}8 {>d>c}8 {>g>f}8 {>f>e}8 {>g>f}8 {>>cg}8 {>>c#a-}1 ^1 {>e>c}2 ^8 {>cg}8 {>e>c}8 {>g>g}8 {>g>f}8 {>f>e}8 {>e>d}8 {>d>c}8 {>g>f}8 {>f>e}8 {>e>d}8 {>d>c}8 {>c#b-}1 ^2. {>f>c#}4 {>f#>d}2 ^8 {>da}8 {>f#>d}8 {>a>a}8 {>a>g}8 {>g>f#}8 {>f#>e}8 {>e>d}8 {>a>g}8 {>g>f#}8 {>a>g}8 {>>da}8 {>>e-b-}1 ^1 {>f#>d}4. {>da}4. {>f#>d}8 {>a>a}8 {>a>g}8 {>g>f#}8 {>f#>e}8 {>e>d}8 {>a>g}8 {>g>f#}8 {>f#>e}8 {>e>d}8 {>e->c}1 ^2. {>g>e-}4 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 {g>c}4. {>cg}4. {b->cf}4 {a->c#}1 {g>c}4. {>cg}4. {b->f}4 {>c#a-}1 {b>e}4. {>eb}4. {>dea}4 {>cf}1 {b>e}4. {>eb}4. {>da}4 {>f>c}2. {>f#>e-}4 r1 r1 r1 r1 r1 r1 r1 r1`,
+  },
+  trainerbattle: {
+    title: "Battle! (Trainer Battle) (Pokémon)",
+    text: `; Battle! (Trainer Battle): Pokémon Diamond and Pearl (DS, 2006)
+; F minor, 4/4 at 190. The trainer battle theme,
+; transcribed from the vgmusic.com MIDI: an eleven-bar
+; intro, then the loop the battle settles into, marked
+; with L. Lead on synth lead, bass on triangle, kit on
+; noise.
+A t190 @12 v13 o7 r1 c8 <b16 >c16 c#4. c16 c#16 d4 e-8 d16 e-16 e4. e-16 e16 f4 <<c8 r4 c8 r4 c8 r8 c8 r8 <g8 r8 >c8 c#8 <b-8 >c#8 c8 r4 c8 r4 c8 r8 c8 r8 <g8 r8 >c8 c#8 e-8 e8 g8 r4 g8 r4 g8 r8 g8 r8 c8 r8 g8 a-8 f8 a-8 g8 r4 g8 r4 g8 r8 g8 r8 c8 r8 g8 a-8 b-8 b8 L {<<ce}1 {<<<b->f}1 {<<eg}1 {<<df}1 {<<ce}1 {<<<b->f}1 {<<eg}1 {<<fb-}2 {<<fa}4 {<<fb-}4 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 c1 ^2 <b-8. >c8. <b-8 a1 f1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 >>c4. c#4 c8 <b-8 >c#8 c4. c#4 c8 <b-8 >c#8 c4. c#4 c8 <b-8 >c#8 c4. c#4 c8 <b-8 >c#8 c4. c#4 c8 <b-8 >c#8 c8 c#8 e-8 f8 f#8 c8 c#8 <b-8 r1 r1 r1 r1 r1 r1 r1 r1
+B @13 v9 o4 r1 r1 b-16 a16 a-16 g16 a-16 g16 f#16 f16 f#16 f16 e16 e-16 e16 e-16 d16 c#16 <c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 L r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 >d16 r16 d16 r16 d16 r4. r16 d16 r8 e16 f2 d2 e16 r16 e16 r16 e16 r4. r16 e16 r8 f16 g2 e2 f16 r16 f16 r16 f16 r4. r16 f16 r8 g16 a-2 f2 g16 r16 g16 r16 g16 r4. r16 g16 r8 a16 b-2 g4 b-4 {ca>c}1 {fa}1 {cfa>c}1 {ca>cf}1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 >f4. f#4 f8 e-8 f#8 f4. f#4 f8 e-8 f#8 f4. f#4 f8 e-8 f#8 f4. f#4 f8 e-8 f#8 <<c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8 c8 f8 a-8 g8 c8 g8 c#8 f8
+C @4 v12 o4 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 c16 r16 <g16 r16 g16 r16 >c16 r16 <g16 r16 g16 r16 >c16 r16 <g16 r1 r16 >c#16 r16 <a-16 r16 a-16 r16 >c#16 r16 <a-16 r16 a-16 r16 >c#16 r16 <a-16 r1 r16 b-16 r16 f16 r16 f16 r16 b-16 r16 f16 r16 f16 r16 b-16 r16 f16 r1 r16 >c#16 r16 <a-16 r16 a-16 r16 >c#16 r16 <a-16 r16 a-16 r16 >c#16 r16 <a-16 r1 r16 >c16 r16 <g16 r16 g16 r16 >c16 r16 <g16 r16 g16 r16 >c16 r16 <g16 r1 r16 >c#16 r16 <a-16 r16 a-16 r16 >c#16 r16 <a-16 r16 a-16 r16 >c#16 r16 <a-16 r1 r16 >e-16 r16 <b-16 r16 b-16 r16 >e-16 r16 <b-16 r16 b-16 r16 >e-16 r16 <b-16 r1 r16 >f#16 r16 c#16 r16 c#16 r16 f#16 r16 c#16 r16 c#16 r16 f#16 r16 c#16 r2 r16 <f4 <f4 r2 >f#4 <f#4 r2 >a-4 <a-4 r2 >b-4 <b-4 r2 >f4 <f4 r2 >f#4 <f#4 r2 >a-4 <a-4 r2 >b-4 <b-4 >c4 r1 r1 r1 r1 r1 r1 r1 r2. >c1 ^2 <g4. >c16 <g16 >c1 ^2 <g2
+D @5 v6 o2 r1 r1 c16 r8. c16 r8. c16 r8. c4 c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r16 c16 r16 c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r16 c16 r16 c16 r8. c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 L c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r8. c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r4. r16 c16 r4. r16 c16 r8. c16 r8. c16 r8. c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r1 r1 r1 r1 r1 r1 r1 r16 c16 r8. c16 r8. c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r8. c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16
+E @8 v8 o6 r1 e8 e-16 d16 e-8 d16 c#16 d8 c#16 c16 c#8 c16 <b16 >c8 <b16 b-16 b8 b-16 a16 b-8 a16 a-16 a8 a-16 g16 <g8 r4 g8 r4 g8 r8 g8 r4. g8 a-4. g8 r4 g8 r4 g8 r8 g8 r4. g8 a-4. >c8 r4 c8 r4 c8 r8 c8 r4. c8 c#4. c8 r4 c8 r4 c8 r8 c8 r4. c8 c#4. L <<g4. >c4. g2 f4 e4 c8 d8 c16 r8 d16 e2 d16 r8 e16 f4 a-4 g4 f4 <g4. >c4. g2 f4 e4 c8 d8 c16 r8 d16 e2 g16 r8 a16 b-2 a4 b-4 <g16 r8 e4 ^16 >c8 r16 <g4 ^16 >e16 r8 c2. ^16 <b-16 r8 f4 ^16 >d16 r8 <b-4 ^16 >f16 r8 d2. ^16 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1`,
+  },
+  dialgapalkia: {
+    title: "Battle! (Dialga / Palkia) (Pokémon)",
+    text: `; Battle! (Dialga / Palkia): Pokémon Diamond and Pearl (DS, 2006)
+; C minor, 4/4 at 180. The legendary battle at the top
+; of Mt. Coronet, transcribed from PsytroniX's MIDI
+; (vgmusic.com): the opening statement of the arrangement,
+; lead on synth lead, bass on triangle, kit on noise.
+A t180 @12 v13 o6 c8 <g8 e8 g8 >c8 <g8 e8 g8 e8 g8 >c8 <g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 e8 g8 >c8 <g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 e8 g8 >c8 <g8 >c8 <g8 e8 g8 >c#8 <a-8 f8 a-8 f8 a-8 >c#8 <a-8 >c#8 <a-8 f8 a-8 f8 a-8 >c#8 <a-8 >c#8 <a-8 f8 a-8 f8 a-8 >c#8 <a-8 >c#8 <a-8 f8 a-8 f8 a-8 >c#8 <a-4 r1 r1 r1 r2. r8 <g4 a-4 g4 >c#4 c4 <a2 a-4. r1 r2. r8 >c4 c#4 c4 f#4 f4 e2 e-4 >c8 <g8 e8 g8 >c8 <g8 e8 g8 e8 g8 >c8 <g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 e8 g8 >c8 <g8 >c8 <g8 e8 g4 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r2. r8 >>c8 <g8 e8 g8 >c2 ^8 <g8 e8 g8 >c2 ^8 <g8 e8 g8 >c2 ^8 <g8 e8 g8 r1 r1 r1 r1 r1 r2. <<c8 e-8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 a-8 e-8 c8 e-8 a-8 e-8 c8 e-8 a-8 e-8 c8 e-8 a-8 e-8 c8 e-8 a-8 e-8 c8 e-8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 a-8 e-8 c8 e-8 a-8 e-8 c8 e-8 a-8 e-8 c8 e-8 a-8 e-8 c8 e-8 a-8 e-8 c8 e-8 >c8 <g8 e8 g8
+B @8 v9 o5 c8 <g8 e8 g8 >c8 <g8 e8 g8 e8 g8 >c8 <g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 e8 g8 >c8 <g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 e8 g8 >c8 <g8 >c8 <g8 e8 g8 >c#8 <a-8 f8 a-8 f8 a-8 >c#8 <a-8 >c#8 <a-8 f8 a-8 f8 a-8 >c#8 <a-8 >c#8 <a-8 f8 a-8 f8 a-8 >c#8 <a-8 >c#8 <a-8 f8 a-8 f8 a-8 >c#8 <a-4 r1 r1 r1 r1 r1 r1 r1 r1 r1 r2. r8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 e8 g8 >c8 <g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 e8 g8 >c8 <g8 >c8 <g8 e8 g4 r1 r1 r1 r1 r1 r1 >>c4. e2 c4. e2. c4. e2 c#4. f2. c4. e2 <b4. >e-2 ^8 <c4 c#4 f#2 f4 d2 f4 c#1 c1 r2 <c#2 c4 <a2 >c4 c#2 <c#8 f8 a-8 >c#8 d2 <c8 g8 b8 >d8 e1 ^1 ^1 ^2 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 r1 >c8 c#8 <b-8 >c#8 c4. c#8 <b-8 >c#8 c4. c#8 e-8 f8 e-8 c#8 c8 <b-8 a-8 a8 f#8 a8 a-4. a8 f#8 a8 a-4. a8 b8 >c#8 <b8 a4 b8 >c8 c#8 <b-8 >c#8
+C @4 v12 o2 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 <b-8 >e-8 <b-8 >e-8 <b-8 >e-8 <b-8 >e-8 <b-8 >e-8 <b-8 >e-8 <b-8 >e-8 <b-8 >e-8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 a-8 f8 e8 c#8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c8 e8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c8 e8 c8 e8 c8 e8 c8 e8 <b8 >e-8 <b8 >e-8 <b8 >e-8 <b8 >e-8 c8 e8 c8 e8 c8 e8 c8 e8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c8 e8 c8 e8 c8 e8 c8 e8 <b8 >e-8 <b8 >e-8 <b8 >e-8 <b8 >e-8 c8 e8 c8 e8 c8 e8 c8 e8 c#8 f8 c#8 f8 c#8 f8 c#8 f8 c8 e8 c8 e8 c8 e8 c8 e8 <b8 >e-8 <b8 >e-8 c8 e8 g8 b8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 e8 g8 >c8 <g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 >c8 <g8 e8 g8 e8 g8 >c8 <g8 >f8 d8 <b8 a-8 f#8 f8 d8 c#8 c8 c#8 <b-8 >c#8 c4. c#8 <b-8 >c#8 c4. c#8 e-8 f8 e-8 c#8 c8 <b-8 a-8 a8 f#8 a8 a-4. a8 f#8 a8 a-4. a8 b8 >c#8 <b8 a4 b8 >c8 c#8 <b-8 >c#8 c4. c#8 <b-8 >c#8 c4. c#8 e-8 f8 e-8 c#8 c8 <b-8 a-8 a8 f#8 a8 a-4. a8 f#8 a8 a-4. a8 b8 >c#8 <b8 a4 b8 >c8 c#8 <b-8 >c#8 c4. c#8 <b-8 >c#8 c4. c#8 e-8 f8 e-8 c#8 c8 <b-8 a-8 a8 f#8 a8 a-4. a8 f#8 a8 a-4. a8 b8 >c#8 <b8 a4 b8 >c8 c#8 <b-8 >c#8
+D @5 v6 o2 r1 r1 r1 r2. r8 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r16 c16 r4. r16 c16 r4. r16 c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8. c16 r8.
+E @8 v8 o4 c1 ^1 ^1 ^1 ^1 ^1 c#1 ^1 ^1 ^1 a-1 c#1 <c4 c#4 c4 g4 f#4 d2 c#4 e-2. ^8 d16 c#16 c1 >c4 c#4 c4 g4 f#4 d2 c#4 e-1 e1 ^1 ^1 <g1 ^1 a-4 g4 f4. e8 f4 g4 a-8 b-8 >c#8 <b-8 >c1 ^1 <f4 g4 f4. e8 f8 g8 b-8 >c#8 <a-8 b-8 >c#8 f8 g1 ^1 <c1 c#1 c1 <b1 >c1 c#1 c1 <b1 >c1 c#1 c1 <b2. ^8 >g1 ^1 ^1 ^1 ^2 ^8 >c1 ^1 ^2 <a-1 ^1 ^2 >c1 ^1 ^2 <a-1 ^1 ^2 >c1 ^1 ^2 <a-1 ^1 ^2 >c2`,
+  },
+  goldenrod: {
+    title: "Goldenrod City (Pokémon)",
+    text: `; Goldenrod City: Pokémon HeartGold and SoulSilver (DS, 2009)
+; 4/4 at 136. Johto's big city, transcribed from
+; MetaKnightMK's HGSS MIDI (vgmusic.com): the Gold and
+; Silver melody in its DS arrangement, all three parts
+; on piano and cello, the way the other towns here play.
+A t136 @11 v10 o5 r1 r1 r1 r1 r8 {c#f}16 r8. {<a->c#}16 r16 {<a->e-}16 r8. {<a->c}8. r16 {<f>c#}8 {<f>cc#}16 r16 {<fb-}8 {<fb->c}16 r16 {<fa-}4. ^16 r8. {<f#b-}16 r8. {<a->c#}16 r16 {<f#b-}16 r16 {c#b-}16 r16 {ca-}8 {<b->cf#a-}16 r16 {<b->f}8 {<b->cff#}16 r16 {ca-}8 {cfa-}16 r16 {<a->e-}4. ^16 r8. {<f>c#}4 ^16 r16 {<e->c}16 r8. {<a->e-}16 r4 r16 {<f>c#}16 r4 r16 {<e->c}16 {<db}16 {<c#b-}16 r16 {<ca-}4 r8 {<<b->f#}16 r4 r16 {<<b->f#}4 {<c#b-}4 {<ca-}16 r8. {<ca-}8. r16 {<c#b-}4 {<e->c}8. r16 c#4. {c#f}16 r8. c#4 ^16 r16 c4. {ce-}16 r8. c4 ^16 r16 <b-4. {b->c#}16 r8. b-4 ^16 r16 >c16 r8. <a-4 b-4 a-16 b-16 >c16 r16 c#4. {c#f}16 r8. c#4 ^16 r16 c4. {ce-}16 r8. c16 r16 e-16 c#16 c16 r16 <b-4. {b->c#}16 r8. b-4 ^16 r16 >c16 r8. <a-4 b-4 >c8. r1 r1 r1 r1 r16
+B @11 v8 o4 c#16 r8 a-16 {>c#f}16 r8 a-16 <a-16 r8 >a-16 {>c#f}16 r8 a-16 e-16 r8 b-16 {>c#f#}16 b-16 r16 {>c#f#}16 <a-16 r8 >b-16 {>c#f#}16 r8 b-16 c#16 r8 a-16 {>c#f}16 r8 a-16 <a-16 r8 >a-16 {>c#f}16 r8 a-16 {e-b->c#f#}16 r4. r16 {<a->a>cf}4 {<a->a>ce-}4 c#16 a-16 r16 >c#16 f16 r8. <c16 a-16 r16 >c16 e-16 r8. <<b-16 >f16 r16 a-16 >c#16 r8. <<a-16 >e-16 r16 a-16 >c16 r8. <<f#16 >c#16 r16 f#16 b-16 r8. <e-16 >c#16 r16 f#16 b-16 r8. {<a->>c}16 r8. {<a->>c}16 e-16 r16 >c16 {<<b->>c#}16 <f16 r16 >c#16 {<c>e-}16 <a-16 r16 >e-16 <c#16 r8 a-16 {>c#f}16 r8. c16 r8 a-16 {>ce-}16 r8. <b-16 r8 >f16 {b->c#}16 r8. <a-16 r8 >e-16 {a->c}16 r8. <f#16 r8 >f16 {b->c#}16 r8. <e-16 r8 >f#16 {b->c#}16 r8. {<a->a->c}16 r8. {<a->a->c}16 r8. {<b->b->c#}16 r8. {c>ce-}16 r8. {f>c#}4. ^16 {a->f}16 r8. {f>c#}4 ^16 {e->c}4. r16 {a->e-}16 r8. {e->c}4 ^16 {c#b-}4. r16 {f#>c#}16 r8. {c#b-}4 ^16 {a->c}16 r8. {e-a-}8. r16 {e-b-}8. r16 {e->c}8. r4 f16 {>c#f}16 f16 r16 {>c#f}16 r8. f16 {>c#f}16 f16 r16 {>c#f}16 r8. e-16 {>ce-}16 e-16 r16 {>ce-}16 r8. e-16 {a->c}16 e-16 r16 {a->c}16 r8. c#16 {f#b-}16 c#16 r16 {f#b-}16 r8. f16 {b->c#}16 f16 r16 {b->c#}16 {a->c}8 r8 {e-a-}4 {fb-}4 {e->c}4 c#16 r8 a-16 {>c#f}16 r8 a-16 <a-16 r8 >a-16 {>c#f}16 r8 a-16 e-16 r8 b-16 {>c#f#}16 b-16 r16 {>c#f#}16 <a-16 r8 >b-16 {>c#f#}16 r8 b-16 c#16 r8 a-16 {>c#f}16 r8 a-16 <a-16 r8 >a-16 {>c#f}16 r8 a-16 {e-b->c#f#}16 r4. r16 {<a->a>cf}4 {<a->a>ce-}4
+C @9 v9 o4 c#16 r4. r16 <a-16 r4. r16 >e-16 r4. r16 <a-16 r4. r16 >c#16 r4. r16 <a-16 r4. r16 >e-16 r4. r16 <a-4 <a-16 b-16 r16 >c16 c#16 r8 c#16 f16 r8 c#16 c16 r8. a-16 r8 c16 <b-16 r8. >b-16 r8 <b-16 a-16 r8. >a-16 r8 <a-16 f#16 r8. >f#16 r8 c#16 e-16 r8. b-16 r8 e-16 <a-16 r8. a-16 r8. b-16 r8. a-16 b-16 r16 >c16 c#16 r8 c#16 f16 r8 c#16 c16 r8. a-16 r8 c16 <b-16 r8. >b-16 r8 <b-16 a-16 r8. >a-16 r8 <a-16 f#16 r8. >f#16 r8 c#16 e-16 r8. b-16 r8 e-16 <a-16 r8. a-16 r8. b-16 r8. a-16 b-16 r16 >c16 c#16 r8 c#16 f16 r8 c#16 <a-16 r8 >c#16 f16 r8 c#16 c16 r8. a-16 r8 c16 <a-16 r8. >a-16 r8 <a-16 b-16 r8. >f#16 r8 <b-16 f#16 r8. >f#16 r8 e-16 <a-16 r8. a-16 r8. b-16 r8. a-16 b-16 r16 >c16 c#16 r8 c#16 f16 r8 c#16 <a-16 r8 >c#16 f16 r8 c#16 c16 r8. a-16 r8 c16 <a-16 r8. >e-16 r8 <a-16 b-16 r8. >f#16 r8 c#16 <f#16 r8. >f#16 r8 c#16 <a-16 r8. a-16 r8. b-16 r8. a-16 b-16 r16 >c16 >c#16 r4. r16 <a-16 r4. r16 >e-16 r4. r16 <a-16 r4. r16 >c#16 r4. r16 <a-16 r4. r16 >e-16 r4. r16 <a-4 r4`,
+  },
+  newbark: {
+    title: "New Bark Town (Pokémon)",
+    text: `; New Bark Town: Pokémon HeartGold and SoulSilver (DS, 2009)
+; D major, 4/4 at 100. The town where the Johto games
+; start, transcribed from the vgmusic.com MIDI: the
+; Gold and Silver melody HeartGold and SoulSilver kept.
+; A one-bar intro, then the loop, marked with L.
+A t100 @11 v10 o5 r2. d8 e8 L f#4 a4 g8 f#8 e8 g8 f#4. d8 <a4. g16 a16 b4 >d4 e8 d8 c#8 d8 e4. f#8 e4 r8 d16 e16 f#4 a4 b-8 a8 g8 b-8 a4. >c#8 d4. <e16 f#16 g4. a8 b2 a4. g16 f#16 e4 r1 r1 r1 r1 r1 r1 r1 r1 r8 d16 e16
+B @11 v8 o4 r1 L f#16 r16 d16 r16 a8 d16 r16 f#16 r16 d16 r16 b-8 g16 r16 f#16 r16 d16 r16 b8 f#16 r16 f#16 r16 d16 r16 >c8 <f#16 r16 <b16 r16 g16 r16 >d8 <g16 r16 g16 r16 f#16 r16 >e8 <a-16 r16 b16 r16 g16 r16 >g8 f#8 r2 f#16 r16 d16 r16 a8 d16 r16 f#16 r16 d16 r16 b-8 g16 r16 f#16 r16 d16 r16 b8 d16 r16 f#16 r16 d16 r16 >c8 <f#16 r16 <b16 r16 g16 r16 >e8 <g16 r16 a16 r16 f#16 r16 >e-8 <a-16 r16 a16 r16 f#16 r16 >e8 <b16 r1 r1 r1 r1 r1 r1 r1 r1 r2 r16
+C @9 v9 o5 r1 r1 r1 r1 r1 r1 r1 r1 r1 d8 <b8 >d8 f#4 g4 d8 c#8 <a8 >c#8 g4 a4 e8 d8 <b8 >d8 f#4 g4 d8 c#8 <a8 >c#8 g4 a4 b8 d8 <b8 >d8 f#4 g4 d8 c#8 <a8 >c#8 g4 a4 e8 d8 <b8 >d8 f#4 g4 d8 c#8 <a8 >c#8 g4 a4 b8`,
   },
 };
 
@@ -858,11 +1125,19 @@ function songToText(song) {
 // [rootMidi, buffer]; a voice picks the nearest root and shifts.
 const sampleSets = new Map();
 let samplesPromise = null;
+let samplesReady = false;
 
 function loadSamples() {
   if (samplesPromise) return samplesPromise;
   const decoder = new OfflineAudioContext(1, 1, 44100);
   const jobs = [];
+  // The one sample load reports itself to the corner loader,
+  // registered here where the memoised promise is created:
+  // its share is the fraction of files settled, and it
+  // completes when the load does. The loader only observes;
+  // the load below runs exactly as it did.
+  const work = registerTask("loading samples");
+  let settledFiles = 0;
   INSTRUMENTS.forEach((inst, idx) => {
     if (inst.kind !== "sample") return;
     sampleSets.set(idx, []);
@@ -876,9 +1151,18 @@ function loadSamples() {
       );
     }
   });
+  for (const job of jobs) {
+    job.then(() => {
+      settledFiles += 1;
+      work.update(jobs.length ? settledFiles / jobs.length : 1);
+    });
+  }
   samplesPromise = Promise.all(jobs).then(() => {
     for (const set of sampleSets.values()) set.sort((a, b) => a[0] - b[0]);
+    samplesReady = true;
+    work.complete();
   });
+  samplesPromise.catch(() => work.fail("samples failed to load"));
   return samplesPromise;
 }
 
@@ -915,6 +1199,19 @@ function triWave(ctx) {
   return ctx.createPeriodicWave(real, imag);
 }
 
+// A square wave whose odd harmonics roll off past a knee
+// instead of running flat to the 96th partial: the shape of a
+// sampled synth lead rather than an ideal pulse. knee is the
+// harmonic where the rolloff reaches half strength.
+function shapedWave(ctx, knee) {
+  const N = 48;
+  const real = new Float32Array(N + 1), imag = new Float32Array(N + 1);
+  for (let k = 1; k <= N; k += 2) {
+    imag[k] = -(4 / (Math.PI * k)) / (1 + (k / knee) * (k / knee));
+  }
+  return ctx.createPeriodicWave(real, imag);
+}
+
 // GB/NES noise is an LFSR bit-stream, not white noise: brighter
 // and more metallic, and it loops like the hardware's does.
 function noiseBuffer(ctx) {
@@ -945,10 +1242,10 @@ function makeImpulse(ctx, seconds, decay) {
 
 const freqOf = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
 
-function chipEnvelope(gain, t, dur, peak) {
+function chipEnvelope(gain, t, dur, peak, attack = 0.004) {
   const p = gain.gain;
   p.setValueAtTime(0, t);
-  p.linearRampToValueAtTime(peak, t + 0.004);
+  p.linearRampToValueAtTime(peak, t + attack);
   if (dur > 0.15) {
     // Stepped, the way the hardware envelopes step: a few flat
     // levels on the way down, never a smooth ramp.
@@ -957,7 +1254,23 @@ function chipEnvelope(gain, t, dur, peak) {
       p.setValueAtTime(peak * (1 - 0.07 * s), t + (dur * s) / (steps + 1));
     }
   }
-  p.setValueAtTime(peak * 0.72, Math.max(t + 0.004, t + dur - 0.012));
+  p.setValueAtTime(peak * 0.72, Math.max(t + attack, t + dur - 0.012));
+  p.linearRampToValueAtTime(0, t + dur);
+}
+
+// A plucked envelope for a lead voice: the chip envelope's
+// attack and release, but instead of holding near the peak
+// it decays toward a low sustain, the way a picked string
+// or a struck bar settles. sustain is the fraction of peak
+// it settles to, reached within about 150 ms. Cynthia's
+// soft square (@13) is the only voice that asks for it:
+// its sources are an agogo and a guitar, and both decay.
+function pluckEnvelope(gain, t, dur, peak, attack, sustain) {
+  const p = gain.gain;
+  p.setValueAtTime(0, t);
+  p.linearRampToValueAtTime(peak, t + attack);
+  p.setTargetAtTime(peak * sustain, t + attack, 0.045);
+  p.cancelAndHoldAtTime(Math.max(t + attack, t + dur - 0.012));
   p.linearRampToValueAtTime(0, t + dur);
 }
 
@@ -976,6 +1289,33 @@ function scheduleChip(ctx, out, kit, n, t, dur) {
     src.connect(g).connect(out);
     src.start(t, Math.random() * 1.5);
     src.stop(t + dur + 0.05);
+    return;
+  }
+  if (inst.kind === "lead") {
+    // Shaped wave, a low-pass, a slower attack, and (on the
+    // lead) a second oscillator a few cents off for body: the
+    // sampled-synth character the pulse waves are too raw for.
+    const g = ctx.createGain();
+    if (inst.pluck) pluckEnvelope(g, t, dur, peak * (inst.level ?? 1), inst.attack ?? 0.004, inst.pluck);
+    else chipEnvelope(g, t, dur, peak * (inst.level ?? 1), inst.attack ?? 0.004);
+    const flt = ctx.createBiquadFilter();
+    flt.type = "lowpass";
+    flt.frequency.value = inst.cutoff;
+    flt.Q.value = 0.4;
+    const voice = (detune, trim) => {
+      const o = ctx.createOscillator();
+      o.setPeriodicWave(kit.waves[inst.wave]);
+      o.frequency.value = freqOf(n.midi);
+      o.detune.value = detune;
+      const og = ctx.createGain();
+      og.gain.value = trim;
+      o.connect(og).connect(flt);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    };
+    if (inst.detune) { voice(-inst.detune, 0.72); voice(inst.detune, 0.5); }
+    else voice(0, 1);
+    flt.connect(g).connect(out);
     return;
   }
   const osc = ctx.createOscillator();
@@ -998,7 +1338,28 @@ function scheduleChip(ctx, out, kit, n, t, dur) {
   osc.stop(t + dur + 0.05);
 }
 
-function scheduleSample(ctx, outs, n, t, dur) {
+/* ----- one song piano cap ----- */
+
+// Battle! (Champion Cynthia) is the one song whose piano ring
+// is capped. Its figure pulses: eighth-note strikes, about
+// 0.16 s each, every four to six steps (0.32 to 0.49 s), and
+// under the long-press ring every strike rings for the full
+// 3.6 s of the recording, so as many as nine rings sound at
+// once and the figure smears into a wash. There the ring is
+// released 0.25 s after the written note ends instead: a
+// pulse is done by about 0.41 s, inside the usual six-step
+// period, and only the quiet end of the fade overlaps the
+// tightest four-step pairs. The cap keys on the header line
+// the song carries in its own text, so it follows the song
+// through text and grid edits and reaches no other song.
+// The same @11 piano serves every song in the table; the
+// slow songs, Snowpoint included, keep the full ring.
+function pianoRingCap(song) {
+  return song.header.some((l) => l.includes("Champion Cynthia"))
+    ? 0.25 : null;
+}
+
+function scheduleSample(ctx, outs, n, t, dur, ringCap = null) {
   const inst = INSTRUMENTS[n.inst];
   const set = sampleSets.get(n.inst);
   if (!set || !set.length) return;
@@ -1029,9 +1390,19 @@ function scheduleSample(ctx, outs, n, t, dur) {
     // 0.12 s keeps a sample that was trimmed before it fully
     // decayed from clicking off.
     const ringEnd = t + buf.duration / rate;
-    p.setValueAtTime(peak, Math.max(t + 0.008, ringEnd - 0.12));
-    p.linearRampToValueAtTime(0, ringEnd);
-    stopAt = ringEnd + 0.1;
+    // In the capped song the fade runs from the written end
+    // of the note across the release instead, so the ring is
+    // done shortly after the note is. A note whose written
+    // end plus the release already runs past the recording
+    // keeps the full ring; the cap only ever shortens.
+    let fadeFrom = ringEnd - 0.12, fadeTo = ringEnd;
+    if (ringCap !== null && t + dur + ringCap < ringEnd) {
+      fadeFrom = t + dur;
+      fadeTo = t + dur + ringCap;
+    }
+    p.setValueAtTime(peak, Math.max(t + 0.008, fadeFrom));
+    p.linearRampToValueAtTime(0, fadeTo);
+    stopAt = fadeTo + 0.1;
   } else {
     p.setValueAtTime(peak, Math.max(t + 0.008, t + dur - 0.07));
     p.linearRampToValueAtTime(0, t + dur + 0.02);
@@ -1090,16 +1461,18 @@ function buildOfflineGraph(song, chanIdxs, sr, beforeChannel) {
       0.125: dutyWave(ctx, 0.125), 0.25: dutyWave(ctx, 0.25),
       0.5: dutyWave(ctx, 0.5), 0.75: dutyWave(ctx, 0.75),
     },
+    waves: { lead: shapedWave(ctx, 9), soft: shapedWave(ctx, 8) },
     tri: triWave(ctx),
     noise: noiseBuffer(ctx),
   };
   const outs = { dry: master, verb };
+  const ringCap = pianoRingCap(song);
   let noiseAccounted = 0;
   for (const ci of chanIdxs) {
     if (beforeChannel) noiseAccounted += beforeChannel(ci, noiseAccounted);
     for (const n of song.channels[ci].notes) {
       const t = n.step * stepDur, d = n.len * stepDur;
-      if (INSTRUMENTS[n.inst].kind === "sample") scheduleSample(ctx, outs, n, t, d);
+      if (INSTRUMENTS[n.inst].kind === "sample") scheduleSample(ctx, outs, n, t, d, ringCap);
       else scheduleChip(ctx, master, kit, n, t, d);
       if (INSTRUMENTS[n.inst].kind === "noise") noiseAccounted++;
     }
@@ -1118,13 +1491,40 @@ function renderResult(song, buffer, renderMs) {
   };
 }
 
-async function renderSong(song) {
+// A no-op task handle for quiet renders. A caller that
+// reports a render as one loader line of its own can mute
+// the render's per-step tasks (the single render, the
+// bins, the verification) through this handle, so they
+// stand down rather than flood the batch with the render's
+// internals. The render itself runs exactly as it did;
+// only its reporting is muted.
+const QUIET_TASK = {
+  update() {},
+  status() {},
+  complete() {},
+  fail() {},
+};
+
+async function renderSong(song, quiet = false) {
   const sr = 44100;
   const ctx = buildOfflineGraph(
     song, song.channels.map((_, i) => i), sr, null);
   const t0 = performance.now();
-  const buffer = await ctx.startRendering();
-  return renderResult(song, buffer, performance.now() - t0);
+  // The single render is one render, so it reports itself to
+  // the corner loader as one task, however it was reached:
+  // a light song on the plain path, the parallel path's
+  // fallback, or the verification retry. The loader only
+  // observes; the render runs exactly as it did, and a
+  // failure reaches the handle before it propagates.
+  const work = quiet ? QUIET_TASK : registerTask("rendering " + songName(song));
+  try {
+    const buffer = await ctx.startRendering();
+    work.complete();
+    return renderResult(song, buffer, performance.now() - t0);
+  } catch (err) {
+    work.fail(err && err.message ? err.message : "render failed");
+    throw err;
+  }
 }
 
 /* ----- channel-parallel rendering, for heavy songs ----- */
@@ -1138,9 +1538,12 @@ async function renderSong(song) {
 // songs measure flat or slower split. Channels are packed
 // into balanced bins by note count, at most one context
 // per hardware thread (capped at 8), so no context carries
-// much more than its share. Each finished bin is mixed in
-// and released on arrival, which keeps peak memory near
-// the mixed buffer plus one bin instead of every bin.
+// much more than its share. Each finished bin is mixed
+// with the running mixdown on arrival, pairwise, by the
+// audio engine rather than sample by sample in JS, which
+// keeps peak memory near the mixdown plus a bin or two
+// instead of every bin, and keeps the per-sample adds off
+// the main thread entirely.
 const PARALLEL_MIN_NOTES = 1000;
 const PARALLEL_SEED = 0x9e3779b9;
 
@@ -1212,77 +1615,249 @@ function buildBinGraph(song, bin, sr) {
   }
 }
 
-function makeStereoBuffer(frames, sr) {
-  try {
-    return new AudioBuffer({ length: frames, numberOfChannels: 2, sampleRate: sr });
-  } catch {
-    return new OfflineAudioContext(1, 1, sr).createBuffer(2, frames, sr);
+// Two rendered buffers summed by the audio engine in its
+// own offline context, rather than sample by sample in JS:
+// the same addition, but the main thread never runs the
+// per-sample loop (measured at roughly 300 ms of adds for
+// the heaviest song). The summation order changes, which
+// moves the result by float rounding only.
+function mixBuffers(a, b, frames, sr) {
+  const ctx = new OfflineAudioContext(2, frames, sr);
+  for (const buf of [a, b]) {
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start();
   }
+  return ctx.startRendering();
 }
 
-async function renderSongParallel(song) {
+// A bin's loader label: the song's name, then the channel
+// or channels the bin carries, by their letters, so the
+// boot view reads as the steps the render really took.
+function binLabel(song, bin) {
+  const letters = bin.map((ci) => song.channels[ci].letter);
+  return songName(song) + " · channel" +
+    (letters.length > 1 ? "s " : " ") + letters.join("+");
+}
+
+async function renderSongParallel(song, quiet = false) {
   const sr = 44100;
   const stepDur = 60 / song.tempo / 4;
   const frames = Math.ceil(song.steps * stepDur * sr);
   const bins = planBins(song);
   const ctxs = bins.map((bin) => buildBinGraph(song, bin, sr));
-  const mixed = makeStereoBuffer(frames, sr);
   const t0 = performance.now();
-  await Promise.all(ctxs.map((ctx, i) =>
-    ctx.startRendering().then((buf) => {
-      for (let ch = 0; ch < 2; ch++) {
-        const acc = mixed.getChannelData(ch);
-        const d = buf.getChannelData(ch);
-        for (let f = 0; f < frames; f++) acc[f] += d[f];
+  // Each bin reports itself to the corner loader as its own
+  // task, registered once every graph is built, so a build
+  // failure registers nothing and falls back clean. A bin
+  // render has no internal progress to report, so its task
+  // sits at zero while the render runs and completes when
+  // the render settles; a failed bin fails its task with
+  // the reason and rethrows, so renderSongBest's fallback
+  // sees the failure exactly as it did.
+  const binWork = bins.map((bin) =>
+    quiet ? QUIET_TASK : registerTask(binLabel(song, bin)));
+  // The pairwise mixdown chain: mixes run one at a time, in
+  // arrival order, so the buffers alive at once stay at the
+  // mixdown, the arriving bin and the mix being rendered. A
+  // mix failure is held and rethrown once the bins have
+  // settled, so renderSongBest's single-render fallback
+  // sees it exactly as it saw a failed context.
+  let mixdown = null;
+  let mixError = null;
+  let chain = Promise.resolve();
+  const mixIn = (buf) => {
+    chain = chain.then(async () => {
+      if (mixError) return;
+      try {
+        mixdown = mixdown === null
+          ? buf
+          : await mixBuffers(mixdown, buf, frames, sr);
+      } catch (err) {
+        mixError = err;
       }
-      ctxs[i] = null; // release the bin as soon as it is mixed in
-    })
+    });
+  };
+  await Promise.all(ctxs.map((ctx, i) =>
+    ctx.startRendering().then(
+      (buf) => {
+        ctxs[i] = null; // release the bin as soon as it has rendered
+        binWork[i].complete();
+        mixIn(buf);
+      },
+      (err) => {
+        binWork[i].fail(
+          err && err.message ? err.message : "render failed");
+        throw err;
+      }
+    )
   ));
-  return renderResult(song, mixed, performance.now() - t0);
+  await chain;
+  if (mixError) throw mixError;
+  return renderResult(song, mixdown, performance.now() - t0);
 }
 
 // The render entry point everywhere below: parallel for
 // heavy songs, the plain single render otherwise, and the
 // single render again if anything in the parallel path
 // fails.
-async function renderSongBest(song) {
+async function renderSongBest(song, quiet = false) {
   const notes = song.channels.reduce((a, c) => a + c.notes.length, 0);
   if (notes >= PARALLEL_MIN_NOTES && planBins(song).length > 1) {
     try {
-      return await renderSongParallel(song);
+      return await renderSongParallel(song, quiet);
     } catch {
       // A failed context or a refused buffer falls back to
       // the single render for this song, as if never split.
     }
   }
-  return renderSong(song);
+  return renderSong(song, quiet);
 }
 
-/* ----- obtaining a render: cache first ----- */
+/* ----- obtaining a render: the gate ----- */
 
-// A render, from wherever it comes: the persistent cache if
-// this exact song has been rendered on an earlier visit, a
-// fresh render (written through to the cache) otherwise.
+// Every playable buffer passes through here, and a buffer is
+// playable only when all three are true: the samples have
+// loaded, the render promise has fully settled, and the
+// result passes verifyRenderData. A cache hit is gated the
+// same way as a fresh render (readRender has already checked
+// its stored signature; the sanity band is re-run here), so
+// nothing reaches the player, or the cache, on the strength
+// of having been stored once.
+//
+// One render at a time per song: the boot preload, the play
+// button and the background re-render after an edit all ask
+// through this map, keyed by the cache key, so a heavy song
+// is never rendered twice at once however many callers ask.
+//
 // The status line hears the difference through the result's
 // fromCache flag, so a cache hit never claims a render time.
 // announce is for the foreground play path; a background
 // re-render while a loop is playing leaves the status alone.
-async function obtainRender(song, { announce = true } = {}) {
+const rendersInFlight = new Map();
+
+async function obtainRender(song, { announce = true, quiet = false } = {}) {
   const key = renderCacheKey(song);
+  const shared = rendersInFlight.get(key);
+  if (shared) return shared;
+  const pending = obtainVerifiedRender(song, key, announce, quiet);
+  rendersInFlight.set(key, pending);
+  try {
+    return await pending;
+  } finally {
+    if (rendersInFlight.get(key) === pending) {
+      rendersInFlight.delete(key);
+    }
+  }
+}
+
+async function obtainVerifiedRender(song, key, announce, quiet = false) {
+  // The gate registers no task of its own: each step of the
+  // work reports itself to the corner loader as its own
+  // task, so the batch for one render reads as the steps it
+  // really took. The samples load registers inside
+  // loadSamples, a parallel render registers one task per
+  // bin inside renderSongParallel, a single render registers
+  // one inside renderSong, and verification registers its
+  // own below. The loader only observes; the gate runs
+  // exactly as it did, and each failure reaches the task
+  // that owns the step that failed. A quiet render mutes
+  // every one of those per-step tasks through QUIET_TASK:
+  // the gate's steps are the same steps, unreported.
+  if (announce && !samplesReady) setStatus("loading samples\u2026");
+  await loadSamples();
   const hit = await readRender(key);
-  if (hit) {
+  if (hit && checkBuffer(hit.buffer).ok) {
+    // A cache hit renders nothing, but the stored buffer
+    // still passes the band above before it may play, so
+    // verification is the step that ran: its task completes
+    // on the spot, carrying the honest label.
     const stepDur = 60 / song.tempo / 4;
+    const work = quiet ? QUIET_TASK : registerTask("verifying " + songName(song));
+    work.status("from cache");
+    work.complete();
     return {
       buffer: hit.buffer, dur: hit.dur, stepDur,
       loopStart: hit.loopStart, loopDur: hit.dur - hit.loopStart,
       renderMs: 0, fromCache: true,
     };
   }
-  if (announce) setStatus("rendering…");
-  const rendered = await renderSongBest(song);
+  if (announce) setStatus("rendering\u2026");
+  let rendered = await renderSongBest(song, quiet);
+  const work = quiet ? QUIET_TASK : registerTask("verifying " + songName(song));
+  if (announce) setStatus("verifying\u2026");
+  let check = checkBuffer(rendered.buffer);
+  if (!check.ok) {
+    // A wrong-but-complete render, the failure the parallel
+    // path can produce without throwing, earns exactly one
+    // retry through the plain single render, which registers
+    // its own task like any single render. The verification
+    // task stays open across the retry: verification is not
+    // done until a buffer passes. If the retry fails
+    // verification too, nothing is stored and nothing plays,
+    // the task fails with the check's reason, and the throw
+    // tells every caller so.
+    if (announce) setStatus("rendering\u2026");
+    rendered = await renderSong(song, quiet);
+    check = checkBuffer(rendered.buffer);
+    if (!check.ok) {
+      const err = verifyError(check.reason);
+      work.fail(err.message);
+      if (announce) {
+        setStatus(renderFailureText(err, "so nothing was played."), true);
+      }
+      throw err;
+    }
+  }
+  work.complete();
   writeRender(key, rendered);
   return rendered;
 }
+
+// The display name the details block derives from the first
+// header line, "Name: Game (System, Year)": the part before
+// the colon, with the comment marker stripped.
+function songName(song) {
+  const head = (song.header || [])
+    .map((l) => l.replace(/^;\s*/, "").trim())
+    .filter((l) => l.length);
+  return (head[0] || "song").split(":")[0].trim() || "song";
+}
+
+function checkBuffer(buffer) {
+  return verifyRenderData(
+    [buffer.getChannelData(0), buffer.getChannelData(1)]);
+}
+
+// Verification failures carry the check's own reason, so
+// the status line can say what actually failed instead of
+// giving every rejection the same words. A render that
+// threw carries no reason, and the status says the render
+// itself failed: the two stop looking identical.
+const VERIFY_REASON_TEXT = {
+  length: "came out the wrong length",
+  garbage: "came out with bad data in it",
+  stuck: "came out stuck on one value",
+  peak: "came out too loud",
+  silent: "came out silent",
+  imbalance: "came out with one side missing",
+};
+
+function verifyError(reason) {
+  const err = new Error(`render failed verification: ${reason}`);
+  err.verifyReason = reason;
+  return err;
+}
+
+function renderFailureText(err, tail) {
+  if (err && err.verifyReason) {
+    const what = VERIFY_REASON_TEXT[err.verifyReason] || "did not check out";
+    return `The render ${what}, ${tail}`;
+  }
+  return `The render itself failed, ${tail}`;
+}
+
 
 /* ---------- player ---------- */
 
@@ -1291,9 +1866,20 @@ async function obtainRender(song, { announce = true } = {}) {
 // the buffer after the intro (loopStep), and swaps re-base the
 // segment at the boundary so the formula never changes shape.
 const player = {
-  ctx: null, src: null, seg: null, playing: false,
+  ctx: null, src: null, outSrc: null, seg: null, playing: false,
   rendered: null, song: null, dirty: true, pending: null, raf: 0,
 };
+
+// A start is async: it waits on samples and a render before
+// it can make a sound, so a stop pressed mid-start cannot
+// reach it through the source alone. The generation is the
+// latest word on whether sound may exist at all: a start
+// takes the next number, stopPlayback raises it, and a start
+// that resumes from a wait to find its number stale stands
+// down instead of starting. A stop therefore lands in every
+// state, and nothing already in flight can produce sound
+// after it; the next sound needs a fresh start.
+let playGeneration = 0;
 
 function stepAt(now) {
   const { startCtxTime, rendered, song } = player.seg;
@@ -1305,13 +1891,40 @@ function stepAt(now) {
 }
 
 async function startPlayback() {
+  const gen = ++playGeneration;
   if (!player.ctx) player.ctx = new AudioContext();
   await player.ctx.resume();
   await loadSamples();
+  if (gen !== playGeneration) return; // a stop landed while starting
   if (player.dirty || !player.rendered) {
-    player.rendered = await obtainRender(player.song);
+    const song = player.song;
+    const rendered = await obtainRender(song);
+    if (gen !== playGeneration) {
+      // A stop landed while rendering. The render is
+      // verified and paid for; if its song is still the
+      // current one, stage it before standing down, so
+      // the play gate tells the truth about a song that
+      // is in fact ready. With no catalogue pass warming
+      // every song at load, this landing may be the only
+      // one this pick ever gets, and dropping it would
+      // leave the gate closed behind nothing.
+      if (player.song === song) {
+        player.rendered = rendered;
+        player.dirty = false;
+        player.pending = null;
+        renderedKeys = keySetOf(song);
+        pendingRenderKeys = null;
+        window.__lastRender = rendered;
+        refreshPlayGate();
+        setStatus(readyText());
+      }
+      return;
+    }
+    player.rendered = rendered;
     player.dirty = false;
     player.pending = null;
+    renderedKeys = keySetOf(player.song);
+    pendingRenderKeys = null;
     window.__lastRender = player.rendered;
   }
   stopSource();
@@ -1327,6 +1940,7 @@ async function startPlayback() {
   player.seg = { startCtxTime, rendered: player.rendered, song: player.song };
   player.playing = true;
   setPlayUI(true);
+  refreshPlayGate();
   setStatus(readyText());
   runPlayhead();
 }
@@ -1337,15 +1951,25 @@ function stopSource() {
     player.src.disconnect();
     player.src = null;
   }
+  // A swap keeps the outgoing source reachable until its
+  // boundary: a stop inside that window silences it at once
+  // too, instead of letting it play out to the boundary.
+  if (player.outSrc) {
+    try { player.outSrc.stop(); } catch { /* already stopped */ }
+    player.outSrc.disconnect();
+    player.outSrc = null;
+  }
 }
 
 function stopPlayback() {
+  playGeneration++;
   stopSource();
   player.pending = null;
   player.playing = false;
   cancelAnimationFrame(player.raf);
   setPlayUI(false);
   clearPlayhead();
+  refreshPlayGate();
   setStatus(readyText());
 }
 
@@ -1371,8 +1995,12 @@ function maybeSwap() {
   src.connect(player.ctx.destination);
   src.start(boundary, next.loopStart);
   player.src.stop(boundary);
+  player.outSrc = player.src;
   player.src = src;
   player.rendered = next;
+  renderedKeys = pendingRenderKeys;
+  pendingRenderKeys = null;
+  refreshNoteStates();
   player.seg = { startCtxTime: boundary - next.loopStart, rendered: next, song: player.song };
   setStatus(readyText());
 }
@@ -1393,23 +2021,220 @@ function runPlayhead() {
   tick();
 }
 
+/* ----- background render scheduling ----- */
+
+// A background re-render (the two songChanged paths below)
+// waits for a quiet moment before it starts: no scroll or
+// pointer interaction for QUIET_MS, and, while a loop is
+// playing, a browser idle callback on top of that, so a
+// heavy render never lands in the middle of scrolling or
+// listening. Browsers without idle callbacks fall back to
+// the quiet check alone. The foreground render behind a
+// press of play is exempt: the press is the intent. Each
+// song change takes a generation number, and a queued
+// request whose generation has been superseded never
+// starts at all.
+const QUIET_MS = 1200;
+// Starts in the past: a page that has seen no interaction
+// yet is quiet by definition.
+let lastInteractAt = -QUIET_MS;
+let bgGeneration = 0;
+
+// While a song plays, the playhead's follow scrolls the
+// grid panel on every step. That scroll is the site's own,
+// not the visitor's, and it must not count as interaction:
+// it lands about every 80 ms, so the quiet window above
+// could never open during playback, and a note added while
+// listening would stay pending forever, its render never
+// staged. followPlayhead stamps each of its scrolls here,
+// and a panel scroll landing within FOLLOW_SCROLL_GRACE_MS
+// of the stamp is the follow's own. Every other scroll,
+// and every pointer press, still counts.
+const FOLLOW_SCROLL_GRACE_MS = 250;
+let lastFollowScrollAt = -Infinity;
+
+function markInteract(event) {
+  if (event && event.type === "scroll" &&
+      event.target === panelEl &&
+      performance.now() - lastFollowScrollAt < FOLLOW_SCROLL_GRACE_MS) {
+    return;
+  }
+  lastInteractAt = performance.now();
+}
+window.addEventListener("scroll", markInteract,
+  { passive: true, capture: true });
+window.addEventListener("pointerdown", markInteract, { passive: true });
+
+// Resolves once the moment is quiet. onWait, if given, is
+// called once, at the moment the wait actually engages.
+function whenQuiet(onWait) {
+  return new Promise((resolve) => {
+    let waited = false;
+    const defer = () => {
+      if (waited) return;
+      waited = true;
+      if (onWait) onWait();
+    };
+    const check = () => {
+      const since = performance.now() - lastInteractAt;
+      if (since < QUIET_MS) {
+        defer();
+        setTimeout(check, QUIET_MS - since);
+        return;
+      }
+      if (player.playing && "requestIdleCallback" in window) {
+        defer();
+        requestIdleCallback(() => {
+          // An interaction may have landed during the idle
+          // wait; if so, the quiet clock starts over.
+          if (performance.now() - lastInteractAt < QUIET_MS) check();
+          else resolve();
+        });
+        return;
+      }
+      resolve();
+    };
+    check();
+  });
+}
+
+// A background render reports itself to the corner loader
+// from the moment it is queued, not only from the moment the
+// quiet-guarded render starts: while the visitor keeps
+// tapping and scrolling, the wait below can stretch on, and
+// the loader should show the work sitting in the queue the
+// whole time, the way it shows a play-press render at once.
+// The queued task ends when the render actually starts (the
+// pipeline's own tasks take over from there: one per bin,
+// plus verification), as superseded when a newer song change
+// replaces it before its turn comes, or as failed when the
+// chain dies before the render could start.
+function registerQueuedRender(song) {
+  const work = registerTask("waiting to render " + songName(song));
+  let settled = false;
+  return {
+    start() {
+      if (settled) return;
+      settled = true;
+      work.complete();
+    },
+    supersede() {
+      if (settled) return;
+      settled = true;
+      work.status("superseded");
+      work.complete();
+    },
+    fail(err) {
+      if (settled) return;
+      settled = true;
+      work.fail(err && err.message ? err.message : "render failed");
+    },
+  };
+}
+
 // A song change: if it parses, it becomes the song. While playing,
 // the re-render is prepared in the background and swapped at the
 // loop boundary; while stopped, it simply waits for the next play.
 function songChanged(parsed, { restart = false } = {}) {
   player.song = parsed;
   player.dirty = true;
-  if (!player.playing) return;
+  refreshPlayGate();
+  const gen = ++bgGeneration;
+  if (!player.playing) {
+    const queued = registerQueuedRender(parsed);
+    // Experiment (live note feedback): while stopped, still
+    // render in the background, so a note wearing the pending
+    // colour clears at the moment its render actually lands,
+    // not when a timer guesses it might have. Samples first:
+    // a render without them would miss every sampled voice.
+    // The render itself waits for a quiet moment; while it
+    // waits, the status line says so, once.
+    let saidWaiting = false;
+    loadSamples()
+      .then(() => whenQuiet(() => {
+        if (!saidWaiting && player.song === parsed && !player.playing) {
+          saidWaiting = true;
+          setStatus("waiting for a quiet moment to render\u2026");
+        }
+      }))
+      .then(() => {
+        if (gen !== bgGeneration) {
+          queued.supersede();
+          return null;
+        }
+        queued.start();
+        return obtainRender(parsed, { announce: false });
+      })
+      .then((rendered) => {
+        if (!rendered) return; // superseded while waiting
+        if (player.song === parsed && !player.playing) {
+          player.rendered = rendered;
+          player.dirty = false;
+          player.pending = null;
+          renderedKeys = keySetOf(parsed);
+          pendingRenderKeys = null;
+          window.__lastRender = rendered;
+          refreshNoteStates();
+          refreshPlayGate();
+          setStatus(readyText());
+        }
+      })
+      .catch((err) => {
+        // A failed background render leaves the notes pending
+        // and the play gate closed, which is the truth; the
+        // status line says so too, naming what failed.
+        queued.fail(err);
+        if (player.song === parsed && !player.playing) {
+          setStatus(
+            renderFailureText(err, "so this song cannot play yet."), true);
+        }
+      });
+    return;
+  }
   if (restart) {
     startPlayback();
     return;
   }
-  obtainRender(parsed, { announce: false }).then((rendered) => {
-    if (player.song === parsed && player.playing) {
-      player.pending = rendered;
-      window.__lastRender = rendered;
-    }
-  });
+  const queued = registerQueuedRender(parsed);
+  whenQuiet()
+    .then(() => {
+      if (gen !== bgGeneration || player.song !== parsed) {
+        queued.supersede();
+        return null;
+      }
+      queued.start();
+      return obtainRender(parsed, { announce: false });
+    })
+    .then((rendered) => {
+      if (!rendered) return; // superseded while waiting
+      if (player.song === parsed && player.playing) {
+        player.pending = rendered;
+        pendingRenderKeys = keySetOf(parsed);
+        window.__lastRender = rendered;
+      }
+      if (player.song === parsed && !player.playing) {
+        // A stop landed while this render ran. Stage it
+        // the way the stopped path stages its render, so
+        // the picked song is ready to play instead of
+        // sitting dirty behind a gate nothing reopens:
+        // with no catalogue pass warming every song at
+        // load, this landing is the only one this pick
+        // will ever get.
+        player.rendered = rendered;
+        player.dirty = false;
+        player.pending = null;
+        renderedKeys = keySetOf(parsed);
+        pendingRenderKeys = null;
+        window.__lastRender = rendered;
+        refreshNoteStates();
+        refreshPlayGate();
+        setStatus(readyText());
+      }
+    })
+    .catch(() => {
+      queued.fail();
+      /* a render that fails the gate simply never swaps in */
+    });
 }
 
 /* ---------- page ---------- */
@@ -1417,9 +2242,16 @@ function songChanged(parsed, { restart = false } = {}) {
 const textEl = document.querySelector("[data-song-text]");
 const gridEl = document.querySelector("[data-grid]");
 const panelEl = document.querySelector(".music-panel");
+const factsEl = document.querySelector("[data-song-facts]");
+const factNameEl = document.querySelector("[data-fact-name]");
+const factMetaEl = document.querySelector("[data-fact-meta]");
+const factKeyEl = document.querySelector("[data-fact-key]");
 const statusEl = document.querySelector("[data-status]");
 const textStatusEl = document.querySelector("[data-text-status]");
 const playBtn = document.querySelector("[data-play]");
+// The gate starts closed: no render is staged yet, so there
+// is nothing a press of play could honestly start.
+playBtn.disabled = true;
 const tempoValueEl = document.querySelector("[data-tempo-value]");
 
 function setStatus(msg, isError = false) {
@@ -1451,6 +2283,18 @@ function showIssues(parsed) {
   setStatus(readyText());
 }
 
+// The play gate: while stopped, play is enabled only when
+// a verified render is staged for the current song and the
+// song has not been edited since. Every staging path calls
+// this when a render lands, and every adoption calls it when
+// it dirties the song, so the button always tells the truth
+// about whether pressing it could play.
+function refreshPlayGate() {
+  playBtn.disabled = player.playing
+    ? false
+    : !(player.rendered && !player.dirty);
+}
+
 function setPlayUI(playing) {
   playBtn.textContent = playing ? "stop" : "play";
   playBtn.setAttribute("aria-pressed", String(playing));
@@ -1462,7 +2306,7 @@ function updateTempoUI() {
 
 /* ----- grid ----- */
 
-const gridState = { letter: null, cellsByStep: new Map(), lastCol: -1 };
+const gridState = { letter: null };
 
 const pitchName = (midi) =>
   PC_NAME[midi % 12].replace(/^./, (c) => c.toUpperCase()) +
@@ -1476,23 +2320,200 @@ function currentChannel() {
   );
 }
 
-// Every channel gets its own grid, stacked in the one panel:
-// the whole song is visible at once, and because all the grids
-// live in the same scrolling panel, they share the one
-// scrollLeft and the playhead column lines up down the stack.
+/* ----- the grid view: blocks in a sliding window ----- */
+
+// The song data is the state; this view is a projection of it.
+// Nothing here reads state back from the page: a note's block
+// gets its position and its state class from the song and the
+// render key sets at the moment it is materialised, and the
+// playhead step and the window live in JS variables, never in
+// the DOM. The grid used to build one button per step per
+// pitch row, about 100,000 elements for the longest song,
+// which is what smeared and blanked this page on a phone.
+// Now the strip's background draws the step and lane lines,
+// one block element stands for each note, and only the notes
+// inside the visible window, plus a buffer on each side, get
+// elements at all. The strip keeps the song's full width, so
+// the panel scrolls exactly as far as it did.
+//
+// The geometry constants mirror music.css (the .gstrip
+// vars): a cell is 14px, or 22px under the coarse-pointer
+// media query, with a 1px gap after each step and 4px more
+// before each beat step; lanes sit on a 25px pitch over a
+// 24px line. The pure functions take the cell size as an
+// argument so the test harness can run them without a page.
+
+/* [view-math: pure] */
+const LANE_H = 24;
+const LANE_PITCH = 25;
+const WINDOW_BUFFER_STEPS = 24;
+const WINDOW_SLACK_STEPS = 8;
+
+function cellPitch(cell) { return cell + 1; }
+function groupWidth(cell) { return 4 * cellPitch(cell) + 4; }
+
+// The left edge of a step, in px from the note layer's left.
+function stepX(step, cell) {
+  return cellPitch(cell) * step + 4 * Math.floor(step / 4);
+}
+
+// The step a layer x falls in: the inverse of stepX. The
+// wider gap before a beat step belongs to the step before it.
+function stepAtX(x, cell) {
+  if (x <= 0) return 0;
+  const g = Math.floor(x / groupWidth(cell));
+  const r = x - g * groupWidth(cell);
+  return g * 4 + Math.min(3, Math.floor(r / cellPitch(cell)));
+}
+
+// A note's block: left edge and width in px. The width runs
+// to the note's last step's right edge, so the gaps inside a
+// long note are part of the block, as they were part of its
+// cells.
+function noteSpan(note, cell) {
+  const left = stepX(note.step, cell);
+  return { left, width: stepX(note.step + note.len - 1, cell) + cell - left };
+}
+
+// A block's top edge within its strip: lanes sit on the
+// pitch, each lane's line is LANE_H tall, and the block
+// centres in it.
+function blockTop(lane, cell) {
+  return lane * LANE_PITCH + 1 + (LANE_H - cell) / 2;
+}
+
+// The pitch lanes of a channel, highest first, with one
+// spare lane above and below the used pitches: the same rows
+// the cell grid built.
+function laneRows(ch) {
+  const pitches = [...new Set(ch.notes.map((n) => n.midi))].sort((a, b) => b - a);
+  if (!pitches.length) return [];
+  return [pitches[0] + 1, ...pitches, pitches[pitches.length - 1] - 1]
+    .filter((m, i, a) => m >= 24 && m <= 96 && a.indexOf(m) === i);
+}
+
+// The steps the viewport shows, as [lo, hi): originX is the
+// note layer's left edge in the panel's scroll coordinates.
+function visibleSteps(originX, scrollLeft, clientWidth, cell) {
+  return [
+    stepAtX(scrollLeft - originX, cell),
+    stepAtX(scrollLeft - originX + clientWidth, cell) + 1,
+  ];
+}
+
+// The window to materialise, or null when the visible steps
+// sit comfortably inside the one already built: the window
+// recentres only when the view nears its edge, so ordinary
+// scrolling and the playhead's follow do not rebuild blocks
+// on every step.
+function materialWindow(win, originX, scrollLeft, clientWidth, steps, cell, force) {
+  const [lo, hi] = visibleSteps(originX, scrollLeft, clientWidth, cell);
+  if (!force && win.start >= 0 &&
+      lo >= win.start + WINDOW_SLACK_STEPS && hi <= win.end - WINDOW_SLACK_STEPS) {
+    return null;
+  }
+  return [
+    Math.max(0, lo - WINDOW_BUFFER_STEPS),
+    Math.min(steps, hi + WINDOW_BUFFER_STEPS),
+  ];
+}
+
+// Ghost spans: notes in the sounding render but no longer
+// in the song, rebuilt from their keys. A key is
+// letter|midi|step|len|inst|vol (see noteKey).
+function ghostSpans(rendered, current) {
+  const spans = [];
+  if (!rendered) return spans;
+  for (const k of rendered) {
+    if (current.has(k)) continue;
+    const [letter, midi, step, len] = k.split("|");
+    spans.push({ letter, midi: Number(midi), step: Number(step), len: Number(len) });
+  }
+  return spans;
+}
+/* [/view-math: pure] */
+
+// The view's own state, all of it JS: the strips built for
+// the current song, the materialised window, the note
+// layer's left edge in scroll coordinates, and the playhead
+// step on show.
+const view = {
+  strips: [],
+  start: -1,
+  end: -1,
+  originX: 0,
+  step: -1,
+  framed: false,
+};
+
+// A block's note, held in JS: a keyboard press on a block
+// arrives with no coordinates, so the block's identity comes
+// from here, never from the element.
+const blockNote = new WeakMap();
+
+// The cell size follows the same media query the CSS vars
+// follow; the size is a fact about the environment, read
+// from the query, never measured off an element.
+const coarseCells = window.matchMedia("(max-width: 34rem), (pointer: coarse)");
+function cellSize() { return coarseCells.matches ? 22 : 14; }
+
+// Every channel gets its own strip, stacked in the one
+// panel: the whole song is as wide as it ever was, and
+// because all the strips live in the same scrolling panel,
+// they share the one scrollLeft and the playhead line lines
+// up down the stack.
+//
+// The scaffold build runs in slices, as the cell build did:
+// each slice spends a few milliseconds building strips, then
+// yields, so even the heaviest song never blocks the page's
+// first paint or a scroll. A build a newer song supersedes
+// stops at its next slice, by token; the window materialises
+// when the last slice lands.
+let gridBuildToken = 0;
+
+function scheduleGridSlice(fn) {
+  if (window.requestIdleCallback) {
+    window.requestIdleCallback(() => fn(), { timeout: 60 });
+  } else {
+    setTimeout(fn, 0);
+  }
+}
+
 function buildGrid() {
+  const token = ++gridBuildToken;
   gridEl.innerHTML = "";
-  gridState.cellsByStep = new Map();
-  gridState.lastCol = -1;
+  view.strips = [];
+  view.start = -1;
+  view.end = -1;
   const song = player.song;
   if (!song) return;
   if (!song.channels.some((c) => c.letter === gridState.letter)) {
     gridState.letter = song.channels[0]?.letter ?? null;
   }
-  for (const ch of song.channels) buildChannelGrid(ch, song);
+  const builders = song.channels.map((ch) => channelStripSteps(ch, song));
+  let idx = 0;
+  const slice = () => {
+    if (token !== gridBuildToken) return;
+    const t0 = performance.now();
+    while (idx < builders.length && performance.now() - t0 < 12) {
+      if (builders[idx].next().done) idx++;
+    }
+    if (idx < builders.length) {
+      scheduleGridSlice(slice);
+      return;
+    }
+    calibrateView();
+    materialiseWindow(true);
+    paintPlayhead(view.step);
+  };
+  slice();
 }
 
-function buildChannelGrid(ch, song) {
+// One channel's scaffold, built as a generator: the header
+// first, then the strip with its pitch labels and its empty
+// note layer. Blocks arrive with the window, not the
+// scaffold, so building a song never builds its notes.
+function* channelStripSteps(ch, song) {
   const head = document.createElement("div");
   head.className = "gchan";
   const used = [...new Set(ch.notes.map((n) => n.inst))]
@@ -1502,85 +2523,195 @@ function buildChannelGrid(ch, song) {
     `<span class="gchan__inst">${used}</span>`;
   gridEl.appendChild(head);
 
-  const pitches = [...new Set(ch.notes.map((n) => n.midi))].sort((a, b) => b - a);
-  if (!pitches.length) return;
-  const rows = [pitches[0] + 1, ...pitches, pitches[pitches.length - 1] - 1]
-    .filter((m, i, a) => m >= 24 && m <= 96 && a.indexOf(m) === i);
+  const rows = laneRows(ch);
+  const entry = {
+    ch, rows,
+    laneOf: new Map(rows.map((m, i) => [m, i])),
+    strip: null, layer: null, play: null, blocks: [],
+  };
+  view.strips.push(entry);
+  if (!rows.length) return;
 
-  // A step -> note index for this channel, so building a cell
-  // is a lookup, not a scan of every note in the channel.
-  const span = new Map();
-  for (const n of ch.notes) {
-    for (let s = n.step; s < n.step + n.len; s++) span.set(n.midi + ":" + s, n);
-  }
-
-  const frag = document.createDocumentFragment();
-  for (const midi of rows) {
-    const row = document.createElement("div");
-    row.className = "grow";
+  const cell = cellSize();
+  const layerW = stepX(song.steps - 1, cell) + cell;
+  const strip = document.createElement("div");
+  strip.className = "gstrip";
+  strip.style.width = `calc(3.4rem + 1px + ${layerW}px)`;
+  strip.style.height = `${rows.length * LANE_PITCH}px`;
+  const layer = document.createElement("div");
+  layer.className = "glayer";
+  layer.style.width = `${layerW}px`;
+  strip.appendChild(layer);
+  const play = document.createElement("div");
+  play.className = "gplay";
+  play.hidden = true;
+  layer.appendChild(play);
+  // The pitch labels are in-flow sticky spans (see .glabel
+  // in music.css): one per lane, stacked down the strip in
+  // row order, each a lane pitch tall, and stuck to the
+  // panel's left edge while the layer scrolls under them.
+  // No per-label position is set here; the stack is the
+  // position.
+  for (let i = 0; i < rows.length; i++) {
     const label = document.createElement("span");
     label.className = "glabel";
-    label.textContent = pitchName(midi);
-    row.appendChild(label);
-    for (let step = 0; step < song.steps; step++) {
-      const cell = document.createElement("button");
-      cell.type = "button";
-      cell.className = "cell" + (step % 4 === 0 && step > 0 ? " beat" : "");
-      cell.dataset.step = step;
-      cell.dataset.midi = midi;
-      cell.dataset.letter = ch.letter;
-      cell.setAttribute("aria-label",
-        `${pitchName(midi)}, step ${step + 1}, channel ${ch.letter}`);
-      const note = span.get(midi + ":" + step);
-      if (note) cell.classList.add(step === note.step ? "c-on" : "c-sus");
-      if (!gridState.cellsByStep.has(step)) gridState.cellsByStep.set(step, []);
-      gridState.cellsByStep.get(step).push(cell);
-      row.appendChild(cell);
-    }
-    frag.appendChild(row);
+    label.textContent = pitchName(rows[i]);
+    strip.appendChild(label);
   }
-  gridEl.appendChild(frag);
+  entry.strip = strip;
+  entry.layer = layer;
+  entry.play = play;
+  gridEl.appendChild(strip);
+  yield;
 }
 
+// The note layer's left edge in the panel's scroll
+// coordinates, measured from the layout (a measurement of
+// the environment, not state): every strip's layer shares
+// the one offset.
+function calibrateView() {
+  const first = view.strips.find((s) => s.layer);
+  if (!first || !panelEl) { view.originX = 0; return; }
+  const pr = panelEl.getBoundingClientRect();
+  const lr = first.layer.getBoundingClientRect();
+  view.originX = lr.left - pr.left - panelEl.clientLeft + panelEl.scrollLeft;
+}
+
+// Build the current window's blocks from the song data:
+// the notes intersecting it, each wearing the state the
+// data says (pending when its key is not in the sounding
+// render), plus ghost blocks for spans the render still
+// sounds. The blocks already on the page are removed and
+// rebuilt from the data every time; nothing is read back
+// from them.
+function materialiseWindow(force = false) {
+  const song = player.song;
+  if (!song || !panelEl || !view.strips.length) return;
+  const cell = cellSize();
+  const win = materialWindow(view, view.originX,
+    panelEl.scrollLeft, panelEl.clientWidth, song.steps, cell, force);
+  if (!win) return;
+  const [start, end] = win;
+  view.start = start;
+  view.end = end;
+  const cur = keySetOf(song);
+  const ghosts = MAKER_EDITING_ENABLED ? ghostSpans(renderedKeys, cur) : [];
+  for (const entry of view.strips) {
+    for (const b of entry.blocks) b.remove();
+    entry.blocks = [];
+    if (!entry.layer) continue;
+    const frag = document.createDocumentFragment();
+    const addBlock = (midi, step, len, cls, note) => {
+      const lane = entry.laneOf.get(midi);
+      if (lane === undefined) return;
+      if (step + len <= start || step >= end) return;
+      const span = noteSpan({ step, len }, cell);
+      const el = document.createElement(MAKER_EDITING_ENABLED ? "button" : "div");
+      if (MAKER_EDITING_ENABLED) el.type = "button";
+      el.className = "gblock " + cls;
+      el.style.left = `${span.left}px`;
+      el.style.width = `${span.width}px`;
+      el.style.top = `${blockTop(lane, cell)}px`;
+      el.setAttribute("aria-label",
+        `${pitchName(midi)}, step ${step + 1}, channel ${entry.ch.letter}`);
+      if (note) blockNote.set(el, { ch: entry.ch, note });
+      frag.appendChild(el);
+      entry.blocks.push(el);
+    };
+    for (const n of entry.ch.notes) {
+      const pending = MAKER_EDITING_ENABLED && renderedKeys && !renderedKeys.has(noteKey(entry.ch.letter, n));
+      addBlock(n.midi, n.step, n.len, pending ? "c-on c-pending" : "c-on", n);
+    }
+    for (const g of ghosts) {
+      if (g.letter === entry.ch.letter) {
+        addBlock(g.midi, g.step, g.len, "c-ghost", null);
+      }
+    }
+    entry.layer.appendChild(frag);
+    if (entry.play) entry.layer.appendChild(entry.play);
+  }
+}
+
+// Scrolling and the playhead's follow both move the
+// viewport; the window follows on the next frame, and only
+// when the visible steps near the materialised edge (see
+// materialWindow).
+function scheduleMaterialise() {
+  if (view.framed) return;
+  view.framed = true;
+  requestAnimationFrame(() => {
+    view.framed = false;
+    materialiseWindow(false);
+  });
+}
+
+if (panelEl) {
+  panelEl.addEventListener("scroll", scheduleMaterialise, { passive: true });
+}
+window.addEventListener("resize", () => {
+  calibrateView();
+  materialiseWindow(true);
+});
+coarseCells.addEventListener?.("change", () => buildGrid());
+
 function paintPlayhead(step) {
-  const prev = gridState.cellsByStep.get(gridState.lastCol) || [];
-  for (const c of prev) c.classList.remove("is-now");
-  const next = gridState.cellsByStep.get(step) || [];
-  for (const c of next) c.classList.add("is-now");
-  gridState.lastCol = step;
+  // One line per strip, moved by transform. The step lives
+  // in view.step, so a strip rebuilt under a playing song
+  // can be handed its line back (buildGrid does).
+  view.step = step;
+  for (const entry of view.strips) {
+    if (!entry.play) continue;
+    if (step < 0) {
+      entry.play.hidden = true;
+      continue;
+    }
+    entry.play.hidden = false;
+    entry.play.style.transform = `translateX(${stepX(step, cellSize()) - 1}px)`;
+  }
 }
 
 function clearPlayhead() {
   paintPlayhead(-1);
-  gridState.lastCol = -1;
 }
+
+// How far in from the panel's left edge the playhead sits
+// while the grid follows it, as a fraction of the visible
+// panel: a quarter in, the same spot the home page demo's
+// playhead holds (12 of its 48 window steps). A fraction,
+// not a step count, because this grid's cells change width
+// with the window (wider cells on a phone), so no fixed
+// step count holds the quarter at every size. In steps it
+// works out to about 4 on a phone and about 10 on desktop.
+const PLAYHEAD_LEAD_FRACTION = 0.25;
 
 function followPlayhead(step) {
   // While a song plays, the grid panel follows the playhead the
   // way the home page demo's window does: on every step the panel
-  // scrolls so the step sits 12 steps in from the panel's left
-  // edge, so the playhead holds still and the grid moves under
-  // it, one step at a time. (The old policy only scrolled when
-  // the step was about to leave the panel, which read as a long
-  // stillness and then a page-sized lurch.) The scroll is a
-  // plain assignment on the step change: no animated scrolling,
-  // and the panel only ever moves sideways. At the song's start
-  // and end the scroll clamps, and the playhead crosses the
-  // first or last stretch itself, again like the demo. When
-  // playback stops the panel stays where it is.
+  // scrolls so the step sits PLAYHEAD_LEAD_FRACTION of the
+  // visible panel in from its left edge, so the playhead holds
+  // still and the grid moves under it, one step at a time. (The
+  // old policy only scrolled when the step was about to leave
+  // the panel, which read as a long stillness and then a page-
+  // sized lurch.) The scroll is a plain assignment on the step
+  // change: no animated scrolling, and the panel only ever
+  // moves sideways. At the song's start and end the scroll
+  // clamps, and the playhead crosses the first or last stretch
+  // itself, again like the demo. When playback stops the panel
+  // stays where it is.
+
   if (!panelEl || step < 0) return;
-  const cells = gridState.cellsByStep.get(step);
-  if (!cells || !cells.length) return;
-  const panelRect = panelEl.getBoundingClientRect();
-  const cellRect = cells[0].getBoundingClientRect();
-  const w = cellRect.width;
-  if (!w) return;
-  const x = cellRect.left - panelRect.left + panelEl.scrollLeft;
-  const lead = 12 * w;
+  const x = view.originX + stepX(step, cellSize());
+  const lead = PLAYHEAD_LEAD_FRACTION * panelEl.clientWidth;
   const maxScroll = Math.max(0, panelEl.scrollWidth - panelEl.clientWidth);
   const target = Math.min(Math.max(0, x - lead), maxScroll);
-  if (panelEl.scrollLeft !== target) panelEl.scrollLeft = target;
+  if (panelEl.scrollLeft !== target) {
+    // Stamp before assigning: the scroll event this causes
+    // is the follow's own, and markInteract lets it pass.
+    lastFollowScrollAt = performance.now();
+    panelEl.scrollLeft = target;
+  }
 }
+
 
 function gridEdit(ch, step, midi) {
   const notes = ch.notes;
@@ -1604,14 +2735,16 @@ function gridEdit(ch, step, midi) {
       notes.push(fresh);
     }
     // A channel is one voice, but a voice may sound a chord:
-    // notes that start together are partners, and a new span
-    // never cuts a partner that shares its first step. Anything
-    // else under the new span is cut back or removed, and the
-    // new note stops at the next one.
+    // notes at different pitches may overlap freely, so the
+    // overlap cleanup and the next-note clamp below only apply
+    // to notes at the same pitch as the new one. Same-pitch
+    // conflicts under the new span are cut back or removed, and
+    // the new note stops at the next same-pitch note.
     const s = fresh.step, e = fresh.step + fresh.len;
     for (let i = notes.length - 1; i >= 0; i--) {
       const n = notes[i];
       if (n === fresh) continue;
+      if (n.midi !== fresh.midi) continue;
       if (n.step === s) continue;
       if (n.step < e && n.step + n.len > s) {
         if (n.step >= s) notes.splice(i, 1);
@@ -1619,7 +2752,7 @@ function gridEdit(ch, step, midi) {
       }
     }
     const next = notes
-      .filter((n) => n !== fresh && n.step > s)
+      .filter((n) => n !== fresh && n.midi === fresh.midi && n.step > s)
       .sort((a, b) => a.step - b.step)[0];
     if (next && fresh.step + fresh.len > next.step) {
       fresh.len = Math.max(1, next.step - fresh.step);
@@ -1630,23 +2763,158 @@ function gridEdit(ch, step, midi) {
   player.song.steps = player.song.channels
     .reduce((mx, c) => Math.max(mx, c.steps), 0);
   const text = songToText(player.song);
-  textEl.value = text;
+  textEl.value = notesText(player.song);
   const parsed = parseSong(text);
   if (parsed.ok) adoptSong(parsed);
 }
 
 gridEl.addEventListener("click", (event) => {
-  const cell = event.target.closest(".cell");
-  if (!cell) return;
-  // With every channel's grid on the page, the cell names its
-  // own channel; the edit lands there, whichever grid was tapped.
-  const ch =
-    player.song?.channels.find((c) => c.letter === cell.dataset.letter) ||
-    currentChannel();
-  if (!ch) return;
+  if (!MAKER_EDITING_ENABLED) return;
+  const song = player.song;
+  if (!song) return;
+  let ch, step, midi;
+  // A tap computes its step and pitch from its position in
+  // the strip: the page holds no per-cell identity to read.
+  // A keyboard press on a note block arrives with no
+  // position (detail 0); the block's note comes from the
+  // JS-held map instead.
+  const hit = event.detail === 0 ? blockNote.get(event.target) : undefined;
+  if (hit) {
+    ch = hit.ch;
+    step = hit.note.step;
+    midi = hit.note.midi;
+  } else {
+    const layerEl = event.target.closest(".glayer");
+    if (!layerEl) return;
+    const entry = view.strips.find((s) => s.layer === layerEl);
+    if (!entry) return;
+    const rect = layerEl.getBoundingClientRect();
+    step = Math.min(song.steps - 1,
+      stepAtX(event.clientX - rect.left, cellSize()));
+    const lane = Math.floor((event.clientY - rect.top - 1) / LANE_PITCH);
+    if (lane < 0 || lane >= entry.rows.length) return;
+    midi = entry.rows[lane];
+    ch = entry.ch;
+  }
   gridState.letter = ch.letter;
-  gridEdit(ch, Number(cell.dataset.step), Number(cell.dataset.midi));
+  const before = ch.notes.find(
+    (n) => n.midi === midi && step >= n.step && step < n.step + n.len);
+  gridEdit(ch, step, midi);
+  // Live feedback: a tap that creates a note (or extends one
+  // into this step) hears that note at once, through the same
+  // voice the render uses. A tap that deletes or shortens a
+  // note stays silent: there is no new note to hear.
+  const after = ch.notes.find(
+    (n) => n.midi === midi && step >= n.step && step < n.step + n.len);
+  if (after && !before) {
+    previewNote(after, 60 / player.song.tempo / 4);
+  }
 });
+
+/* ----- live note feedback + pending colour (experiment) ----- */
+
+// A note's identity, for telling the song being edited apart
+// from the song the current render was made from. Two renders
+// of the same text share every key; any edit moves at least
+// one key.
+const noteKey = (letter, n) =>
+  [letter, n.midi, n.step, n.len, n.inst, n.vol].join("|");
+
+function keySetOf(song) {
+  const set = new Set();
+  if (!song) return set;
+  for (const ch of song.channels) {
+    for (const n of ch.notes) set.add(noteKey(ch.letter, n));
+  }
+  return set;
+}
+
+// The keys inside the render a listener would hear right now
+// (or, while stopped, the render waiting for the next play),
+// and inside the render waiting at the loop boundary. A note
+// in the edited song but not in renderedKeys has not been
+// heard yet: it wears the pending colour until the swap or
+// the background render actually lands. A note in renderedKeys
+// but no longer in the song is still sounding: it shows as a
+// ghost until the same moment. Neither state ever clears on
+// a timer.
+let renderedKeys = null;
+let pendingRenderKeys = null;
+
+function refreshNoteStates() {
+  if (!player.song || !gridEl) return;
+  // A note's state is a fact about the data: pending when
+  // its key is not in the sounding render's key set, a ghost
+  // when a key in that set has left the song. The blocks are
+  // a projection of those facts, rebuilt by the window's
+  // materialisation, so a state change is a
+  // re-materialisation; nothing is scanned or read back from
+  // the page to decide a state.
+  materialiseWindow(true);
+}
+
+// One graph builder for every live voice: the same chain the
+// offline render wires (master gain 0.9, one convolver send at
+// 0.5, the same chip kit), so a tapped note sounds like the
+// loop it is about to join. The offline measurement path in
+// the test harness builds the identical graph on an offline
+// context through this same function.
+function buildVoiceGraph(ctx) {
+  const master = ctx.createGain();
+  master.gain.value = 0.9;
+  master.connect(ctx.destination);
+  const verb = ctx.createConvolver();
+  verb.buffer = makeImpulse(ctx, 1.8, 2.8);
+  const verbOut = ctx.createGain();
+  verbOut.gain.value = 0.5;
+  verb.connect(verbOut).connect(master);
+  const kit = {
+    duties: {
+      0.125: dutyWave(ctx, 0.125), 0.25: dutyWave(ctx, 0.25),
+      0.5: dutyWave(ctx, 0.5), 0.75: dutyWave(ctx, 0.75),
+    },
+    tri: triWave(ctx),
+    noise: noiseBuffer(ctx),
+  };
+  return { master, kit, outs: { dry: master, verb } };
+}
+
+let liveGraph = null;
+function ensureLiveGraph() {
+  if (!player.ctx) player.ctx = new AudioContext();
+  if (liveGraph && liveGraph.ctx === player.ctx) return liveGraph;
+  const g = buildVoiceGraph(player.ctx);
+  liveGraph = { ctx: player.ctx, ...g };
+  return liveGraph;
+}
+
+// Play one note now, through the render's own voice functions,
+// unchanged. Works stopped or playing: the loop is a separate
+// buffer source on the same context and never notices.
+async function previewNote(n, stepDur) {
+  await loadSamples();
+  if (!player.ctx) player.ctx = new AudioContext();
+  await player.ctx.resume();
+  const g = ensureLiveGraph();
+  const t = player.ctx.currentTime + 0.01;
+  const dur = Math.max(1, n.len) * stepDur;
+  if (INSTRUMENTS[n.inst].kind === "sample") {
+    scheduleSample(player.ctx, g.outs, n, t, dur);
+  } else {
+    scheduleChip(player.ctx, g.master, g.kit, n, t, dur);
+  }
+}
+
+// Debug and measurement hooks, in the spirit of __lastRender:
+// the verification harness drives the tap path and reads the
+// pending state through here.
+window.__liveNotes = {
+  player, previewNote, ensureLiveGraph, buildVoiceGraph,
+  scheduleSample, scheduleChip, keySetOf, refreshNoteStates,
+  INSTRUMENTS, parseSong, renderSongBest,
+  get renderedKeys() { return renderedKeys; },
+  get pendingRenderKeys() { return pendingRenderKeys; },
+};
 
 /* ----- song adoption ----- */
 
@@ -1658,24 +2926,90 @@ function adoptSong(parsed, { restart = false } = {}) {
   }
   buildGrid();
   updateTempoUI();
+  updateSongFacts(parsed);
+  fitText();
   showIssues(parsed);
 }
 
 function markSongButton(key) {
   for (const btn of document.querySelectorAll("[data-song]")) {
-    btn.setAttribute("aria-pressed", String(btn.dataset.song === key));
+    const current = btn.dataset.song === key;
+    btn.setAttribute("aria-current", String(current));
+    if (!current) continue;
+    // Keep the current row in view inside the capped list,
+    // moving the list only as much as it takes.
+    const list = btn.closest(".songlist");
+    if (!list) continue;
+    const lr = list.getBoundingClientRect();
+    const br = btn.getBoundingClientRect();
+    if (br.top < lr.top) {
+      list.scrollTop += br.top - lr.top;
+    } else if (br.bottom > lr.bottom) {
+      list.scrollTop += br.bottom - lr.bottom;
+    }
   }
+}
+
+// The notes box shows the channel lines only. The header
+// comments stay with the song (the details block shows their
+// music facts), so the text here is the listing itself.
+function notesText(song) {
+  const lines = songToText(song).split("\n");
+  const first = lines.findIndex((l) => /^\s*[A-H](\s|$)/.test(l));
+  return lines.slice(first < 0 ? lines.length : first).join("\n");
+}
+
+// The notes box never scrolls: its height is fitted to its
+// full content, wrapped lines and all, the way code areas
+// elsewhere on the site show everything and scroll nothing.
+function fitText() {
+  if (!textEl) return;
+  textEl.style.height = "auto";
+  textEl.style.height = textEl.scrollHeight + "px";
+  for (let i = 0; i < 2; i++) {
+    const short = textEl.scrollHeight - textEl.clientHeight;
+    if (short <= 0) break;
+    textEl.style.height = textEl.offsetHeight + short + "px";
+  }
+}
+
+// The details block: the music facts from the song's header.
+// Line one is "Name: Game (System, Year)" in every song; line
+// two leads with the key and time in most, and where it does
+// not (it goes straight to where the transcription came from)
+// there is no key line to show. The rest of the header prose
+// stays out of the panel.
+function updateSongFacts(song) {
+  if (!factsEl) return;
+  const head = (song.header || [])
+    .map((l) => l.replace(/^;\s*/, "").trim())
+    .filter((l) => l.length);
+  const m = (head[0] || "").match(
+    /^(.+?):\s*(.+?)\s*\(([^,]+),\s*(\d{4})\)\s*$/);
+  if (!m) {
+    factsEl.hidden = true;
+    return;
+  }
+  factsEl.hidden = false;
+  factNameEl.textContent = m[1];
+  factMetaEl.textContent = `${m[2]} · ${m[3]} · ${m[4]}`;
+  const km = (head[1] || "").match(
+    /^([A-G][#b]? (?:major|minor))?(?:\s*,\s*)?(\d+\/\d+(?: at \d+)?|quick: \d+)?/);
+  const key = km ? [km[1], km[2]].filter(Boolean).join(" · ") : "";
+  factKeyEl.hidden = !key;
+  factKeyEl.textContent = key;
 }
 
 function loadSong(key, { restart = false } = {}) {
   const song = SONGS[key];
   if (!song) return;
-  textEl.value = song.text + "\n";
-  const parsed = parseSong(textEl.value);
+  const parsed = parseSong(song.text + "\n");
   markSongButton(key);
   if (panelEl) panelEl.scrollLeft = 0;
   if (parsed.ok) adoptSong(parsed, { restart });
   else showIssues(parsed);
+  textEl.value = notesText(parsed);
+  fitText();
 }
 
 for (const btn of document.querySelectorAll("[data-song]")) {
@@ -1688,13 +3022,18 @@ for (const btn of document.querySelectorAll("[data-song]")) {
 
 let starting = false;
 playBtn.addEventListener("click", async () => {
-  if (player.playing) { stopPlayback(); return; }
-  if (starting) return;
+  // While a start is still in flight the button reads stop,
+  // and pressing it is a stop like any other: the generation
+  // bump in stopPlayback stands the pending start down, so
+  // no sound follows a stop press, ever.
+  if (player.playing || starting) { stopPlayback(); return; }
   starting = true;
+  setPlayUI(true);
   try {
     await startPlayback();
-  } catch {
-    setStatus("The loop could not be rendered.", true);
+  } catch (err) {
+    setPlayUI(false);
+    setStatus(renderFailureText(err, "so nothing was played."), true);
   }
   starting = false;
 });
@@ -1724,23 +3063,50 @@ for (const btn of document.querySelectorAll("[data-tempo]")) {
       }
     }
     textEl.value = lines.join("\n");
-    const parsed = parseSong(textEl.value);
+    const parsed = parseBoxText();
     if (parsed.ok) { markSongButton(null); adoptSong(parsed); }
   });
 }
 
 /* ----- text editing ----- */
 
+// The box holds the channel lines; the song's header rides
+// along from the song itself. A pasted text that brings its
+// own header comments is parsed as the full text it is.
+function parseBoxText() {
+  const raw = textEl.value;
+  const firstLine = raw.split("\n").find((l) => l.trim()) || "";
+  if (firstLine.trim().startsWith(";") || !player.song) {
+    return parseSong(raw);
+  }
+  const head = (player.song.header || []).join("\n");
+  return parseSong(head ? head + "\n" + raw : raw);
+}
+
 let textTimer = 0;
+// Read-only mode: the notes box is a display, not an editor.
+if (!MAKER_EDITING_ENABLED && textEl) {
+  textEl.readOnly = true;
+  textEl.setAttribute("aria-readonly", "true");
+  document.querySelector(".maker")?.classList.add("maker--readonly");
+}
 textEl.addEventListener("input", () => {
+  if (!MAKER_EDITING_ENABLED) return;
+  fitText();
   clearTimeout(textTimer);
   textTimer = setTimeout(() => {
-    const parsed = parseSong(textEl.value);
+    const parsed = parseBoxText();
     if (!parsed.ok) { showIssues(parsed); return; }
     markSongButton(null);
     adoptSong(parsed);
   }, 300);
 });
+
+// Wrapping changes with the width and with the font arriving,
+// so the fit is redone then too: the box must never be left
+// with anything to scroll.
+window.addEventListener("resize", fitText);
+if (document.fonts?.ready) document.fonts.ready.then(() => fitText());
 
 // Warm the sample cache on the first touch, so the first press of
 // play is not also the first download.
@@ -1765,5 +3131,68 @@ if (wordmark && !window.matchMedia("(hover: hover)").matches) {
 }
 
 setUpThemeToggle();
+setUpClock();
 setUpKeys();
 loadSong("storms");
+
+// The boot's view of this page's real startup work: the samples
+// loading (loadSamples is memoized, so this is the same fetch the
+// first render waits on), the default song's render, which cannot
+// start until the samples land and resolves through the same
+// obtainRender the play button uses, cache reads included, and
+// the clock's first tick. Starting the samples here mirrors the
+// home page's demo preload. The render's buffer is stored on the
+// player when the song is still current and still needs it, so
+// pressing play afterwards is instant. The samples and render
+// tasks are marked selfReports: both register themselves with
+// the corner loader where the work runs (loadSamples under its
+// own name, the render as its per-step tasks), so runBoot lists
+// them for the boot screen without registering them a second
+// time. The clock is the boot's own step and registers there.
+const bootSong = player.song;
+const samplesTask = loadSamples().then(() => performance.now() - bootT0);
+const renderTask = (async () => {
+  await samplesTask;
+  const startedAt = performance.now();
+  const rendered = await obtainRender(bootSong, { announce: false });
+  const wallMs = performance.now() - startedAt;
+  if (player.song === bootSong && player.dirty && !player.rendered) {
+    player.rendered = rendered;
+    player.dirty = false;
+    window.__lastRender = rendered;
+  }
+  refreshPlayGate();
+  return {
+    fromCache: rendered.fromCache === true,
+    ms: wallMs,
+    renderMs: rendered.renderMs,
+  };
+})();
+// Nothing else renders at load. Every other song in the
+// catalogue renders on demand, the first time it is
+// picked: the pick runs through songChanged's background
+// render while stopped and the swap render while playing,
+// or through the play gate's obtainRender when play is
+// pressed first, and each finished render lands in the
+// same persistent cache, so a song costs one render in
+// its life, paid by the visit that first asks to hear it,
+// not by every page load up front.
+
+runBoot(
+  [
+    { label: "loading samples", promise: samplesTask, selfReports: true,
+      format: (ms) => `${Math.round(ms)} ms` },
+    { label: "rendering song", promise: renderTask, selfReports: true,
+      format: (r) => (r.fromCache
+        ? `from cache · ${Math.round(r.ms)} ms`
+        : `rendered in ${Math.round(r.renderMs)} ms`) },
+    { label: "syncing clock", promise: clockTask,
+      format: (r) => r.value },
+    // A line for work nobody loads: the fonts arrive with
+    // the page itself, so the line says so instead of
+    // wearing an invented figure.
+    { label: "self-hosted fonts", promise: Promise.resolve(),
+      format: () => "loaded statically" },
+  ],
+  { t0: bootT0 }
+);

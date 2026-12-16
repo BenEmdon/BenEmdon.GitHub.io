@@ -17,6 +17,7 @@
 
 import { createThemeScene } from "./theme-scene.js";
 import { animateWordmark, setUpStaticWordmark } from "./wordmark.js";
+import { runBoot } from "./boot.js?v=20261122s";
 
 /* ---------- theme ---------- */
 
@@ -141,12 +142,21 @@ const BAYER_2 = [
 // face sits inside the body band: no shade boundary crosses the eyes or
 // the smile.
 function bodyShade(x, y) {
+  // Portrait shading: the vertical slope pauses for two
+  // rows under the eyes, so every shade boundary below the face lands
+  // two rows lower than it used to. The smile keeps the lighter body
+  // shade around it, and the darker bands read as the underside of the
+  // round form instead of crowding the mouth. The effective row holds
+  // at 26 for rows 26 to 28, then resumes the same slope, so no band
+  // changes width except the body band under the face, which gains the
+  // two rows. Both vertical terms use the effective row.
+  const ey = y - Math.min(2, Math.max(0, y - 26));
   const light =
     10 -
-    (y - 12) * 0.62 -
+    (ey - 12) * 0.62 -
     Math.max(0, 18 - x) * 0.35 +
     Math.max(0, x - 34) * 0.3 -
-    Math.max(0, y - 33) * 0.55 +
+    Math.max(0, ey - 33) * 0.55 +
     Math.max(0, 7 - Math.abs(x - 26)) * 0.1;
   const jitter = (BAYER_2[y % 2][x % 2] - 1.5) * 0.5;
   const v = light + jitter;
@@ -320,6 +330,33 @@ function mulberry32(seed) {
   };
 }
 
+/* ---------- boot ---------- */
+
+// The shared boot (boot.js) runs on this page's own three tasks:
+// the portrait's first paint, the gallery scenes' first frames,
+// and the clock's first tick. Each promise resolves only when the
+// work it names has actually happened. The portrait paints
+// synchronously inside setUpPortrait, so its resolver is called
+// from there. The gallery modules are deferred scripts that paint
+// as they execute, in order after this one, so DOMContentLoaded
+// means every scene has its first frame. The clock resolves from
+// its first tick, the same arrangement as the home page.
+const bootT0 = performance.now();
+
+let resolvePortraitTask;
+const portraitTask = new Promise((resolve) => {
+  resolvePortraitTask = resolve;
+});
+let resolveClockTask;
+const clockTask = new Promise((resolve) => {
+  resolveClockTask = resolve;
+});
+const galleryTask = new Promise((resolve) => {
+  const settled = () => resolve(performance.now() - bootT0);
+  if (document.readyState === "complete") settled();
+  else document.addEventListener("DOMContentLoaded", settled, { once: true });
+});
+
 function setUpPortrait() {
   const canvas = document.querySelector("[data-mochi-canvas]");
   if (!canvas) return;
@@ -328,6 +365,10 @@ function setUpPortrait() {
 
   const paint = () => paintPortrait(canvas, eyesShut);
   paint();
+  // The boot's portrait task resolves on this first paint. Theme
+  // swaps and blink steps paint again later; resolving an
+  // already-settled promise is a no-op.
+  resolvePortraitTask(performance.now() - bootT0);
 
   // The page follows the resolved theme the way the meadow does: a pinned
   // [data-theme] when one is set, the OS preference otherwise. A swap
@@ -381,28 +422,36 @@ function setUpWordmark() {
 }
 
 function setUpThemeToggle() {
-  const sceneButton = document.querySelector("[data-theme-scene-button]");
-  if (!sceneButton) return;
-  const sceneCurrent = document.querySelector("[data-theme-scene-current]");
+  const controlEls = document.querySelectorAll("[data-theme-scene-control]");
+  if (!controlEls.length) return;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let mode = storedMode();
   let sceneCycleStarted = false;
-  // The mode word beside the scene is a tap's receipt, not a permanent
-  // readout: a tap shows it, it stays for about 2.5 seconds, then the
-  // control is the picture alone again. The theme does not revert when
-  // the word hides, and a fresh tap restarts the window.
-  let sceneRevealed = false;
-  let sceneRevealTimer;
 
   const resolvedDark = () =>
     mode === "dark" || (mode === "system" && systemDark.matches);
 
   // The same little landscape the home page masthead wears, drawn by
-  // the same module: day in light, night in dark, swapped cell by cell.
-  const sceneCanvas = document.querySelector("[data-theme-scene]");
-  const themeScene = sceneCanvas
-    ? createThemeScene(sceneCanvas, { dark: resolvedDark() })
-    : null;
+  // the same module: day in light, night in dark, swapped cell by
+  // cell. It lives twice on the page, masthead and footer system
+  // line, and one mode drives both. Each control keeps its own
+  // painter and its own word window: the mode word beside a scene is
+  // a tap's receipt, not a permanent readout, and the receipt shows
+  // where the tap landed. The theme does not revert when the word
+  // hides, and a fresh tap restarts the window on the control that
+  // was tapped.
+  const controls = [...controlEls].map((controlEl) => {
+    const canvas = controlEl.querySelector("[data-theme-scene]");
+    return {
+      button: controlEl.querySelector("[data-theme-scene-button]"),
+      current: controlEl.querySelector("[data-theme-scene-current]"),
+      scene: canvas
+        ? createThemeScene(canvas, { dark: resolvedDark() })
+        : null,
+      revealed: false,
+      revealTimer: undefined,
+    };
+  });
 
   function persistMode() {
     try {
@@ -430,15 +479,17 @@ function setUpThemeToggle() {
     } else {
       document.documentElement.dataset.theme = mode;
     }
-    if (sceneCurrent) {
-      sceneCurrent.textContent = mode;
-      sceneCurrent.hidden = !sceneRevealed;
+    for (const control of controls) {
+      if (control.current) {
+        control.current.textContent = mode;
+        control.current.hidden = !control.revealed;
+      }
+      control.button?.setAttribute(
+        "aria-label",
+        `Theme: ${mode}. Activate to switch to ${nextSceneMode()}`
+      );
+      control.scene?.setDark(resolvedDark(), reduced.matches);
     }
-    sceneButton.setAttribute(
-      "aria-label",
-      `Theme: ${mode}. Activate to switch to ${nextSceneMode()}`
-    );
-    themeScene?.setDark(resolvedDark(), reduced.matches);
   }
 
   // Only in system mode does the OS still get a vote.
@@ -447,21 +498,63 @@ function setUpThemeToggle() {
   });
 
   // The picture is the control: clicking it advances the cycle, shows
-  // the word, and restarts the word's window on every tap.
-  sceneButton.addEventListener("click", () => {
-    mode = nextSceneMode();
-    sceneCycleStarted = true;
-    sceneRevealed = true;
-    persistMode();
-    applyMode();
-    clearTimeout(sceneRevealTimer);
-    sceneRevealTimer = setTimeout(() => {
-      sceneRevealed = false;
+  // the word beside that picture, and restarts that word's window on
+  // every tap.
+  for (const control of controls) {
+    control.button?.addEventListener("click", () => {
+      mode = nextSceneMode();
+      sceneCycleStarted = true;
+      control.revealed = true;
+      persistMode();
       applyMode();
-    }, 2500);
-  });
+      clearTimeout(control.revealTimer);
+      control.revealTimer = setTimeout(() => {
+        control.revealed = false;
+        applyMode();
+      }, 2500);
+    });
+  }
 
   applyMode();
+}
+
+/* ---------- clock ---------- */
+
+// The footer system line is the same on every page, this one
+// included: Ottawa, and Ottawa's time. Mirrors the home page's clock
+// in main.js: his time, not the reader's (the footer says Ottawa),
+// and landed on the minute rather than drifting a second past it.
+function setUpClock() {
+  const clock = document.querySelector("[data-clock]");
+  const clockTime = document.querySelector("[data-clock-time]");
+  const hours = document.querySelector("[data-clock-hours]");
+  const minutes = document.querySelector("[data-clock-minutes]");
+  if (!clock || !clockTime || !hours || !minutes) return;
+
+  const inOttawa = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+
+  function tick() {
+    const now = new Date();
+    const parts = Object.fromEntries(
+      inOttawa.formatToParts(now).map(({ type, value }) => [type, value])
+    );
+    hours.textContent = parts.hour;
+    minutes.textContent = parts.minute;
+    clockTime.dateTime = `${parts.hour}:${parts.minute}`;
+    clock.hidden = false;
+    // The boot's clock task resolves here, once the footer is
+    // actually telling this time. Later ticks resolve an
+    // already-settled promise, which is a no-op.
+    resolveClockTask({ value: `ottawa ${parts.hour}:${parts.minute}` });
+    setTimeout(tick, 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds()));
+  }
+
+  tick();
 }
 
 /* ---------- keys ---------- */
@@ -485,15 +578,25 @@ function setUpKeys() {
     }
   }
 
-  const centreLine = new IntersectionObserver(
+  // The frame's scroll source: a zero-height band a third of
+  // the way down the viewport, two-thirds toward the top
+  // (Ben's call, 2026-11-22). Insetting the root 33.333% from
+  // the top and 66.667% from the bottom leaves no box, so a
+  // section "intersects" exactly while it straddles that
+  // line, and the framed section sits in the upper part of
+  // the screen with more of what follows in view. On a
+  // desktop the pointer is the frame's source instead: the
+  // hover rule in layout.css stands this one down while the
+  // mouse is over any section. Dead centre was the old line.
+  const focusLine = new IntersectionObserver(
     (entries) => {
       if (performance.now() < jumpingUntil) return;
       const arrived = entries.findLast((entry) => entry.isIntersecting);
       if (arrived) frame(arrived.target);
     },
-    { rootMargin: "-50% 0px -50% 0px" }
+    { rootMargin: "-33.333% 0px -66.667% 0px" }
   );
-  for (const section of sections) centreLine.observe(section);
+  for (const section of sections) focusLine.observe(section);
 
   function showKeys(open) {
     keys.hidden = !open;
@@ -536,7 +639,37 @@ function setUpKeys() {
 setUpWordmark();
 setUpPortrait();
 setUpThemeToggle();
+setUpClock();
 setUpKeys();
+
+runBoot(
+  [
+    {
+      label: "painting portrait",
+      promise: portraitTask,
+      format: (ms) => `${Math.round(ms)} ms`,
+    },
+    {
+      label: "painting gallery scenes",
+      promise: galleryTask,
+      format: (ms) => `${Math.round(ms)} ms`,
+    },
+    {
+      label: "syncing clock",
+      promise: clockTask,
+      format: (r) => r.value,
+    },
+    // A line for work nobody loads: the fonts arrive with
+    // the page itself, so the line says so instead of
+    // wearing an invented figure.
+    {
+      label: "self-hosted fonts",
+      promise: Promise.resolve(),
+      format: () => "loaded statically",
+    },
+  ],
+  { t0: bootT0 }
+);
 
 /* ---------- the pixel lab ---------- */
 

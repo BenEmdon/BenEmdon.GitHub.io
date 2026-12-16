@@ -81,8 +81,46 @@
   white-space: pre;
 }
 
-.wordmark__cell.is-lit {
+/* The pool ladder: three solid shades between the resting ink and the
+   accent, interpolated within the site's own blue family so the name
+   stays one hue at every distance. Rung 3, the pool's core, is the
+   accent itself; rungs 2 and 1 step down toward the ink, two thirds
+   and one third of the way. wordmark.js assigns rungs by distance on
+   the tick; a cell only ever swaps whole colours in place. */
+.wordmark__cell.is-pool-1 {
+  color: light-dark(#142a4a, #bfd5ee);
+}
+
+.wordmark__cell.is-pool-2 {
+  color: light-dark(#194277, #95bee7);
+}
+
+.wordmark__cell.is-pool-3 {
   color: var(--accent-color);
+}
+
+/* The lamp ladder (experiment/wordmark-lamp): the same distance
+   machinery as the pool, a different ladder. Where the pool holds one
+   hue from ink to accent, the lamp's rungs travel in hue as they step:
+   the core is the accent shifted warm, toward the violet end of blue
+   (hue 236 light, 232 dark), the middle rung sits near the accent's own
+   hue, and the outer rung steps cool, toward cyan (196 light, 192
+   dark), a 40 degree spread the pool's 2 to 4 degrees never makes.
+   Lightness steps down from the core the way the pool's does, so
+   distance still reads as falloff; only the hue moves. Every rung was
+   checked against its page ground before it was written down: the
+   palest light-theme rung, the warm core, holds 10.2 to 1 on white,
+   past the accent's own 6.8, so no letter edge breaks mid-sweep. */
+.wordmark__cell.is-lamp-1 {
+  color: light-dark(#153d4c, #b8e0ea);
+}
+
+.wordmark__cell.is-lamp-2 {
+  color: light-dark(#1b3d79, #9dbde7);
+}
+
+.wordmark__cell.is-lamp-3 {
+  color: light-dark(#2931a3, #949fe6);
 }
 
 .tagline {
@@ -91,38 +129,86 @@
 
 /* ---------- section ---------- */
 
-/* The section you are reading gets an accent frame. Two sources feed it: a
-   pointer resting on the section, and, as described in main.js, the section crossing the
-   middle of the viewport as you scroll.
+/* The section you are reading gets an accent marker. Two sources feed
+   it: a pointer resting on the section, and, as described in main.js, the
+   section crossing the middle of the viewport as you scroll.
 
-   outline, not border: an outline is drawn outside the box and takes no
-   layout space, so switching it on cannot shift a single line off the --step
-   grid. --step-half of offset puts it midway between the section and the ░
-   rule above it, so the frame never collides with the divider. */
+   The marker is four pixel corner brackets, the selection cursor of an
+   old game menu, drawn in whole UI pixels (--px) like the art around
+   it. It used to be a 1px outline that faded in; a hairline sits at
+   half the grain of every picture on the page, and a fade is the one
+   kind of motion the pixel pieces never make. The brackets live on a
+   pseudo-element, absolutely placed, so switching them on takes no
+   layout space and cannot move a line off the --step grid. They sit
+   --step-half out, midway between the section and the rule above it,
+   where the outline sat.
+
+   They arrive the way the loader's cells do: in whole steps. On the
+   frame a section becomes the one you are reading, the brackets start
+   four UI pixels further out and close in on it in three frames, two
+   UI pixels a frame, a cursor locking on, then hold still. No fade, no easing. */
 .section {
-  outline: 1px solid transparent;
-  outline-offset: var(--step-half);
-  transition: outline-color calc(var(--motion-step) * 2) linear;
+  position: relative;
   /* A keyed jump lands the heading here rather than flush against the top
-     edge, leaving room for the frame's own offset. */
+     edge, leaving room for the marker's own offset. */
   scroll-margin-block-start: var(--step-2);
 }
 
-.section.is-active {
-  outline-color: var(--accent-color);
+.section::before {
+  --arm: calc(var(--px) * 4);
+  --bracket: var(--accent-color);
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--step-half));
+  /* display, not visibility: the boot screen hides main with
+     visibility, and a visible pseudo-element would poke through it. */
+  display: none;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--bracket) 0 0) 0 0 / var(--arm) var(--px),
+    linear-gradient(var(--bracket) 0 0) 0 0 / var(--px) var(--arm),
+    linear-gradient(var(--bracket) 0 0) 100% 0 / var(--arm) var(--px),
+    linear-gradient(var(--bracket) 0 0) 100% 0 / var(--px) var(--arm),
+    linear-gradient(var(--bracket) 0 0) 0 100% / var(--arm) var(--px),
+    linear-gradient(var(--bracket) 0 0) 0 100% / var(--px) var(--arm),
+    linear-gradient(var(--bracket) 0 0) 100% 100% / var(--arm) var(--px),
+    linear-gradient(var(--bracket) 0 0) 100% 100% / var(--px) var(--arm);
+  background-repeat: no-repeat;
+}
+
+@keyframes section-lock-on {
+  from {
+    inset: calc(-1 * var(--step-half) - var(--px) * 4);
+  }
+  to {
+    inset: calc(-1 * var(--step-half));
+  }
+}
+
+.section.is-active::before {
+  display: block;
+  animation: section-lock-on calc(var(--motion-step) * 3) steps(3, jump-none) both;
 }
 
 @media (hover: hover) {
-  .section:hover {
-    outline-color: var(--accent-color);
+  .section:hover::before {
+    display: block;
+    animation: section-lock-on calc(var(--motion-step) * 3) steps(3, jump-none) both;
   }
 
   /* Both sources can be live at once: the pointer on one section while
-     another sits at the centre line, and two frames read as a bug. The
+     another sits at the centre line, and two markers read as a bug. The
      pointer is the more deliberate signal, so while it is over any section
-     the scroll-tracked frame stands down. */
-  .page:has(.section:hover) .section.is-active:not(:hover) {
-    outline-color: transparent;
+     the scroll-tracked marker stands down. */
+  .page:has(.section:hover) .section.is-active:not(:hover)::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section.is-active::before,
+  .section:hover::before {
+    animation: none;
   }
 }
 
@@ -164,6 +250,13 @@
 
 /* ---------- divider ---------- */
 
+/* The ░ rule. The glyph row stays in the markup, and is what shows where
+   masks are not supported, but the rule itself is drawn as an ordered
+   dither: a band of whole 2px cells that runs 25%, 50%, 50%, 50%, 50%,
+   25% from top to bottom, the same Bayer-style ramp the portrait is
+   built from, in the rule colour. The font's ░ is antialiased and
+   lands between pixels; this lands on them. The mask is an 8 x 24
+   tile, one step tall, so the rule keeps its line on the grid. */
 .divider {
   color: var(--page-rule);
   /* Body text is Iosevka now; ░ isn't in its charset, so this stays pinned to
@@ -172,6 +265,16 @@
   white-space: pre;
   overflow: hidden;
   user-select: none;
+}
+
+@supports (mask-image: none) or (-webkit-mask-image: none) {
+  .divider {
+    --dither-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='24' shape-rendering='crispEdges'%3E%3Cpath d='M0 6h2v2H0zM2 8h2v2H2zM6 8h2v2H6zM0 10h2v2H0zM4 10h2v2H4zM2 12h2v2H2zM6 12h2v2H6zM0 14h2v2H0zM4 14h2v2H4zM4 16h2v2H4z'/%3E%3C/svg%3E");
+    color: transparent;
+    background: var(--page-rule);
+    -webkit-mask: var(--dither-rule) 0 0 / 8px 24px repeat-x;
+    mask: var(--dither-rule) 0 0 / 8px 24px repeat-x;
+  }
 }
 
 /* ---------- identity ---------- */
@@ -314,16 +417,23 @@
   line-height: var(--step);
 }
 
+/* The controls sit out the footer's baseline alignment. A picture has
+   no text baseline to align by, and on touch devices the ? keys button
+   is display:none, which leaves the scene as the controls' only item:
+   baseline alignment then seated the row by the picture's bottom edge
+   and it rode 8px high against the Ottawa text. Centring seats the
+   controls in the same step band as the text on every device. */
 .footer__controls {
   display: flex;
+  align-self: center;
   align-items: center;
   gap: var(--step);
 }
 
 .footer__button {
   color: var(--muted-color);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  /* Controls are never underlined either (Ben's rule, 2026-11-22). */
+  text-decoration: none;
 }
 
 .footer__button:hover,
@@ -338,14 +448,16 @@
 }
 
 /* The theme scene is the theme control (Ben's call, 2026-11-22): a
-   24x12 landscape at 2px cells, exactly one --step tall. It sits in the
-   masthead of every page, anchored to the right edge with its word on
-   the left, so the scene itself never moves. Clicking it advances the
-   mode in one whole step: no slide, no fade, the new state is simply
-   there. The word beside it is a tap's receipt, not a permanent
-   readout: a tap shows it, it stays for about 2.5 seconds, then the
-   control is the picture alone again. The footer text toggle it
-   replaced is gone. */
+   24x12 landscape at 2px cells, exactly one --step tall. It lives
+   twice on every page: in the masthead, anchored to the right edge
+   with its word on the left, and in the footer system line, where
+   the word sits on its right so the scene keeps its place there
+   too. One mode drives both, and clicking either advances the mode
+   in one whole step: no slide, no fade, the new state is simply
+   there. The word beside a scene is a tap's receipt, not a permanent
+   readout: a tap shows it on the control that was tapped, it stays
+   for about 2.5 seconds, then the control is the picture alone
+   again. There is no text theme toggle anywhere. */
 
 .theme-scene-control {
   display: inline-flex;
@@ -569,4 +681,68 @@
   .links__key--pair {
     gap: 0;
   }
+}
+
+/* ---------- page nav ---------- */
+
+/* One quiet row of page links, used twice on every page: under the
+   masthead scene control, and above the footer as its own element,
+   so the status line is the last thing on the page. The footer
+   system line keeps its own markup and spacing; the bottom row
+   never sits inside it. Plain inline flow, so a fourth destination
+   later simply extends the row. */
+.pagenav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--step);
+  font-size: var(--text-small);
+  line-height: var(--step);
+}
+
+.pagenav a {
+  color: var(--muted-color);
+  text-decoration: none;
+  /* A 48px hit area around a one-step line: the padding reaches into
+     the step of space on either side, so the row itself stays one
+     step tall and nothing on the grid moves. The quarter-step inline
+     padding, cancelled by its margins the same way, gives the filled
+     state room around the label on every side; the label itself does
+     not move. (Ben's phone check, 2026-11-22: the fill hugged the
+     words edge to edge.) */
+  padding-block: calc(var(--step) / 2);
+  margin-block: calc(var(--step) / -2);
+  padding-inline: calc(var(--step) / 4);
+  margin-inline: calc(var(--step) / -4);
+}
+
+.pagenav a:hover,
+.pagenav a:focus-visible,
+.pagenav a:active {
+  /* The filled state follows the footer button rule (.footer__button
+     in this file, and the base link rule in base.css): the accent
+     fill with the text flipped to the inverted colour. Accent text
+     on the accent fill would vanish. */
+  background: var(--accent-color);
+  color: var(--inverted-color);
+  text-decoration: none;
+}
+
+.pagenav a[aria-current="page"] {
+  color: var(--accent-color);
+  font-weight: 700;
+}
+
+.pagenav a[aria-current="page"]::before {
+  content: "> ";
+}
+
+.pagenav a[aria-current="page"]:hover,
+.pagenav a[aria-current="page"]:focus-visible,
+.pagenav a[aria-current="page"]:active {
+  /* The marker rule above ties this rule on specificity and sits
+     later in the file, so on the current page's own link it would
+     win the colour and the label would sit accent on accent. The
+     filled state is the button rule, on every link. */
+  background: var(--accent-color);
+  color: var(--inverted-color);
 }

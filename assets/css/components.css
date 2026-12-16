@@ -5,34 +5,55 @@
   leaving the site's terminal language. Padding is a whole --step so its
   text stays on the same vertical grid.
 
-  The hover sparkle follows the site's pixel rule, with a pointer driving
-  it: pixels never move and have no drift of their own. They sit on fixed
-  grid positions and light in place around the pointer, behind the text.
-  How wide an area lights, and how many steps it stays lit, follows the
-  pointer's speed, so a slow pass makes a tight sparkle and a fast pass
-  leaves a longer trail of lit neighbours. A cell is lit or it is not;
-  decay runs in --step ticks, not fades. The walking itself lives in
-  main.js.
+  The hover bloom follows the site's pixel rule, with a pointer driving
+  it: pixels never move and have no drift of their own. They sit on the
+  fixed grid in a wide field OUTSIDE the block's border, never over the
+  copy, and swap shade in place, in whole steps as frames arrive,
+  never fades. The pointer is the light source (the scroll, on touch
+  devices): the frame cells nearest the light catch the brightest
+  shades through three solid steps, facets glinting as the light
+  moves, and the pattern settles still when the light rests. The
+  glisten is graded by distance from the border, strong at the edge
+  and falling to zero at the field's edge, so the light reads as
+  pixels shining through from behind the block. The bloom is green
+  crystal in dark mode; in light mode it runs the site's own blues
+  (Ben, 2026-11-22). The block's own border never animates. The
+  model itself lives in main.js.
 */
 .hiring {
   position: relative;
   display: block;
   overflow: hidden;
-  border: 1px solid var(--accent-color);
+  /* A pixel frame (see "pixel frames" below): two UI pixels of accent
+     with the corners notched. The padding gives back what the frame
+     takes, so the block is whole steps tall and its copy stays on
+     the grid. */
+  border: var(--px) solid var(--accent-color);
+  clip-path: var(--pixel-notch);
   background: var(--page-subtle);
-  padding: var(--step);
+  padding: calc(var(--step) - var(--px));
   color: var(--page-color);
   text-decoration: none;
 }
 
 /* The base link hover would fill the whole block accent and invert the
-   text. The block keeps its own colours; the sparkle is the hover effect. */
+   text. The block keeps its own colours; the bloom is the hover effect.
+   The border itself is static in every state (Ben, 2026-11-22: no
+   pulsing borders; the light comes from behind the block, not from an
+   animated outline). */
 .hiring:hover,
 .hiring:focus-visible {
   background: var(--page-subtle);
   color: var(--page-color);
   text-decoration: none;
-  animation: hiring-border-pulse 1.2s linear infinite;
+}
+
+/* The notch clips anything drawn outside the box, the base focus ring
+   included, so the keyboard ring is drawn inside instead: a second
+   UI pixel of accent within the frame, doubling it. */
+.hiring:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--px) var(--accent-color);
 }
 
 .hiring > * + * {
@@ -51,52 +72,86 @@
   font-weight: 700;
 }
 
-/* Border pulse on hover or focus: the block's actual 1px border changes
-   shade in two hard steps. There are no separate pixel rails and nothing
-   grows or moves; the perimeter itself brightens, holds, and returns. */
-@keyframes hiring-border-pulse {
-  0%,
-  49% {
-    border-color: var(--accent-color);
-  }
+/* The frame layer (bloom v3): main.js wraps the hiring block in this
+   element, which hugs the block exactly, and hangs the light's cells
+   off it. The cells sit on the block's fixed 8px grid extended
+   outward, in a wide field beyond the border, graded by distance so
+   the glisten is strong at the edge and gone at the field's rim:
+   light escaping the block, shining through from behind it, and the
+   copy inside never touched. The wrapper itself paints nothing. */
+.hiring-frame {
+  position: relative;
 
-  50%,
-  100% {
-    border-color: var(--accent-pulse-color);
-  }
+  /* The flare family, one ramp per theme. Dark mode keeps the
+     crystal greens (Ben, 2026-11-22): teal-green at the core
+     running to a deep green-blue at the edges, as if the posting
+     were etched in crystal and lit through it. Light mode runs
+     the site's own blues instead (Ben, 2026-11-22, later: the
+     green flare read ugly against the light theme, so this
+     supersedes the both-themes green rule from earlier that day
+     for light mode only): the deep rung is the light accent
+     #1e5aa8, the mid rung the lighter blue #6ea3dd, the core
+     #a9cdf2 and the glint the palest blue #dce9f8, the theme
+     ramp's own steps in the crystal slots' places. The family
+     lives here, on the frame layer, because the cells are the
+     wrapper's children now, not the block's. */
+  --crystal-deep: light-dark(#1e5aa8, #0a5c50);
+  --crystal-mid: light-dark(#6ea3dd, #0fa38a);
+  --crystal-core: light-dark(#a9cdf2, #2fe6b0);
+  --crystal-glint: light-dark(#dce9f8, #a4f7dc);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hiring:hover,
-  .hiring:focus-visible {
-    animation: none;
-  }
-}
-
-/* One sparkle cell: a 4px square on the block's fixed 8px grid. The
-   grid pitch is twice the cell size, so neighbouring lit cells stay
-   separate sparkles instead of merging into a solid band. Its z-index
-   keeps it behind the copy. main.js positions these and toggles .is-lit;
-   nothing here transitions or transforms, so a cell only ever snaps on
-   or off in place. */
-.hiring__pixel {
+/* One frame cell: a full square on the fixed 8px grid, outside the
+   block's border. The shade is data: three solid steps of the
+   flare family mixed from the page ground, the deep rung at the
+   fringe to the core rung at the centre, crystal greens in dark
+   mode and the theme's blues in light mode. main.js positions
+   these from the light's position and sets data-level; nothing
+   here transitions or transforms, so a cell only ever swaps shade
+   whole, in place. */
+/* The negative z-index is the stacking fix (Ben's report,
+   2026-11-22: bloom pixels still layered over the whoami section
+   below the block). The sections are position:static, so a cell
+   at z-index 0 painted in a layer above all section content: the
+   geometric neighbour census read zero (the strip cells stop a
+   couple of pixels short of the section's border box) while the
+   field still stacked over the section, its frame included, and
+   any cell that ever reached the box would have covered its text.
+   At -1 a cell paints below every section's content and above
+   the page ground only, which is the model's own claim made
+   literal: pixels shining through from BEHIND the page's blocks.
+   The wrapper stays position:relative with z-index auto, so the
+   cells take part in the page's stacking context directly; give
+   the wrapper its own stacking context and the cells would be
+   trapped back above the sections. */
+.hiring__frame-cell {
   position: absolute;
-  z-index: 0;
-  inline-size: 4px;
-  block-size: 4px;
-  background: var(--accent-color);
-  opacity: 0;
+  z-index: -1;
+  inline-size: 8px;
+  block-size: 8px;
   pointer-events: none;
 }
 
-.hiring__pixel.is-lit {
-  opacity: 1;
+.hiring__frame-cell[data-level="1"] {
+  background: color-mix(in srgb, var(--crystal-deep) 68%, var(--page-background));
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hiring__pixel {
-    display: none;
-  }
+.hiring__frame-cell[data-level="2"] {
+  background: color-mix(in srgb, var(--crystal-mid) 62%, var(--page-background));
+}
+
+.hiring__frame-cell[data-level="3"] {
+  background: color-mix(in srgb, var(--crystal-core) 80%, var(--page-background));
+}
+
+/* A glint cell: one frame cell burning at the brightest shade, the
+   sharp facet of the crystal. main.js sets data-glint on a few near
+   cells at the top rung; which cells glint follows the light's
+   position and, while the light moves, its travel. The attribute
+   outranks the level shades; the swap is whole, in place, like every
+   other cell here. */
+.hiring__frame-cell[data-glint="1"] {
+  background: var(--crystal-glint);
 }
 
 /*
@@ -224,7 +279,8 @@
   inset-inline-end: var(--step);
   padding: var(--step-half) var(--step);
   background: var(--page-background);
-  border: 1px solid var(--accent-color);
+  border: var(--px) solid var(--accent-color);
+  clip-path: var(--pixel-notch);
   font-size: var(--text-small);
   line-height: var(--step);
 }
@@ -288,17 +344,17 @@
   short startup log that resolves line by line, each line when the work it
   names actually finishes, and then gets out of the way.
 
-  It covers the page rather than replacing it, so the real content is in the
-  DOM and laid out the whole time. The padding below deliberately repeats
-  body's, and .boot__inner repeats .page's width and centring, so the wordmark
-  sits on exactly the pixel it will occupy once this is gone, lifting the
-  overlay is a cut, not a jump.
+  It renders in the layout rather than over it: its own block at the top of
+  the page, under the indicator slot, with the real content in the DOM and
+  laid out below it the whole time, never covered. .boot__inner repeats
+  .page's width and centring, so the wordmark lines up with the one on the
+  page below. When the boot clears, the block goes in one step and the page
+  steps up under the slot. The body's own padding insets the block, so it
+  needs no horizontal padding of its own, only room below before the page
+  begins.
 */
 .boot {
-  position: fixed;
-  z-index: 50;
-  inset: 0;
-  padding: var(--step-2) var(--page-gutter);
+  padding-block-end: var(--step-2);
   background: var(--page-background);
   overflow: hidden;
 }
@@ -307,56 +363,128 @@
   display: none;
 }
 
+/* A full boot presents as a covering screen: while it runs,
+   the page behind it stays hidden until the screen clears,
+   the way the boot worked before it moved into the flow.
+   boot.js marks the document whenever the full screen opens
+   and lifts the mark when the boot element goes. The boot
+   block itself is outside main, so the ceremony stays
+   visible. */
+html[data-boot-hide] main {
+  visibility: hidden;
+}
+
 .boot__inner {
   width: min(100%, var(--content-width));
   margin-inline: auto;
 }
 
-/* The log gets a neighbour: a small spruce that builds beside it while the
-   lines resolve. The tree's colours are light-dark() pairs off the accent
-   family, the same trick the tokens use, so the mark follows the theme the
-   boot is busy restoring. Deep is the one new hex pair: the accent pushed
-   darker and cooler, the way a shade ramp shifts hue as it darkens. */
+/* The log gets a neighbour: the framed field, the favicon's little
+   painting, filling in beside it while the lines resolve. Its colours
+   are the favicon's own day and night pairs, carried as light-dark()
+   the way the tokens carry theirs, so the picture follows the theme
+   the boot is busy restoring. The loader's spinner wears the same
+   painting at 32px, so this palette and the cell shades below are
+   shared by both surfaces. */
+/* The painting sits top-left, always: first in the row and
+   aligned to its top in every state of the ceremony, however
+   the log beside it grows. */
 .boot__row {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: var(--step);
   margin-block-start: var(--step);
 }
 
-.boot__tree {
-  --tree-lit: light-dark(#6ea8e1, #a9cdf2);
-  --tree-mid: light-dark(#1e5aa8, #6ea8e1);
-  --tree-deep: light-dark(#173f73, #2c5d94);
-  --tree-trunk: light-dark(#52637c, #33415a);
+.boot__icon,
+.boot-spin__icon {
+  --icon-frame: light-dark(#d9a441, #b98a34);
+  --icon-frame-lit: light-dark(#eec25e, #d9a441);
+  --icon-frame-deep: light-dark(#a8742c, #7d5a24);
+  --icon-corner: light-dark(#54330f, #3a2410);
+  --icon-sky: light-dark(#9fd3f0, #16283f);
+  --icon-sky-lit: light-dark(#c8e9f7, #1f3a56);
+  --icon-sun: light-dark(#ffd94a, #e8f3ff);
+  --icon-cloud: light-dark(#ffffff, #33507a);
+  --icon-hill: light-dark(#8fce62, #3f7a3a);
+  --icon-field: light-dark(#57a047, #2c5c33);
+  --icon-field-deep: light-dark(#4e9b47, #26543a);
+  --icon-flower: light-dark(#e2543e, #ff8a5c);
+}
+
+.boot__icon {
   position: relative;
   flex: none;
-  width: 66px;
-  height: 78px;
+  width: 80px;
+  height: 80px;
 }
 
-/* Cells are placed once, fully coloured, and never move or fade: the build
-   is the set of cells present, growing by whole clusters per tick. */
-.boot__pix {
+/* Cells are placed once, fully coloured, and never move or fade: the
+   fill is the set of cells present, growing by whole batches per tick. */
+.boot__cell {
   position: absolute;
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
-.boot__pix.is-lit {
-  background: var(--tree-lit);
+.boot__cell.is-frame,
+.boot-spin__cell.is-frame {
+  background: var(--icon-frame);
 }
 
-.boot__pix.is-mid {
-  background: var(--tree-mid);
+.boot__cell.is-frame-lit,
+.boot-spin__cell.is-frame-lit {
+  background: var(--icon-frame-lit);
 }
 
-.boot__pix.is-deep {
-  background: var(--tree-deep);
+.boot__cell.is-frame-deep,
+.boot-spin__cell.is-frame-deep {
+  background: var(--icon-frame-deep);
 }
 
-.boot__pix.is-trunk {
-  background: var(--tree-trunk);
+.boot__cell.is-corner,
+.boot-spin__cell.is-corner {
+  background: var(--icon-corner);
+}
+
+.boot__cell.is-sky,
+.boot-spin__cell.is-sky {
+  background: var(--icon-sky);
+}
+
+.boot__cell.is-sky-lit,
+.boot-spin__cell.is-sky-lit {
+  background: var(--icon-sky-lit);
+}
+
+.boot__cell.is-sun,
+.boot-spin__cell.is-sun {
+  background: var(--icon-sun);
+}
+
+.boot__cell.is-cloud,
+.boot-spin__cell.is-cloud {
+  background: var(--icon-cloud);
+}
+
+.boot__cell.is-hill,
+.boot-spin__cell.is-hill {
+  background: var(--icon-hill);
+}
+
+.boot__cell.is-field,
+.boot-spin__cell.is-field {
+  background: var(--icon-field);
+}
+
+.boot__cell.is-field-deep,
+.boot-spin__cell.is-field-deep {
+  background: var(--icon-field-deep);
+}
+
+.boot__cell.is-flower,
+.boot-spin__cell.is-flower {
+  background: var(--icon-flower);
 }
 
 .boot__main {
@@ -370,27 +498,6 @@
   /* Absolute, like everywhere else, so the log sits on the same 24px grid the
      page behind it does. */
   line-height: var(--step);
-}
-
-/* Progress as a row of pixel cells, the palette strip's own pattern: 4px
-   squares on an 8px pitch. A cell is either the track colour or the accent;
-   filling is a whole-cell swap on the tick, never a width sliding up. */
-.boot__progress {
-  position: relative;
-  height: 4px;
-  margin-block-start: var(--step-half);
-}
-
-.boot__pcell {
-  position: absolute;
-  top: 0;
-  width: 4px;
-  height: 4px;
-  background: var(--page-rule);
-}
-
-.boot__pcell.is-on {
-  background: var(--accent-color);
 }
 
 /* Fixed columns rather than padded strings. Iosevka draws ✓ at two columns
@@ -434,10 +541,6 @@
 }
 
 @media (max-width: 34rem) {
-  .boot {
-    padding-block: var(--step) var(--step-2);
-  }
-
   /* Nothing like enough width for a 24-column value column beside a task and
      a leader; let the value take what it needs and the dots take the rest. */
   .boot__value {
@@ -459,6 +562,115 @@
   }
 }
 
+/* The loader's spinner, the surface for every load after a
+   session's first and for all async work after that: the framed
+   field at 32px, fixed in the top right corner over the page.
+   It overlays rather than reserving space, so no page makes
+   room for loading any more and nothing moves when it comes
+   or goes; it takes taps, one tap expanding it into the panel
+   below, and it leaves the way its cells filled, in one step,
+   by removal, never a fade. The chip is a stack of lines,
+   right-aligned under the corner: the picture pinned to the
+   edge, the batch's count under it in the log's own small
+   muted type, and the measured latency on a line of its own
+   once the batch closes. There is no backing slab behind the
+   stack: each line, the picture included, carries its own
+   page background fitted to that line's content, with a
+   small margin of background around the content itself, so
+   every piece stays readable over whatever scrolls beneath
+   it and nothing sticks out past any piece's edges. The icon
+   wears the boot icon's palette (the shared --icon-*
+   properties above) and its cells the boot cells' shades, so
+   the little painting is the same one in both surfaces, only
+   smaller. The stack's layer sits above every layer the
+   pages themselves use (theirs top out at 10), the wordmark
+   included: the loader is the one surface no page content
+   may ever paint over. */
+.boot-spin {
+  position: fixed;
+  inset-block-start: calc(var(--step) / 2);
+  inset-inline-end: calc(var(--step) / 2);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(var(--step) / 8);
+  cursor: pointer;
+}
+
+/* The picture's own line: the 32px grid sits 4px inside the
+   box on every side (boot.js offsets the cells by the same
+   4px), so its background carries a margin around the
+   painting, like the text lines' padding below. */
+.boot-spin__icon {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  background: var(--page-background);
+}
+
+/* Placed once, fully coloured, and never moving or fading, like
+   the boot's cells: the fill is the set of cells present. */
+.boot-spin__cell {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+}
+
+/* The chip is a summary, so its type is compact: smaller
+   than the site's caption size, on a single tight line, so
+   the stack reads as one small block in the corner rather
+   than three spread-out lines. The padding is the lines'
+   background margin, as on the picture above them. */
+.boot-spin__count,
+.boot-spin__time {
+  padding: calc(var(--step) / 8) calc(var(--step) / 4);
+  background: var(--page-background);
+  color: var(--muted-color);
+  font-size: calc(var(--text-caption) * 0.875);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.boot-spin__time[hidden] {
+  display: none;
+}
+
+/* The boot view: the bootloader itself, opened over the
+   page by the chip's tap. There is one detail UI, and it
+   is the boot screen's own component: boot.js builds the
+   view from the boot's parts (.boot, its inner, its row,
+   its painting, its log), so it wears the boot's styles as
+   they stand and no second layout exists to drift from
+   them. What is added here is only the presentation over
+   the page: fixed at the top across the page's width, its
+   height capped at the viewport with its own scroll when
+   a batch's lines run long, a rule under it where it
+   ends, and a layer above the page but below the chip,
+   so the chip stays visible and tappable as its toggle.
+   Unlike the boot screen it does not hide the page behind
+   it: it is an inspection view, not the ceremony. An
+   earlier panel layout (its own header of figures beside
+   the painting, its own line list) is retired; the
+   figures live in the view's lines and on the chip. The
+   insets repeat the body's own (its block start and its
+   gutter), which in flow are what position the boot
+   screen: as a fixed element the view sits outside that
+   padding, so it carries the same values itself and its
+   painting lands where the boot's lands. */
+.boot--view {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 99;
+  max-height: 100dvh;
+  overflow-y: auto;
+  padding-block-start: var(--step-2);
+  padding-inline: var(--page-gutter);
+  border-block-end: 1px solid var(--page-rule);
+}
+
 /* The home page music demo: Saria's Song as one piano roll with a
    play button. The button wears the music maker's own button style
    (music.css .music-btn), restated here so this page does not have
@@ -469,7 +681,8 @@
   width: 100%;
   height: auto;
   image-rendering: pixelated;
-  border: 1px solid var(--page-rule);
+  border: var(--px) solid var(--page-rule);
+  clip-path: var(--pixel-notch);
   background: var(--page-subtle);
 }
 
@@ -489,14 +702,27 @@
   padding: 0 calc(var(--step) / 2);
   background: var(--page-subtle);
   color: var(--page-color);
-  border: 1px solid var(--page-rule);
+  border: var(--px) solid var(--page-rule);
   cursor: pointer;
   /* Play and restart get tapped in time with the music; keep
      the taps, drop the double-tap zoom. */
   touch-action: manipulation;
 }
 
-.music-demo__button:hover,
+/* The fill follows a real hover or a keyboard focus, never a tap:
+   a touch press leaves the hover state stuck to the button after
+   the press ends (Ben, 2026-11-22), so the hover half applies
+   only where a pointer can actually hover. The music-demo.js
+   click handlers drop the focus a pointer press leaves behind,
+   for the browsers that focus a button on tap. */
+@media (hover: hover) {
+  .music-demo__button:hover {
+    background: var(--accent-color);
+    color: var(--inverted-color);
+    border-color: var(--accent-color);
+  }
+}
+
 .music-demo__button:focus-visible {
   background: var(--accent-color);
   color: var(--inverted-color);
@@ -526,10 +752,205 @@
   margin-block: var(--step);
 }
 
+/* The full music maker link below the demo gets the elsewhere links'
+   treatment at full row extent. Those links are row boxes, so the base
+   link fill (accent background, inverted text, on hover and on
+   focus-visible) paints the whole row, not just the words. Making this
+   link a block box gives it the same extent: its box is the full width
+   of the measure, so the same base fill spans the entire row while the
+   resting state stays a plain muted line. */
+.music-demo__full-link {
+  display: block;
+}
+
 /* Touch targets on the same terms as the music maker's own buttons
    and the footer buttons: two whole steps tall on coarse pointers. */
 @media (max-width: 34rem), (pointer: coarse) {
   .music-demo__button {
     min-height: calc(var(--step) * 2);
   }
+}
+
+/* ---------- the portrait and the pixel lab ---------- */
+
+/* Moved here from identical inline <style> blocks on the Mochi and
+   art pages: the portrait panel, the pixel lab, the step-by-step
+   process, and the code block are one set of components used by
+   both pages, so they live with the other components. */
+
+/* The portrait panel: the same page-rule frame the portrait and the
+   meadow use, with the subtle page wash behind the canvas so the
+   pixel backdrop sits on something quieter than the page itself. */
+.mochi-figure {
+  border: var(--px) solid var(--page-rule);
+  clip-path: var(--pixel-notch);
+  background: var(--page-subtle);
+  padding: var(--step);
+}
+
+.mochi-figure canvas {
+  width: min(240px, 100%);
+  height: auto;
+  margin-inline: auto;
+  image-rendering: pixelated;
+}
+
+.mochi-figure figcaption {
+  margin-block-start: var(--step);
+  color: var(--muted-color);
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+/* The portrait panel follows a paragraph, not a heading, so the
+   heading's margin never gives it its step; every gallery panel
+   gets one from its title, and this one needs its own. */
+.section > p + .mochi-figure {
+  margin-block-start: var(--step);
+}
+
+/* The pixel lab: the map and its rendering side by side, then the
+   same map built again in steps. Same page-rule frame as the portrait. */
+.lab {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--step);
+  margin-block: var(--step);
+}
+
+.lab__fig { margin: 0; }
+
+.lab__fig figcaption {
+  margin-block-start: calc(var(--step) / 2);
+  color: var(--muted-color);
+  font-size: var(--text-small);
+}
+
+.lab__map {
+  border: var(--px) solid var(--page-rule);
+  clip-path: var(--pixel-notch);
+  background: var(--page-subtle);
+  padding: calc(var(--step) / 2);
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: 2px;
+}
+
+.lab canvas {
+  width: 216px;
+  max-width: 100%;
+  height: auto;
+  border: var(--px) solid var(--page-rule);
+  clip-path: var(--pixel-notch);
+  image-rendering: pixelated;
+}
+
+.process {
+  border: var(--px) solid var(--page-rule);
+  clip-path: var(--pixel-notch);
+  background: var(--page-subtle);
+  padding: var(--step);
+  margin-block: var(--step);
+}
+
+.process canvas {
+  width: min(336px, 100%);
+  height: auto;
+  margin-inline: auto;
+  image-rendering: pixelated;
+}
+
+.process__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px var(--step);
+  justify-content: space-between;
+  margin-block-start: var(--step);
+}
+
+.process__caption,
+.process__step {
+  margin: 0;
+  color: var(--muted-color);
+  font-size: var(--text-small);
+}
+
+.process__list {
+  margin-block: var(--step) 0;
+  padding-inline-start: 1.5em;
+  color: var(--muted-color);
+  font-size: var(--text-small);
+}
+
+.code {
+  border: var(--px) solid var(--page-rule);
+  clip-path: var(--pixel-notch);
+  background: var(--page-subtle);
+  padding: calc(var(--step) / 2);
+  margin-block: var(--step);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+
+/* ---------- pixel frames and pixel buttons ---------- */
+
+/*
+  The pieces that already feel right, the loader's framed field, the
+  theme scene, the meadow, the dithered portrait and the wordmark, share
+  a few rules: hard cells of 2 to 5px, colour changes in whole steps,
+  shade ramps of a few solid colours, and dither where a fade would be.
+  The UI around them now follows the same rules.
+
+  Frames. Every box the page draws itself (the hiring block, the music
+  roll, the key legend, the code blocks, and on the music page the song
+  list, the grid panel and the song text) is two UI pixels of frame
+  with its four corner pixels notched out by --pixel-notch, the pixel
+  art corner the loader's frame and the keycaps already have. The
+  pictures Ben singled out keep their own frames untouched.
+
+  Buttons. A pixel button is a framed key with one UI pixel of shade
+  along its bottom edge, the lip of the keycaps in the key legend. The
+  shade is a solid colour, not a shadow, and a press moves it to the
+  top edge in one step: the key goes down. Nothing transitions. The
+  hover and keyboard fill stay the site's terminal fill, the accent
+  cell with inverted text. The buttons are music-demo__button here and
+  music-btn on the music page, which restates nothing but its own
+  variants.
+*/
+.music-demo__button,
+.music-btn {
+  --key-shade: color-mix(in srgb, var(--page-rule) 55%, var(--page-color) 18%);
+  clip-path: var(--pixel-notch);
+  box-shadow: inset 0 calc(-1 * var(--px)) 0 var(--key-shade);
+}
+
+.music-demo__button:focus-visible,
+.music-btn:focus-visible {
+  /* The notch clips an outside ring; the fill already marks focus. */
+  outline: none;
+}
+
+@media (hover: hover) {
+  .music-demo__button:hover,
+  .music-btn:hover {
+    --key-shade: color-mix(in srgb, var(--accent-color) 70%, black);
+  }
+}
+
+.music-demo__button:focus-visible,
+.music-btn:focus-visible,
+.music-demo__button[aria-pressed="true"],
+.music-btn[aria-pressed="true"] {
+  --key-shade: color-mix(in srgb, var(--accent-color) 70%, black);
+}
+
+.music-demo__button:active:not(:disabled),
+.music-btn:active:not(:disabled),
+.music-demo__button[aria-pressed="true"],
+.music-btn[aria-pressed="true"] {
+  box-shadow: inset 0 var(--px) 0 var(--key-shade);
 }
