@@ -7,7 +7,7 @@
     <title>What a git push actually sends · Ben Emdon</title>
     <meta
       name="description"
-      content="A git push is a five-step conversation between two programs, and most of the time it takes has nothing to do with your change."
+      content="Why pushing a one line fix to a big repo can take seconds, and what Git is doing the whole time."
     />
     <!-- An experiment, kept unlisted while it is reviewed. -->
     <meta name="robots" content="noindex" />
@@ -81,55 +81,47 @@
 
       <article class="post">
         <p>
-          Push one line to a big repo and <code>git push</code> can hang for
-          seconds. Almost none of that is your line. A push is a short
-          conversation between <code>send-pack</code> on your machine and
-          <code>receive-pack</code> on the server.<sup><a href="#fn1" id="fnref1">1</a></sup>
-          Here is all of it.
+          My team at Stripe builds source control, so I hear &ldquo;why was my
+          push slow?&rdquo; a lot. The answer is almost never the size of the
+          change. A one line fix pushed to a big repo can still take seconds,
+          and most of that time goes to work Git does around your commit.
         </p>
-
-        <h2>The conversation</h2>
+        <p>
+          When you run <code>git push</code>, your machine starts
+          <code>send-pack</code>, the server starts <code>receive-pack</code>,
+          and the two have a short back and forth:<sup><a href="#fn1" id="fnref1">1</a></sup>
+        </p>
         <ol>
-          <li>The server lists every ref it has, with its commit id. Every ref, on every push.</li>
-          <li>Your client sends one line per ref it wants to change: old id, new id, ref name.</li>
-          <li>
-            Your client sends a pack of the objects the server is missing.
-            There's no back and forth to work that out. It compares against the
-            refs the server just listed.<sup><a href="#fn2" id="fnref2">2</a></sup>
-          </li>
-          <li>The server indexes the pack, runs the <code>pre-receive</code> and <code>update</code> hooks, then moves the refs.</li>
-          <li>It reports back, one line per ref.</li>
+          <li>The server lists every branch and tag it has, with the commit each one points at. It sends the whole list even when you're only pushing one branch.</li>
+          <li>Your client replies with one line per ref it wants to change: the old commit, the new commit and the ref name. If someone pushed in between, the old commit won't match and that ref gets rejected.</li>
+          <li>Your client sends a pack with the objects the server doesn't have yet. It works that out from the list in step 1, so there's no negotiation like you get with <code>git fetch</code>.<sup><a href="#fn2" id="fnref2">2</a></sup></li>
+          <li>The server indexes the pack, runs its <code>pre-receive</code> and <code>update</code> hooks, then moves the refs.</li>
+          <li>It answers with a line per ref, which is where <code>ok</code> and <code>ng</code> come from.</li>
         </ol>
 
         <pre class="code post__code"><span class="tok-ok">unpack ok</span>
 <span class="tok-ok">ok</span> <span class="tok-ref">refs/heads/debug</span>
 <span class="tok-ng">ng</span> <span class="tok-ref">refs/heads/master</span> <span class="tok-comment">non-fast-forward</span></pre>
 
-        <h2>Where the time goes</h2>
-        <ul>
-          <li>
-            <strong>The ref list.</strong> A repo with a few hundred thousand
-            refs sends all of them before you say anything.
-            <code>receive.hideRefs</code> trims it.
-          </li>
-          <li>
-            <strong>Building the pack.</strong> Your client walks history to
-            find what's missing. <code>push.useBitmaps</code> makes that walk cheap.
-          </li>
-          <li>
-            <strong>Checking the pack.</strong> The server indexes it and
-            checks every new object connects. Small pushes, under
-            <code>receive.unpackLimit</code> objects, get unpacked loose instead.
-          </li>
-          <li>
-            <strong>Hooks.</strong> <code>pre-receive</code> holds the whole
-            push until it exits. A slow hook is a slow push.<sup><a href="#fn3" id="fnref3">3</a></sup>
-          </li>
-        </ul>
-
-        <h2>Watch it yourself</h2>
+        <h2>Where it gets slow</h2>
+        <p>
+          In a big repo the first step is usually the surprise. A server with
+          a few hundred thousand refs sends all of them before your client has
+          said anything. <code>receive.hideRefs</code> can trim that list on
+          the server.
+        </p>
+        <p>
+          Building the pack means walking history to find what the server is
+          missing. <code>push.useBitmaps</code> is on by default and makes that
+          walk much cheaper, as long as your clone has bitmaps to use.
+        </p>
+        <p>
+          On the server, hooks are where I'd look first.
+          <code>pre-receive</code> runs before
+          any ref moves, so the push waits on whatever it does.<sup><a href="#fn3" id="fnref3">3</a></sup>
+        </p>
+        <p>To see every step of your own push as it happens, turn on packet tracing:</p>
         <pre class="code post__code"><span class="tok-env">GIT_TRACE_PACKET</span>=<span class="tok-num">1</span> <span class="tok-cmd">git push</span> <span class="tok-arg">origin debug</span></pre>
-        <p>Every line of the conversation prints to stderr.</p>
 
         <footer class="post__notes">
           <p id="fn1">
@@ -138,8 +130,8 @@
             <a href="#fnref1" aria-label="Back to the reference">&#8617;</a>
           </p>
           <p id="fn2">
-            2. Fetch negotiates. Push doesn't, unless you turn on
-            <code>push.negotiate</code>:
+            2. Push can negotiate the way fetch does if you set
+            <code>push.negotiate</code>, but it's off by default:
             <a href="https://git-scm.com/docs/git-config#Documentation/git-config.txt-pushnegotiate">git-scm.com/docs/git-config</a>
             <a href="#fnref2" aria-label="Back to the reference">&#8617;</a>
           </p>

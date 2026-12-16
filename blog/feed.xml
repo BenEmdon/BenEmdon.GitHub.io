@@ -17,7 +17,7 @@
     <id>https://benemdon.github.io/blog/what-a-git-push-actually-sends.html</id>
     <published>2026-12-16T00:00:00Z</published>
     <updated>2026-12-16T00:00:00Z</updated>
-    <summary>A git push is a five-step conversation between two programs, and most of the time it takes has nothing to do with your change.</summary>
+    <summary>Why pushing a one line fix to a big repo can take seconds, and what Git is doing the whole time.</summary>
   </entry>
 
   <entry>
