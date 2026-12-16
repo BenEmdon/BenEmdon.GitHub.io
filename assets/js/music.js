@@ -30,7 +30,7 @@
   pitch it actually sounds.
 
   main.js is not loaded here: it assumes the home page's DOM. The
-  theme toggle below is the same miniature mochi.js uses, same
+  theme toggle below is the same miniature main.js uses on the home page, same
   localStorage key, so a choice made on any page holds on all.
 */
 
@@ -216,7 +216,7 @@ function setUpClock() {
 
 /* ---------- keys ---------- */
 
-// The site's interaction model, in miniature, mirroring mochi.js:
+// The site's interaction model, in miniature, mirroring main.js on the home page:
 // digit keys jump to sections and frame them, t works the theme
 // toggle, ? opens the keys legend.
 function setUpKeys() {

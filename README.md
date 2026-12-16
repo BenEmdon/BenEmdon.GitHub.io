@@ -27,10 +27,8 @@ assets/js/keycaps.js       pixel keycaps in the keys legend
 assets/js/music.js         the music maker
 assets/js/music-demo.js    the home page's one-song demo
 assets/js/render-cache.js  cached song renders, shared by the two above
-assets/js/mochi.js         the Mochi guide page (parked in staging)
 assets/audio/              instrument samples
 assets/fonts/              font files and their licences
-mochi/                     pixel art guide for agents working on the site
 ```
 
 ## The two rules worth knowing
