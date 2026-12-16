@@ -89,6 +89,7 @@ window.goatcounter = {
 const NAV_LINKS = [
   { href: "index.html", label: "home" },
   { href: "music.html", label: "music" },
+  { href: "blog/index.html", label: "notes" },
 ];
 
 function currentPage() {
