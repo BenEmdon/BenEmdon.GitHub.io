@@ -5,11 +5,20 @@
   <link href="https://benemdon.github.io/blog/" rel="alternate" />
   <link href="https://benemdon.github.io/blog/feed.xml" rel="self" />
   <id>https://benemdon.github.io/blog/</id>
-  <updated>2026-12-16T00:00:00Z</updated>
+  <updated>2026-12-16T12:00:00Z</updated>
   <author>
     <name>Ben Emdon</name>
     <uri>https://benemdon.github.io/</uri>
   </author>
+
+  <entry>
+    <title>The best icebreaker: what is your favourite texture?</title>
+    <link href="https://benemdon.github.io/blog/best-icebreaker-favourite-texture.html" />
+    <id>https://benemdon.github.io/blog/best-icebreaker-favourite-texture.html</id>
+    <published>2026-12-16T12:00:00Z</published>
+    <updated>2026-12-16T12:00:00Z</updated>
+    <summary>The one icebreaker that even icebreaker skeptics go along with.</summary>
+  </entry>
 
   <entry>
     <title>What a git push actually sends</title>
