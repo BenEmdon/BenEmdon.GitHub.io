@@ -37,8 +37,8 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" />
 
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090d16" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2ead8" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#162c86" />
 
     <!-- The shared chrome (assets/js/chrome.js): one definition of
          the pieces every page carries. The pre-paint theme read and
@@ -62,6 +62,7 @@
     <link rel="stylesheet" href="assets/css/base.css?v=20261122h" />
     <link rel="stylesheet" href="assets/css/layout.css?v=20261216-pixel2" />
     <link rel="stylesheet" href="assets/css/components.css?v=20261216-pixel2" />
+    <link rel="stylesheet" href="assets/css/cobalt.css?v=1" />
 
     <!-- Visit counting: GoatCounter; the config lives in chrome.js. -->
     <script
@@ -356,28 +357,27 @@
 
       <pre class="divider" aria-hidden="true">░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
 
-      <!-- Experiment: a quiet pixel meadow, drawn in code by meadow.js.
-           Not a section, so the numbered key jumps do not move. It sits
-           above the footer as a closing vista; without JS the canvas
-           simply stays blank and the page loses nothing. -->
-      <figure
-        class="meadow"
-        data-meadow
-        role="img"
-        aria-label="A pixel-art meadow: one tree on a grass field under a big sky, with a hazy far ridge and a tiny distant tower whose light glows after dark, nearer hills, clouds, and a fence."
-      >
-        <canvas class="meadow__canvas" data-meadow-canvas width="144" height="60" aria-hidden="true"></canvas>
-      </figure>
 
       <script>window.SiteChrome && SiteChrome.nav("bottom")</script>
       <script>window.SiteChrome && SiteChrome.footer()</script>
     </main>
 
+    <!-- Experiment (engraved-dither): the meadow, dithered to cobalt and
+         cream, full-bleed under the footer so it runs off the page. -->
+    <figure
+      class="meadow"
+      data-meadow
+      role="img"
+      aria-label="A pixel-art meadow: one tree on a grass field under a big sky, with a hazy far ridge and a tiny distant tower whose light glows after dark, nearer hills, clouds, and a fence."
+    >
+      <canvas class="meadow__canvas" data-meadow-canvas width="144" height="60" aria-hidden="true"></canvas>
+    </figure>
+
     <script>window.SiteChrome && SiteChrome.keys([["1","whoami"],["2","about"],["3","interesting"],["4","notes"],["5","music"],["6","work"],["7","elsewhere"]])</script>
 
     <script type="module" src="assets/js/main.js?v=20261216-boot"></script>
-    <script type="module" src="assets/js/meadow.js"></script>
-    <script type="module" src="assets/js/keycaps.js"></script>
+    <script type="module" src="assets/js/meadow.js?v=duo1"></script>
+    <script type="module" src="assets/js/keycaps.js?v=cobalt1"></script>
     <script type="module" src="assets/js/music-demo.js?v=20261216-voices"></script>
   </body>
 </html>
