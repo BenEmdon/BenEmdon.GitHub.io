@@ -2080,13 +2080,17 @@ function maybeSwap() {
   if (!player.pending || !player.seg) return;
   const ctx = player.ctx;
   const next = player.pending;
+  // The song this recording was made from: the steps and the
+  // loop point have to be its, even if a newer edit has come
+  // in since and is still rendering.
+  const song = player.pendingSong || player.song;
   player.pending = null;
+  player.pendingSong = null;
   const cur = player.seg;
   const t0 = ctx.currentTime + SWAP_LEAD;
   const stepF = segStepAt(cur, t0);
   let step = Math.ceil(stepF);
   const at = t0 + (step - stepF) * cur.rendered.stepDur;
-  const song = player.song;
   // The step past the end of the old loop is the new loop's
   // start; a step the shorter new song no longer has wraps
   // there too.
@@ -2107,6 +2111,7 @@ function maybeSwap() {
   pendingRenderKeys = null;
   refreshNoteStates();
   player.seg = { startCtxTime: at - offset, rendered: next, song };
+  if (song === player.song) player.dirty = false;
   setStatus(readyText());
 }
 
@@ -2156,9 +2161,7 @@ function songChanged(parsed, { restart = false, pick = false } = {}) {
     restartPlayback();
     return;
   }
-  if (!player.playing) {
-    setStatus(pick ? `loading ${songName(parsed)}…` : "rendering…");
-  }
+  setStatus(pick ? `loading ${songName(parsed)}…` : "rendering…");
   // Samples first: a render without them would miss every
   // sampled voice.
   loadSamples()
@@ -2171,6 +2174,7 @@ function songChanged(parsed, { restart = false, pick = false } = {}) {
       if (!rendered || player.song !== parsed) return;
       if (player.playing && player.seg) {
         player.pending = rendered;
+        player.pendingSong = parsed;
         pendingRenderKeys = keySetOf(parsed);
         window.__lastRender = rendered;
         return;
@@ -3208,7 +3212,6 @@ for (const btn of document.querySelectorAll("[data-tempo]")) {
     textEl.value = lines.join("\n");
     const parsed = parseBoxText();
     if (parsed.ok) {
-      if (!currentMine) markSongButton(null);
       adoptSong(parsed);
       saveMine();
     }
@@ -3244,7 +3247,6 @@ textEl.addEventListener("input", () => {
   textTimer = setTimeout(() => {
     const parsed = parseBoxText();
     if (!parsed.ok) { showIssues(parsed); return; }
-    if (!currentMine) markSongButton(null);
     adoptSong(parsed);
     saveMine();
   }, 300);
