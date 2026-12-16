@@ -6,14 +6,29 @@ with no build step, dependencies, or framework.
 ## Layout
 
 ```
-index.html            all of the copy
-assets/css/tokens.css design tokens (colour, type, spacing)
-assets/css/base.css   reset and element defaults
-assets/css/layout.css page structure
-assets/css/components.css  portrait, Ottawa map, and small UI components
-assets/js/wordmark.js pointer-driven letter wave and fading accent trail
-assets/js/dither.js   ordered dithering, shared by portrait and wordmark
-assets/js/main.js     wiring and the theme toggle
+index.html                 home page copy
+music.html                 the music maker
+og-card.html               source for the social card image (noindex)
+assets/css/tokens.css      design tokens (colour, type, spacing)
+assets/css/base.css        reset and element defaults
+assets/css/layout.css      page structure
+assets/css/components.css  portrait, hiring bloom, meadow and small UI components
+assets/css/fonts.css       self-hosted @font-face rules (Iosevka, JetBrains Mono blocks)
+assets/css/music.css       music maker page
+assets/js/chrome.js        shared nav, footer, keys panel and boot screen markup
+assets/js/boot.js          boot screen and corner loader
+assets/js/boot-tasks.js    registry of the home page's startup work
+assets/js/main.js          home page wiring and the theme toggle
+assets/js/wordmark.js      pointer-driven letter wave and lamp
+assets/js/dither.js        ordered dithering, shared by portrait and wordmark
+assets/js/theme-scene.js   the tiny landscape in the theme toggle
+assets/js/meadow.js        pixel meadow above the footer
+assets/js/keycaps.js       pixel keycaps in the keys legend
+assets/js/music.js         the music maker
+assets/js/music-demo.js    the home page's one-song demo
+assets/js/render-cache.js  cached song renders, shared by the two above
+assets/audio/              instrument samples
+assets/fonts/              font files and their licences
 ```
 
 ## The two rules worth knowing
