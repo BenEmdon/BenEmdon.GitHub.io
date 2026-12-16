@@ -1031,8 +1031,11 @@ function parseSong(text) {
   // A channel that stops early only by its own rests is
   // fine; the warning is for one whose text really ends
   // before the song does.
+  // A song with a length header sets its own end, so a
+  // channel that stops before it is a song in progress, not
+  // a mistake.
   for (const c of channels) {
-    if (c.notes.length && Math.max(c.end, c.steps) < steps) {
+    if (!minSteps && c.notes.length && Math.max(c.end, c.steps) < steps) {
       warnings.push(`Channel ${c.letter} ends early, at step ${Math.max(c.end, c.steps)} of ${steps}`);
     }
   }
@@ -2362,12 +2365,24 @@ function blockTop(lane, cell) {
 // little past it, not only on pitches the song already uses.
 // An empty channel gets two octaves up from its own octave.
 const LANE_SPARE = 2;
-function laneRows(ch) {
+// A song being written (one with a length header, as every
+// new song has) keeps at least two octaves of lanes per
+// channel, centred on its notes, so a channel with one note
+// in it still has room to write the next one anywhere near.
+const LANE_MIN_SPAN = 24;
+function laneRows(ch, wide = false) {
   let hi, lo;
   if (ch.notes.length) {
     const pitches = ch.notes.map((n) => n.midi);
-    hi = Math.max(...pitches) + LANE_SPARE;
-    lo = Math.min(...pitches) - LANE_SPARE;
+    const top = Math.max(...pitches);
+    const bottom = Math.min(...pitches);
+    hi = top + LANE_SPARE;
+    lo = bottom - LANE_SPARE;
+    if (wide && hi - lo < LANE_MIN_SPAN) {
+      const mid = Math.round((top + bottom) / 2);
+      lo = Math.min(lo, mid - LANE_MIN_SPAN / 2);
+      hi = Math.max(hi, mid + LANE_MIN_SPAN / 2);
+    }
   } else {
     lo = ((ch.oct ?? 4) + 1) * 12;
     hi = lo + 24;
@@ -2510,7 +2525,7 @@ function* channelStripSteps(ch, song) {
     `<span class="gchan__inst">${used}</span>`;
   gridEl.appendChild(head);
 
-  const rows = laneRows(ch);
+  const rows = laneRows(ch, !!song?.minSteps);
   const entry = {
     ch, rows,
     laneOf: new Map(rows.map((m, i) => [m, i])),
