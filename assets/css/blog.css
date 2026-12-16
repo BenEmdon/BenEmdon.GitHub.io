@@ -5,16 +5,16 @@
   Type, palette, and the --step grid all come from tokens.css.
 */
 
-/* The experiment badge: mono, uppercase, accent ink, hairline frame.
-   The same tag the earlier aria-lens preview wore. Experiment previews
-   carry it; production never does. */
+/* The experiment badge: mono, uppercase, accent ink, a frame of one
+   UI pixel (--px) like every other frame since the pixel restyle.
+   Experiment previews carry it; production never does. */
 .tag {
   display: inline-block;
   font-size: var(--text-caption);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent-color);
-  border: 1px solid var(--page-rule);
+  border: var(--px, 2px) solid var(--page-rule);
   padding-inline: 1ch;
 }
 
@@ -77,7 +77,8 @@
 }
 
 .post ul li::before {
-  content: "-";
+  /* The same prompt mark the home page's work list uses. */
+  content: ">";
   position: absolute;
   inset-inline-start: 0;
   color: var(--muted-color);
@@ -99,10 +100,11 @@
   text-decoration: none;
 }
 
-/* Footnotes: small, muted, set off by the page rule. */
+/* Footnotes: small, muted, set off by the page rule, one UI pixel
+   (--px) thick like the site's other rules since the pixel restyle. */
 .post__notes {
-  border-top: 1px solid var(--page-rule);
-  padding-block-start: var(--step);
+  border-top: var(--px, 2px) solid var(--page-rule);
+  padding-block-start: calc(var(--step) - var(--px, 2px));
   font-size: var(--text-small);
   color: var(--muted-color);
 }
@@ -134,3 +136,4 @@
 .post code {
   font: inherit;
 }
+
