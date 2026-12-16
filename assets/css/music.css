@@ -297,7 +297,10 @@
      which is the song's full width: see the [data-grid]
      rule under .music-panel. */
   position: sticky;
-  left: var(--step-half);
+  /* 0, not the padding: a sticky box already stops at the
+     scroll container's padding edge, so the padding counted
+     twice and pushed the rail over the first steps. */
+  left: 0;
   width: fit-content;
   /* Rendering containment for the scroll: a channel section
      far from the viewport is skipped whole, its contents
@@ -404,7 +407,10 @@
    vertically. */
 .glabel {
   position: sticky;
-  left: var(--step-half);
+  /* 0, as for .gchan: the panel's padding is the inset
+     already. With the padding added again, the rail sat
+     over the first steps of every song and hid them. */
+  left: 0;
   z-index: 1;
   width: 3.4rem;
   height: 25px;
