@@ -423,11 +423,24 @@ function buildBootScreen(boot) {
     }
   }
 
+  // Only the tasks that hold the screen count toward its exit
+  // and its fill. A task marked background (the music render,
+  // which can run for many seconds on a cold cache) gets its
+  // line like any other, but the screen does not wait for it:
+  // once the holding tasks settle, its line says the work goes
+  // on, and the corner loader carries it from there, since its
+  // work registers there itself.
+  const backgroundLines = [];
   const settle = () => {
     settled += 1;
     fillTarget = Math.round(settled * (ICON_TOTAL / taskTotal));
     if (settled !== taskTotal) return;
     tasksSettled = true;
+    for (const { mark, result } of backgroundLines) {
+      if (mark.dataset.done) continue;
+      result.className = "boot__value";
+      result.textContent = "in background";
+    }
     maybeExit();
   };
 
@@ -435,7 +448,7 @@ function buildBootScreen(boot) {
   // resolves in place the moment its task settles. Nothing here is
   // on a timer except the timeout race beside each task.
   function wireTasks(taskList) {
-    taskTotal = taskList.length;
+    taskTotal = taskList.filter((task) => !task.background).length;
     for (const task of taskList) {
       const line = document.createElement("li");
       line.className = "boot__line";
@@ -452,6 +465,29 @@ function buildBootScreen(boot) {
         result
       );
       log.append(line);
+
+      // A background task's line resolves when its work does,
+      // if the screen is still up; it never holds the exit.
+      if (task.background) {
+        backgroundLines.push({ mark, result });
+        Promise.resolve(task.promise).then(
+          (value) => {
+            if (!boot.isConnected) return;
+            mark.dataset.done = "1";
+            mark.textContent = "✓";
+            result.className = "boot__value";
+            result.textContent = task.format(value);
+          },
+          () => {
+            if (!boot.isConnected) return;
+            mark.dataset.done = "1";
+            mark.textContent = "×";
+            result.className = "boot__value";
+            result.textContent = "failed";
+          }
+        );
+        continue;
+      }
 
       const timedOut = new Promise((resolve) => {
         timers.push(setTimeout(() => resolve({ timedOut: true }), TASK_TIMEOUT));
@@ -480,6 +516,11 @@ function buildBootScreen(boot) {
           settle();
         }
       );
+    }
+    if (taskTotal === 0) {
+      fillTarget = ICON_TOTAL;
+      tasksSettled = true;
+      maybeExit();
     }
   }
 

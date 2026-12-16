@@ -3348,7 +3348,12 @@ runBoot(
   [
     { label: "loading samples", promise: samplesTask, selfReports: true,
       format: (ms) => `${Math.round(ms)} ms` },
+    // The render lists on the boot screen but does not hold it:
+    // a cold render can take many seconds, and the page is usable
+    // while it runs (play waits on the same render). The corner
+    // loader carries it once the screen clears.
     { label: "rendering song", promise: renderTask, selfReports: true,
+      background: true,
       format: (r) => (r.fromCache
         ? `from cache · ${Math.round(r.ms)} ms`
         : `rendered in ${Math.round(r.renderMs)} ms`) },
