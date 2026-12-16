@@ -85,6 +85,10 @@
 }
 
 .post ol {
+  /* base.css only strips markers from ul, so the browser's own numbers
+     showed beside these counters. */
+  list-style: none;
+  padding-inline-start: 0;
   counter-reset: post-item;
 }
 
