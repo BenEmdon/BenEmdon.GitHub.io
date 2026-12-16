@@ -41,7 +41,7 @@
     <link rel="stylesheet" href="assets/css/base.css?v=20261122h" />
     <link rel="stylesheet" href="assets/css/layout.css?v=20261216-pixel2" />
     <link rel="stylesheet" href="assets/css/components.css?v=20261216-pixel2" />
-    <link rel="stylesheet" href="assets/css/music.css?v=20261216-pixel2" />
+    <link rel="stylesheet" href="assets/css/music.css?v=20261216-fixes7" />
     <!-- Visit counting: GoatCounter; the config lives in chrome.js. -->
     <script
       data-goatcounter="https://benemdon.goatcounter.com/count"
@@ -87,7 +87,9 @@
       <section class="section maker">
         <h2 class="section__title" id="music-maker"><span class="prompt" aria-hidden="true">$</span> music-maker<a class="anchor" href="#music-maker" aria-label="Link to this section">#</a></h2>
         <p>
-          A small music maker. Pick a song and press play.
+          A small music maker. Pick a song and press play, then
+          change it while it plays, or start your own with the
+          same instruments.
         </p>
         <div class="music-transport">
           <button class="music-btn music-btn--play" type="button" data-play aria-pressed="false">play</button>
@@ -97,11 +99,17 @@
             <span class="music-tempo__value" data-tempo-value>120 bpm</span>
             <button class="music-btn" type="button" data-tempo="1" aria-label="Faster">+</button>
           </span>
+          <button class="music-btn" type="button" data-new-song>new song</button>
+          <button class="music-btn" type="button" data-delete-song hidden>delete song</button>
         </div>
         <p class="music-status" data-status aria-live="polite"></p>
         <div class="music-group music-group--songs">
           <span class="music-group__label" id="songs-label">songs</span>
           <div class="songlist" role="group" aria-labelledby="songs-label">
+            <div data-mine-group hidden>
+              <p class="songlist__group">Your songs</p>
+              <div data-mine-list></div>
+            </div>
             <p class="songlist__group">The Legend of Zelda: Ocarina of Time</p>
             <button class="songrow" type="button" data-song="storms" aria-current="false">
               <span class="songrow__title">Song of Storms</span>
@@ -208,13 +216,33 @@
             </button>
           </div>
         </div>
+        <div class="music-gridbar">
+          <label class="music-field">
+            <span class="music-tempo__label">grid length</span>
+            <select class="music-select" data-length></select>
+          </label>
+          <label class="music-field">
+            <span class="music-tempo__label">new notes</span>
+            <select class="music-select" data-note-len>
+              <option value="1">1/16</option>
+              <option value="2" selected>1/8</option>
+              <option value="4">1/4</option>
+              <option value="8">1/2</option>
+              <option value="16">whole</option>
+            </select>
+          </label>
+        </div>
         <div class="music-panel">
           <div data-grid></div>
         </div>
         <p class="music-hint">
-          Every channel has its own grid, one under another. Rows
-          are pitches, high at the top. Notes in the same column
-          on one channel sound together, as a chord.
+          Click an empty cell to add a note. Click inside a note to
+          shorten it, or its first cell to remove it. Notes in the
+          same column play together.
+        </p>
+        <p class="music-hint">
+          New song starts blank with the same instruments. Your songs
+          save in this browser, at the top of the list.
         </p>
         <pre class="divider" aria-hidden="true">░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
         <div class="music-group" data-song-facts hidden>
@@ -244,134 +272,49 @@
       <section class="section music-how">
         <h2 class="section__title" id="how-it-works"><span class="prompt" aria-hidden="true">$</span> how-it-works<a class="anchor" href="#how-it-works" aria-label="Link to this section">#</a></h2>
         <p>
-          Every song is written as text, one line per channel, in a
-          tiny music language. The grid and the text are two views
-          of one song.
+          Each song is plain text, one line per channel. The grid and
+          the text are the same song, so editing one updates the
+          other, even mid-song. A typo shows an error above the text
+          and the last good version keeps playing.
         </p>
+        <pre class="code">A @6 t190 o4 d f &gt;d</pre>
         <p>
-          The language is a small subset of MML, the format Japanese
-          home computers used for music. One line per channel,
-          starting with its letter, A to H. Notes are the letters a
-          to g. A # or + after a note sharpens it, a - flattens it.
-          A number sets the length: 1 is a whole note, 2 a half, 4
-          a quarter, 8 an eighth, 16 a sixteenth, and a dot adds
-          half again. r rests. ^ ties the next length onto the note
-          before it.
+          That's the ocarina opening Song of Storms: channel A,
+          instrument 6, 190 bpm, octave 4, then D, F and the D above.
+          The rest of the language is a small subset of MML:
         </p>
-        <p>
-          Notes that sound together are written as a chord: braces
-          around the notes, with one length after the closing
-          brace, like {ceg}4. Inside the braces, &lt; and &gt; step
-          the octave for the notes after them in that chord only.
-          A few letters steer the channel instead of playing: o
-          sets the octave and &lt; &gt; step it down or up, l sets
-          the default length for notes with no number of their
-          own, v is volume from 0 to 15, @ picks an instrument
-          from the fixed table below, and t sets the tempo. [ ]
-          plays what is inside again, twice unless a number
-          follows the closing bracket. L marks where the loop
-          restarts, so anything before it plays once, as an intro.
-          A semicolon starts a comment.
-        </p>
+        <pre class="code">c d e f g a b   notes, # or + sharp, - flat
+4 8 16 .        length: 1 whole, 2 half, a dot adds half
+r  ^            rest, tie
+{ceg}4          chord ({c2 e}8 gives c its own length)
+o4  &lt;  &gt;        octave, down, up
+v12             volume, 0 to 15
+@6              instrument, from the table below
+t190            tempo
+[ ]3            repeat (twice with no number)
+L               loop point, anything before it plays once
+;               comment</pre>
         <pre class="code">@0 pulse 12.5%   @4 triangle    @8  strings
 @1 pulse 25%     @5 noise       @9  cello
 @2 pulse 50%     @6 ocarina     @10 harp
 @3 pulse 75%     @7 flute       @11 piano
 @12 synth lead   @13 soft square</pre>
         <p>
-          Everything lands on a sixteenth-note grid. That grid is
-          what lets the text and the grid view stay two views of
-          one song, one line per channel with every length spelled
-          out.
-        </p>
-        <pre class="code">A @6 t190 o4 d f >d</pre>
-        <p>
-          That line is the ocarina's opening of Song of Storms:
-          instrument 6, 190 beats a minute, octave 4, then D, F, and
-          the D above.
+          Press play and the whole loop renders ahead of time into
+          one recording, which then loops. Nothing is timed live, so
+          a busy page can't make it stutter. An edit renders a new
+          loop that takes over on the next step.
         </p>
         <p>
-          Nothing here is scheduled live. Pressing play renders the
-          whole loop into one stretch of audio, start to finish,
-          and then loops that recording. No timer places notes
-          while the music plays, so a busy page cannot make it
-          stutter. A tempo change renders again and
-          swaps in at the next loop boundary.
+          The chip voices are built the way the old consoles made
+          them. The orchestral ones are short recordings from
+          VSCO-2 CE, a free (CC0) orchestra library, pitch-shifted to
+          reach the other notes.
         </p>
         <p>
-          The rendering path, in three small pictures:
-        </p>
-        <pre class="code">song text, one line per channel
-            |
-            v
-notes on a sixteenth-note grid
-            |
-            v
-each note given a voice
-            |
-            v
-the whole loop rendered ahead
-of time into one recording
-            |
-            v
-playback loops the recording</pre>
-        <p>
-          The text is parsed once into notes on the step grid.
-          Each note is given a voice, and an offline audio
-          context renders the whole loop into a single recording
-          before anything plays. Playback loops that recording
-          between its loop points, so an intro before the L
-          plays once and the rest repeats.
-        </p>
-        <pre class="code">A  piano    ----\
-B  strings  -----\
-C  bass     ------>  one recording
-D  drums    -----/
-E  harp     ----/
-F to H      ----/</pre>
-        <p>
-          Every channel renders into the same recording. There
-          is one recording per song, not one per channel, and
-          nothing is mixed live while the music plays.
-        </p>
-        <pre class="code">a tempo change
-            |
-            v
-the new loop renders
-in the background
-            |
-            v
-at the next loop boundary
-the new recording takes over</pre>
-        <p>
-          Changing the tempo while a song plays does not stop it.
-          The old recording plays on to the boundary, then stops
-          as the new one starts, already inside its loop. While
-          the song is stopped, a tempo change waits for the next
-          press of play.
-        </p>
-        <p>
-          Two families of voices do the playing. The chip voices
-          are the old hardware channels: pulse waves at their real
-          duty cycles, the triangle channel with its stepped 4-bit
-          wave, noise from a shift register, and envelopes that
-          move in steps instead of fading. Two chip voices are
-          newer and break the hardware rule on purpose: the synth
-          lead and the soft square, whose harmonics roll off and
-          pass through a filter, closer to the sampled synths the
-          DS played than to a raw square wave. The sampled voices cover
-          the parts the consoles played from recordings, the N64
-          and the DS both being sample machines: a few recorded
-          notes per instrument, pitch-shifted to reach the rest,
-          with a small generated room echo for the space the
-          consoles added. The samples are short excerpts from
-          VSCO-2 CE, a community orchestra library released CC0.
-          All sixteen files together come to about 308 KB.
-        </p>
-        <p>
-          The grid itself is Ben's idea, from a Swift Playground he
-          wrote as a student: a grid of blocks you toggle while the
-          music plays. This is that idea taught to read text.
+          The grid comes from a Swift Playground Ben made as a
+          student: blocks you toggle while the music plays. This is
+          that idea, taught to read text.
         </p>
       </section>
 
@@ -381,7 +324,7 @@ the new recording takes over</pre>
 
     <script>window.SiteChrome && SiteChrome.keys([["1","music maker"],["2","how it works"]])</script>
 
-    <script type="module" src="assets/js/music.js?v=20261123-lazy"></script>
+    <script type="module" src="assets/js/music.js?v=20261216-fixes7"></script>
     <script type="module" src="assets/js/keycaps.js"></script>
   </body>
 </html>

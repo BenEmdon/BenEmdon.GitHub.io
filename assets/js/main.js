@@ -1046,6 +1046,10 @@ function setUp() {
         // entry is for the boot screen only: runBoot does not
         // register the same work a second time.
         selfReports: true,
+        // The render can take many seconds on a cold cache, so
+        // the boot screen lists it but does not wait for it; the
+        // corner loader carries it once the page is showing.
+        background: true,
         format: (r) =>
           r.fromCache
             ? `from cache · ${Math.round(r.ms)} ms`

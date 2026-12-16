@@ -31,7 +31,8 @@
   of quoting a render time.
 */
 
-import { renderCacheKey, readRender, writeRender } from "./render-cache.js";
+import { renderCacheKey, readRender, writeRender } from "./render-cache.js?v=11";
+import { shapeSample, playSample } from "./sample-voice.js?v=1";
 import { announceBootTask } from "./boot-tasks.js";
 import { registerTask } from "./boot.js?v=20261122s";
 
@@ -51,7 +52,7 @@ const INSTRUMENTS = [
   { name: "flute", kind: "sample", verb: 0.45,
     files: [[81, "flute-81.mp3"], [84, "flute-84.mp3"]] },
   { name: "strings", kind: "sample", verb: 0.6,
-    files: [[72, "strings-72.mp3"]] },
+    files: [[55, "strings-55.mp3"], [62, "strings-62.mp3"], [69, "strings-69.mp3"], [72, "strings-72.mp3"]] },
   { name: "cello", kind: "sample", verb: 0.5,
     files: [[60, "cello-60.mp3"]] },
   { name: "harp", kind: "sample", verb: 0.35,
@@ -349,7 +350,7 @@ function loadSamples() {
         fetch(AUDIO_BASE + file)
           .then((r) => { if (!r.ok) throw new Error(file); return r.arrayBuffer(); })
           .then((ab) => decoder.decodeAudioData(ab))
-          .then((buf) => sampleSets.get(idx).push([root, buf]))
+          .then((buf) => sampleSets.get(idx).push([root, shapeSample(decoder, buf, inst.name)]))
           .catch(() => { /* a missing sample silences its notes, nothing more */ })
       );
     }
@@ -469,41 +470,9 @@ function scheduleChip(ctx, out, kit, n, t, dur) {
   osc.stop(t + dur + 0.05);
 }
 
+// The maker's sampled voices, from the module both pages share.
 function scheduleSample(ctx, outs, n, t, dur) {
-  const inst = INSTRUMENTS[n.inst];
-  const set = sampleSets.get(n.inst);
-  if (!set || !set.length) return;
-  let [root, buf] = set[0];
-  for (const cand of set) {
-    if (Math.abs(cand[0] - n.midi) < Math.abs(root - n.midi)) [root, buf] = cand;
-  }
-  const src = ctx.createBufferSource();
-  src.buffer = buf;
-  src.playbackRate.value = Math.pow(2, (n.midi - root) / 12);
-  const g = ctx.createGain();
-  src.connect(g);
-  const p = g.gain, peak = (n.vol / 15) * 0.85;
-  p.setValueAtTime(0, t);
-  p.linearRampToValueAtTime(peak, t + 0.008);
-  p.setValueAtTime(peak, Math.max(t + 0.008, t + dur - 0.07));
-  p.linearRampToValueAtTime(0, t + dur + 0.02);
-  g.connect(outs.dry);
-  if (inst.verb) {
-    const send = ctx.createGain();
-    send.gain.value = inst.verb;
-    g.connect(send).connect(outs.verb);
-  }
-  if (inst.vib && dur > 0.35) {
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = 5.2;
-    const depth = ctx.createGain();
-    depth.gain.value = 16;
-    lfo.connect(depth).connect(src.detune);
-    lfo.start(t + 0.18);
-    lfo.stop(t + dur + 0.05);
-  }
-  src.start(t);
-  src.stop(t + dur + 0.1);
+  playSample(ctx, outs, INSTRUMENTS[n.inst], sampleSets.get(n.inst), n, t, dur);
 }
 
 /* ---------- renderer ---------- */
