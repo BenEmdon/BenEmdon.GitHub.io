@@ -127,3 +127,10 @@
   flex-wrap: wrap;
   gap: var(--step);
 }
+
+/* Inline code in posts. The page is already set in a mono face, and a
+   browser's default monospace runs larger and breaks the 24px grid, so
+   code keeps the body face and size. */
+.post code {
+  font: inherit;
+}
