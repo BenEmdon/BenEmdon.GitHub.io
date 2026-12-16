@@ -89,12 +89,24 @@ window.goatcounter = {
 const NAV_LINKS = [
   { href: "index.html", label: "home" },
   { href: "music.html", label: "music" },
-  { href: "blog/index.html", label: "notes" },
+  // Notes covers the whole blog/ folder, so a post marks it too.
+  { href: "blog/index.html", label: "notes", section: "blog/" },
 ];
 
-function currentPage() {
-  const file = location.pathname.split("/").pop();
-  return file === "" ? "index.html" : file;
+// Pages sit at the site root and in blog/, so a link is resolved
+// against the page's own address before it is compared. base is
+// the way back to the site root from the calling page: "" at the
+// root, "../" in blog/.
+function pathOf(href) {
+  const p = new URL(href, location.href).pathname;
+  return p.endsWith("/") ? p + "index.html" : p;
+}
+
+function isCurrent(link, base) {
+  const here = pathOf(location.href);
+  if (pathOf(base + link.href) === here) return true;
+  if (!link.section) return false;
+  return here.startsWith(pathOf(base + link.section).replace(/index\.html$/, ""));
 }
 
 // The boot cover, laid the moment the boot shell is rendered,
@@ -196,11 +208,10 @@ window.SiteChrome = {
 
   // One nav component, two placements. The bottom row is the same
   // component with its own accessible name, as before.
-  nav(position) {
-    const here = currentPage();
+  nav(position, base = "") {
     const links = NAV_LINKS.map(
       (l) =>
-        `<a href="${l.href}"${l.href === here ? ` aria-current="page"` : ""}>${l.label}</a>`
+        `<a href="${base}${l.href}"${isCurrent(l, base) ? ` aria-current="page"` : ""}>${l.label}</a>`
     ).join("");
     mount(
       `<nav class="pagenav" aria-label="${position === "bottom" ? "Pages (bottom)" : "Pages"}">${links}</nav>`
