@@ -1,0 +1,170 @@
+/*
+  Blog experiment: Ben's notes, a room in the same house. Everything here
+  only adds what the shared sheets do not already say: the experiment
+  badge, a text masthead line, and prose rhythm for long-form posts.
+  Type, palette, and the --step grid all come from tokens.css.
+*/
+
+/* The experiment badge: mono, uppercase, accent ink, a frame of one
+   UI pixel (--px) like every other frame since the pixel restyle.
+   Experiment previews carry it; production never does. */
+.tag {
+  display: inline-block;
+  font-size: var(--text-caption);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-color);
+  border: var(--px, 2px) solid var(--page-rule);
+  padding-inline: 1ch;
+}
+
+/* ---------- masthead line ---------- */
+
+.blog-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--step);
+  color: var(--muted-color);
+  font-size: var(--text-small);
+}
+
+/* ---------- post header ---------- */
+
+.blog-kicker {
+  color: var(--muted-color);
+  font-size: var(--text-small);
+  margin-block-end: var(--step-half);
+}
+
+.blog-title {
+  color: var(--page-color);
+  font-size: var(--text-body);
+}
+
+.blog-meta {
+  color: var(--muted-color);
+  font-size: var(--text-small);
+  margin-block-start: var(--step-half);
+}
+
+/* ---------- prose ---------- */
+
+/* One step between blocks, two before a heading: the same grid the rest
+   of the site keeps, just applied inside an article. */
+.post > * + * {
+  margin-block-start: var(--step);
+}
+
+.post h2 {
+  color: var(--page-color);
+  margin-block-start: var(--step-2);
+}
+
+.post > h2:first-child {
+  margin-block-start: 0;
+}
+
+.post ul,
+.post ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--step-half);
+}
+
+.post li {
+  padding-inline-start: 3ch;
+  position: relative;
+}
+
+.post ul li::before {
+  /* The same prompt mark the home page's work list uses. */
+  content: ">";
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--muted-color);
+}
+
+.post ol {
+  /* base.css only strips markers from ul, so the browser's own numbers
+     showed beside these counters. */
+  list-style: none;
+  padding-inline-start: 0;
+  counter-reset: post-item;
+}
+
+.post ol li::before {
+  counter-increment: post-item;
+  content: counter(post-item) ".";
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--muted-color);
+}
+
+.post sup a {
+  text-decoration: none;
+}
+
+/* Footnotes: small, muted, set off by the page rule, one UI pixel
+   (--px) thick like the site's other rules since the pixel restyle. */
+.post__notes {
+  border-top: var(--px, 2px) solid var(--page-rule);
+  padding-block-start: calc(var(--step) - var(--px, 2px));
+  font-size: var(--text-small);
+  color: var(--muted-color);
+}
+
+.post__notes > * + * {
+  margin-block-start: var(--step-half);
+}
+
+/* ---------- series nav ---------- */
+
+.series {
+  font-size: var(--text-small);
+  color: var(--muted-color);
+}
+
+.series > * + * {
+  margin-block-start: var(--step-half);
+}
+
+.series__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--step);
+}
+
+/* Inline code in posts: a small chip on the subtle page wash, so a
+   command or config key reads as code at a glance. It keeps the body
+   face and size, and pads only sideways, so the 24px rhythm holds. */
+.post code {
+  font: inherit;
+  padding-inline: 0.3em;
+  background: var(--page-subtle);
+  box-shadow: inset 0 calc(-1 * var(--px, 2px)) 0 var(--page-rule);
+  overflow-wrap: anywhere;
+}
+
+/* Code blocks in posts use the site's framed .code panel at body size,
+   so a block is whole lines on the grid. */
+.post__code {
+  font-size: var(--text-small);
+  line-height: var(--step);
+  padding-block: calc(var(--step-half) - var(--px, 2px));
+}
+
+/* Syntax colours. Hand-tagged spans, no highlighter script. Each colour
+   is a light-dark pair picked to stay readable on --page-subtle. */
+.post__code {
+  --tok-cmd: var(--accent-color);
+  --tok-env: light-dark(#8a4b00, #e3b25c);
+  --tok-ok: light-dark(#1a7f37, #6fcf8a);
+  --tok-ng: light-dark(#b42318, #f08a7e);
+}
+
+.tok-cmd { color: var(--tok-cmd); }
+.tok-env, .tok-num { color: var(--tok-env); }
+.tok-ok { color: var(--tok-ok); }
+.tok-ng { color: var(--tok-ng); }
+.tok-ref, .tok-arg { color: var(--page-color); }
+.tok-comment { color: var(--muted-color); }
