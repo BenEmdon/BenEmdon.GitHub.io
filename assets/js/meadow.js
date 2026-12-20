@@ -1182,9 +1182,14 @@ function blitDuotone(ctx, frame) {
       const key = packRgb(src[o], src[o + 1], src[o + 2]);
       const q = (y * cw + x) * 4;
       if (duo.trueColor) {
-        // The top of the crop dithers into the page, so the meadow's
-        // sky fades up into the cobalt instead of meeting it at an edge.
-        if (y < fadeH && y / fadeH <= BAYER4[(y & 3) * 4 + (x & 3)]) {
+        // The top of the crop's sky dithers into the page, so it fades
+        // up into the cobalt instead of meeting it at an edge; the tree
+        // and the tower stay whole in front of it.
+        if (
+          y < fadeH &&
+          SKY_SLOTS.has(duo.slots.get(key)) &&
+          y / fadeH <= BAYER4[(y & 3) * 4 + (x & 3)]
+        ) {
           out[q] = duo.paper[0];
           out[q + 1] = duo.paper[1];
           out[q + 2] = duo.paper[2];
