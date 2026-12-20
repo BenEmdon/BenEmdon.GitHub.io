@@ -1,5 +1,5 @@
 /*
-  Experiment: cobalt-meadow. Round two of the cobalt themes, Dec 20.
+  Experiment: cream-meadow. Round two of the cobalt themes, Dec 20.
 
   Ben kept two things from round one: the pixel art has to stay (the
   block wordmark up top and the meadow at the bottom), and the cobalt
@@ -10,37 +10,37 @@
   the tower's lamp. The engraving's sunburst comes back as dithered
   rays in the meadow's sky that follow the pointer.
 
-  Light is cream on cobalt. Dark is cream on a deep ink navy, with the
-  meadow in a lighter cobalt. Loaded after components.css.
+  Light is cobalt on cream. Dark is the inverse plate, cream on a deep
+  cobalt. Loaded after components.css.
 */
 :root {
   --paper: #f2ead8;
   --cobalt: #1f3fb5;
   --cobalt-deep: #15256e;
-  --navy: #0d1747;
+  --cobalt-night: #162c86;
 
-  --page-background: light-dark(var(--cobalt), var(--navy));
-  --page-subtle: light-dark(#2747c2, #142060);
-  --page-rule: light-dark(#4a66d0, #26357a);
-  --page-color: light-dark(#f5eedd, var(--paper));
-  --muted-color: light-dark(#c3cbf0, #a9b3dc);
-  --accent-color: light-dark(#ffe6a3, #ffd98a);
-  --accent-pulse-color: light-dark(#fff3cf, #ffefc4);
-  --inverted-color: light-dark(var(--cobalt), var(--navy));
-  --art-ink: light-dark(var(--paper), #8a9ef0);
-  --meadow-accent: light-dark(#ffd36b, #ffc24a);
+  --page-background: light-dark(var(--paper), var(--cobalt-night));
+  --page-subtle: light-dark(#e9dfc7, #1d369a);
+  --page-rule: light-dark(#d3c6a4, #34509f);
+  --page-color: light-dark(var(--cobalt-deep), #f5eedd);
+  --muted-color: light-dark(#55608f, #b8c1e8);
+  --accent-color: light-dark(var(--cobalt), #ffe6a3);
+  --accent-pulse-color: light-dark(#7d93e6, #fff3cf);
+  --inverted-color: light-dark(var(--paper), var(--cobalt-night));
+  --art-ink: light-dark(var(--cobalt), var(--paper));
+  --meadow-accent: light-dark(#d99a1e, #ffd36b);
 
-  /* The portrait is a small print pasted onto the plate: cobalt on
-     cream in both themes, never inverted. */
+  /* The portrait is a small print of its own: cobalt on cream in both
+     themes, so it never inverts like a negative. */
   --dither-ink: var(--cobalt-deep);
   --dither-paper: var(--paper);
 }
 
 .hiring-frame {
-  --crystal-deep: light-dark(#6f86e0, #2a3d9a);
-  --crystal-mid: light-dark(#c9d2f5, #5d74d8);
-  --crystal-core: light-dark(#ffe6a3, #ffd98a);
-  --crystal-glint: light-dark(#fff8e6, #fff3cf);
+  --crystal-deep: light-dark(#1f3fb5, #8f9fe0);
+  --crystal-mid: light-dark(#6f86e0, #d9c98e);
+  --crystal-core: light-dark(#b9c6f2, #ffe6a3);
+  --crystal-glint: light-dark(#e8ecfb, #fff8e6);
 }
 
 ::selection {
