@@ -1173,6 +1173,7 @@ function blitDuotone(ctx, frame) {
   const rx = duo.rayX * scale - ox;
   const ry = RAY_Y * scale - oy;
   const reach = Math.hypot(cw, ch);
+  const fadeH = Math.round(ch * 0.28);
   for (let y = 0; y < ch; y += 1) {
     const sy = Math.min(H - 1, Math.floor((y + oy) / scale));
     for (let x = 0; x < cw; x += 1) {
@@ -1181,6 +1182,15 @@ function blitDuotone(ctx, frame) {
       const key = packRgb(src[o], src[o + 1], src[o + 2]);
       const q = (y * cw + x) * 4;
       if (duo.trueColor) {
+        // The top of the crop dithers into the page, so the meadow's
+        // sky fades up into the cobalt instead of meeting it at an edge.
+        if (y < fadeH && y / fadeH <= BAYER4[(y & 3) * 4 + (x & 3)]) {
+          out[q] = duo.paper[0];
+          out[q + 1] = duo.paper[1];
+          out[q + 2] = duo.paper[2];
+          out[q + 3] = 255;
+          continue;
+        }
         out[q] = src[o];
         out[q + 1] = src[o + 1];
         out[q + 2] = src[o + 2];
@@ -1288,6 +1298,7 @@ for (const figure of document.querySelectorAll("[data-meadow]")) {
     // Experiment (cobalt-meadow-color): the meadow in its own colours,
     // only resized to the full-bleed crop.
     duo.trueColor = figure.hasAttribute("data-meadow-color");
+    duo.paper = paper;
   }
 
   // The fan follows the pointer across the field, eased, and repaints
