@@ -1180,6 +1180,13 @@ function blitDuotone(ctx, frame) {
       const o = (sy * W + sx) * 4;
       const key = packRgb(src[o], src[o + 1], src[o + 2]);
       const q = (y * cw + x) * 4;
+      if (duo.trueColor) {
+        out[q] = src[o];
+        out[q + 1] = src[o + 1];
+        out[q + 2] = src[o + 2];
+        out[q + 3] = 255;
+        continue;
+      }
       const slot = duo.slots.get(key);
       if (acc && duo.accentSlots.has(slot)) {
         out[q] = acc[0];
@@ -1278,6 +1285,9 @@ for (const figure of document.querySelectorAll("[data-meadow]")) {
       ? parseRgb(getComputedStyle(canvas).outlineColor)
       : null;
     duo.rays = figure.hasAttribute("data-meadow-rays");
+    // Experiment (cobalt-meadow-color): the meadow in its own colours,
+    // only resized to the full-bleed crop.
+    duo.trueColor = figure.hasAttribute("data-meadow-color");
   }
 
   // The fan follows the pointer across the field, eased, and repaints
