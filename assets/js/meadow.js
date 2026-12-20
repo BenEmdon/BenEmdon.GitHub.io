@@ -1122,7 +1122,37 @@ const toneMap = (rgbs, tones) =>
   new Map(rgbs.map(([r, g, b], i) => [packRgb(r, g, b), tones[i]]));
 const DAY_TONES = toneMap(DAY_RGB, DAY_TONE);
 const NIGHT_TONES = toneMap(NIGHT_RGB, NIGHT_TONE);
-const duo = { dark: [31, 63, 181], light: [242, 234, 216], tones: DAY_TONES };
+// Experiment (cobalt-meadow): a third ink and a fan of rays. The
+// accent ink is the page's gold, laid solid on the few cells that
+// carry light of their own: the day's flowers, and at night the
+// flowers and the tower's lamp. The rays are the engraved footers'
+// sunburst, redone in dither dots: stripes fanning up from the far
+// ridge, drawn only into sky cells so they pass behind the tree and
+// the hills, pulling the sky's tone toward the ink. Their source
+// follows the pointer across the field.
+const slotMap = (rgbs) =>
+  new Map(rgbs.map(([r, g, b], i) => [packRgb(r, g, b), i]));
+const DAY_SLOTS = slotMap(DAY_RGB);
+const NIGHT_SLOTS = slotMap(NIGHT_RGB);
+const DAY_ACCENT = new Set([15]);
+const NIGHT_ACCENT = new Set([15, 21, 22]);
+const SKY_SLOTS = new Set([0, 1, 2, 3, 4, 5]);
+const RAY_Y = 30; // source row: the far ridge line
+const RAY_COUNT = 26; // stripes across the upper half-turn
+const RAY_REACH = 0.42; // how far toward the ink a stripe's core pulls
+const duo = {
+  dark: [31, 63, 181],
+  light: [242, 234, 216],
+  accent: null,
+  tones: DAY_TONES,
+  slots: DAY_SLOTS,
+  accentSlots: DAY_ACCENT,
+  // +1 when the ink is the light side (night), -1 when it is the dark
+  // side (day): the direction the rays push a sky cell's tone.
+  inkward: -1,
+  rays: false,
+  rayX: 84, // source column the fan springs from
+};
 let duoOut = null;
 
 function blitDuotone(ctx, frame) {
@@ -1138,17 +1168,37 @@ function blitDuotone(ctx, frame) {
   const oy = H * scale - ch;
   const [dr, dg, db] = duo.dark;
   const [lr, lg, lb] = duo.light;
+  const acc = duo.accent;
+  // The fan's source in canvas dots.
+  const rx = duo.rayX * scale - ox;
+  const ry = RAY_Y * scale - oy;
+  const reach = Math.hypot(cw, ch);
   for (let y = 0; y < ch; y += 1) {
     const sy = Math.min(H - 1, Math.floor((y + oy) / scale));
     for (let x = 0; x < cw; x += 1) {
       const sx = Math.min(W - 1, Math.floor((x + ox) / scale));
       const o = (sy * W + sx) * 4;
-      let t = duo.tones.get(packRgb(src[o], src[o + 1], src[o + 2]));
+      const key = packRgb(src[o], src[o + 1], src[o + 2]);
+      const q = (y * cw + x) * 4;
+      const slot = duo.slots.get(key);
+      if (acc && duo.accentSlots.has(slot)) {
+        out[q] = acc[0];
+        out[q + 1] = acc[1];
+        out[q + 2] = acc[2];
+        out[q + 3] = 255;
+        continue;
+      }
+      let t = duo.tones.get(key);
       if (t === undefined) {
         t = (0.2126 * src[o] + 0.7152 * src[o + 1] + 0.0722 * src[o + 2]) / 255;
       }
+      if (duo.rays && SKY_SLOTS.has(slot) && y < ry) {
+        const a = Math.atan2(ry - y, x - rx); // 0 to pi above the source
+        const stripe = Math.max(0, Math.cos(a * RAY_COUNT));
+        const fade = 1 - Math.min(1, Math.hypot(x - rx, ry - y) / reach);
+        t += duo.inkward * RAY_REACH * stripe * stripe * fade;
+      }
       const light = t > BAYER4[(y & 3) * 4 + (x & 3)];
-      const q = (y * cw + x) * 4;
       out[q] = light ? lr : dr;
       out[q + 1] = light ? lg : dg;
       out[q + 2] = light ? lb : db;
@@ -1220,6 +1270,40 @@ for (const figure of document.querySelectorAll("[data-meadow]")) {
     duo.dark = night ? paper : ink;
     duo.light = night ? ink : paper;
     duo.tones = night ? NIGHT_TONES : DAY_TONES;
+    duo.slots = night ? NIGHT_SLOTS : DAY_SLOTS;
+    duo.accentSlots = night ? NIGHT_ACCENT : DAY_ACCENT;
+    duo.inkward = night ? 1 : -1;
+    // The gold, resolved: the canvas's outline-color carries it.
+    duo.accent = figure.hasAttribute("data-meadow-accent")
+      ? parseRgb(getComputedStyle(canvas).outlineColor)
+      : null;
+    duo.rays = figure.hasAttribute("data-meadow-rays");
+  }
+
+  // The fan follows the pointer across the field, eased, and repaints
+  // on the next frame. Reduced motion keeps it where it starts.
+  let rayTarget = duo.rayX;
+  let rayFrame = 0;
+  function stepRays() {
+    rayFrame = 0;
+    const d = rayTarget - duo.rayX;
+    duo.rayX += Math.abs(d) < 0.25 ? d : d * 0.18;
+    paint(ctx, frame, revealed, fx);
+    if (duo.rayX !== rayTarget) rayFrame = requestAnimationFrame(stepRays);
+  }
+  if (figure.hasAttribute("data-meadow-rays")) {
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        if (reduced.matches) return;
+        const r = figure.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > window.innerHeight) return;
+        const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+        rayTarget = 20 + f * (W - 40);
+        if (!rayFrame) rayFrame = requestAnimationFrame(stepRays);
+      },
+      { passive: true }
+    );
   }
 
   // The canvas is sized to the figure in 2px dots, so the dither's
