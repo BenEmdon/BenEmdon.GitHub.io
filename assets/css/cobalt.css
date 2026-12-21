@@ -1,17 +1,13 @@
 /*
-  Experiment: cobalt-meadow-color. Round two of the cobalt themes, Dec 20.
+  The cobalt theme, Dec 2026. Cream type on a solid cobalt plate, after
+  the cobalt-on-cream engraved prints Ben liked, built around the pixel
+  art: the block wordmark up top and the meadow at the bottom stay as
+  they are. The meadow keeps its own colours and bleeds off the bottom
+  of the page, its sky dithered up into the cobalt.
 
-  Ben kept two things from round one: the pixel art has to stay (the
-  block wordmark up top and the meadow at the bottom), and the cobalt
-  terminal and the dithered hybrid were the closest. So this is the
-  terminal's palette, cream type on a solid cobalt plate, with the
-  meadow left exactly as it is today, in its own colours, bleeding off
-  the bottom of the page. Its day sky is already a cobalt, so the page
-  runs straight into it. A twin, cobalt-meadow, prints the meadow in
-  cream dither dots instead.
-
-  Light is cream on cobalt. Dark is cream on a deep ink navy, with the
-  meadow in a lighter cobalt. Loaded after components.css.
+  Light is cream on cobalt. Dark is cream on a deep ink navy.
+  Loaded after components.css, so these remaps win without touching
+  tokens.css.
 */
 :root {
   --paper: #f2ead8;
