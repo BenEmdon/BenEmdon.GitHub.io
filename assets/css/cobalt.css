@@ -1,0 +1,88 @@
+/*
+  The cobalt theme, Dec 2026. Cream type on a solid cobalt plate, after
+  the cobalt-on-cream engraved prints Ben liked, built around the pixel
+  art: the block wordmark up top and the meadow at the bottom stay as
+  they are. The meadow keeps its own colours and bleeds off the bottom
+  of the page, its sky dithered up into the cobalt.
+
+  Light is cream on cobalt. Dark is cream on a deep ink navy.
+  Loaded after components.css, so these remaps win without touching
+  tokens.css.
+*/
+:root {
+  --paper: #f2ead8;
+  --cobalt: #1f3fb5;
+  --cobalt-deep: #15256e;
+  --navy: #0d1747;
+
+  --page-background: light-dark(var(--cobalt), var(--navy));
+  --page-subtle: light-dark(#2747c2, #142060);
+  --page-rule: light-dark(#4a66d0, #26357a);
+  --page-color: light-dark(#f5eedd, var(--paper));
+  --muted-color: light-dark(#c3cbf0, #a9b3dc);
+  --accent-color: light-dark(#ffe6a3, #ffd98a);
+  --accent-pulse-color: light-dark(#fff3cf, #ffefc4);
+  --inverted-color: light-dark(var(--cobalt), var(--navy));
+  --art-ink: light-dark(var(--paper), #8a9ef0);
+  --meadow-accent: light-dark(#ffd36b, #ffc24a);
+
+  /* The portrait is a small print pasted onto the plate: cobalt on
+     cream in both themes, never inverted. */
+  --dither-ink: var(--cobalt-deep);
+  --dither-paper: var(--paper);
+}
+
+.hiring-frame {
+  --crystal-deep: light-dark(#6f86e0, #2a3d9a);
+  --crystal-mid: light-dark(#c9d2f5, #5d74d8);
+  --crystal-core: light-dark(#ffe6a3, #ffd98a);
+  --crystal-glint: light-dark(#fff8e6, #fff3cf);
+}
+
+::selection {
+  background: var(--accent-color);
+  color: var(--inverted-color);
+}
+
+/* The page ends on the print: no bottom padding under it. */
+body {
+  padding-block-end: 0;
+}
+
+/* The meadow, full-bleed under the footer. Its color is the ink and its
+   background the paper; meadow.js reads both back resolved. */
+.meadow {
+  border: 0;
+  margin-block-start: var(--step-2);
+  margin-inline: calc(-1 * var(--page-gutter));
+  color: var(--art-ink);
+  background: var(--page-background);
+  line-height: 0;
+}
+
+.meadow__canvas {
+  display: block;
+  width: 100%;
+  height: clamp(200px, 32vw, 520px);
+  image-rendering: pixelated;
+  /* Not drawn: meadow.js reads the resolved gold from it. */
+  outline: 0 none var(--meadow-accent);
+}
+
+/* The staging badge, the same as blog.css's. */
+.tag {
+  display: inline-block;
+  font-size: var(--text-caption);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-color);
+  border: var(--px, 2px) solid var(--page-rule);
+  padding-inline: 1ch;
+}
+
+.tag-link,
+.tag-link:hover,
+.tag-link:focus-visible {
+  background: none;
+  color: inherit;
+}
