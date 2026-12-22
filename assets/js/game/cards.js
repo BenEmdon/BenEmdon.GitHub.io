@@ -302,6 +302,10 @@ export function typeLine(c) {
 // Whether it's thrown at one particular somebody.
 export const aims = (c) => CARDS[c.id].ops.some((o) => ["hit", "burn", "chill", "shock"].includes(o.do) && !o.all && !o.random) || ["smoke", "stoke"].includes(c.id);
 
+
+export const numOf = (n, c) => num(n, c);
+export const friendOf = (id, up) => allyStats(id, up);
+
 // The two or three words that fit on a small card.
 export function shortOf(c) {
   const d = CARDS[c.id];

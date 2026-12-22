@@ -17,6 +17,20 @@ export const FRONT = 3;
 export const RENT = 60;
 export const RAISE = 3; // turns before the torch can go up again
 
+// A whole copy, to try things on. Its luck is always the first thing in the bag.
+const PLAIN = { pick: (l) => l[0], int: () => 0, chance: () => false, shuffle: (l) => l };
+function twin(o, done = new Map(), key = "") {
+  if (key === "rng") return Object.assign(() => 0.5, PLAIN);
+  if (o === null || typeof o !== "object" || ["def", "mode", "road"].includes(key)) return o;
+  if (done.has(o)) return done.get(o);
+  if (o instanceof Set) return new Set(o);
+  if (o instanceof Map) return new Map(o);
+  const c = Array.isArray(o) ? [] : Object.create(Object.getPrototypeOf(o));
+  done.set(o, c);
+  for (const k of Object.keys(o)) c[k] = twin(o[k], done, k);
+  return c;
+}
+
 export class Fight {
   // run: { hp, max, deck, keeps, coins, step, mode, torch }.
   // how: "seen", "ambush" (you jumped out) or "lurk" (they did).
@@ -725,6 +739,20 @@ export class Fight {
   /* ---------- in words ---------- */
 
   // The plan over somebody's head: what kind, how much, and a sentence.
+  // If you ended your turn now, how much of you would be left out of it.
+  // Not a guess: the monsters' turn, played out on a copy. Only what luck
+  // decides (who a random curse picks, say) can come out differently.
+  coming() {
+    const f = twin(this);
+    f.ghost = true;
+    f.log = [];
+    const { caught } = f.run;
+    f.finish();
+    let [hits, lost] = [0, 0];
+    for (const e of f.log) { if (e.type === "turn") break; if (e.type === "ouch") { hits += e.all; lost += e.n; } }
+    return { hits, lost, last: f.over === "lost" || f.run.caught !== caught };
+  }
+
   planOf(f) {
     if (f.asleep) return { icon: "sleep", short: `${f.asleep}`, text: `${f.name} is asleep for ${f.asleep} more ${f.asleep === 1 ? "turn" : "turns"}, unless you wake it.` };
     if (f.stun) return { icon: "stun", short: "skips", text: `${f.name} skips this turn.` };
