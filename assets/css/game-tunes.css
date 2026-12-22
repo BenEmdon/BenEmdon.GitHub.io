@@ -1,5 +1,31 @@
 /* The tunes page: what it needs beyond the list in game.css. */
 
+.tunes__energy {
+  --ink: #f5eedd;
+  --gold: #ffd98a;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto minmax(6rem, 14rem) 1fr;
+  align-items: center;
+  gap: var(--step-half);
+  padding-block: var(--step-half);
+  background: var(--page-background);
+}
+
+.tunes__energy input {
+  width: 100%;
+  height: 2.25rem;
+  margin: 0;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+.tunes__energy output {
+  color: var(--gold);
+}
+
 .tunes__group {
   margin-block-start: var(--step);
   color: var(--muted-color);
@@ -55,6 +81,15 @@
 }
 
 @media (max-width: 40rem) {
+  .tunes__energy {
+    grid-template-columns: 1fr auto;
+  }
+
+  .tunes__energy input {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
   .tunes li {
     grid-template-columns: 4rem 1fr auto;
   }

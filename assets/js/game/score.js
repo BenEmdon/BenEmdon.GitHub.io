@@ -1,5 +1,5 @@
 /*
-  Lamplight Keep: how the music's written down.
+  The Long Road to Dawnspire: how the music's written down.
 
   tunes.js says what's played. This turns it into notes: it reads the
   shorthand, and it knows what the players know. A strummer finds the
@@ -174,6 +174,9 @@ export const bass = (bars, own = {}, { lo = 33, hi = 47 } = {}) => (room) => {
           const set = scaleOver(c, room.scale);
           midi = to === m ? near(c.fifth, m) : walk(to, to > m ? -1 : 1, set);
           if (midi === m && Math.abs(to - m) > 1) midi = to + (to > m ? -1 : 1);
+          // Not next door to whatever the tune's holding.
+          const rubs = (p) => room.lead.some((l) => l.step < step + len && l.step + l.len > step && [1, 11].includes(mod(l.midi - p)));
+          if (rubs(midi)) midi = [near(c.fifth, m), m].find((p) => !rubs(p)) ?? m;
         }
         notes.push({ step, len, midi, short });
       }
@@ -284,7 +287,7 @@ const push = (on, notes, tempo) => notes.reduce((e, n) => e + (n.vol / 10) ** 2 
 // "A,B" for two to a bar, and a band: { who: [how loud, what] }. The first
 // one listed has the tune. `up` moves a whole section. Sections marked
 // `intro` are only played once.
-export function song({ form, bar, mode, level = LEVEL, ...about }) {
+function take({ form, bar, mode, level, ...about }) {
   const parts = new Map();
   const sections = [];
   const words = (s) => s.trim().split(/\s+/).filter((w) => w !== "|").map((w) => w.split(","));
@@ -324,6 +327,21 @@ export function song({ form, bar, mode, level = LEVEL, ...about }) {
     if (sec.intro) loop = from;
   });
   return { ...about, bar, mode, loop, parts: [...parts.values()].map((p) => ({ ...p, steps: from })), sections };
+}
+
+// The least there can be: the tune, and the one part that holds it up.
+const HOLDS = ["harp", "lute", "dulcimer", "marimba", "oud", "cittern", "pizz", "cello", "strings", "bass"];
+const hush = (few) => few.map((sec) => {
+  const [first, ...rest] = Object.keys(sec.band);
+  const other = !sec.intro && HOLDS.find((h) => rest.includes(h));
+  return { ...sec, band: Object.fromEntries([first, other].filter(Boolean).map((k) => [k, sec.band[k]])) };
+});
+
+// A tune is its three takes, quietest first, and answers to its fullest.
+// With only a few playing, they sit a little further under the tune.
+export function song({ full, few, ...about }) {
+  const takes = [take({ ...about, form: hush(few), level: 0.8 }), take({ ...about, form: few, level: 1.1 }), take({ ...about, form: full, level: LEVEL })];
+  return { ...takes[2], takes };
 }
 
 // Tunes are worked out the first time somebody asks for them.

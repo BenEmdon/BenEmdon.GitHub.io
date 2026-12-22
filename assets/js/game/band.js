@@ -1,5 +1,5 @@
 /*
-  Lamplight Keep: the band.
+  The Long Road to Dawnspire: the band.
 
   Every instrument in the game, and the mixer they play through. It's
   plain arithmetic on arrays, with no browser in it, so it runs in a

@@ -4,11 +4,14 @@
   a square for every note anybody plays, higher for higher, the tune
   brightest. Press the drawing to hear it from there. While one's on, it
   says who's playing.
+
+  The slider's what the game does with energy(): the same tune with more
+  or fewer people on it.
 */
 
 import { setUpPage, themeWatchers } from "./game/page.js?v=k1";
-import { Sound } from "./game/sound.js?v=m5";
-import { TUNES, tuneSteps } from "./game/tunes.js?v=m5";
+import { Sound } from "./game/sound.js?v=m7";
+import { TUNES, tuneSteps } from "./game/tunes.js?v=m7";
 
 const GROUPS = [
   ["the road", ["kingdom", "town", "seaside", "desert", "forest", "field"]],
@@ -34,14 +37,24 @@ setUpPage("tuning up", () => {
       <p class="tunes__band" data-band></p>
     </li>`).join("")}</ul>`).join("");
 
-  for (const li of root.querySelectorAll("li")) {
-    const { id } = li.dataset;
-    const t = TUNES[id];
-    const lead = t.parts.flatMap((p) => p.notes.filter((n) => n.lead));
-    const rest = t.parts.filter((p) => p.on !== "drum").flatMap((p) => p.notes.filter((n) => !n.lead));
-    const midis = lead.concat(rest).map((n) => n.midi);
-    rows.set(id, { li, t, lead, rest, band: li.querySelector("[data-band]"), said: "", low: Math.min(...midis), high: Math.max(...midis), steps: tuneSteps(t), seconds: secs(t), roll: li.querySelector("[data-roll]"), time: li.querySelector("[data-time]"), at: -1 });
-  }
+  const slide = document.querySelector("[data-energy]");
+  const says = document.querySelector("[data-energy-says]");
+  const SAYS = ["nobody about", "somebody's near", "monsters!"];
+  const energy = () => Number(slide.value);
+  sound.hold = 0.4; // no waiting about to hear them leave, not here
+  const fill = () => {
+    for (const li of root.querySelectorAll("li")) {
+      const { id } = li.dataset;
+      const t = TUNES[id].takes[Math.max(TUNES[id].least || 0, energy())];
+      const lead = t.parts.flatMap((p) => p.notes.filter((n) => n.lead));
+      const rest = t.parts.filter((p) => p.on !== "drum").flatMap((p) => p.notes.filter((n) => !n.lead));
+      const midis = TUNES[id].parts.filter((p) => p.on !== "drum").flatMap((p) => p.notes.map((n) => n.midi)); // the same scale for all three
+      rows.set(id, { li, t, lead, rest, band: li.querySelector("[data-band]"), said: null, low: Math.min(...midis), high: Math.max(...midis), steps: tuneSteps(t), seconds: secs(t), roll: li.querySelector("[data-roll]"), time: li.querySelector("[data-time]"), at: rows.has(id) ? rows.get(id).at : -1 });
+    }
+    says.textContent = SAYS[energy()];
+    slide.setAttribute("aria-valuetext", SAYS[energy()]);
+  };
+  fill();
 
   const draw = (row, at) => {
     const { roll, lead, rest, low, high, steps } = row;
@@ -83,13 +96,14 @@ setUpPage("tuning up", () => {
       play.setAttribute("aria-pressed", String(mine));
       play.setAttribute("aria-label", `${mine ? "Stop" : "Play"} ${t.name}`);
       if (!mine) small.textContent = time(seconds);
-      if (!mine) { rows.get(id).band.textContent = ""; rows.get(id).said = ""; }
+      if (!mine) { rows.get(id).band.textContent = ""; rows.get(id).said = null; }
     }
   };
   const start = (id, at = 0) => {
     on = id;
     sound.wake();
     sound.jump(id, at);
+    sound.energy(energy());
     show();
     drawAll();
   };
@@ -98,6 +112,7 @@ setUpPage("tuning up", () => {
     if (row) start(on, at); else { show(); drawAll(); }
   }));
   press();
+  slide.addEventListener("input", () => { fill(); sound.energy(energy()); show(); drawAll(); });
   root.addEventListener("click", (e) => {
     const li = e.target.closest("li");
     if (!li) return;

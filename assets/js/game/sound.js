@@ -1,24 +1,32 @@
 /*
-  Lamplight Keep: the audio layer.
+  The Long Road to Dawnspire: the audio layer.
 
   It has its own clock and nothing else in the game can touch it. The
-  game says three things: which scene this is, whether there's a fight
-  on, and that a noise happened. It never says "play": saying the same
-  scene twice does nothing, however often, so no amount of walking,
-  tapping or opening menus can start a tune over.
+  game says four things: which scene this is, whether there's a fight on,
+  how much is going on, and that a noise happened. It never says "play":
+  saying the same thing twice does nothing, however often, so no amount of
+  walking, tapping or opening menus can start a tune over.
 
   A tune changes when the scene does, or when a fight starts: a tune can
   name another one to fight to. Places pick up where you left them. A
   fight always starts from its first bar.
 
+  How much is going on is energy(0), (1) or (2). Every tune is written for
+  one or two players, a few, and everybody, and this is which of them you
+  hear. It's the same tune in the same place in all three, so going from
+  one to another is people joining in on the next bar, or drifting off.
+  They join at once and leave slowly: it has to have been quieter for a
+  while first, so walking past a monster isn't a seesaw. If nobody ever
+  says, the band fills up by itself the longer you stay.
+
   The notes are in tunes.js. The instruments and the mixing are in
   band.js, and run in a worker, which takes about a second to play a tune
   through once. After that it's a loop with no seam in it, and the ones
-  with an opening don't play it again. The tune you'd
-  fight to is played ahead, so it's there when you need it.
+  with an opening don't play it again. Only what you can hear is playing;
+  the rest is made ahead and waits.
 */
 
-import { TUNES } from "./tunes.js?v=m5";
+import { TUNES } from "./tunes.js?v=m7";
 
 const AUDIO = new URL("../../audio/", import.meta.url).href;
 const FILES = {
@@ -30,7 +38,10 @@ const FILES = {
   piano: [[60, "piano-60.mp3"], [72, "piano-72.mp3"], [84, "piano-84.mp3"]],
 };
 const RATE = 32000;
-const KEEP = 5; // tunes held in memory at once; a phone hasn't much
+const KEEP = 5; // takes held in memory at once; a phone hasn't much
+const LOUD = [0.68, 0.84, 1]; // one or two, a few, everybody
+const HOLD = 6; // seconds it has to have been quieter before anybody leaves
+const FILL = [18, 50]; // when the rest join in, if the game never says
 
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 
@@ -80,7 +91,7 @@ async function recordings() {
 async function hire() {
   const raw = await recordings();
   try {
-    const worker = new Worker(new URL("./band-worker.js?v=m5", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./band-worker.js?v=m7", import.meta.url), { type: "module" });
     await new Promise((yes, no) => {
       const late = setTimeout(() => no(new Error("no answer")), 8000);
       worker.onerror = (e) => { clearTimeout(late); no(e); };
@@ -91,11 +102,11 @@ async function hire() {
     let job = 0;
     worker.onmessage = ({ data }) => { const w = waiting.get(data.job); waiting.delete(data.job); if (data.error) w.no(new Error(data.error)); else w.yes(data); };
     worker.onerror = () => { for (const w of waiting.values()) w.no(new Error("the band stopped")); waiting.clear(); };
-    return (id) => new Promise((yes, no) => { job += 1; waiting.set(job, { yes, no }); worker.postMessage({ job, id }); });
+    return (id, take) => new Promise((yes, no) => { job += 1; waiting.set(job, { yes, no }); worker.postMessage({ job, id, take }); });
   } catch {
-    const { perform, tuneUp } = await import("./band.js?v=m5");
+    const { perform, tuneUp } = await import("./band.js?v=m7");
     const sets = tuneUp(raw);
-    return async (id) => perform(TUNES[id], sets);
+    return async (id, take) => perform(TUNES[id].takes[take], sets);
   }
 }
 
@@ -108,6 +119,10 @@ export class Sound {
     this.ctx = null;
     this.name = null; // the scene the game says it is
     this.hot = 0; // whether there's a fight on
+    this.asked = 0; // how much the game says is going on
+    this.level = 0; // how much the band's making of it
+    this.told = false; // whether the game's ever said
+    this.hold = HOLD;
     this.deck = null; // what you can hear
     this.left = new Map(); // how far into each tune you'd got
     this.made = new Map(); // tunes already played through, oldest first
@@ -163,12 +178,45 @@ export class Sound {
     if (this.name === name) return;
     this.name = name;
     this.hot = 0;
+    this.fresh();
     if (this.on) this.follow();
   }
 
   heat(v) {
+    if (!!v === !!this.hot) return;
     this.hot = v;
+    this.fresh();
     if (this.on) this.follow();
+  }
+
+  // Everywhere starts small, and so does every fight.
+  fresh() {
+    clearTimeout(this.quieter);
+    const tune = TUNES[this.want()];
+    this.asked = (tune && tune.start) || 0;
+    this.level = this.asked;
+  }
+
+  // 0: nobody about. 1: more to see, or somebody to talk to. 2: something
+  // with teeth. In a fight, 1 is how it starts and 2 is when it matters.
+  energy(v) {
+    this.told = true;
+    this.lift(v);
+  }
+
+  lift(v) {
+    const n = Math.max(0, Math.min(2, Math.round(v)));
+    if (n === this.asked) return;
+    this.asked = n;
+    clearTimeout(this.quieter);
+    if (n >= this.level) { this.level = n; this.swap(); }
+    else this.quieter = setTimeout(() => { this.level = this.asked; this.swap(); }, this.hold * 1000);
+  }
+
+  // Which take that is. Some tunes never go down to one or two.
+  take(id = this.want()) {
+    const t = TUNES[id];
+    return t ? Math.max(t.least || 0, id === this.want() ? this.level : t.start || 0) : 0;
   }
 
   // The tune there ought to be.
@@ -178,33 +226,51 @@ export class Sound {
     return this.hot && here.fight ? here.fight : this.name;
   }
 
-  // One at a time, and never the same one twice at once.
-  make(id, ahead = false) {
-    if (this.made.has(id)) { const m = this.made.get(id); this.made.delete(id); this.made.set(id, m); return m; }
+  // One at a time, and never the same one twice at once. Anything made
+  // ahead is dropped if you've gone somewhere else by the time it's up.
+  make(id, take) {
+    const key = `${id} ${take}`;
+    if (this.made.has(key)) { const m = this.made.get(key); this.made.delete(key); this.made.set(key, m); return m; }
     if (!this.band) { this.band = hire(); this.band.catch(() => { this.band = null; }); }
     const p = (this.busy || Promise.resolve()).then(() => {
-      if (!ahead && this.want() !== id) throw new Error("not wanted now");
+      if (!this.near(id)) throw new Error("not wanted now");
       return this.band || hire();
-    }).then((play) => play(id)).then(({ chans, frames, rate, from, to }) => {
+    }).then((play) => play(id, take)).then(({ chans, frames, rate, from, to }) => {
       const buffer = this.ctx.createBuffer(2, frames, rate);
       chans.forEach((d, c) => buffer.getChannelData(c).set(d));
       return { buffer, from, to };
     });
     this.busy = p.catch(() => {});
-    this.made.set(id, p);
-    p.catch((e) => { this.made.delete(id); if (e.message === "the band stopped") this.band = null; });
-    const dear = [id, this.want(), this.deck && this.deck.id, TUNES[this.name] && TUNES[this.name].fight, this.name];
-    while (this.made.size > KEEP) { const old = [...this.made.keys()].find((k) => !dear.includes(k)); if (!old) break; this.made.delete(old); }
+    this.made.set(key, p);
+    p.catch((e) => { this.made.delete(key); if (e.message === "the band stopped") this.band = null; });
+    while (this.made.size > KEEP) { const old = [...this.made.keys()].find((k) => k !== key && !this.near(k.split(" ")[0])); if (!old) break; this.made.delete(old); }
     return p;
+  }
+
+  // Here, or the fight you might have here.
+  near(id) { const here = TUNES[this.name]; return !!here && (id === this.name || id === here.fight); }
+
+  // What you might need next, likeliest first.
+  async ahead() {
+    const id = this.want();
+    const here = TUNES[id];
+    const mine = [1, 2, 0].filter((t) => t >= (here.least || 0) && t !== this.take()).map((t) => [id, t]);
+    const other = id === this.name ? here.fight : this.name;
+    const theirs = other ? [[other, Math.max(TUNES[other].least || 0, TUNES[other].start || 0)], [other, 2]] : [];
+    for (const [t, k] of [...mine.slice(0, 1), ...theirs.slice(0, 1), ...mine.slice(1), ...theirs.slice(1)]) {
+      if (!this.on || this.want() !== id) return;
+      try { await this.make(t, k); } catch { return; }
+    }
   }
 
   // Get from what's playing to what should be.
   async follow() {
     const id = this.want();
-    if (this.deck && this.deck.id === id) return;
+    if (this.deck && this.deck.id === id) { this.swap(); return; }
     if (!id) { this.drop(0.5); return; }
+    const take = this.take();
     let tune;
-    try { tune = await this.make(id); } catch { if (this.on && this.want() === id && !this.made.has(id)) setTimeout(() => this.follow(), 1500); return; }
+    try { tune = await this.make(id, take); } catch { if (this.on && this.want() === id && !this.made.has(`${id} ${take}`)) setTimeout(() => this.follow(), 1500); return; }
     if (!this.on || this.want() !== id || (this.deck && this.deck.id === id)) return;
     const fight = id !== this.name;
     this.drop(fight ? 0.25 : 0.5);
@@ -215,17 +281,59 @@ export class Sound {
     all.gain.setValueAtTime(0.0001, at);
     all.gain.linearRampToValueAtTime(1, at + (from ? 0.5 : 0.02));
     all.connect(this.music);
+    this.deck = { id, all, at, from, back: tune.from, to: tune.to, take, now: null };
+    this.deck.now = this.enter(this.deck, tune, take, at, 0);
+    this.log.push(["start", id, Math.round(from * 10) / 10, take]);
+    this.swap();
+    this.ahead();
+    clearInterval(this.filling);
+    const since = ctx.currentTime;
+    this.filling = setInterval(() => {
+      if (this.told || !this.deck || this.deck.id !== id) { clearInterval(this.filling); return; }
+      const t = this.ctx.currentTime - since;
+      this.lift(Math.max(this.asked, t > FILL[1] && !TUNES[id].calm ? 2 : t > FILL[0] ? 1 : 0));
+    }, 1000);
+  }
+
+  // Put one take on, at the same place in the tune as everybody else.
+  enter(deck, tune, take, at, over) {
+    const { ctx } = this;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(over ? 0.0001 : LOUD[take], at);
+    if (over) gain.gain.linearRampToValueAtTime(LOUD[take], at + over);
+    gain.connect(deck.all);
     const src = ctx.createBufferSource();
     src.buffer = tune.buffer;
     src.loop = true;
     src.loopStart = tune.from;
     src.loopEnd = tune.to;
-    src.connect(all);
-    src.start(at, from);
-    this.deck = { id, src, all, at, from, back: tune.from, to: tune.to };
-    this.log.push(["start", id, Math.round(from * 10) / 10]);
-    const next = TUNES[id].fight;
-    if (next && !this.made.has(next)) this.make(next, true).catch(() => {});
+    src.connect(gain);
+    src.start(at, this.where(at, deck));
+    return { src, gain, take };
+  }
+
+  // Change who's playing, on the next bar, without the tune noticing.
+  async swap() {
+    const { deck } = this;
+    if (!this.on || !deck || !deck.now || deck.id !== this.want()) return;
+    const take = this.take();
+    if (deck.take === take) return;
+    deck.take = take;
+    let tune;
+    try { tune = await this.make(deck.id, take); } catch { if (this.deck === deck) deck.take = deck.now.take; return; }
+    if (this.deck !== deck || deck.take !== take || deck.now.take === take) return;
+    const bar = (TUNES[deck.id].bar * 15) / TUNES[deck.id].tempo;
+    const soon = this.ctx.currentTime + 0.08;
+    const into = this.where(soon, deck) % bar;
+    const at = soon + (into < 0.01 ? 0 : bar - into);
+    const more = take > deck.now.take;
+    const over = more ? 0.35 : 2.4;
+    const old = deck.now;
+    deck.now = this.enter(deck, tune, take, at, over);
+    old.gain.gain.setValueAtTime(LOUD[old.take], at);
+    old.gain.gain.linearRampToValueAtTime(0, at + over);
+    try { old.src.stop(at + over + 0.1); } catch { /* already gone */ }
+    this.log.push([more ? "join" : "leave", deck.id, take]);
   }
 
   // Start a tune from somewhere in the middle. Only its own page does this.
@@ -235,11 +343,10 @@ export class Sound {
     if (this.name === id) this.follow(); else this.scene(id);
   }
 
-  // How far into the tune this is.
-  where() {
-    const d = this.deck;
+  // How far into the tune this is, or will be.
+  where(when = this.ctx ? this.ctx.currentTime : 0, d = this.deck) {
     if (!d) return 0;
-    const t = Math.max(0, this.ctx.currentTime - d.at) + d.from;
+    const t = Math.max(0, when - d.at) + d.from;
     return t < d.to ? t : d.back + ((t - d.to) % (d.to - d.back));
   }
 
@@ -250,7 +357,7 @@ export class Sound {
     const t = this.ctx.currentTime;
     d.all.gain.cancelScheduledValues(t);
     d.all.gain.setTargetAtTime(0, t, over / 3);
-    try { d.src.stop(t + over + 0.3); } catch { /* already gone */ }
+    try { d.now.src.stop(t + over + 0.3); } catch { /* already gone */ }
     this.log.push(["stop", d.id]);
     this.deck = null;
   }
