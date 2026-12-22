@@ -1,20 +1,5 @@
 /* The tunes page: what it needs beyond the list in game.css. */
 
-.tunes__sizes {
-  --panel: light-dark(#16309a, #0a1238);
-  --panel-lift: light-dark(#2747c2, #182562);
-  --panel-edge: light-dark(#4a66d0, #33448f);
-  --ink: #f5eedd;
-  --gold: #ffd98a;
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 2;
-  display: flex;
-  gap: var(--step-half);
-  padding-block: var(--step-half);
-  background: var(--page-background);
-}
-
 .tunes__group {
   margin-block-start: var(--step);
   color: var(--muted-color);
@@ -78,10 +63,4 @@
   .tunes__band {
     grid-column: 1 / -1;
   }
-}
-
-.tunes__sizes .gbtn[aria-pressed="true"] {
-  color: #15256e;
-  background: var(--gold);
-  border-color: #fff3cf;
 }

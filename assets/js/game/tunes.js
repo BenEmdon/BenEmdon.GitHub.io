@@ -8,7 +8,9 @@
   idea said again and again, mostly steps, the strong beats on notes of the
   chord, one high point and then a long note to breathe on.
 
-  The arranging is the other half:
+  The arranging is the other half, and it comes in two sizes. The quiet
+  places and the dark ones have three or four players: the tune, a second
+  voice, something plucked and a bass. Everywhere else gets the whole band:
 
   - Nobody has the tune for long. It goes round the band, eight bars at a
     time, and whoever had it last drops underneath.
@@ -27,7 +29,6 @@
 */
 
 import { song, shelf, play, pad, bass, under, same, thread, answer, beat, tuneSteps } from "./score.js?v=m4";
-import { SIMPLE } from "./tunes-simple.js?v=m4";
 
 export { tuneSteps };
 
@@ -35,6 +36,8 @@ export { tuneSteps };
 const shift = (text, by) => text.replace(/([a-g][#b]?)(\d)\//g, (m, n, o) => `${n}${Number(o) + by}/`);
 const low = (text) => shift(text, -1);
 const high = (text) => shift(text, 1);
+// With only a few playing, they sit a little further under the tune.
+const FEW = 1.1;
 
 /* ================ the title: Greensleeves ================ */
 
@@ -71,13 +74,13 @@ const roof = () => {
   const CB = "Em7 D/F# Cmaj7 G/B | Am7 Em7/B Cmaj7,Am7,Em7/G D7sus4,D7sus4,D7";
   const L = ["0/2 2/2 3/2 4/2 3/2 2/2", "0/2 1/2 3/2 5/2 3/2 1/2", "0/2 2/2 4/2 3/2 4/2 2/2"];
   return song({
-    name: "Maren's Window", where: "The roof, when you find her", by: "New", tempo: 88, bar: 12, mode: "G A B C D E F#", hall: 1.15,
+    name: "Maren's Window", where: "The roof, when you find her", by: "New", tempo: 88, bar: 12, mode: "G A B C D E F#", hall: 1.15, level: FEW,
     form: [
-      { intro: true, chords: "Cmaj7 G/B Am7 D7sus4", band: { harp: [8, play(L)], glass: [5, play("-/8 5/2 6/2", { 4: "4/4 5/4 6/4" })], strings: [4, pad()] } },
-      { chords: C1, band: { ocarina: [10, `${HER_1} | ${HER_2}`], harp: [8, play(L)], cello: [6, thread(48, 62)], pizz: [5, bass("R/4 -/4 V/4", { 8: "R/4 V/4 w/4" })], glass: [4, answer(83, 93, { most: 3 })] } },
-      { chords: C2, band: { flute: [10, `${HER_1} | ${HER_4}`], ocarina: [6, under(3)], harp: [7, play(L, { 8: "0/2 1/2 2/2 3/2 4/2 5/2" })], lute: [6, play("-/4 c/4 c/4", { 4: "-/2 1/2 2/2 3/2 4/2 5/2" })], strings: [6, pad()], cello: [6, thread(48, 60)], bass: [7, bass(["R/8 V/4", "R/8 w/4"])] } },
-      { chords: CB, band: { fiddle: [10, B], ocarina: [7, answer(74, 86)], harp: [7, play(["0/2 2/2 4/2 6/2 4/2 2/2", "1/2 3/2 5/2 7/2 5/2 3/2"])], strings: [7, pad(55, 74, 4)], cello: [6, thread(48, 60)], bass: [8, bass(["R/8 w/4"])], glass: [4, play("5/12", { 4: "4/4 5/4 6/4", 8: "6/4 5/4 4/4" })], drum: [3, beat("K-------y---")] } },
-      { chords: C2, band: { flute: [10, `${HER_1} | ${HER_4}`], ocarina: [8, same(12)], fiddle: [6, under(5)], harp: [7, play(L, { 8: "0/2 2/2 4/2 5/2 6/2 7/2" })], lute: [6, play("-/4 c/4 c/4")], strings: [7, pad(55, 74, 4)], horn: [5, thread(52, 64)], bass: [8, bass(["R/8 V/4", "R/8 w/4"])], drum: [3, beat("K-------y---")] } },
+      { intro: true, chords: "Cmaj7 G/B Am7 D7sus4", band: { harp: [8, play(L)] } },
+      { chords: C1, band: { ocarina: [10, `${HER_1} | ${HER_2}`], harp: [8, play(L)], cello: [6, thread(48, 60)] } },
+      { chords: C2, band: { flute: [10, `${HER_1} | ${HER_4}`], ocarina: [7, under(3)], harp: [8, play(L, { 8: "0/2 1/2 2/2 3/2 4/2 5/2" })], bass: [7, bass(["R/12", "R/8 w/4"])] } },
+      { chords: CB, band: { fiddle: [10, B], strings: [7, pad()], bass: [8, bass(["R/8 w/4"])], glass: [4, play("-/4 5/4 6/4", { 4: "4/4 5/4 6/4", 8: "6/4 5/4 4/4" })] } },
+      { chords: C2, band: { flute: [10, `${HER_1} | ${HER_4}`], fiddle: [7, under(5)], harp: [8, play(L, { 8: "0/2 2/2 4/2 5/2 6/2 7/2" })], strings: [6, pad()], bass: [8, bass(["R/12", "R/8 w/4"])] } },
     ],
   });
 };
@@ -92,13 +95,13 @@ const story = () => {
   const CB = "Fmaj7 C/E Dm7 A7/C# | Bbmaj7 Gm7 A7sus4 A7b9";
   const L = ["0/2 1/2 2/2 3/2 4/2 3/2", "0/2 2/2 3/2 5/2 3/2 2/2", "0/2 1/2 3/2 4/2 5/2 4/2"];
   return song({
-    name: "Once, a Lamp", where: "Story scenes. The princess's tune in the minor", by: "New", tempo: 80, bar: 12, mode: "D E F G A Bb C", hall: 1.3,
+    name: "Once, a Lamp", where: "Story scenes. The princess's tune in the minor", by: "New", tempo: 80, bar: 12, mode: "D E F G A Bb C", hall: 1.3, level: FEW,
     form: [
-      { intro: true, chords: "Dmadd9 Bbmaj7", band: { harp: [8, play(L)], glass: [5, play("-/4 5/4 6/4", { 2: "7/4 6/4 5/4" })] } },
-      { chords: CA, band: { ocarina: [10, A], harp: [8, play(L)], cello: [7, thread(46, 60)], glass: [4, play("-/8 5/4", { 4: "4/4 5/4 6/4", 8: "6/4 5/4 4/4" })] } },
-      { chords: CZ, band: { flute: [10, Z], ocarina: [6, under(4)], harp: [7, play(L)], strings: [6, pad(53, 72)], cello: [6, thread(46, 58)], pizz: [5, bass("R/8 w/4")], glass: [4, answer(81, 91, { most: 3 })] } },
-      { chords: CB, band: { fiddle: [10, B], pan: [7, answer(69, 82)], harp: [7, play(["0/2 2/2 4/2 5/2 4/2 2/2", "1/2 3/2 5/2 6/2 5/2 3/2"])], lute: [6, play("-/4 u/4 u/4")], strings: [7, pad(53, 74, 4)], bass: [7, bass(["R/8 V/4", "R/8 w/4"])], drum: [2, beat("b-------h---")] } },
-      { chords: CZ, band: { flute: [10, Z], fiddle: [6, under(5)], choir: [5, pad(55, 74)], harp: [7, play(L)], horn: [5, thread(50, 62)], glass: [4, play("5/4 6/4 7/4", { 8: "-/12" })], bass: [8, bass(["R/8 V/4", "R/8 w/4"])], drum: [3, beat("b-------h---", { 8: "b-----------" })] } },
+      { intro: true, chords: "Dmadd9 Bbmaj7", band: { harp: [8, play(L)] } },
+      { chords: CA, band: { ocarina: [10, A], harp: [8, play(L)] } },
+      { chords: CZ, band: { flute: [10, Z], harp: [8, play(L)], cello: [7, thread(46, 60)] } },
+      { chords: CB, band: { fiddle: [10, B], pan: [7, answer(69, 82, { least: 8 })], strings: [7, pad(53, 72)], bass: [7, bass(["R/12", "R/8 w/4"])] } },
+      { chords: CZ, band: { flute: [10, Z], fiddle: [7, under(5)], harp: [8, play(L)], choir: [5, pad(55, 72)], bass: [8, bass(["R/12", "R/8 w/4"])] } },
     ],
   });
 };
@@ -164,18 +167,16 @@ const seaside = () => {
   const CA = "Gadd9 Fmaj7 Cadd9/E D7sus4,D7 | Gadd9 Fmaj7 Cmaj7,D7 Gadd9";
   const CB = "Em7 Bm7 Cmaj7 G/B | Am7 G/B Cmaj7,A7/C# D7sus4,D7";
   const CC = "Fmaj7 C/E Gadd9/D G/B | Fmaj7 Cadd9/E Ebmaj7 D7sus4,D7";
-  const W1 = ["0/2 1/2 2/2 3/2 2/2 1/2", "0/2 2/2 3/2 1/2 2/2 3/2"]; // three plucked parts, like water
-  const W2 = ["-/1 5/2 4/2 5/2 6/2 5/2 4/1", "-/1 4/2 5/2 6/2 5/2 7/2 6/1"];
-  const W3 = "-/2 u/1 u/1 u/2 -/2 u/1 u/1 u/2";
+  const W1 = ["0/2 1/2 2/2 3/2 2/2 1/2", "0/2 2/2 3/2 1/2 2/2 3/2"];
   return song({
-    name: "Salt on the Lute", where: "The seaside", by: "New", tempo: 124, bar: 12, beat: 6, mode: "G A B C D E F", fight: "fight",
+    name: "Salt on the Lute", where: "The seaside", by: "New", tempo: 124, bar: 12, beat: 6, mode: "G A B C D E F", fight: "fight", level: FEW,
     form: [
-      { intro: true, chords: "Gadd9 Fmaj7 Gadd9 Fmaj7,D7", band: { lute: [8, play(W1)], cittern: [6, play(W2)], drum: [2, beat("o-----o-----", { 3: "K---h-t---h-", 4: "K---h-t-t-tt" })], bass: [7, bass("R/12", { 4: "R/6 w/6" })] } },
-      { chords: CA, band: { whistle: [10, A], lute: [8, play(W1)], cittern: [6, play(W2)], squeeze: [5, pad(55, 72)], marimba: [5, answer(67, 79, { least: 6, most: 3 })], bass: [8, bass(["R/6 V/4 w/2"])], drum: [4, beat(["K---h-t---h-"], { 4: "K---h-t-h-tt", 8: "K---h-t-t-tt" })] } },
-      { chords: CA, band: { fiddle: [10, A], ocarina: [7, under(-4, { least: 2 })], lute: [7, play(W1)], cittern: [6, play(W2)], harp: [5, play(W3)], squeeze: [5, pad(55, 72)], cello: [5, thread(48, 60)], bass: [8, bass(["R/4 R/2 V/4 w/2"])], drum: [4, beat(["K---h-t---h-", "--h-----h---", "----w-----w-"], { 8: ["K-t-t-tttttt"] })] } },
-      { chords: CB, mode: "G A B C D E F#", band: { flute: [10, B], fiddle: [7, answer(67, 79)], horn: [6, pad(52, 67)], strings: [6, pad(57, 76)], lute: [7, play(W1)], cittern: [6, play(["-/1 5/2 4/2 5/2 6/2 5/2 4/1", "-/2 u/2 u/2 -/2 u/2 u/2"])], bass: [9, bass(["R/4 O/2 V/4 w/2", "R/4 V/2 R/4 w/2"])], drum: [5, beat(["k---h-c---h-", "--h-----h---"], { 4: "k---c-k-c-cc", 8: "k-c-c-rrrrrr" })] } },
-      { chords: CA, band: { whistle: [10, A], fiddle: [7, under(3)], trumpet: [5, answer(67, 79, { least: 5, most: 3 })], lute: [7, play(W1)], cittern: [6, play(W2)], strings: [6, pad(55, 74)], squeeze: [5, play("-/2 c/2' c/2' -/2 c/2' c/2'")], bass: [9, bass(["R/4 O/2 V/4 w/2"])], drum: [5, beat(["k---h-c---h-", "h-h-h-h-h-h-"], { 1: ["z---h-c---h-", "--h-h-h-h-h-"], 8: "k---c-------" })] } },
-      { chords: CC, band: { pan: [10, C], marimba: [7, play(["4/2 5/2 6/2 5/2 4/2 5/2", "5/2 6/2 7/2 6/2 5/2 4/2"])], harp: [6, play(W1)], strings: [6, pad(55, 74)], ocarina: [6, answer(74, 86)], bass: [7, bass(["R/10 w/2"])], drum: [2, beat("o-----y-----", { 8: "K---t-t-tttt" })] } },
+      { intro: true, chords: "Gadd9 Fmaj7 Gadd9 Fmaj7,D7", band: { lute: [8, play(W1)], drum: [2, beat("o-----------")] } },
+      { chords: CA, band: { whistle: [10, A], lute: [8, play(W1)], bass: [8, bass(["R/12", "R/6 V/4 w/2"])] } },
+      { chords: CA, band: { fiddle: [10, A], ocarina: [7, under(-4, { least: 2 })], lute: [8, play(W1)], bass: [8, bass(["R/6 V/4 w/2"])], drum: [3, beat("K-----t---h-")] } },
+      { chords: CB, mode: "G A B C D E F#", band: { flute: [10, B], harp: [8, play(W1)], cello: [7, thread(50, 62)], bass: [8, bass(["R/12", "R/8 w/4"])] } },
+      { chords: CA, band: { whistle: [10, A], fiddle: [7, under(3)], lute: [8, play(W1)], squeeze: [5, pad(55, 70)], bass: [8, bass(["R/6 V/4 w/2"])], drum: [3, beat("K-----t---h-", { 8: "K-----------" })] } },
+      { chords: CC, band: { pan: [10, C], harp: [8, play(W1)], strings: [6, pad(55, 72)], bass: [7, bass(["R/12", "R/10 w/2"])] } },
     ],
   });
 };
@@ -220,16 +221,15 @@ const forest = () => {
   const CB = "Cmaj7 D/F# Bm7 Em7 | Am7 B7/D# Cmaj7,Cmaj7,A7/C# B7sus4,B7sus4,B7";
   const CC = "Em Em/D# Em7/D A7/C# | Cmaj7 G/B Am7 B7";
   const DRIP = ["-/2 4/2' -/2 5/2' 6/2' -/2", "4/2' -/2 5/2' -/2 7/2' 6/2'", "-/2 6/2' 5/2' -/2 4/2' -/2", "5/2' -/2 -/2 6/2' 4/2' 5/2'"];
-  const TREAD = ["0/2' -/2 u/2' -/2 u/2' -/2", "0/2' -/2 u/2' 1/2' -/2 u/2'"];
   return song({
-    name: "Moss and Owls", where: "The forest", by: "New", tempo: 108, bar: 12, mode: "E F# G A B C# D", hall: 1.25, fight: "fight",
+    name: "Moss and Owls", where: "The forest", by: "New", tempo: 108, bar: 12, mode: "E F# G A B C# D", hall: 1.25, fight: "fight", level: FEW,
     form: [
-      { intro: true, chords: "Em9 A7/C# Em9 A7/C#", band: { marimba: [8, play(DRIP)], pizz: [6, bass("R/4 -/2 V/2 -/4", {}, { lo: 40, hi: 52 })], drum: [2, beat("--------w---", { 3: "K---w---h-w-", 4: "K---w-h-w-ww" })] } },
-      { chords: CA, band: { ocarina: [10, A], marimba: [7, play(DRIP)], pizz: [7, bass(["R/4 -/2 V/2 -/2 w/2", "R/2 -/2 V/4 w/4"], {}, { lo: 40, hi: 52 })], lute: [6, play(TREAD)], strings: [4, pad(55, 72)], drum: [3, beat(["K-------h---", "----w-----w-"], { 8: ["K---w-w-wwww"] })] } },
-      { chords: CA, band: { pan: [10, A], fiddle: [6, thread(62, 74)], marimba: [6, play(DRIP)], harp: [6, play(["0/2 2/2 4/2 5/2 4/2 2/2", "0/2 1/2 3/2 5/2 3/2 1/2"])], lute: [6, play(TREAD)], glass: [5, answer(83, 95, { most: 4 })], bass: [7, bass(["R/8 w/4", "R/4 V/4 w/4"])], drum: [3, beat(["K---h---h---", "------w---w-"], { 8: ["K---w-w-wwww", "h-h-h-h-h-h-"] })] } },
-      { chords: CB, mode: "E F# G A B C D", band: { flute: [10, B], ocarina: [7, under(3, { least: 2 })], fiddle: [7, answer(64, 76)], harp: [6, play(["0/2 2/2 4/2 6/2 4/2 2/2"])], strings: [7, pad(55, 74, 4)], cello: [6, thread(48, 60)], bass: [8, bass(["R/6 V/2 w/4", "R/4 O/4 w/4"])], marimba: [5, play("-/2 u/2' -/2 u/2' -/2 u/2'")], drum: [4, beat(["k-------t---", "--h-h-h-h-h-"], { 4: ["k---t-t-t-tt"], 8: ["k-t-t-tttttt"] })] } },
-      { chords: CA, band: { ocarina: [10, A], whistle: [6, under(-4, { least: 2 })], marimba: [7, play(DRIP)], lute: [7, play(TREAD)], cittern: [5, play("-/1 5/2 4/2 5/2 6/2 5/2 4/1")], strings: [6, pad(55, 74)], horn: [5, thread(52, 64)], bass: [8, bass(["R/4 V/4 w/4"])], drum: [4, beat(["k---h---t---", "--h---h---h-", "------w---w-"], { 8: ["k-----------"] })] } },
-      { chords: CC, mode: "E F# G A B C D", band: { ghosts: [9, C], marimba: [8, play(["7/2' 6/2' 5/2' 4/2' 5/2' 6/2'"])], pizz: [6, play(["-/1 5/2' 4/2' 3/2' 4/2' 5/2' 4/1'"])], harp: [5, play("0/4 2/4 3/4")], cello: [6, thread(48, 60)], bass: [7, bass("R/12")], drum: [2, beat("--------w---", { 8: "K-w-w-wwwwww" })] } },
+      { intro: true, chords: "Em9 A7/C# Em9 A7/C#", band: { marimba: [8, play(DRIP)], drum: [2, beat("--------w---")] } },
+      { chords: CA, band: { ocarina: [10, A], marimba: [8, play(DRIP)], pizz: [7, bass(["R/4 -/2 V/2 -/4", "R/2 -/2 V/4 w/4"], {}, { lo: 40, hi: 52 })] } },
+      { chords: CA, band: { pan: [10, A], glass: [5, answer(83, 95, { most: 4 })], harp: [8, play(["0/2 2/2 4/2 5/2 4/2 2/2", "0/2 1/2 3/2 5/2 3/2 1/2"])], bass: [7, bass(["R/12", "R/8 w/4"])] } },
+      { chords: CB, mode: "E F# G A B C D", band: { flute: [10, B], fiddle: [7, answer(64, 76)], strings: [7, pad(55, 72)], bass: [8, bass(["R/8 w/4"])] } },
+      { chords: CA, band: { ocarina: [10, A], fiddle: [6, thread(62, 74)], marimba: [8, play(DRIP)], bass: [8, bass(["R/8 w/4"])], drum: [3, beat("K-------h-w-", { 8: "K-----------" })] } },
+      { chords: CC, mode: "E F# G A B C D", band: { ghosts: [9, C], marimba: [8, play(["7/2' 6/2' 5/2' 4/2' 5/2' 6/2'"])], bass: [7, bass("R/12")] } },
     ],
   });
 };
@@ -277,14 +277,14 @@ const grounds = () => {
   const CC = "Dm Dm/C G/B Bbmaj7 | F/A Gm7 Em7b5 A7";
   const OOM = ["l/2 -/2 u/2' -/2 u/2' -/2", "l/2 -/2 u/2' u/2' -/2 u/2'"];
   return song({
-    name: "Under the Hedge", where: "The castle gardens", by: "New", tempo: 120, bar: 12, mode: "D E F G A B C", fight: "duel",
+    name: "Under the Hedge", where: "The castle gardens", by: "New", tempo: 120, bar: 12, mode: "D E F G A B C", fight: "duel", level: FEW,
     form: [
-      { intro: true, chords: "Dm9 G/B Bbmaj7 A7sus4,A7sus4,A7", band: { pizz: [8, play(["4/2' -/2 5/2' 6/2' -/2 5/2'", "6/2' -/2 5/2' 4/2' -/2 5/2'"])], lute: [7, play(OOM)], bass: [7, bass("R/8 w/4")] } },
-      { chords: CA, band: { ocarina: [10, A], lute: [8, play(OOM, { 8: "0/2 1/2 2/2 3/2 4/2 5/2" })], pizz: [6, play(["-/2 5/2' -/2 6/2' -/2 4/2'", "-/2 4/2' 5/2' -/2 6/2' -/2"])], cello: [6, thread(50, 62)], bass: [7, bass(["R/8 V/4", "R/8 w/4"])], drum: [3, beat("K---h---h---", { 8: "K---t-t-tttt" })] } },
-      { chords: CA, band: { flute: [10, A], fiddle: [7, under(3)], harp: [7, play(["0/2 2/2 4/2 5/2 4/2 2/2", "0/2 1/2 3/2 5/2 3/2 1/2"])], lute: [6, play(OOM)], squeeze: [5, pad(55, 72)], glass: [5, answer(83, 95, { most: 4 })], bass: [8, bass(["R/4 V/4 O/4", "R/4 V/4 w/4"])], drum: [4, beat(["K---t---t---", "--h---h---h-"], { 8: ["K---t-t-tttt"] })] } },
-      { chords: CB, mode: "D E F G A Bb C", band: { fiddle: [10, B], ocarina: [8, answer(74, 88)], horn: [6, pad(50, 67)], strings: [7, pad(57, 76)], lute: [7, play(["0/2 2/2 3/2 4/2 3/2 2/2", "0/2 1/2 3/2 5/2 3/2 1/2"])], pizz: [5, play("-/2 u/2' -/2 u/2' -/2 u/2'")], bass: [8, bass(["R/4 V/4 w/4", "R/4 T/4 w/4"])], drum: [4, beat(["k---t---t---", "--h-h-h-h-h-"], { 4: ["k---t-t-t-tt"], 8: ["k-t-t-rrrrrr"] })] } },
-      { chords: CA, band: { whistle: [10, A], fiddle: [7, under(4, { least: 2 })], horn: [6, thread(52, 65)], lute: [7, play(OOM)], cittern: [6, play(["-/2 5/1 6/1 7/2 6/2 5/2 4/2", "-/2 4/1 5/1 6/2 7/2 6/2 5/2"])], strings: [6, pad(55, 74)], squeeze: [5, play("-/4 c/2' -/2 c/2' -/2")], bass: [9, bass(["R/4 V/4 O/4", "R/4 V/4 w/4"])], drum: [4, beat(["k---t---t---", "h-h-h-h-h-h-", "y-----------"], { 8: ["k---t-------"] })] } },
-      { chords: CC, mode: "D E F G A Bb C", band: { pizz2: [13, C], harp: [6, play("0/4 2/4 3/4")], ocarina: [7, thread(74, 86)], strings: [6, pad(53, 70)], cello: [6, bass("R/12", {}, { lo: 45, hi: 57 })], drum: [3, beat("----h---h---", { 8: "K-t-t-tttttt" })] } },
+      { intro: true, chords: "Dm9 G/B Bbmaj7 A7sus4,A7sus4,A7", band: { lute: [8, play(OOM)] } },
+      { chords: CA, band: { ocarina: [10, A], lute: [8, play(OOM)], bass: [7, bass(["R/12", "R/8 w/4"])] } },
+      { chords: CA, band: { flute: [10, A], fiddle: [7, under(3)], harp: [8, play(["0/2 2/2 4/2 5/2 4/2 2/2", "0/2 1/2 3/2 5/2 3/2 1/2"])], bass: [8, bass(["R/8 w/4"])] } },
+      { chords: CB, mode: "D E F G A Bb C", band: { fiddle: [10, B], ocarina: [8, answer(74, 88)], strings: [7, pad(55, 72)], bass: [8, bass(["R/8 w/4"])] } },
+      { chords: CA, band: { whistle: [10, A], fiddle: [7, under(4, { least: 2 })], lute: [8, play(OOM)], squeeze: [5, pad(55, 70)], bass: [8, bass(["R/8 w/4"])], drum: [3, beat("K---h---h---", { 8: "K-----------" })] } },
+      { chords: CC, mode: "D E F G A Bb C", band: { pizz2: [13, C], ocarina: [7, thread(74, 86)], cello: [7, bass("R/12", {}, { lo: 45, hi: 57 })] } },
     ],
   });
 };
@@ -326,13 +326,13 @@ const cellars = () => {
   const CB = "Bbmaj7 F/A Gm7 A7 | Dm9 Bbdim7 Am/E E7";
   const WET = ["0/2 1/2 2/2 4/2 3/2 2/2 1/2 2/2", "0/2 2/2 3/2 5/2 4/2 3/2 2/2 1/2"];
   return song({
-    name: "What the Drain Said", where: "The cellars, and anywhere dark", by: "New", tempo: 84, bar: 16, mode: "A B C D E F G", hall: 1.5, fight: "duel",
+    name: "What the Drain Said", where: "The cellars, and anywhere dark", by: "New", tempo: 84, bar: 16, mode: "A B C D E F G", hall: 1.5, fight: "duel", level: FEW,
     form: [
-      { intro: true, chords: "Amadd9 Fmaj7/A", band: { dulcimer: [8, play(WET)], glass: [5, play("-/10 6/2 5/4", { 2: "-/6 7/2 6/8" })], drum: [2, beat("b---------w---w-")] } },
-      { chords: CA, band: { pan: [10, A], dulcimer: [8, play(WET)], cello: [7, thread(46, 60)], glass: [5, play(["-/10 6/2 5/4", "-/14 7/2", "-/6 5/2 6/8", "-/16"])], drum: [2, beat(["b---------w---w-", "b-----w-------w-"])] } },
-      { chords: CZ, band: { ocarina: [10, Z], fiddle: [6, under(5, { least: 4 })], dulcimer: [7, play(WET)], ghosts: [5, pad(55, 72)], cello: [6, thread(46, 58)], pizz: [6, bass(["R/4' -/4 V/2' -/4 w/2'"])], marimba: [5, play(["-/6 5/2' -/6 4/2'", "-/2 6/2' -/6 5/2' -/4"])], glass: [4, answer(83, 95, { least: 8 })], drum: [3, beat(["b-------h-w---w-", "b-----w-h-----w-"], { 8: "b-------w-w-w-ww" })] } },
-      { chords: CB, mode: "D E F G A Bb C", band: { fiddle: [10, B], ocarina: [7, answer(72, 84, { least: 8 })], choir: [5, pad(55, 74, 4)], organ: [5, pad(52, 67, 2)], dulcimer: [7, play(["0/2 2/2 4/2 5/2 6/2 5/2 4/2 2/2"])], bass: [8, bass(["R/6 R/2 V/4 w/4"])], kettle: [5, bass("R/2 -/10 R/1 -/1 R/2", {}, { lo: 41, hi: 53 })], drum: [3, beat(["b-------h-----h-", "----e-------e-ee"], { 8: ["b---q---Q-Q-qqqq"] })] } },
-      { chords: CZ, band: { flute: [10, Z], ghosts2: [6, same(-12)], ghosts: [5, pad(57, 74)], dulcimer: [7, play(WET)], strings: [6, pad(52, 70, 4)], cello: [6, thread(46, 58)], pizz: [6, bass(["R/4' -/4 V/2' -/4 w/2'"])], tower: [5, play("2/8 -/8", { 2: "-/16", 4: "-/16", 6: "-/16", 8: "-/16" })], drum: [3, beat(["b-------h-w---w-", "b-----w-h-----w-"], { 8: "b---------------" })] } },
+      { intro: true, chords: "Amadd9 Fmaj7/A", band: { dulcimer: [8, play(WET)], drum: [2, beat("b---------w-----")] } },
+      { chords: CA, band: { pan: [10, A], dulcimer: [8, play(WET)], cello: [7, thread(46, 60)] } },
+      { chords: CZ, band: { ocarina: [10, Z], glass: [5, answer(83, 95, { least: 8 })], ghosts: [5, pad(55, 72)], pizz: [7, bass(["R/4' -/4 V/2' -/4 w/2'"])], drum: [2, beat("b-------w-------")] } },
+      { chords: CB, mode: "D E F G A Bb C", band: { fiddle: [10, B], ocarina: [7, answer(72, 84, { least: 8 })], strings: [7, pad(53, 70)], bass: [8, bass(["R/8 V/4 w/4"])] } },
+      { chords: CZ, band: { flute: [10, Z], ghosts2: [6, same(-12)], dulcimer: [8, play(WET)], cello: [7, thread(46, 58)], tower: [5, play("2/8 -/8", { 2: "-/16", 4: "-/16", 6: "-/16", 8: "-/16" })] } },
     ],
   });
 };
@@ -480,12 +480,12 @@ const camp = () => {
   const CB = "F/A Abdim7 C7/G Fmaj7 | Bbmaj7 Bbm6 Dm7,Dm7,G7 C7sus4,C7sus4,C7";
   const EASY = ["0/2 2/2 3/2 4/2 3/2 2/2", "0/2 1/2 3/2 5/2 3/2 1/2", "0/2 2/2 4/2 3/2 5/2 3/2"];
   return song({
-    name: "Kettle On", where: "A fire, the peddler, anywhere safe", by: "New", tempo: 84, bar: 12, mode: "F G A Bb C D E",
+    name: "Kettle On", where: "A fire, the peddler, anywhere safe", by: "New", tempo: 84, bar: 12, mode: "F G A Bb C D E", level: FEW,
     form: [
-      { chords: CA, band: { lute2: [13, high(A)], lute: [7, play(EASY)], glass: [4, play("-/8 5/2 6/2", { 4: "4/4 5/4 6/4", 8: "6/4 5/4 4/4" })], pizz: [5, bass("R/4 -/4 w/4")] } },
-      { chords: CZ, band: { flute: [10, high(Z)], ocarina: [6, under(4, { least: 4 })], lute: [7, play(EASY)], marimba: [6, play(["-/2 5/2 -/2 4/2 -/2 6/2", "-/2 4/2 -/2 5/2 6/2 -/2"])], strings: [5, pad(55, 72)], cello: [6, thread(48, 60)], bass: [7, bass(["R/8 w/4", "R/4 V/4 w/4"])], drum: [2, beat("K---h---h-h-")] } },
-      { chords: CB, band: { fiddle: [10, B], pan: [7, answer(72, 84)], harp: [7, play(["0/2 2/2 4/2 6/2 4/2 2/2"])], lute: [6, play("-/4 c/4 c/4")], squeeze: [5, pad(55, 72, 4)], cello: [6, thread(48, 60)], bass: [7, bass(["R/8 w/4"])], glass: [4, play("5/12", { 4: "4/4 5/4 6/4", 8: "7/4 6/4 5/4" })], drum: [2, beat("K---h---h-h-")] } },
-      { chords: CZ, band: { ocarina: [10, high(Z)], fiddle: [6, under(5, { least: 4 })], whistle: [6, answer(84, 95, { least: 12, most: 3 })], lute: [7, play(EASY)], cittern: [5, play("-/2 5/1 6/1 5/2 4/2 5/2 -/2")], strings: [6, pad(55, 74, 4)], horn: [4, thread(50, 62)], bass: [7, bass(["R/4 V/4 w/4"])], drum: [2, beat("K---h---h-h-", { 8: "K-----------" })] } },
+      { chords: CA, band: { lute2: [13, high(A)], cello: [7, thread(48, 60)], pizz: [6, bass("R/4 -/4 w/4")] } },
+      { chords: CZ, band: { flute: [10, high(Z)], ocarina: [7, under(4, { least: 4 })], lute: [8, play(EASY)], bass: [7, bass(["R/12", "R/8 w/4"])] } },
+      { chords: CB, band: { fiddle: [10, B], harp: [8, play(["0/2 2/2 4/2 6/2 4/2 2/2"])], bass: [7, bass(["R/8 w/4"])] } },
+      { chords: CZ, band: { ocarina: [10, high(Z)], fiddle: [7, under(5, { least: 4 })], lute: [8, play(EASY)], strings: [5, pad(55, 72)], bass: [7, bass(["R/12", "R/8 w/4"])] } },
     ],
   });
 };
@@ -519,9 +519,5 @@ const won = () => {
    the bosses don't have one, because they are one. */
 
 export const TUNES = shelf({ title, story, kingdom, town, seaside, desert, forest, field, fight, grounds, halls, cellars, tower, duel, boss, umber, camp, roof, won });
-
-// The simpler takes, for the tunes page. The game never asks for these.
-export const SIMPLER = shelf(SIMPLE);
-export const find = (id) => (id && id.endsWith(" simple") ? SIMPLER[id.slice(0, -7)] : TUNES[id]);
 
 export const TUNE_IDS = Object.keys(TUNES);
