@@ -482,8 +482,8 @@ export const TOWNS = {
   seaside: {
     name: "Low Damp", mood: "A whole town of huts on boardwalks over clear water, boats tied up under the washing, everybody out of doors.",
     map: [
-      "~~~~~~~=~~~~~~~",
-      "~~~~~~~=~~~~~~~",
+      "~~~~~~===~~~~~~",
+      "~~~~~~===~~~~~~",
       "~=======~~~~~~~",
       "~=====~=======~",
       "~~~~~~~=~~~===~",
