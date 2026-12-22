@@ -17,11 +17,14 @@ import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds } from "./ca
 // Ground painted past the edge of the map, for windows wider than a room.
 // Mist in the same dots as everything else, thinner towards its edges.
 const mists = new Map();
+const OUTSIDE = new Set(["desert", "seaside", "forest", "field"]);
 function mist(r) {
   if (!mists.has(r)) { const c = document.createElement("canvas"); c.width = r * 2; c.height = 30; const x = c.getContext("2d"); x.fillStyle = "#eef4f8"; for (let j = 0; j < 30; j += 1) for (let i = 0; i < r * 2; i += 1) { const d = ((i - r) / r) ** 2 + ((j - 15) / (13 + Math.sin(i / 7) * 2)) ** 2; if (d < 1 && bayer(i, j) < 3.6 * (1 - d)) x.fillRect(i, j, 1, 1); } mists.set(r, c); }
   return mists.get(r);
 }
-const PX = 6;
+// A computer sees further to the sides than a phone does, so there has to be
+// something there. The bigger picture costs memory, so phones don't get it.
+const PX = typeof screen !== "undefined" && Math.max(screen.width, window.innerWidth) > 1000 ? 11 : 6;
 const PY = 9;
 const DIR = { u: "up", d: "down", l: "left", r: "right" };
 const FOE = { ogre: "dune-ogre", crab: "teapot-crab", sandgolem: "sand-golem", cavewolf: "cave-wolf", woodwolf: "wood-wolf", crow: "storm-crow", boiler: "boiler-golem", longshadow: "long-shadow", nightwatch: "night-watch", lampmoths: "lamp-moths" };
@@ -84,7 +87,7 @@ export class MapView {
       const at = (a, b) => (grid[b + PY] && grid[b + PY][a + PX] !== undefined ? grid[b + PY][a + PX] : null), here = at(x, y), road = here === "pier" ? "pier" : p.look === "seaside" || p.look === "cave" ? "floor" : "path";
       for (let n = 0; n <= Math.max(PX, PY); n += 1) for (let q = -1; q <= 1; q += 1) { const off = n ? [0, 1, 1, 1, 0, 0, 0, 1][(n - 1) % 8] * (x > p.w / 2 ? -1 : 1) : 0; const [a, b] = [x + dx * n + (dy ? q + off : 0), y + dy * n + (dx ? q + off : 0)]; const was = at(a, b); if (was === null || ["water", "pier"].includes(was)) continue; if (n === 0 && !q && !["edge", "wall"].includes(was)) continue; if (["edge", "wall"].includes(was) || !q) grid[b + PY][a + PX] = q ? "floor" : road; }
     }
-    const o = { id: p.id, seed: p.id, look: LOOKS[p.look] ? p.look : p.look === "inside" ? "halls" : p.look === "dawnspire" ? "spire" : "wick", hour: p.under || p.look === "inside" || p.glim ? "day" : p.way === "party" ? "sunset" : p.hour, dark: p.under ? 0.9 : p.glim ? 0.62 : 0, w: p.w + PX * 2, h: p.h + PY * 2, kinds: grid, stamp, things: [] };
+    const o = { id: p.id, seed: p.id, look: LOOKS[p.look] ? p.look : p.look === "inside" ? "halls" : p.look === "dawnspire" ? "spire" : "wick", hour: p.under || p.look === "inside" || p.glim ? "day" : p.way === "party" ? "sunset" : p.hour, dark: p.under ? 0.9 : p.glim ? 0.62 : p.spooky && !CASTLE[p.look] ? 0.3 : 0, w: p.w + PX * 2, h: p.h + PY * 2, kinds: grid, stamp, things: [] };
     return o;
   }
 
@@ -159,8 +162,8 @@ export class MapView {
       const k = p.t[y][x];
       if (k === "o" || k === "b") { const n = nameAt(p, x, y); if (n) thing(n, x, y, 1, 1, null, { gx: x, gy: y }); } else if (k === "K") list.push({ y: Y(y), z: 0, paint: () => Stand.wall(ctx, (x + PX) * T, (y + PY) * T, p, x, y) });
       else if (k === "I" && p.way === "treetops") list.push({ y: Y(y), z: p.t[y + 1][x] === "A" ? -2 : -13, paint: () => Stand.climb(ctx, (x + PX) * T, (y + PY) * T, p, x, y) });
-      else if (k === "I") put("prop/rungs", X(x), Y(y) + 3, { gx: x, gy: y }, -13);
-      else if (k === "A") list.push({ y: Y(y), z: 6, paint: () => Stand.deck(ctx, (x + PX) * T, (y + PY) * T, p, x, y) });
+      else if (k === "I") list.push({ y: Y(y), z: p.way === "arches" && p.t[y + 1][x] === "A" ? -2 : -13, paint: () => Stand.steps(ctx, (x + PX) * T, (y + PY) * T, p, x, y, p.way === "arches" ? "stone" : "pink") });
+      else if (k === "A") list.push({ y: Y(y), z: 6, paint: () => (p.way === "treetops" ? Stand.deck : Stand.walk)(ctx, (x + PX) * T, (y + PY) * T, p, x, y) });
       else if (p.grown.includes(k)) thing("bramble", x, y, 1, 1, null, { gx: x, gy: y });
       else if ("pqyz".includes(k)) put("prop/thorns", X(x), Y(y), { gx: x, gy: y }, -14);
       else if (k === "G" || (!p.wet && (k === "1" || k === "2"))) thing("gate", x, y, 1, 1, tileAt(p, x, y) === "G" ? "shut" : "open");
@@ -216,7 +219,7 @@ export class MapView {
       if (run && run.torch && run.torchUp) gear.push("torch");
       const x = Math.round(hx + PX * T + T / 2);
       const y = Math.round(hy + (PY + 1) * T - 3);
-      put(`map/hero-${run && run.who === "her" ? "her" : "him"}`, x, y, { act, dir: DIR[hero.dir], up: hero.up ? 12 : p.way === "treetops" && tileAt(p, hero.x, hero.y) === "I" ? 6 : 0, t: hero.since ? t - hero.since : t, gear, neck: run ? run.neck : undefined, flash: hero.flash > 0 ? "hit" : null }, hero.up ? 9 : 1);
+      put(`map/hero-${run && run.who === "her" ? "her" : "him"}`, x, y, { act, dir: DIR[hero.dir], up: hero.up ? 12 : ["treetops", "arches"].includes(p.way) && tileAt(p, hero.x, hero.y) === "I" ? 6 : 0, t: hero.since ? t - hero.since : t, gear, neck: run ? run.neck : undefined, flash: hero.flash > 0 ? "hit" : null }, hero.up ? 9 : 1);
       if (hero.held) put(`prop/${hero.held}`, x, y - 28, {}, 40);
     }
     if (g.bird) put("prop/bird", g.bird.x + PX * T, g.bird.y + PY * T, { flip: g.bird.vx > 0, frame: Math.floor(tick / 6) % 2 }, 60);
@@ -466,12 +469,15 @@ export class MapView {
   // How far you can see in the dark: lamps, sun, and whatever's in your hand.
   lights(g, p, tick) {
     const night = ["night", "deep", "dawn"].includes(p.hour) && p.look !== "inside";
+    const eerie = p.spooky && !p.under && !p.glim && !CASTLE[p.look];
     if (!p.under && !night && !p.glim) return [];
     const out = [];
     const spot = (x, y, r, c) => out.push({ x: Math.round((x + PX) * T + 8), y: Math.round((y + PY) * T + 4), r, c });
     const [hx, hy] = g.heroAt();
     const up = g.run && g.run.torch && g.run.torchUp;
-    if (up) spot(hx / T, hy / T - 0.5, 62 + ((tick >> 4) % 2)); else if (p.under || p.glim) spot(hx / T, hy / T, p.glim ? 24 : 34, "rgba(120,150,220,A)");
+    if (up) spot(hx / T, hy / T - 0.5, 62 + ((tick >> 4) % 2)); else if (eerie) spot(hx / T, hy / T - 0.3, 58, "rgba(150,170,230,A)"); else if (p.under || p.glim) spot(hx / T, hy / T, p.glim ? 24 : 34, "rgba(120,150,220,A)");
+    if (p.spooky) { if (!p.caps) keep(p, "caps", p.t.flatMap((r, y) => r.map((k, x) => (k === "b" && nameAt(p, x, y) === "glowcap" ? [x, y] : null)).filter(Boolean))); for (const [x, y] of p.caps) spot(x, y, 20 + (((tick >> 5) + x) % 2), "rgba(140,255,200,A)"); }
+    if (eerie) for (const e of p.exits) spot(e.x, e.y, 40, "rgba(230,235,255,A)");
     for (const o of p.things) {
       if (o.off) continue;
       if (o.name === "torch") spot(o.x, o.y, 48);
@@ -524,8 +530,37 @@ export class MapView {
     }
   }
 
+  // Low mist, and somebody in the hedge who shuts their eyes when you look.
+  eerie(g, p, tick) {
+    const { ctx, w, h } = this;
+    if (!p.peeps) {
+      const all = [];
+      const see = (x, y) => p.t[y] && p.t[y][x] !== undefined && !["#", "K", "o"].includes(p.t[y][x]);
+      if (OUTSIDE.has(p.look)) for (let y = 3; y < p.h - 3; y += 1) for (let x = 0; x < p.w; x += 1) if (p.t[y][x] === "#" && (see(x - 1, y) || see(x + 1, y)) && grain(x, y, 31) < 0.6) all.push([x, y]);
+      keep(p, "peeps", all.filter((_, i) => i % Math.max(1, Math.ceil(all.length / 9)) === 0));
+    }
+    // These light themselves, so the night goes on underneath them.
+    for (const [x, y] of p.caps || []) {
+      const [a, b] = [x * T + 8 - this.cx, (y + 1) * T - 3 - this.cy];
+      const wide = 13 + (((tick >> 5) + x) & 1);
+      ctx.fillStyle = "rgba(150,255,210,.5)";
+      for (let j = -wide; j <= wide; j += 1) for (let i = -wide; i <= wide; i += 1) if (((i + a) & 1) === 0 && ((j + b) & 1) === 0 && i * i + j * j < wide * wide) ctx.fillRect(a + i, b - 6 + j, 1, 1);
+      Stand.draw(ctx, "prop/glowcap", a, b, { look: p.look });
+    }
+    for (const [x, y] of p.peeps) {
+      const near = Math.abs(g.hero.x - x) + Math.abs(g.hero.y - y) < 4;
+      const beat = (tick + x * 91 + y * 47) % 340;
+      if (near || beat > 270 || (beat > 110 && beat < 118)) continue;
+      const [a, b] = [x * T + 4 - this.cx, y * T + 5 - this.cy];
+      ctx.fillStyle = "#1a1426"; ctx.fillRect(a - 1, b - 1, 9, 4);
+      ctx.fillStyle = "#ffe27a"; ctx.fillRect(a, b, 2, 2); ctx.fillRect(a + 5, b, 2, 2);
+    }
+    if (OUTSIDE.has(p.look)) for (let i = 0; i < 5; i += 1) { const r = 50 + Math.round(grain(i, 3) * 30); const x = Math.floor((((grain(i, 1) * 999 + tick * 0.14 - this.cx) % (w + 200)) + w + 200) % (w + 200)) - 100; const y = Math.floor((((grain(i, 2) * 777 - this.cy) % (h + 60)) + h + 60) % (h + 60)) - 30; ctx.globalAlpha = 0.24; ctx.drawImage(mist(r), x - r, y - 15); ctx.globalAlpha = 1; }
+  }
+
   // Whatever's in the air. It belongs to the place and not to you.
   air(g, p, tick) {
+    if (p.spooky) this.eerie(g, p, tick);
     if (p.under || p.look === "inside" || CASTLE[p.look]) return;
     const { ctx, w, h } = this;
     const drift = (i, vx, vy, wob) => [Math.floor((((grain(i, 1) * 999 + tick * vx - this.cx + Math.sin(tick / 40 + i) * wob) % w) + w) % w), Math.floor((((grain(i, 2) * 777 + tick * vy - this.cy) % h) + h) % h)];

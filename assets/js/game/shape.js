@@ -34,13 +34,21 @@ const SETS = {
     { tall: true, soft: true, map: ["T ", ",,"], T: "tree-deep" }, { tall: true, map: ["T,"], T: "tree" }, { soft: true, map: [" ,,", ",, "] },
     { map: ["b,"], b: "stump" }, { soft: true, map: [",,", ", "] }, { map: ["b"], b: "bush" },
   ],
+  // Three things that go together: a crooked tree, a stone, and mushrooms lit from inside.
+  "spooky-forest": [
+    { tall: true, soft: true, map: ["T ", ",,"], T: "tree-dead" }, { map: ["b "], b: "headstone" }, { tall: true, map: ["T"], T: "tree-dead" },
+    { map: ["b"], b: "glowcap" }, { soft: true, map: [",b", ", "], b: "glowcap" }, { map: ["b,"], b: "headstone" },
+  ],
+  "spooky-field": [
+    { tall: true, map: ["T "], T: "tree-dead" }, { soft: true, map: [",,,", " , "] }, { map: ["b"], b: "headstone" }, { tall: true, map: ["H,"], H: "haystack" }, { map: ["b,"], b: "headstone" },
+  ],
   field: [
     { tall: true, map: ["H "], H: "haystack" }, { tall: true, soft: true, map: ["T ", ",,"], T: "tree-autumn" }, { soft: true, map: [" ,,", ",, "] },
     { tall: true, map: ["H ", ".b"], H: "haystack", b: "crate" }, { soft: true, map: [",,,", " , "] }, { tall: true, map: ["H,"], H: "haystack" },
   ],
 };
 
-export function shape(spec, rng, { exits = 1, road = true, edge = true, shift = true, tidy = false, area = "wick", dense = false } = {}) {
+export function shape(spec, rng, { exits = 1, road = true, edge = true, shift = true, tidy = false, area = "wick", dense = false, most: cap } = {}) {
   const g = spec.map.map((r) => [...r]);
   const [W, H] = [g[0].length, g.length];
   const mid = ((W + 1) >> 1) - 1;
@@ -252,7 +260,7 @@ export function shape(spec, rng, { exits = 1, road = true, edge = true, shift = 
   if (tidy) {
     const put = [];
     const gap = dense ? 3 : 4;
-    const most = Math.round((H / 12) * (dense ? 6 : 4));
+    const most = cap ?? Math.round((H / 12) * (dense ? 6 : 4));
     const sets = rng.shuffle((SETS[area] || SETS.wick).slice());
     for (const [x0, y0, k] of rng.shuffle(spots)) {
       if (put.length >= most) break;

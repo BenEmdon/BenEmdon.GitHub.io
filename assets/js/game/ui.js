@@ -277,6 +277,16 @@ export class UI {
     g.noise("rustle");
   }
 
+  // Escape, on a computer. The game waits while it's up.
+  showMenu(flip, quiet) {
+    const g = this.game;
+    if (this.open || g.mode !== "walk" || g.busy || this.talking || g.cut) return;
+    const f = g.w.flags;
+    const rows = [["Carry on", () => this.shut()], f.map && ["Map", () => { this.shut(); this.showMap(); }], f.bag && ["Deck", () => { this.shut(); this.showBag(); }], [quiet() ? "Sound on" : "Sound off", () => { flip(); this.shut(); }], ["Stop for today", () => { g.save(); g.title(); }]].filter(Boolean);
+    this.sheet(`<h2>A breather</h2><div class="dw-list">${rows.map(([l], i) => `<button type="button" class="lf-btn ${i ? "" : "lf-btn--go"}" data-act="${i}" ${i ? "" : "data-first"}>${l}</button>`).join("")}</div>`, () => this.shut());
+    this.acts = rows.map((r) => r[1]);
+  }
+
   /* ---------- before a run ---------- */
 
   title(past, saved) {

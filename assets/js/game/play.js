@@ -26,7 +26,7 @@ const Fights = F.Fights || F.default || F;
 const { T, FACE } = C;
 const SAVE = "dawnspire-run";
 const PAST = "dawnspire-past";
-const VERSION = 2;
+const VERSION = 3;
 const WALK = 11; // frames to a tile
 const RUN = 7;
 const OIL = 35;
@@ -110,7 +110,7 @@ export class Game {
       const word = Math.random().toString(36).slice(2, 8);
       const s = this.seedOf(word);
       const { legs } = Road.plan({ seed: s, road: Run.dealRun(s, "normal") });
-      const score = legs.reduce((a, l) => a - (been[l.way] || 0) * 3 + (!been[l.way] && LOVELY[l.way] ? LOVELY[l.way] - l.step * 0.4 : 0), 0);
+      const score = legs.reduce((a, l) => (l.ways || [l.way]).reduce((q, w) => q - (been[w] || 0) + (!been[w] && LOVELY[w] ? LOVELY[w] - l.step * 0.4 : 0), a), 0);
       if (!best || score > best[0]) best = [score, word];
     }
     return best[1];
@@ -125,7 +125,7 @@ export class Game {
     this.run = Run.beginRun({ seed: s, mode, who, bag: "none", neck });
     this.run.w = { word, flags: {}, birds: 0, stats: { seen: 0, fights: 0, ticks: 0, sat: 0, lamps: 0 }, map: 0 };
     this.road = Road.plan(this.run);
-    for (const l of this.road.legs) { this.past.ways = this.past.ways || {}; this.past.ways[l.way] = (this.past.ways[l.way] || 0) + 1; }
+    for (const w of this.road.legs.flatMap((l) => l.ways || [l.way])) { this.past.ways = this.past.ways || {}; this.past.ways[w] = (this.past.ways[w] || 0) + 1; }
     this.keepPast();
     this.hero.off = false;
     this.busy = false;
@@ -250,7 +250,8 @@ export class Game {
     clearTimeout(this.tuning);
     this.tuning = setTimeout(() => {
       if (!this.place || this.mode === "title") return;
-      this.band("night", ["night", "deep"].includes(this.place.hour) ? 1 : 0);
+      this.band("night", this.place.spooky || ["night", "deep"].includes(this.place.hour) ? 1 : 0);
+    this.band("spooky", this.place.spooky ? 1 : 0);
       this.band("scene", this.tuneName());
       this.listen();
     }, 40);
@@ -321,7 +322,7 @@ export class Game {
     const P = Road.PLACES[next.area];
     if (["danger", "town", "lair"].includes(next.type)) this.ui.along = true;
     if (next.first) this.ui.banner(P.name, this.stop.step === 1 && this.road.odd ? `${Road.ODD[this.road.odd].name}. ${Road.ODD[this.road.odd].line}` : P.line);
-    else this.ui.banner(next.name);
+    else this.ui.banner(next.name, next.spooky && next.type === "danger" ? this.stream(`lines/spooky/${next.id}`).pick(S.SPOOKY) : "");
     if (next.type === "danger") {
       this.tip("sight");
       if (p.gust) this.soon("gust");
@@ -334,9 +335,9 @@ export class Game {
     if (p.glim) this.soon(next.area === "dawnspire" ? "glim" : "candles");
     if (p.things.some((o) => o.name === "tray")) this.soon("tray");
     if (p.wet) this.soon("levers");
-    if (p.things.some((o) => o.name === "torch-stand")) this.soon("lamps");
+    if (p.t.some((r) => r.includes("G")) && p.things.some((o) => o.name === "torch-stand")) this.soon("lamps");
     if (next.way === "barley") this.soon("barley");
-    if (next.type === "danger" && ["caravan", "cliffs", "treetops", "river", "arches", "shore"].includes(next.way)) this.soon(next.way);
+    if (next.type === "danger" && !Road.SIMPLE && ["caravan", "cliffs", "treetops", "river", "arches", "shore"].includes(next.way)) this.soon(next.way);
     if (p.exits.length > 1 && !p.chimes) this.soon("fork");
   }
 
@@ -488,6 +489,17 @@ export class Game {
     const what = (a, b) => C.foeAt(p, a, b) || C.personAt(p, a, b) || C.beastAt(p, a, b) || C.thingAt(p, a, b);
     if (!what(x, y) && what(x, y + 1) && !(what(x, y + 1).flat)) y += 1;
     this.goTo(x, y);
+  }
+
+  // Is there anything under the mouse that you could use, talk to or knock?
+  over(px, py) {
+    const p = this.place;
+    if (!p || this.mode !== "walk" || this.busy || this.ui.open || this.cut) return false;
+    const x = Math.floor((px + this.cam.x) / T);
+    const y = Math.floor((py + this.cam.y) / T);
+    if (x < 0 || y < 0 || x >= p.w || y >= p.h) return false;
+    const on = (a, b) => C.foeAt(p, a, b) || C.personAt(p, a, b) || C.beastAt(p, a, b) || C.boatAt(p, a, b) || C.cartAt(p, a, b) || C.exitAt(p, a, b) || ((o) => o && !o.off && this.wordFor(o))(C.thingAt(p, a, b));
+    return !!(on(x, y) || (y + 1 < p.h && on(x, y + 1)));
   }
 
   goTo(x, y) {
@@ -1221,7 +1233,7 @@ export class Game {
     if (!how) return;
     this.wob = this.wob || new Map();
     this.wob.set(`${x},${y}`, [this.tick, how.move]);
-    if (name === "water") { this.rings.push([x, y, this.tick]); this.noise("splash"); return; }
+    if (name === "water") { this.rings.push([x, y, this.tick]); this.noise("plop"); return; }
     if (how.puff) this.puff(x, y - (["sway"].includes(how.move) ? 1 : 0), how.puff, how.kind === "show" ? 3 : 6);
     if (how.noise && !o) this.noise(how.noise);
   }
@@ -1242,7 +1254,7 @@ export class Game {
     if (how.far && (how.breaks ? n >= how.breaks : n === 1) && !this.quiet) C.noise(p, x, y, how.far);
     if (how.breaks && n >= how.breaks) {
       p.smashed.push(key);
-      this.noise("crumble");
+      this.noise(how.broke || "crumble");
       this.puff(x, y, how.puff, 16);
       if (luck < 0.5) { this.coins(1 + Math.floor(luck * 8)); tell(); }
       this.save();
@@ -1263,7 +1275,15 @@ export class Game {
       const [x, y] = [h.x + dx, h.y + dy];
       const name = nameAt(p, x, y);
       if (!name) continue;
-      if (name === "water") { if (chance(x + this.tick, y, 2) < 0.12) { this.rings.push([x, y, this.tick]); if (chance(x, y + this.tick, 4) < 0.4) this.noise("splash"); } } else if (TOUCH[name] && TOUCH[name].kind === "pass") { this.wob = this.wob || new Map(); if (this.tick - ((this.wob.get(`${x},${y}`) || [-99])[0]) > 60) this.nudge(x, y); }
+      if (name === "water") { if (chance(x + this.tick, y, 2) < 0.12) { this.rings.push([x, y, this.tick]); if (chance(x, y + this.tick, 4) < 0.4) this.noise("plop"); } } else if (TOUCH[name] && TOUCH[name].kind === "pass") { this.wob = this.wob || new Map(); if (this.tick - ((this.wob.get(`${x},${y}`) || [-99])[0]) > 60) this.nudge(x, y); }
+    }
+    // Washing you brush past, a pot you clip.
+    for (const o of p.things) {
+      if (o.off || !TOUCH[o.name] || TOUCH[o.name].kind !== "pass" || o.name === "nest") continue;
+      if (h.x < o.x - 1 || h.x > o.x + (o.w || 1) || Math.abs(h.y - o.y) > 1) continue;
+      this.wob = this.wob || new Map();
+      this.wob.set(`${o.x},${o.y}`, [this.tick, TOUCH[o.name].move]);
+      if (this.tick - (o.brushed || -99) > 40) { o.brushed = this.tick; this.noise(TOUCH[o.name].noise); }
     }
   }
 
