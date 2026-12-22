@@ -302,7 +302,7 @@ function slant(p, rng) {
   for (const e of [...p.exits, ...Object.values(p.links)]) keep(e.x, e.y, 2);
   for (const b of p.boats) for (let i = 0; i < b.w; i += 1) keep(b.x + i, b.y, 2);
   keep(p.start[0], p.start[1], 2);
-  for (let y = 0; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) if (p.t[y][x] === "=" || p.t[y][x] === "%") keep(x, y); // the foot and the head of every ladder and bridge
+  for (let y = 0; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) if ("=%AI".includes(p.t[y][x])) keep(x, y); // the foot and the head of every ladder and bridge
   if (p.cart) return;
   const can = (x, y) => (p.t[y][x] === "." || p.t[y][x] === ",") && !kept.has(`${x},${y}`);
   const deep = Math.min(5, (p.w - 5) >> 1);
