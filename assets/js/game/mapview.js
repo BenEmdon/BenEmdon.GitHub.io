@@ -9,10 +9,17 @@
 
 import { Look } from "./look.js?v=k3";
 import { LOOKS } from "./ground.js?v=k3";
+import { Sheet, bayer, stone, roof, slot } from "./places.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
 import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds, underWater } from "./castle.js?v=k3";
 
 // Ground painted past the edge of the map, for windows wider than a room.
+// Mist in the same dots as everything else, thinner towards its edges.
+const mists = new Map();
+function mist(r) {
+  if (!mists.has(r)) { const c = document.createElement("canvas"); c.width = r * 2; c.height = 30; const x = c.getContext("2d"); x.fillStyle = "#eef4f8"; for (let j = 0; j < 30; j += 1) for (let i = 0; i < r * 2; i += 1) { const d = ((i - r) / r) ** 2 + ((j - 15) / (13 + Math.sin(i / 7) * 2)) ** 2; if (d < 1 && bayer(i, j) < 3.6 * (1 - d)) x.fillRect(i, j, 1, 1); } mists.set(r, c); }
+  return mists.get(r);
+}
 const PX = 6;
 const PY = 9;
 const DIR = { u: "up", d: "down", l: "left", r: "right" };
@@ -53,45 +60,20 @@ export class MapView {
     const k = kinds(p, flood);
     const grid = [];
     for (let y = -PY; y < p.h + PY; y += 1) { const row = []; for (let x = -PX; x < p.w + PX; x += 1) row.push(p.look === "inside" ? "floor" : k[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))].replace("house", p.type === "town" && p.look === "seaside" ? "pier" : "floor")); grid.push(row); }
+    // The way on, and the way you came, carry on out of the picture with clear ground either side.
+    if (!p.under && !["inside", "halls", "cellars", "dawnspire"].includes(p.look)) for (const [x, y, wide] of [...p.exits.map((e) => [e.x, e.y, 1]), ...(p.start && p.type !== "side" ? [[p.start[0], p.h - 1, 1]] : [])]) {
+      const [dx, dy] = y <= 1 ? [0, -1] : y >= p.h - 2 ? [0, 1] : x <= 1 ? [-1, 0] : x >= p.w - 2 ? [1, 0] : [0, 0];
+      if (!dx && !dy) continue;
+      const at = (a, b) => (grid[b + PY] && grid[b + PY][a + PX] !== undefined ? grid[b + PY][a + PX] : null), here = at(x, y), road = here === "pier" ? "pier" : p.look === "seaside" || p.look === "cave" ? "floor" : "path";
+      for (let n = 0; n <= Math.max(PX, PY); n += 1) for (let q = -1; q <= 1; q += 1) { const [a, b] = [x + dx * n + (dy ? q : 0), y + dy * n + (dx ? q : 0)]; const was = at(a, b); if (was === null || ["water", "pier"].includes(was)) continue; if (n === 0 && !q && !["edge", "wall"].includes(was)) continue; if (["edge", "wall"].includes(was) || !q) grid[b + PY][a + PX] = q ? "floor" : road; }
+    }
     const o = { id: p.id, seed: p.id, look: LOOKS[p.look] ? p.look : p.look === "inside" ? "halls" : p.look === "dawnspire" ? "spire" : "wick", hour: p.under || p.look === "inside" || p.glim ? "day" : p.way === "party" ? "sunset" : p.hour, dark: p.under ? 0.9 : p.glim ? 0.62 : 0, w: p.w + PX * 2, h: p.h + PY * 2, kinds: grid, stamp, things: [] };
     Object.defineProperty(p, key, { value: o, enumerable: false, configurable: true, writable: true });
     return o;
   }
 
   // Paint it before anybody's looking, so walking in doesn't stutter.
-  ready(p) { Look.ground(this.room(p)); this.grass(this.room(p)); if (p.tide) Look.ground(this.room(p, true)); }
-
-  // Long grass a blade at a time is thousands of little lines a frame. Here
-  // it's six pictures of each row, swaying, made once and quickly.
-  grass(room) {
-    const g = room._look;
-    if (!g) return [];
-    if (room.strips && room.strips.g === g) return room.strips.list;
-    const rows = new Map();
-    for (const row of Object.values(g.rows)) for (const b of row) { const y = Math.round(b[1] / 5) * 5; if (!rows.has(y)) rows.set(y, []); rows.get(y).push(b); }
-    const ink = g.look.hide.map(([r, q, b]) => (255 << 24) | (b << 16) | (q << 8) | r);
-    const list = [];
-    for (const [y, blades] of rows) {
-      let [x0, x1, top, low] = [1e9, 0, 1e9, 0];
-      for (const [x, by, h] of blades) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); top = Math.min(top, by - h); low = Math.max(low, by); }
-      x0 = Math.floor(x0) - 7; top -= 1;
-      const [w, tall] = [Math.ceil(x1) + 8 - x0, low + 2 - top];
-      const c = document.createElement("canvas");
-      c.width = w; c.height = tall * 6;
-      const x2 = c.getContext("2d");
-      const img = x2.createImageData(w, tall * 6);
-      const px = new Uint32Array(img.data.buffer);
-      for (let f = 0; f < 6; f += 1) for (const [x, by, h, i, big] of blades) {
-        const sw = Math.sin((f / 6) * Math.PI * 2 + x * 0.09) * 0.9;
-        for (let k = 0; k < h; k += 1) { const u = k / h; px[(f * tall + by - k - top) * w + Math.round(x + u * u * (i * 1.5 + sw)) - x0] = ink[Math.min(4, Math.max(0, Math.floor(u * 3.4 + (i < 0 ? 0.9 : 0) - (i > 1 ? 0.7 : 0) + big * 0.5)))]; }
-      }
-      x2.putImageData(img, 0, 0);
-      list.push({ y: y + 1, paint: (ctx, _x, _y, t) => { const f = Math.floor(t / 524) % 6; ctx.drawImage(c, 0, f * tall, w, tall, x0, top, w, tall); } });
-    }
-    g.rows = {};
-    Object.defineProperty(room, "strips", { value: { g, list }, enumerable: false, configurable: true, writable: true });
-    return list;
-  }
+  ready(p) { Look.ground(this.room(p)); if (p.tide) Look.ground(this.room(p, true)); }
 
   // What's on the screen, kept, for sliding away.
   snap() { const c = document.createElement("canvas"); c.width = this.w; c.height = this.h; c.getContext("2d").drawImage(this.canvas, 0, 0); return c; }
@@ -106,15 +88,13 @@ export class MapView {
     const y = (PY + 1) * T - 2;
     const base = room;
     if (Look.has("prop/tower")) return { name: "prop/tower", x, y, z: 1 - y };
+    const key = `ahead${n}`;
+    if (!mists.has(key)) { const c = new Sheet(wide * 2 + 14, n + 26), m = wide + 7; stone(c, m - wide, 22, wide * 2, n + 4, false); stone(c, m - wide - 2, 18, wide * 2 + 4, 6); c.rect(m - wide + 1, 8, wide * 2 - 2, 8, "N"); for (let q = m - wide + 1; q < m + wide; q += 4) c.rect(q, 8, 1, 8, "v"); roof(c, m - wide - 2, 0, wide * 2 + 4, 9); for (let b = 32; b < n + 12; b += 14) slot(c, m - 1, b, false); mists.set(key, c.canvas()); }
     return { name: null, x, y: 1, z: 0, paint: (ctx) => {
-      const box = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y - b, w, h); };
-      box("#3c3458", -wide - 1, n, wide * 2 + 2, n); box("#6c6090", -wide, n - 1, wide * 2, n - 1); box("#8c80ac", -wide, n - 1, Math.ceil(wide * 0.7), n - 1);
-      for (let b = n - 9; b > 14; b -= 10) box("#3c3458", 0, b, 1, 3);
-      box("#3c3458", -wide - 3, n + 3, wide * 2 + 6, 4); box("#8c80ac", -wide - 2, n + 2, wide * 2 + 4, 1);
-      box("#3c3458", -wide, n + 9, wide * 2, 6); box("#1c1830", -wide + 1, n + 8, wide * 2 - 2, 5);
-      for (let i = 0; i <= wide; i += 1) box(i ? "#a04858" : "#3c3458", -wide - 1 + i, n + 10 + i, (wide - i) * 2 + 2, 1);
+      const c = mists.get(key);
+      ctx.drawImage(c, x - (c.width >> 1), y - c.height + 2);
       // Whatever grows here grows in front of it.
-      ctx.drawImage(Look.ground(base), x - wide - 6, y - 9, wide * 2 + 12, 9, x - wide - 6, y - 9, wide * 2 + 12, 9);
+      ctx.drawImage(Look.ground(base), x - wide - 8, y - 9, wide * 2 + 16, 9, x - wide - 8, y - 9, wide * 2 + 16, 9);
     } };
   }
 
@@ -139,7 +119,7 @@ export class MapView {
     this.Y = Y;
 
     Look.ground(room);
-    const list = this.grass(room).slice();
+    const list = [];
     const far = this.tower(g, p, room);
     if (far) list.push(far);
     room.things = [];
@@ -241,11 +221,12 @@ export class MapView {
 
   beyond(p) {
     if (p.past) return p.past;
-    const list = p.under || p.look === "inside" ? null : { desert: ["palm", "rock-pink", "bigrock", "palm"], seaside: ["tree", "bush", "bush2", "tree2"], forest: ["tree-deep"], field: ["tree-autumn", "bush"] }[p.look];
+    const list = p.under || p.look === "inside" ? null : { desert: ["palm", "rock-pink", "bigrock", "palm"], seaside: ["tree", "bush", "bush2", "tree2"], wick: ["tree", "tree2", "tree", "bush"], forest: ["tree-deep"], field: ["tree-autumn", "bush"] }[p.look];
     const out = [];
     const solid = (x, y) => { const c = (p.t[Math.max(0, Math.min(p.h - 1, y))] || [])[Math.max(0, Math.min(p.w - 1, x))]; return c === "#"; };
     if (list) for (let y = -PY + 1; y < p.h + PY; y += 1) for (let x = -PX; x < p.w + PX; x += 1) {
       if (grain(x, y, 21) > 0.13 || (y < 4 && Math.abs(x - (p.w - 1) / 2) < 3)) continue; // leave the tower some sky
+      if ((y < 4 && p.exits.some((e) => Math.abs(e.x - x) < 3)) || (y > p.h - 3 && p.start && Math.abs(p.start[0] - x) < 3)) continue; // and the way through clear
       let ok = true;
       for (let j = -1; j <= 3 && ok; j += 1) for (let i = -1; i <= 1; i += 1) if (!solid(x + i, y - j)) { ok = false; break; }
       if (ok && !out.some(([, a, b]) => Math.abs(a - x) < 2 && Math.abs(b - y) < 2)) out.push([pickOf(list, x, y), x, y]);
@@ -464,7 +445,7 @@ export class MapView {
     const { ctx, w, h } = this;
     const drift = (i, vx, vy, wob) => [Math.floor((((grain(i, 1) * 999 + tick * vx - this.cx + Math.sin(tick / 40 + i) * wob) % w) + w) % w), Math.floor((((grain(i, 2) * 777 + tick * vy - this.cy) % h) + h) % h)];
     if (p.road === "rain") { ctx.fillStyle = "rgba(210,228,248,.55)"; for (let i = 0; i < 70; i += 1) { const [x, y] = drift(i, -1.2, 7, 0); ctx.fillRect(x, y, 1, 5); } }
-    if (p.road === "fog") for (let i = 0; i < 9; i += 1) { const x = Math.floor((((grain(i, 1) * 999 + tick * 0.22 - this.cx) % (w + 200)) + w + 200) % (w + 200)) - 100; const y = Math.floor((((grain(i, 2) * 777 - this.cy) % (h + 60)) + h + 60) % (h + 60)) - 30; const r = 44 + grain(i, 3) * 40; ctx.fillStyle = "rgba(240,244,248,.2)"; for (let j = -14; j <= 14; j += 1) { const q = Math.floor(r * Math.sqrt(1 - (j / 15) ** 2) + Math.sin(j * 1.3 + i) * 5); ctx.fillRect(x - q, y + j, q * 2, 1); } }
+    if (p.road === "fog") for (let i = 0; i < 9; i += 1) { const x = Math.floor((((grain(i, 1) * 999 + tick * 0.22 - this.cx) % (w + 200)) + w + 200) % (w + 200)) - 100; const y = Math.floor((((grain(i, 2) * 777 - this.cy) % (h + 60)) + h + 60) % (h + 60)) - 30; const r = 44 + grain(i, 3) * 40; ctx.drawImage(mist(Math.round(r)), x - Math.round(r), y - 15); }
     if (p.look === "wick" || p.look === "field") for (let i = 0; i < 6; i += 1) { const [x, y] = drift(i, 0.35, 0.2, 14); ctx.fillStyle = "#fffbe8"; ctx.fillRect(x, y, 1, 1); }
     if (p.hour === "night" && p.look !== "seaside") for (let i = 0; i < 9; i += 1) { const [x, y] = drift(i, 0.05, 0.02, 18); if ((tick + i * 37) % 190 < 110) { ctx.fillStyle = "#ffe98a"; ctx.fillRect(x, y, 1, 1); } }
   }
