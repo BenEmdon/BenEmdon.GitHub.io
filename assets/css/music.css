@@ -173,8 +173,7 @@
 .music-tempo {
   display: inline-flex;
   align-items: center;
-  gap: calc(var(--step) / 2);
-  margin-inline-start: auto;
+  gap: calc(var(--step) / 4);
 }
 
 .music-tempo__label {
@@ -616,8 +615,10 @@
    nothing in here applies and the page is exactly as it was. */
 @media (min-width: 48rem) {
   .music-transport,
+  .music-status,
+  .music-tabs,
   .music-gridbar,
-  .music-group--songs,
+  .music-textpanel,
   .music-panel {
     width: calc(100vw - 2 * var(--page-gutter));
     margin-left: calc(50% - 50vw + var(--page-gutter));
@@ -657,4 +658,181 @@
 .music-how p,
 .music-how .code {
   font-size: var(--text-small);
+}
+
+/* ---------- the compact player (Dec 2026 redesign) ----------
+
+   One working surface and no prose: a song picker shaped like a
+   cartridge label, the transport keys, the channel tabs, the grid,
+   and the grid's two settings. The song text folds away behind the
+   "text" key. */
+
+.deck {
+  margin-block: var(--step) calc(var(--step) / 2);
+}
+
+.deck__song {
+  position: relative;
+  display: block;
+}
+
+/* The picker: the page's native select, dressed as a pixel key with
+   the accent frame, a heavier label, and a stepped arrow drawn in
+   CSS so it stays crisp at any size. */
+.deck__select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  font: inherit;
+  font-weight: 700;
+  line-height: var(--step);
+  padding: calc(var(--step) / 2) calc(var(--step) * 2) calc(var(--step) / 2) calc(var(--step) / 2);
+  background: var(--page-subtle);
+  color: var(--accent-color);
+  border: var(--px) solid var(--accent-color);
+  border-radius: 0;
+  clip-path: var(--pixel-notch);
+  box-shadow: inset 0 calc(-1 * var(--px)) 0 color-mix(in srgb, var(--accent-color) 60%, black);
+  cursor: pointer;
+}
+
+.deck__select:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--page-subtle) 70%, var(--accent-color));
+}
+
+.deck__song::after {
+  content: "";
+  position: absolute;
+  right: calc(var(--step) / 2 + 2px);
+  top: 50%;
+  width: 10px;
+  height: 6px;
+  margin-top: -3px;
+  background: var(--accent-color);
+  clip-path: polygon(0 0, 100% 0, 100% 34%, 80% 34%, 80% 67%, 60% 67%, 60% 100%, 40% 100%, 40% 67%, 20% 67%, 20% 34%, 0 34%);
+  pointer-events: none;
+}
+
+.deck__meta {
+  margin: calc(var(--step) / 4) 0 0;
+  min-height: var(--step);
+  font-size: var(--text-small);
+  color: var(--muted-color);
+}
+
+.music-transport {
+  margin-block: calc(var(--step) / 2) 0;
+}
+
+/* The status line keeps no height while empty: it speaks only
+   when something is loading or wrong. */
+.music-status {
+  min-height: 0;
+  margin-block: calc(var(--step) / 4) 0;
+}
+
+.music-status:empty {
+  display: none;
+}
+
+/* Channel tabs: one key per channel, its letter and its voice. */
+.music-tabs {
+  display: flex;
+  gap: calc(var(--step) / 4);
+  margin-block: var(--step) 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.music-tab {
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.6ch;
+  font: inherit;
+  font-size: var(--text-small);
+  line-height: var(--step);
+  padding: calc(var(--step) / 4) calc(var(--step) / 2);
+  background: transparent;
+  color: var(--muted-color);
+  border: var(--px) solid var(--page-rule);
+  border-bottom: none;
+  clip-path: polygon(0 var(--px), var(--px) var(--px), var(--px) 0, calc(100% - var(--px)) 0, calc(100% - var(--px)) var(--px), 100% var(--px), 100% 100%, 0 100%);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.music-tab__letter {
+  font-weight: 700;
+  color: var(--page-color);
+}
+
+.music-tab[aria-selected="true"] {
+  background: var(--page-subtle);
+  color: var(--page-color);
+  border-color: var(--accent-color);
+}
+
+.music-tab[aria-selected="true"] .music-tab__letter {
+  color: var(--accent-color);
+}
+
+@media (hover: hover) {
+  .music-tab:hover {
+    color: var(--page-color);
+    border-color: var(--accent-color);
+  }
+}
+
+.music-tab:focus-visible {
+  outline: none;
+  border-color: var(--accent-color);
+  color: var(--page-color);
+}
+
+/* The tabs sit on the grid's top edge. */
+.music-tabs + .music-panel {
+  margin-top: calc(-1 * var(--px));
+}
+
+/* One channel on show: its header would only repeat the tab. */
+.music-panel:not(.is-all) .gchan {
+  display: none;
+}
+
+.music-gridbar {
+  margin-block: calc(var(--step) / 2) 0;
+  justify-content: flex-end;
+}
+
+.music-field__label {
+  color: var(--muted-color);
+  font-size: var(--text-small);
+}
+
+.music-textpanel {
+  margin-block-start: var(--step);
+}
+
+.music-cheat {
+  margin-block-start: calc(var(--step) / 2);
+  font-size: var(--text-caption);
+  color: var(--muted-color);
+}
+
+@media (max-width: 34rem), (pointer: coarse) {
+  .music-tab {
+    min-height: calc(var(--step) * 1.5);
+  }
+
+  .music-select {
+    min-height: calc(var(--step) * 1.5);
+  }
+}
+
+@media (min-width: 48rem) {
+  .music-tabs + .music-panel {
+    border-top: var(--px) solid var(--page-rule);
+  }
 }
