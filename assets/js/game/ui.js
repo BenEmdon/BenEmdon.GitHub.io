@@ -138,8 +138,14 @@ export class UI {
   /* ---------- bubbles ---------- */
 
   // [[who, words], ...], one after another, while you carry on walking.
-  talk(list, { short = false } = {}) {
-    if (!list.length) return;
+  talk(said, { short = false } = {}) {
+    if (!said.length) return;
+    // Two rows to a bubble. Anything longer waits for the next one, at the end of a sentence.
+    const list = said.flatMap(([o, text]) => {
+      const out = [""];
+      for (const bit of text.match(/[^.!?]+[.!?]+["']?\s*|.+$/g) || [text]) { const n = out.length - 1; if (out[n] && (out[n] + bit).trim().length > 54) out.push(bit); else out[n] += bit; }
+      return out.map((t) => [o, t.trim()]);
+    });
     this.speech = { list, at: -1, until: 0, short, from: this.game.tick };
     this.nextLine();
   }
