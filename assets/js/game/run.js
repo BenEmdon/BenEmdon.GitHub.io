@@ -32,9 +32,11 @@ export const LATE = 4; // second types from here on
   to get further each time. The settings change how clever and how many
   they are, and what catches you when you fall. HP and hits come last.
 */
+// walkers and bosses: how hard each area bites, on top of the steady climb.
+// On Normal the first few fights are gentle and the second area isn't.
 export const MODES = {
-  easy: { name: "Easy", hp: 1, hit: 1, crowd: 0.5, most: 2, late: 5, tricks: 0.5, rest: 12, catch: "gentle", ambush: 0, hexes: false, ult: 0.7, heal: 0.4, startHp: 1.15 },
-  normal: { name: "Normal", hp: 1, hit: 1.05, crowd: 0.9, most: 3, late: LATE, tricks: 1, rest: 6, catch: "bargain", ambush: 0.25, hexes: true, ult: 1, heal: 0.2, startHp: 1 },
+  easy: { name: "Easy", hp: 1, hit: 1, crowd: 0.5, most: 2, late: 5, tricks: 0.5, rest: 12, catch: "gentle", ambush: 0, hexes: false, ult: 0.7, heal: 0.4, startHp: 1.15, walkers: [1, 1, 1, 1, 1, 1], bosses: [1, 1, 1, 1, 1, 1] },
+  normal: { name: "Normal", hp: 1, hit: 1.05, crowd: 0.9, most: 3, late: LATE, tricks: 1, rest: 6, catch: "bargain", ambush: 0.25, hexes: true, ult: 1, heal: 0.25, startHp: 1, walkers: [1, 1, 1.27, 1.05, 0.87, 0.86], bosses: [1, 1.25, 1.62, 0.94, 0.82, 0.84] },
 };
 
 export const weaknesses = (t) => KINDS_OF_HURT.filter((a) => TYPES[a].strong.includes(t));
@@ -127,8 +129,8 @@ export function party(rng, road, step) {
   const { foes } = road.steps[step];
   let n = 1;
   if (step > 1 || rng() < mode.crowd * 0.4) while (n < mode.most && rng() < mode.crowd * (n === 1 ? 1 : 0.25 + step * 0.06)) n += 1;
-  // Threes start at the third stop, and it's never three of the same.
-  if (step < 3) n = Math.min(n, 2);
+  // Threes start at the fourth stop, and it's never three of the same.
+  if (step < 4) n = Math.min(n, 2);
   // Gangs come in gangs.
   const out = [rng.pick(foes)];
   while (out.length < n) {
