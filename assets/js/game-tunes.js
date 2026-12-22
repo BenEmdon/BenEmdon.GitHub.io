@@ -109,9 +109,6 @@ setUpPage("tuning up", () => {
   };
   // The join is a little way into the second time round.
   const now = (row) => { const t = sound.where(); return t < row.seconds ? t : t - row.seconds * (1 - row.t.loop / row.steps); };
-    if (row) start(on, at); else { show(); drawAll(); }
-  }));
-  press();
   slide.addEventListener("input", () => { fill(); sound.energy(energy()); show(); drawAll(); });
   root.addEventListener("click", (e) => {
     const li = e.target.closest("li");
