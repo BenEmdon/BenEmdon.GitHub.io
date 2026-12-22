@@ -30,8 +30,8 @@ Object.assign(globalThis, {
   window: Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener: noop }), location: { search: "", origin: "", pathname: "/" }, addEventListener: noop }),
 });
 const at = "../../assets/js/game/";
-const { Game } = await import(`${at}play.js?v=k2`);
-const C = await import(`${at}castle.js?v=k2`);
+const { Game } = await import(`${at}play.js?v=k3`);
+const C = await import(`${at}castle.js?v=k3`);
 
 export async function walk(seed, { most = 400000, log = null } = {}) {
   shelf.clear();
@@ -47,6 +47,7 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
   ui.talk = (l, o) => { out.talked += l.length; talk(l, o); };
   g.fightWith = async () => { out.fights += 1; return { result: "won" }; };
   g.away = async () => null;
+  g.roofWith = async () => { out.roof = true; return { result: "won", ending: seed.length % 2 ? "home" : "driven" }; };
   const { swept, bitten } = g;
   g.swept = function s() { if (!this.busy) out.swims += 1; return swept.call(g); };
   g.bitten = function s(f) { out.bites += 1; return bitten.call(g, f); };
@@ -96,13 +97,14 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
       const far = (x, y) => Math.abs(x - t.x) + Math.abs(y - t.y) + 40 * (been.get(`${x},${y}`) || 0);
       let best = null;
       const seen = new Set();
-      for (let k = 0; k < 640 && C.boatAt(p, h.x, h.y); k += 1) {
+      const lap = Math.max(...p.boats.map((b) => b.go.length * (b.pace || 30))) > 640 ? 900 : 330;
+      for (let k = 0; k < lap * 2 && C.boatAt(p, h.x, h.y); k += 1) {
         await upd(1);
         if (h.go !== 0) continue;
         if (way(t, near)) { g.goTo(t.x, t.y); await until(() => !g.goal, 500); break; }
         const on = C.boatAt(p, h.x, h.y);
         for (let i = 0; i < on.w; i += 1) for (const [dx, dy] of Object.values(C.FACE)) { const [x, y] = [on.x + i + dx, on.y + dy]; if (C.solid(p, x, y) || C.boatAt(p, x, y)) continue; seen.add(`${x},${y}`); if (!best || far(x, y) < best[0]) best = [far(x, y), x, y]; }
-        if (k > 330 && best) { g.goTo(best[1], best[2]); if (g.goal) await until(() => !g.goal && h.go === 0, 700); break; }
+        if (k > lap && best) { g.goTo(best[1], best[2]); if (g.goal) await until(() => !g.goal && h.go === 0, 700); break; }
       }
       if (!C.boatAt(p, h.x, h.y)) for (const k of C.reachable(p, [h.x, h.y]).keys()) { const q = `${k % p.w},${Math.floor(k / p.w)}`; been.set(q, (been.get(q) || 0) + 1); }
     }
@@ -130,7 +132,7 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
       }
       const did = new Set();
       const been = new Map();
-      for (let round = 0; round < 16 && !left(); round += 1) {
+      for (let round = 0; round < 24 && !left(); round += 1) {
         const p = g.place;
         const f = g.room.at;
         for (const t of p.things.filter((q) => q.name === "torch" && !q.off)) { for (let k = 0; k < 6 && !g.run.torch; k += 1) await go(t); await until(() => idle() && g.run.torch, 3000); if (!g.run.torch) out.stuck.push(`torch: ${what}`); }
@@ -140,12 +142,16 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
         await until(idle, 300);
         if (s.type === "town" && !did.has("town")) { did.add("town"); for (const q of p.people) { if (!await go(q, true)) out.stuck.push(`${q.who} can't be got to: ${what}`); else { g.meet(q); g.fish = null; } } }
         if (s.type === "quiet" && !did.has("sit")) { did.add("sit"); const q = p.things.find((o) => o.sit); if (q && !q.flat) { if (await go(q, true)) { g.sit(q); await until(idle, 600); } else out.stuck.push(`sit: ${what}`); } }
-        if (s.type === "lair") { const b = p.foes[0]; if (b && !b.gone) { await go(b, true); if (!b.gone && idle()) g.strike(b); if (!await until(() => b.gone && idle(), 1500)) out.stuck.push(`boss: ${what}`); } }
+        if (s.type === "lair") { const b = p.foes[0]; if (b && !b.gone) { await go(b, true); if (!b.gone && idle()) g.strike(b); if (!await until(() => (b.gone && idle()) || out.over, 8000)) out.stuck.push(`boss: ${what}`); } }
         // Side trips first, then out, then whichever ladder's been used least.
         const L = Object.entries(p.links).filter(([, l]) => l.to && !l.shut && way(l)).sort((a, b) => (been.get(f + a[0]) || 0) - (been.get(f + b[0]) || 0));
-        const side = L.find(([k, l]) => l.to === "secret" && !been.has(f + k));
+        const side = L.find(([k, l]) => ["secret", "side"].includes(l.to) && !been.has(f + k));
         const out2 = async () => { const E = p.exits; for (let k = 0; k < E.length; k += 1) { const e = E[(n + k) % E.length]; if (!e.shut && await reach(e)) { if (await until(left, 1200)) return true; } } return false; };
         if (!side && f === "main" && (been.size || !L.length || s.type !== "danger") && await out2()) break;
+        // Shut out by the water: pull whichever lever you haven't lately.
+        const V = p.things.filter((q) => q.name === "lever" && way(q, true)).sort((a, b) => (been.get(`v${a.x},${a.y}`) || 0) - (been.get(`v${b.x},${b.y}`) || 0) || a.y - b.y)[0];
+        if (p.wet && p.exits.some((e) => way(e))) { await until(idle, 3000); continue; }
+        if (p.wet && V) { been.set(`v${V.x},${V.y}`, (been.get(`v${V.x},${V.y}`) || 0) + 1); const was = p.lever; if (await go(V, true)) { await until(idle, 3000); if (p.lever === was && beside(V)) g.use(V); await upd(20); } continue; }
         const pick = side || L[0];
         if (!pick) { await upd(150); continue; }
         been.set(f + pick[0], (been.get(f + pick[0]) || 0) + 1);

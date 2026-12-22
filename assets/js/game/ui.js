@@ -104,11 +104,19 @@ export class UI {
   }
 
   banner(name, line = "") {
-    this.el.banner.innerHTML = `<strong>${esc(name)}</strong>${line ? `<span>${esc(line)}</span>` : ""}`;
+    this.el.banner.innerHTML = `<strong>${esc(name)}</strong>${line ? `<span>${esc(line)}</span>` : ""}${this.along ? this.roadBar() : ""}`;
+    this.along = false;
     this.el.banner.hidden = false;
     this.speakUp(`${name}. ${line}`);
     clearTimeout(this.bannerTimer);
     this.bannerTimer = setTimeout(() => { this.el.banner.hidden = true; }, line ? 3600 : 2000);
+  }
+
+  // How far along the road you are: a dot for every stop, and the tower.
+  roadBar() {
+    const { road, stop } = this.game;
+    const n = road.rows.length;
+    return `<i class="dw-road" role="img" aria-label="${stop.row} of ${n - 1} stops along the road">${road.rows.map(([s], i) => `<b class="${i < stop.row ? "is-done" : i === stop.row ? "is-here" : ""}${i && s.area !== road.rows[i - 1][0].area ? " is-new" : ""}"></b>`).join("")}<em></em></i>`;
   }
 
   flash(text) {
@@ -176,8 +184,9 @@ export class UI {
     this.signs();
     if (g.cut) {
       const w = g.cut.words;
-      const n = w ? Math.min(w.length, Math.floor((g.cut.age - 40) / 90) + 1) : 0;
-      if (n !== this.said) { this.said = n; this.el.words.hidden = n < 1; if (n > 0) { this.el.words.innerHTML = w.slice(0, n).map((t) => `<span>${esc(t)}</span>`).join(""); this.speakUp(w[n - 1]); } }
+      const each = w && w.length > 2 ? 116 : 90;
+      const n = w ? Math.min(w.length, Math.floor((g.cut.age - 40) / each) + 1) : 0;
+      if (n !== this.said) { this.said = n; this.el.words.hidden = n < 1; if (n > 0) { this.el.words.innerHTML = w.slice(w.length > 2 ? n - 1 : 0, n).map((t) => `<span>${esc(t)}</span>`).join(""); this.speakUp(w[n - 1]); } }
     } else { this.said = -1; if (!this.el.words.hidden) this.el.words.hidden = true; if (!this.el.titled.hidden) this.el.titled.hidden = true; }
   }
 
@@ -185,7 +194,7 @@ export class UI {
   signs() {
     const g = this.game;
     const p = g.place;
-    const show = g.mode === "walk" && !g.cut && !this.open && p && p.exits.length > 1 && g.hero.y < 9 && g.fade === 0;
+    const show = g.mode === "walk" && !g.cut && !this.open && p && p.exits.length > 1 && !p.chimes && g.hero.y < 9 && g.fade === 0;
     const key = show ? p.id : "";
     if (key !== this.signed) {
       this.signed = key;
@@ -302,16 +311,17 @@ export class UI {
 
   over(o) {
     const lost = o.end === "lost";
+    const E = S.ENDS[o.end] || S.STRETCH;
     const s = o.stats;
     const mins = Math.max(1, Math.round(s.ticks / 3600));
     const link = `${window.location.origin}${window.location.pathname}?seed=${encodeURIComponent(o.word)}`;
     const rows = [["Got as far as", lost ? o.where : o.area], ["Fights", s.fights], ["Times seen", s.seen], ["Lamps lit", o.lamps], ["Sat down", s.sat], ["Minutes", mins]];
-    this.sheet(`<h2>${lost ? esc(o.wake) : S.STRETCH.name}</h2>${lost ? "" : S.STRETCH.lines.map((l) => `<p>${esc(l)}</p>`).join("")}
+    this.sheet(`<h2>${lost ? esc(o.wake) : E.name}</h2>${lost ? "" : E.lines.map((l) => `<p>${esc(l)}</p>`).join("")}
       <dl class="dw-stats">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       <p class="dw-hint">This road's word is <b>${esc(o.word)}</b>. ${esc(o.odd)}, that day.</p>
       <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>${lost ? "Get up" : "A new morning"}</button><button type="button" class="lf-btn" data-act="1">Same road again</button><button type="button" class="lf-btn lf-btn--quiet" data-act="2">Copy a link to it</button></div>`, null, "is-over");
     const g = this.game;
     this.acts = [() => { this.shut(); g.title(); }, () => { this.shut(); g.begin({ who: g.past.who, neck: g.past.neck, mode: o.mode, seed: o.word }); }, (b) => { const said = () => { b.textContent = "Copied"; }; if (navigator.clipboard) navigator.clipboard.writeText(link).then(said, () => { b.textContent = link; }); else b.textContent = link; }];
-    this.speakUp(lost ? o.wake : S.STRETCH.name);
+    this.speakUp(lost ? o.wake : E.name);
   }
 }

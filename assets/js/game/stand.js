@@ -69,6 +69,23 @@ const SHAPES = {
   float: () => box(6, 8, (s) => { s.rect(1, 1, 4, 3, "red3"); s.rect(1, 4, 4, 3, "bone4"); }),
   door: () => box(18, 22, (s) => { slab(s, 0, 0, 18, 22, "bark"); s.set(13, 12, "gold4"); }),
   waterfall: () => box(34, 46, (s) => { for (let x = 0; x < 34; x += 1) for (let y = 0; y < 46; y += 1) s.set(x, y, (x * 7 + y * 2) % 11 < 3 ? "ice4" : "ice3"); }),
+  // Rope and planks, joined up to whatever's next to it: up, right, down, left.
+  walk: (act) => box(18, 24, (s) => {
+    const [u, r, d, l] = [...(act || "1010")].map(Number);
+    const across = (r || l) && !(u || d);
+    s.rect(4, 20, 3, 3, "leaf1"); s.rect(12, 20, 3, 3, "leaf1");
+    s.rect(1, 2, 16, 16, "ink");
+    if (across) for (let x = 0; x < 16; x += 4) { s.rect(1 + x, 3, 3, 13, "bark4"); s.rect(1 + x, 3, 3, 2, "bark5"); s.rect(1 + x, 14, 3, 2, "bark3"); } else for (let y = 0; y < 16; y += 4) { s.rect(2, 2 + y, 14, 3, "bark4"); s.rect(2, 2 + y, 14, 1, "bark5"); }
+    if (!u) s.rect(1, 1, 16, 1, "bone3"); if (!d) { s.rect(1, 18, 16, 2, "bark2"); s.rect(1, 17, 16, 1, "bone3"); } if (!l) s.rect(0, 2, 1, 16, "bone3"); if (!r) s.rect(17, 2, 1, 16, "bone3");
+  }),
+  rungs: () => box(12, 20, (s) => { s.rect(1, 0, 2, 20, "bark2"); s.rect(9, 0, 2, 20, "bark2"); for (let y = 2; y < 20; y += 4) { s.rect(1, y + 1, 10, 1, "ink"); s.rect(1, y, 10, 1, "bark5"); } }),
+  peek: (act) => box(9, 5, (s) => { s.rect(0, 0, 9, 5, "ink"); if (act !== "shut") { s.rect(2, 1, 2, 2, "white"); s.rect(6, 1, 2, 2, "white"); } }),
+  bramble: () => box(20, 22, (s) => { s.oval(10, 13, 10, 9, "ink"); s.oval(10, 13, 9, 8, "leaf1"); for (let i = 0; i < 6; i += 1) { s.line(2 + i * 3, 21, 16 - i * 2, 4 + (i % 3) * 3, "leaf2"); s.set(4 + i * 2, 7 + ((i * 5) % 11), "leaf4"); } s.set(6, 9, "pink3"); s.set(13, 13, "pink3"); s.set(9, 16, "pink4"); }),
+  thorns: () => box(16, 12, (s) => { for (const [a, b, c, d] of [[0, 9, 8, 3], [15, 10, 7, 5], [2, 11, 13, 7], [1, 5, 6, 10]]) { s.line(a, b + 1, c, d + 1, "ink"); s.line(a, b, c, d, "leaf2"); } for (const [x, y] of [[4, 5], [11, 6], [8, 9]]) { s.rect(x - 1, y - 1, 3, 3, "ink"); s.rect(x - 1, y - 1, 2, 2, "pink3"); } }),
+  tray: () => box(18, 12, (s) => { s.oval(9, 9, 8, 3, "ink"); s.oval(9, 8, 7, 2, "bone3"); for (const x of [5, 9, 13]) { s.rect(x - 1, 2, 3, 5, "ink"); s.rect(x, 3, 1, 3, "gold4"); } }),
+  bucket: () => box(12, 12, (s) => slab(s, 0, 1, 12, 11, "bark")),
+  chime: (act) => box(12, 16, (s) => { s.rect(1, 0, 10, 2, "bark2"); for (let i = 0; i < 3; i += 1) s.rect(2 + i * 3 + (act === "swinging" && i === 1 ? 1 : 0), 2, 1, 7 + i * 2, "gold4"); }),
+  inn: () => box(66, 60, (s) => { slab(s, 0, 24, 66, 36, "bone"); slab(s, 0, 4, 66, 24, "red"); }),
   pillar: () => box(16, 34, (s) => { s.rect(1, 28, 14, 6, "ink"); s.rect(2, 29, 12, 4, "wall3"); s.rect(3, 5, 10, 24, "ink"); s.rect(4, 5, 8, 23, "wall2"); s.rect(4, 5, 3, 23, "wall4"); s.rect(10, 5, 2, 23, "wall1"); s.rect(1, 0, 14, 6, "ink"); s.rect(2, 1, 12, 4, "wall3"); s.rect(2, 1, 12, 1, "wall4"); }),
   bookcase: () => box(16, 28, (s) => { slab(s, 0, 0, 16, 28, "bark", 2); for (let j = 0; j < 3; j += 1) { s.rect(2, 3 + j * 8, 12, 6, "ink"); for (let i = 0; i < 5; i += 1) s.rect(2 + i * 2 + (i > 2 ? 1 : 0), 4 + j * 8 + ((i + j) % 2), 2, 5 - ((i + j) % 2), ["red3", "blue3", "leaf3", "gold3", "purple3"][(i + j * 2) % 5]); } }),
   watcher: (act, f) => box(24, 26, (s) => { s.oval(12, 11, 11, 10, "ink"); s.oval(12, 11, 10, 9, "purple3"); s.oval(9, 7, 5, 3, "purple4"); if (act === "shut" || act === "sleep") s.rect(5, 11, 14, 2, "ink"); else { s.oval(12, 11, 7, act === "spot" ? 7 : 5, "bone4"); s.oval(12 + [0, 2, 0, -2][f % 4], 11, 3, 3, act === "spot" ? "red2" : "ink"); } for (let i = 0; i < 3; i += 1) s.rect(7 + i * 4, 20, 2, 3 + ((i + f) % 3), "purple2"); }),
