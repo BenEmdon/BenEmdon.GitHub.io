@@ -10,6 +10,7 @@
 import { Look } from "./look.js?v=k3";
 import { LOOKS } from "./ground.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
+import { nameAt, lean, pickOf, chance as grain } from "./touch.js?v=k3";
 import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds, underWater } from "./castle.js?v=k3";
 
 // Ground painted past the edge of the map, for windows wider than a room.
@@ -18,13 +19,8 @@ const PY = 9;
 const DIR = { u: "up", d: "down", l: "left", r: "right" };
 const FOE = { ogre: "dune-ogre", crab: "teapot-crab", sandgolem: "sand-golem", cavewolf: "cave-wolf", woodwolf: "wood-wolf", crow: "storm-crow", boiler: "boiler-golem", longshadow: "long-shadow", nightwatch: "night-watch", lampmoths: "lamp-moths" };
 export const mapName = (id) => `map/${FOE[id] || id}`;
-// What stands on a tile that's in the way, by place. Two or three each.
-const TALLS = { wick: ["tree", "fruit", "tree"], desert: ["bigrock", "palm", "bigrock"], seaside: ["rock-pink", "palm"], forest: ["tree-deep", "tree"], field: ["tree-autumn", "haystack"], cave: ["rock-grey", "rock"], ruins: ["pillar", "rock-grey"], inside: ["bookcase"], halls: ["pillar"], cellars: ["barrel"], spire: ["pillar"], dawnspire: ["pillar"] };
-const LOWS = { wick: ["crate", "barrel"], desert: ["pot", "crate"], seaside: ["lobster-pot", "barrel", "crate"], forest: ["stump", "bush"], field: ["crate", "bush2"], cave: ["rock"], ruins: ["pot"], inside: ["crate"], halls: ["table"], cellars: ["barrel", "crate"], dawnspire: ["table"] };
 const CASTLE = { halls: ["#1b1230", "#3a1c34", "#8c3a50", "#a84c60", "#f0c878", "#5c3038", "#7c4848"], dawnspire: ["#0f0d20", "#241d40", "#3c3462", "#4c4478", "#a8a0d8", "#2c2448", "#544c80"] };
 CASTLE.spire = CASTLE.dawnspire;
-const grain = (x, y, s = 1) => { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const pickOf = (list, x, y) => list[Math.floor(grain(x, y, 9) * list.length)];
 const STANDS = { sweeper: "gardener", "net-mender": "maid" }; // till they're drawn
 // Whose house it is by the look of it.
 const houseOf = (p, o) => (p.type === "home" ? (o.mine ? "house-red" : o.hers ? "house-rose" : "house-blue") : p.look === "seaside" ? (p.type === "town" ? "house-stilt" : "house-teal") : p.look === "desert" ? "house-sand" : `house-${["straw", "teal", "blue", "rose"][o.tone % 4 || 0]}`);
@@ -59,39 +55,7 @@ export class MapView {
   }
 
   // Paint it before anybody's looking, so walking in doesn't stutter.
-  ready(p) { Look.ground(this.room(p)); this.grass(this.room(p)); if (p.tide) Look.ground(this.room(p, true)); }
-
-  // Long grass a blade at a time is thousands of little lines a frame. Here
-  // it's six pictures of each row, swaying, made once and quickly.
-  grass(room) {
-    const g = room._look;
-    if (!g) return [];
-    if (room.strips && room.strips.g === g) return room.strips.list;
-    const rows = new Map();
-    for (const row of Object.values(g.rows)) for (const b of row) { const y = Math.round(b[1] / 5) * 5; if (!rows.has(y)) rows.set(y, []); rows.get(y).push(b); }
-    const ink = g.look.hide.map(([r, q, b]) => (255 << 24) | (b << 16) | (q << 8) | r);
-    const list = [];
-    for (const [y, blades] of rows) {
-      let [x0, x1, top, low] = [1e9, 0, 1e9, 0];
-      for (const [x, by, h] of blades) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); top = Math.min(top, by - h); low = Math.max(low, by); }
-      x0 = Math.floor(x0) - 7; top -= 1;
-      const [w, tall] = [Math.ceil(x1) + 8 - x0, low + 2 - top];
-      const c = document.createElement("canvas");
-      c.width = w; c.height = tall * 6;
-      const x2 = c.getContext("2d");
-      const img = x2.createImageData(w, tall * 6);
-      const px = new Uint32Array(img.data.buffer);
-      for (let f = 0; f < 6; f += 1) for (const [x, by, h, i, big] of blades) {
-        const sw = Math.sin((f / 6) * Math.PI * 2 + x * 0.09) * 0.9;
-        for (let k = 0; k < h; k += 1) { const u = k / h; px[(f * tall + by - k - top) * w + Math.round(x + u * u * (i * 1.5 + sw)) - x0] = ink[Math.min(4, Math.max(0, Math.floor(u * 3.4 + (i < 0 ? 0.9 : 0) - (i > 1 ? 0.7 : 0) + big * 0.5)))]; }
-      }
-      x2.putImageData(img, 0, 0);
-      list.push({ y: y + 1, paint: (ctx, _x, _y, t) => { const f = Math.floor(t / 524) % 6; ctx.drawImage(c, 0, f * tall, w, tall, x0, top, w, tall); } });
-    }
-    g.rows = {};
-    Object.defineProperty(room, "strips", { value: { g, list }, enumerable: false, configurable: true, writable: true });
-    return list;
-  }
+  ready(p) { Look.ground(this.room(p)); if (p.tide) Look.ground(this.room(p, true)); }
 
   // What's on the screen, kept, for sliding away.
   snap() { const c = document.createElement("canvas"); c.width = this.w; c.height = this.h; c.getContext("2d").drawImage(this.canvas, 0, 0); return c; }
@@ -139,7 +103,7 @@ export class MapView {
     this.Y = Y;
 
     Look.ground(room);
-    const list = this.grass(room).slice();
+    const list = [];
     const far = this.tower(g, p, room);
     if (far) list.push(far);
     room.things = [];
@@ -150,17 +114,17 @@ export class MapView {
     // Things the art sorts itself, or a stand-in if it can't yet.
     const thing = (id, x, y, tw, th, act, o = {}, order = 0) => {
       const name = id === "house" ? houseOf(p, o) : id;
-      if (!order && Look.has(`prop/${name}`)) room.things.push({ name: `prop/${name}`, x: x + PX, y: y + PY, w: tw, h: th, act, ...o });
-      else put(`prop/${Look.has(`prop/${name}`) ? name : id}`, Math.round((x + PX + tw / 2) * T), Y(y + th - 1), { act, t, frame: act === "open" || act === "on" || act === "lit" ? 1 : 0, ...o }, order);
+      const wob = g.wob && g.wob.get(`${x},${y}`);
+      const [sx, sy] = wob ? lean(wob[1], tick - wob[0]) : [0, 0];
+      if (!order && Look.has(`prop/${name}`)) room.things.push({ name: `prop/${name}`, x: x + PX + sx / T, y: y + PY + sy / T, w: tw, h: th, act, ...o });
+      else put(`prop/${Look.has(`prop/${name}`) ? name : id}`, Math.round((x + PX + tw / 2) * T) + sx, Y(y + th - 1) + sy, { act, t, frame: act === "open" || act === "on" || act === "lit" ? 1 : 0, ...o }, order);
     };
     for (let y = 0; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) {
       const k = p.t[y][x];
-      // A row of things in a library is shelves. One on its own holds the roof up.
-      if (k === "o" && CASTLE[p.look] && (p.t[y][x - 1] === "o" || p.t[y][x + 1] === "o")) thing("bookcase", x, y, 1, 1, null, { gx: x, gy: y });
-      else if (k === "o") thing(pickOf(TALLS[p.look] || TALLS.wick, x, y), x, y, 1, 1, null, { gx: x, gy: y });
-      else if (k === "I") put("prop/rungs", X(x), Y(y) + 3, { gx: x, gy: y, foot: p.way === "treetops" && p.t[y + 1][x] !== "A" && p.t[y + 1][x] !== "I" }, -13);
-      else if (k === "A") put("prop/walk", X(x), Y(y) + 2, { gx: x, gy: y, act: [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([a, b]) => ("AI".includes(p.t[y + b][x + a]) ? "1" : "0")).join("") }, -12);
-      else if (k === "b") thing(pickOf(LOWS[p.look] || LOWS.wick, x, y), x, y, 1, 1, null, { gx: x, gy: y });
+      if (k === "o" || k === "b") { const n = nameAt(p, x, y); if (n) thing(n, x, y, 1, 1, null, { gx: x, gy: y }); } else if (k === "K") list.push({ y: Y(y), z: 0, paint: () => Stand.wall(ctx, (x + PX) * T, (y + PY) * T, p, x, y) });
+      else if (k === "I" && p.way === "treetops") list.push({ y: Y(y), z: p.t[y + 1][x] === "A" ? -2 : -13, paint: () => Stand.climb(ctx, (x + PX) * T, (y + PY) * T, p, x, y) });
+      else if (k === "I") put("prop/rungs", X(x), Y(y) + 3, { gx: x, gy: y }, -13);
+      else if (k === "A") list.push({ y: Y(y), z: 6, paint: () => Stand.deck(ctx, (x + PX) * T, (y + PY) * T, p, x, y) });
       else if (p.grown.includes(k)) thing("bramble", x, y, 1, 1, null, { gx: x, gy: y });
       else if ("pqyz".includes(k)) put("prop/thorns", X(x), Y(y), { gx: x, gy: y }, -14);
       else if (k === "G" || (!p.wet && (k === "1" || k === "2"))) thing("gate", x, y, 1, 1, tileAt(p, x, y) === "G" ? "shut" : "open");
@@ -176,7 +140,7 @@ export class MapView {
     for (const o of p.things) {
       if (o.off) continue;
       const act = { lamp: o.lit ? "lit" : o.catching ? "catching" : "dead", "torch-stand": o.lit ? "lit" : "dead", chest: o.open ? "open" : o.shaking ? "shaking" : "shut", "hum-chest": o.open ? "open" : "shut", lever: p.lever ? "on" : "off", candle: o.lit ? "lit" : "out", brazier: "lit" }[o.name] || null;
-      thing(o.name === "paperbird" ? "bird" : o.name, o.x, o.y, o.w, o.h, act, { tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers }, o.flat ? -14 : 0);
+      thing(o.name === "paperbird" ? "bird" : o.name === "shell" ? o.what : o.name, o.x, o.y, o.w, o.h, act, { tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers }, o.flat ? -14 : 0);
       if (o.name === "nest") { const up = o.up && g.tick - o.up < 200 ? g.tick - o.up : -1; put("map/gull", X(o.x) + (up >= 0 ? Math.round(Math.sin(up / 14) * 22) : 0), Y(o.y) - (up >= 0 ? 26 + Math.round(Math.cos(up / 10) * 6) : 5), { act: up >= 0 ? "walk" : "stand", dir: (tick >> 7) % 2 ? "left" : "right", t: t + o.x * 200 }, 2); }
       if (o.name === "plate" && o.roll) put("prop/roll", X(o.x), Y(o.y) - 2, {}, -13);
     }
@@ -216,18 +180,20 @@ export class MapView {
       if (run && run.torch && run.torchUp) gear.push("torch");
       const x = Math.round(hx + PX * T + T / 2);
       const y = Math.round(hy + (PY + 1) * T - 3);
-      put(`map/hero-${run && run.who === "her" ? "her" : "him"}`, x, y, { act, dir: DIR[hero.dir], up: tileAt(p, hero.x, hero.y) === "A" ? 5 : 0, t: hero.since ? t - hero.since : t, gear, neck: run ? run.neck : undefined, flash: hero.flash > 0 ? "hit" : null }, 1);
+      put(`map/hero-${run && run.who === "her" ? "her" : "him"}`, x, y, { act, dir: DIR[hero.dir], up: hero.up ? 12 : p.way === "treetops" && tileAt(p, hero.x, hero.y) === "I" ? 6 : 0, t: hero.since ? t - hero.since : t, gear, neck: run ? run.neck : undefined, flash: hero.flash > 0 ? "hit" : null }, hero.up ? 9 : 1);
       if (hero.held) put(`prop/${hero.held}`, x, y - 28, {}, 40);
     }
     if (g.bird) put("prop/bird", g.bird.x + PX * T, g.bird.y + PY * T, { flip: g.bird.vx > 0, frame: Math.floor(tick / 6) % 2 }, 60);
 
-    Look.scene(ctx, room, t, list, { floor: () => { if (p.look === "inside") this.walls(p); else if (CASTLE[p.look]) this.castle(p, t); this.water(p, t); this.sights(g, p, tick); this.beam(p, tick); this.going(g, tick); }, lights: this.lights(g, p, tick) });
+    Look.scene(ctx, room, t, list, { floor: () => { this.under(g, p, tick); if (p.look === "inside") this.walls(p); else if (CASTLE[p.look]) this.castle(p, t); this.water(p, t); this.sights(g, p, tick); this.beam(p, tick); this.going(g, tick); }, lights: this.lights(g, p, tick) });
 
     for (const [f, x, y] of marks) {
-      if (f.state === "alert" || f.state === "hunt") this.mark("!", x, y - 34 - Math.min(4, tick % 7));
-      else if (f.state === "heard") this.mark("?", x + 8, y - 30);
-      else if (f.state === "asleep") this.mark("z", x + 7 + ((tick >> 5) % 3), y - 28 - ((tick >> 4) % 6));
-      else if (f.reward && !f.boss && !f.wolf) this.prize(f.reward, x, y - 30 - ((tick >> 5) % 2));
+      // Over their heads, however tall they are. Over the bridge, if they're under one.
+      const tall = Math.max(16, Look.size(mapName(f.lead)).ay || 24) + (p.t[f.y][f.x] === "A" ? 8 : 0);
+      if (f.state === "alert" || f.state === "hunt") this.mark("!", x, y - tall - 8 - Math.min(4, tick % 7));
+      else if (f.state === "heard") this.mark("?", x + 6, y - tall - 5);
+      else if (f.state === "asleep") this.mark("z", x + 6 + ((tick >> 5) % 3), y - tall - 2 - ((tick >> 4) % 6));
+      else if (f.reward && !f.boss && !f.wolf) this.prize(f.reward, x, y - tall - 5 - ((tick >> 5) % 2));
     }
     if (g.pebble) { const b = g.pebble; const u = b.age / b.for; const [a, c] = [Math.round(b.x0 + (b.x1 - b.x0) * u + PX * T), Math.round(b.y0 + (b.y1 - b.y0) * u - Math.sin(u * Math.PI) * 26 + PY * T)]; ctx.fillStyle = "#1a1420"; ctx.fillRect(a - 1, c - 1, 4, 4); ctx.fillStyle = "#d9d2c2"; ctx.fillRect(a, c, 2, 2); }
     for (const s of g.sparks) { ctx.fillStyle = s.c || "#ffe9a8"; const n = s.big ? 2 : 1; ctx.fillRect(Math.round(s.x) + PX * T, Math.round(s.y) + PY * T, n, n); }
@@ -237,6 +203,31 @@ export class MapView {
     this.air(g, p, tick);
     if (g.slide) { const s = Math.round(g.slide.u * h); ctx.drawImage(this.canvas, 0, s - h); ctx.drawImage(g.slide.old, 0, s); }
     this.fade(g.fade || 0);
+  }
+
+  // What's on the ground itself: old paving, footprints, rings in the water,
+  // and the shade under a bridge.
+  under(g, p, tick) {
+    const { ctx } = this;
+    if (p.slabs === undefined) Object.defineProperty(p, "slabs", { value: p.t.some((r) => r.includes(";")) ? Stand.paving(p) : null, enumerable: false });
+    if (p.slabs) ctx.drawImage(p.slabs, PX * T, PY * T);
+    if (p.way === "treetops") { ctx.fillStyle = "rgba(14,30,34,.34)"; p.t.forEach((r, y) => r.forEach((k, x) => { if (k === "A") ctx.fillRect((x + PX) * T + 5, (y + PY) * T + 3, T, T); })); }
+    for (const [x, y, d, at] of g.prints || []) {
+      const [a, b] = [(x + PX) * T, (y + PY) * T];
+      const old = tick - at;
+      ctx.fillStyle = `rgba(120,72,40,${old > 420 ? 0.14 : 0.3})`;
+      const flat = d === "l" || d === "r";
+      for (const k of [0, 1]) if (flat) { ctx.fillRect(a + 3 + k * 7, b + 9 + k * 3, 3, 1); ctx.fillRect(a + 2 + k * 7, b + 10 + k * 3, 3, 1); } else { ctx.fillRect(a + 5 + k * 4, b + 4 + k * 6, 2, 3); }
+    }
+    for (const [x, y, at] of g.rings || []) {
+      const r = 2 + (tick - at) / 5;
+      if (r > 11) continue;
+      const [a, b] = [(x + PX) * T + 8, (y + PY) * T + 8];
+      ctx.fillStyle = `rgba(235,250,250,${0.9 - r / 14})`;
+      for (let i = 0; i < 20; i += 1) { const q = (i / 20) * Math.PI * 2; ctx.fillRect(Math.round(a + Math.cos(q) * r), Math.round(b + Math.sin(q) * r * 0.6), 1, 1); }
+    }
+    // The sea breathing in, before a wave: the wet sand shows further out.
+    if (p.tide && p.tide.surf && p.tide.state === "bell") { const u = p.tide.clock / 46; ctx.fillStyle = `rgba(255,255,255,${0.25 + (Math.sin(tick / 4) + 1) * 0.2})`; for (const [k, d] of p.tide.far) if (d > 0 && d <= p.tide.reach && (d > p.tide.reach * (1 - u) || d === p.tide.reach)) { const [a, b] = [((k % p.w) + PX) * T, (Math.floor(k / p.w) + PY) * T]; for (const [i, j] of [[3, 4], [10, 2], [6, 9], [13, 12]]) ctx.fillRect(a + i, b + j, 2, 1); } }
   }
 
   beyond(p) {

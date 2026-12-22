@@ -12,6 +12,7 @@
 */
 
 import { Look } from "./look.js?v=k3";
+import { TOUCH, nameAt, chance } from "./touch.js?v=k3";
 import * as C from "./castle.js?v=k3";
 import * as Road from "./road.js?v=k3";
 import * as Run from "./run.js?v=k3";
@@ -33,6 +34,8 @@ const SWIM = 6;
 
 const read = (key, other) => { try { return JSON.parse(localStorage.getItem(key)) || other; } catch { return other; } };
 const write = (key, value) => { try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); } catch { /* private windows: this visit only */ } };
+// The ways through that are worth seeing early.
+const LOVELY = { arches: 3, shore: 3, dunes: 1.5, caravan: 1.5, ruins: 1.5, treetops: 1 };
 const away = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
 export class Game {
@@ -98,15 +101,32 @@ export class Game {
     return s;
   }
 
+  // A word nobody typed. Of a few dozen, the one whose road goes most of
+  // the ways you haven't been yet. The word still decides everything.
+  fresh() {
+    const been = this.past.ways || {};
+    let best = null;
+    for (let n = 0; n < 24; n += 1) {
+      const word = Math.random().toString(36).slice(2, 8);
+      const s = this.seedOf(word);
+      const { legs } = Road.plan({ seed: s, road: Run.dealRun(s, "normal") });
+      const score = legs.reduce((a, l) => a - (been[l.way] || 0) * 3 + (!been[l.way] && LOVELY[l.way] ? LOVELY[l.way] - l.step * 0.4 : 0), 0);
+      if (!best || score > best[0]) best = [score, word];
+    }
+    return best[1];
+  }
+
   begin({ who, neck, mode, seed }) {
     Object.assign(this.past, { who, neck, mode });
     this.past.tries += 1;
     this.keepPast();
-    const word = (seed || Math.random().toString(36).slice(2, 8)).trim().toLowerCase();
+    const word = (seed || this.fresh()).trim().toLowerCase();
     const s = this.seedOf(word);
     this.run = Run.beginRun({ seed: s, mode, who, bag: "none", neck });
     this.run.w = { word, flags: {}, birds: 0, stats: { seen: 0, fights: 0, ticks: 0, sat: 0, lamps: 0 }, map: 0 };
     this.road = Road.plan(this.run);
+    for (const l of this.road.legs) { this.past.ways = this.past.ways || {}; this.past.ways[l.way] = (this.past.ways[l.way] || 0) + 1; }
+    this.keepPast();
     this.hero.off = false;
     this.busy = false;
     this.mode = "walk";
@@ -140,10 +160,10 @@ export class Game {
     for (const [name, p] of Object.entries(this.room.floors)) {
       floors[name] = {
         foes: p.foes.map((f) => [f.gone ? 1 : 0, f.state === "asleep" ? 1 : 0, f.state === "lurk" ? 1 : 0]), things: p.things.map((o) => ({ open: o.open, lit: o.lit, off: o.off, roll: o.roll, turn: o.turn, used: o.used })),
-        beasts: (p.animals || []).map((o) => [o.x, o.y, o.off ? 1 : 0, o.key ? 1 : 0]), links: Object.fromEntries(Object.entries(p.links).map(([k, l]) => [k, l.shut])), cart: p.cart ? [p.cart.x, p.cart.y, p.cart.at, p.cart.had] : undefined, grown: p.grown, lever: p.lever, opened: p.opened, gone: p.gone, done: p.done,
+        beasts: (p.animals || []).map((o) => [o.x, o.y, o.off ? 1 : 0, o.key ? 1 : 0]), links: Object.fromEntries(Object.entries(p.links).map(([k, l]) => [k, l.shut])), cart: p.cart ? [p.cart.x, p.cart.y, p.cart.at, p.cart.had] : undefined, grown: p.grown, lever: p.lever, opened: p.opened, gone: p.gone, smashed: p.smashed, done: p.done,
       };
     }
-    write(SAVE, { v: VERSION, run: this.run, stop: this.stop.id, floor: this.room.at, at: [h.x, h.y, h.dir], floors });
+    write(SAVE, { v: VERSION, run: this.run, stop: this.stop.id, floor: this.room.at, at: [h.x, h.y, h.dir, h.up ? 1 : 0], floors });
   }
 
   /* ---------- places ---------- */
@@ -160,8 +180,9 @@ export class Game {
     const h = this.hero;
     [h.x, h.y] = this.place.start;
     h.dir = "u";
-    if (saved && saved.at) [h.x, h.y, h.dir] = saved.at;
+    if (saved && saved.at) { [h.x, h.y, h.dir] = saved.at; }
     else if (stop.type === "home" && this.room.at === "main") { const d = this.place.things.find((o) => o.hers); if (d) [h.x, h.y] = [d.x + 1, d.y + 3]; }
+    h.up = !!(saved && saved.at && saved.at[3]);
     this.tray = false;
     this.lines();
     this.settle();
@@ -174,7 +195,7 @@ export class Game {
     (d.beasts || []).forEach(([x, y, off, key], i) => { const o = (p.animals || [])[i]; if (o) Object.assign(o, { x, y, fx: x, fy: y, off: !!off, key: !!key }); });
     for (const [k, shut] of Object.entries(d.links)) if (p.links[k]) p.links[k].shut = shut;
     if (p.cart && d.cart) { const [x, y, at, had] = d.cart; Object.assign(p.cart, { x, y, fx: x, fy: y, at, had, state: at >= p.cart.go.length ? "there" : "ready" }); }
-    Object.assign(p, { grown: d.grown || [], lever: d.lever, opened: d.opened, gone: d.gone || [], done: d.done });
+    Object.assign(p, { grown: d.grown || [], lever: d.lever, opened: d.opened, gone: d.gone || [], smashed: d.smashed || [], done: d.done });
     if (p.done) p.exits.forEach((e) => { e.shut = false; });
   }
 
@@ -190,6 +211,9 @@ export class Game {
     this.wantOut = null;
     if (this.mode !== "title") h.off = false;
     this.sparks = [];
+    this.rings = [];
+    this.prints = [];
+    if ((this.place.t[h.y] || [])[h.x] !== "A") h.up = false;
     this.fish = null;
     this.ui.hushAll();
     if (this.stop.type === "home") this.gate();
@@ -301,7 +325,7 @@ export class Game {
     if (p.wet) this.soon("levers");
     if (p.things.some((o) => o.name === "torch-stand")) this.soon("lamps");
     if (next.way === "barley") this.soon("barley");
-    if (next.type === "danger" && ["caravan", "cliffs", "treetops", "river"].includes(next.way)) this.soon(next.way);
+    if (next.type === "danger" && ["caravan", "cliffs", "treetops", "river", "arches", "shore"].includes(next.way)) this.soon(next.way);
     if (p.exits.length > 1 && !p.chimes) this.soon("fork");
   }
 
@@ -458,15 +482,18 @@ export class Game {
     const near = !!foe || !!who || (!!thing && !thing.flat);
     let to = [x, y];
     if (boat && !C.boatAt(p, h.x, h.y)) { this.goal = { boat, to }; this.mark = to; this.noise("tap"); return; }
+    const poke = !near && C.solid(p, x, y) && TOUCH[nameAt(p, x, y)] ? [x, y] : null;
+    if (poke) this.nudge(x, y); else if (near && thing) this.nudge(thing.x, thing.y, thing);
     if (!near && C.solid(p, x, y)) {
       // Not a place to stand: the nearest place that is.
-      const can = C.reachable(p, [h.x, h.y]);
+      const can = C.reachable(p, [h.x, h.y], h.up);
       let best = null;
-      for (const k of can.keys()) { const [a, b] = [k % p.w, Math.floor(k / p.w)]; const d = Math.hypot(a - x, b - y); if (d < 2.6 && (!best || d < best[0])) best = [d, a, b]; }
-      if (!best) { this.noise("no"); return; }
+      for (const k of can.keys()) { const [a, b] = [k % p.w, Math.floor(k / p.w)]; const d = Math.hypot(a - x, b - y); if (d < (poke ? 1.1 : 2.6) && (!best || d < best[0])) best = [d, a, b]; }
+      if (!best) { if (!poke) this.noise("no"); return; }
       to = [best[1], best[2]];
     }
-    this.goal = { to, near, foe: foe || null, who: who || null, thing: (near && thing) || null, slow: !!C.boatAt(p, h.x, h.y) };
+    if (poke && to[0] === h.x && to[1] === h.y) { h.dir = C.dirTo(h, poke); this.poke(x, y); return; }
+    this.goal = { to, near, poke, foe: foe || null, who: who || null, thing: (near && thing) || null, slow: !!C.boatAt(p, h.x, h.y) };
     this.mark = near ? [x, y] : to;
     if (!this.reroute() && !this.goal.slow) { this.halt(); this.noise("no"); return; }
     this.noise("tap");
@@ -491,8 +518,10 @@ export class Game {
     const avoid = this.watched();
     const tiles = [];
     if (goal.thing) for (let j = 0; j < h0; j += 1) for (let i = 0; i < w0; i += 1) tiles.push([goal.thing.x + i, goal.thing.y + j]); else tiles.push(goal.to);
-    for (const t of tiles) { const q = C.route(p, [h.x, h.y], t, { avoid, near: goal.near }); if (q && (!best || q.length < best.length)) best = q; }
-    this.path = best || C.route(p, [h.x, h.y], goal.to, { near: goal.near, foes: false });
+    for (const t of tiles) { const q = C.route(p, [h.x, h.y], t, { avoid, near: goal.near, up: !!h.up }); if (q && (!best || q.length < best.length)) best = q; }
+    // Round to the front of somebody, if it's not far, so they're facing you.
+    if (goal.who && best && !goal.who.go) { const front = C.route(p, [h.x, h.y], [goal.who.x, goal.who.y + 1], { avoid, up: !!h.up }); if (front && front.length <= best.length + 3) best = front; }
+    this.path = best || C.route(p, [h.x, h.y], goal.to, { near: goal.near, foes: false, up: !!h.up });
     return !!this.path;
   }
 
@@ -604,7 +633,8 @@ export class Game {
     h.act = null;
     const x = h.x + FACE[way][0];
     const y = h.y + FACE[way][1];
-    const foe = C.foeAt(p, x, y);
+    const up = C.level(p, h.x, h.y, x, y, h.up);
+    const foe = up ? null : C.foeAt(p, x, y);
     if (foe) { if (byHand || (this.goal && this.goal.foe === foe)) this.strike(foe); return false; }
     const beast = C.beastAt(p, x, y);
     if (beast) { if (byHand && beast.key) this.pet(beast); else this.shoo(beast); return false; }
@@ -617,7 +647,9 @@ export class Game {
     if (e && e.shut) { if (byHand || this.goal) { this.halt(); this.notYet(); } return false; }
     const k = C.tileAt(p, x, y);
     if (C.cartAt(p, x, y)) { if (byHand) this.getIn(); return false; }
-    if (C.solid(p, x, y) || !C.joins(p, h.x, h.y, x, y)) return false;
+    if (C.solid(p, x, y)) { if (byHand) this.poke(x, y); return false; }
+    if (up === null) return false;
+    h.up = up;
     h.fx = h.x;
     h.fy = h.y;
     h.x = x;
@@ -626,8 +658,9 @@ export class Game {
     h.go = h.pace;
     // A floor that was only ever going to take it once.
     if (C.tileAt(p, h.fx, h.fy) === "%") { p.gone.push(h.fy * p.w + h.fx); this.noise("crumble"); this.puff(h.fx, h.fy, "#b89060", 8); }
-    this.noise("step", k === "," ? "grass" : k === "=" || k === "A" || k === "I" ? "wood" : p.under ? "cellars" : { wick: "kingdom" }[p.look] || p.look);
-    if (k === "," && this.tick % 2) this.puff(x, y, "#a8c46a", 2);
+    this.noise("step", k === "," ? "grass" : k === "=" || up || k === "I" ? "wood" : k === ";" ? "stone" : p.under ? "cellars" : { wick: "kingdom" }[p.look] || p.look);
+    if (k === ",") this.puff(x, y, { desert: "#e8cc6c", field: "#f4cc64", seaside: "#b0d490" }[p.look] || "#a8c46a", 3);
+    else if (["desert", "seaside"].includes(p.look) && !p.under && [".", "w"].includes(p.t[y][x])) { this.prints.push([h.fx, h.fy, way, this.tick]); if (this.prints.length > 40) this.prints.shift(); if (this.running) this.puff(h.fx, h.fy, "#f0dcb0", 3); }
     return true;
   }
 
@@ -651,11 +684,22 @@ export class Game {
     if (o && o.flat) this.tread(o);
     this.snag(p.t[h.y][h.x]);
     this.gulls();
-    if (this.running && p.t[h.y][h.x] === "A") { this.noise("creaky"); this.tip("creak"); }
+    this.passing();
+    if (this.running && h.up) { this.noise("creaky"); this.tip("creak"); }
     this.greet();
+    // Fast asleep isn't the same as deaf.
+    if (this.running && !this.quiet) for (const f of p.foes) if (!f.gone && f.state === "asleep" && away(f, h) <= 2) this.wakes(f, 50);
     if (this.running && !this.quiet) for (const f of p.foes) if (!f.gone && ["round", "back"].includes(f.state) && away(f, h) <= 3 && !C.seenBy(p, f).length) C.noise(p, h.x, h.y, 3);
     if (this.sprung()) return true;
     return this.spotted();
+  }
+
+  wakes(f, wait = 60) {
+    if (f.state !== "asleep") return;
+    Object.assign(f, { state: "hunt", quick: true, sight: 3, wait, until: this.tick + 800 });
+    this.noise("growl");
+    this.shake = 6;
+    this.ui.toast(S.FINDS.lid);
   }
 
   // Too near a nest, and the whole bay hears about it.
@@ -693,6 +737,7 @@ export class Game {
     this.halt();
     if (!g) return;
     const o = g.foe || g.who || g.thing;
+    if (!o && g.poke && Math.abs(g.poke[0] - h.x) + Math.abs(g.poke[1] - h.y) === 1) { h.dir = C.dirTo(h, g.poke); this.poke(...g.poke); return; }
     if (!o) return;
     h.dir = o.w > 1 || o.h > 1 ? this.facing(o) : C.dirTo(h, [o.x, o.y]);
     if (g.foe) { if (!g.foe.gone) this.strike(g.foe); } else if (g.who) this.meet(g.who); else this.use(g.thing);
@@ -729,8 +774,8 @@ export class Game {
       if (f.cool > this.tick) continue;
       // Nobody looks twice at somebody with a tray, as long as they keep moving.
       if (this.tray && f.state !== "hunt" && !f.boss && this.idle < 55) continue;
-      const close = f.state === "hunt" && away(f, h) <= 1 && C.joins(p, f.x, f.y, h.x, h.y);
-      if (!close && !C.seenBy(p, f, this.unseenBy()).some(([x, y]) => x === h.x && y === h.y)) continue;
+      const close = f.state === "hunt" && away(f, h) <= 1 && !h.up && C.joins(p, f.x, f.y, h.x, h.y);
+      if (h.up || (!close && !C.seenBy(p, f, this.unseenBy()).some(([x, y]) => x === h.x && y === h.y))) continue;
       if (f.watcher) { this.told(f); continue; }
       if (f.boss) { this.boss(f); return true; }
       if (f.wolf && !this.run.torch) { this.bitten(f); return true; }
@@ -966,7 +1011,7 @@ export class Game {
   // Walk somewhere on your own two feet, in a scene.
   async stroll(x, y) {
     const h = this.hero;
-    for (const [a, b] of C.route(this.place, [h.x, h.y], [x, y], { foes: false }) || []) {
+    for (const [a, b] of C.route(this.place, [h.x, h.y], [x, y], { foes: false, up: !!h.up }) || []) {
       h.dir = C.dirTo(h, [a, b]);
       Object.assign(h, { fx: h.x, fy: h.y, x: a, y: b, go: 14, pace: 14 });
       this.noise("step", "stone");
@@ -1072,7 +1117,7 @@ export class Game {
         this.world(p);
         for (const f of p.foes) {
           if (f.state === "hunt" && f.until && this.tick > f.until) { f.state = "back"; f.quick = false; f.path = C.route(p, [f.x, f.y], f.home, { foes: false }) || []; }
-          if (!f.boss) C.stepFoe(p, f, [this.hero.x, this.hero.y]);
+          if (!f.boss) C.stepFoe(p, f, [this.hero.x, this.hero.y, this.hero.up]);
         }
         this.beasts(p);
         this.walk();
@@ -1095,11 +1140,110 @@ export class Game {
     if (h.go > 0 && !h.rode) for (const b of p.boats) if (b.move === 0 && (b === on || b === C.boatAt(p, h.fx, h.fy))) b.wait = Math.max(b.wait, 2);
     for (const n of C.weather(p)) {
       if (n === "whistle") this.noise("wind", 0);
-      else if (n === "gust") { this.noise("wind", 1); this.tip("gust"); } else if (n === "bell") { this.noise("bellbuoy"); this.tip("tide"); } else if (n === "tide") this.noise("wave"); else if (n === "wave" && this.tick % 2) this.noise("splash"); else if (n === "bump") this.noise("creaky"); else this.carted(n);
+      else if (n === "gust") { this.noise("wind", 1); this.tip("gust"); } else if (n === "bell") { this.noise("bellbuoy"); this.tip("tide"); } else if (n === "tide") this.noise("wave"); else if (n === "draws") { this.noise("bellbuoy"); this.tip("surf"); } else if (n === "left") this.washedUp(p); else if (n === "wave" && this.tick % 2) this.noise("splash"); else if (n === "bump") this.noise("creaky"); else this.carted(n);
     }
     if (this.riding) { const { cart } = p; Object.assign(h, { x: cart.x, y: cart.y, fx: cart.fx, fy: cart.fy, go: cart.move, pace: C.CART }); if (this.wantOut && !cart.move) this.getOut(...this.wantOut); return; }
     if (on && on.move === (on.pace || C.BOAT) && h.go === 0) { const [dx, dy] = FACE[on.went]; Object.assign(h, { fx: h.x, fy: h.y, x: h.x + dx, y: h.y + dy, go: (on.pace || C.BOAT) + 1, pace: on.pace || C.BOAT, rode: true }); }
-    if (h.go === 0 && p.tide && C.tileAt(p, h.x, h.y) === "~") this.swept();
+    if (h.go === 0 && p.tide && C.tileAt(p, h.x, h.y) === "~") { if (p.tide.surf) this.doused(p); else this.swept(); }
+    if (p.tide && p.tide.surf && p.tide.level) this.prints = this.prints.filter(([x, y]) => !C.underWater(p, x, y));
+    if (this.tick % 30 === 0) { this.prints = this.prints.filter((q) => this.tick - q[3] < 700); this.rings = this.rings.filter((q) => this.tick - q[2] < 50); }
+    this.standing(p);
+  }
+
+  // A wave's got you. It puts you down further up the beach, minus something.
+  doused(p) {
+    const h = this.hero;
+    if (this.busy) return;
+    let best = null;
+    for (const k of C.reachable(p, [h.x, h.y]).keys()) { const [x, y] = [k % p.w, Math.floor(k / p.w)]; if (p.t[y][x] === "w" || C.solid(p, x, y) || C.foeAt(p, x, y) || C.exitAt(p, x, y)) continue; const d = Math.abs(x - h.x) + Math.abs(y - h.y) * 1.4 - (y > h.y ? 0.5 : 0); if (!best || d < best[0]) best = [d, x, y]; }
+    this.halt();
+    this.letGo();
+    this.noise("splash");
+    this.puff(h.x, h.y, "#e8fbff", 16);
+    this.shake = 6;
+    if (!best) return;
+    Object.assign(h, { fx: h.x, fy: h.y, x: best[1], y: best[2], go: 18, pace: 18, act: "startled", since: (this.tick * 1000) / 60 });
+    this.frames(24).then(() => { if (h.act === "startled") h.act = null; });
+    const r = this.run;
+    const n = (this.w.doused = (this.w.doused || 0) + 1);
+    if (r.coins > 0) { this.coins(-Math.min(3, r.coins)); this.ui.toast(S.SURF.coins[n % S.SURF.coins.length]); } else if (r.pebbles > 0) { r.pebbles -= 1; this.ui.toast(S.SURF.pebble); this.ui.refresh(); } else this.ui.toast(S.SURF.nothing);
+  }
+
+  // What the last wave left. The next one wants it back.
+  washedUp(p) {
+    for (const o of p.things) if (o.name === "shell") o.off = true;
+    p.things = p.things.filter((o) => o.name !== "shell");
+    const n = p.tide.n || 0;
+    if (chance(n, p.w, 5) > 0.7) return;
+    const spots = [...p.tide.far].filter(([k, d]) => d > 0 && d <= p.tide.reach && p.t[Math.floor(k / p.w)][k % p.w] === "w").map(([k]) => [k % p.w, Math.floor(k / p.w)]).filter(([x, y]) => Math.abs(y - this.hero.y) < 8);
+    if (!spots.length) return;
+    const [x, y] = spots[Math.floor(chance(n, p.h, 6) * spots.length)];
+    p.things.push({ name: "shell", what: chance(n, 3, 7) < 0.2 ? "bottle" : "shell", x, y, w: 1, h: 1, flat: true });
+  }
+
+  // People face the way you'd meet them, and have a look about now and then.
+  standing(p) {
+    if (this.stop.type === "home" && this.busy) return;
+    for (const o of p.people) {
+      if (o.off || o.turned > this.tick || o.act) continue;
+      const beat = (this.tick + o.x * 97 + o.y * 61) % 520;
+      o.dir = beat < 46 && o.rest !== "u" ? ((o.x + Math.floor(this.tick / 520)) % 2 ? "l" : "r") : o.rest || "d";
+    }
+  }
+
+  /* ---------- everything answers ---------- */
+
+  // The first thing that happens, wherever you are when you tap it.
+  nudge(x, y, o = null) {
+    const name = o ? o.name : nameAt(this.place, x, y);
+    const how = TOUCH[name];
+    if (!how) return;
+    this.wob = this.wob || new Map();
+    this.wob.set(`${x},${y}`, [this.tick, how.move]);
+    if (name === "water") { this.rings.push([x, y, this.tick]); this.noise("splash"); return; }
+    if (how.puff) this.puff(x, y - (["sway"].includes(how.move) ? 1 : 0), how.puff, how.kind === "show" ? 3 : 6);
+    if (how.noise && !o) this.noise(how.noise);
+  }
+
+  // And what happens once you've got a hand on it.
+  poke(x, y) {
+    const p = this.place;
+    const name = nameAt(p, x, y);
+    const how = TOUCH[name];
+    if (!how || (this.poked && this.poked[0] === y * p.w + x && this.tick - this.poked[1] < 24)) return;
+    this.poked = [y * p.w + x, this.tick];
+    this.nudge(x, y);
+    const key = y * p.w + x;
+    const n = (p.pokes = p.pokes || new Map()).set(key, (p.pokes.get(key) || 0) + 1).get(key);
+    const luck = chance(x * 7 + this.stop.row * 31, y * 13, this.run.seed.length + 3);
+    const tell = () => { const said = (this.w.said = this.w.said || {}); const i = said[name] || 0; if (how.says && how.says[i]) { said[name] = i + 1; this.ui.toast(how.says[i]); } };
+    if (name === "water") { if (luck < 0.3) { this.puff(x, y, "#e8fbff", 12); if (!this.w.said || !this.w.said.fish) { (this.w.said = this.w.said || {}).fish = 1; this.ui.toast("A fish looks at you. It's seen better."); } } return; }
+    if (how.far && (how.breaks ? n >= how.breaks : n === 1) && !this.quiet) C.noise(p, x, y, how.far);
+    if (how.breaks && n >= how.breaks) {
+      p.smashed.push(key);
+      this.noise("crumble");
+      this.puff(x, y, how.puff, 16);
+      if (luck < 0.5) { this.coins(1 + Math.floor(luck * 8)); tell(); }
+      this.save();
+      return;
+    }
+    if (how.drops && n === 1) {
+      if (how.drops === "apple" && luck < 0.45) { this.heal(2); tell(); } else if (how.drops === "coin" && luck < 0.5) { this.coins(1); tell(); } else if (how.drops === "coconut") { this.noise("land"); this.shake = 4; tell(); } else if (how.drops === "bird" && luck < 0.5) { this.noise("bird"); for (let i = 0; i < 3; i += 1) this.sparks.push({ x: x * T + 6, y: y * T - 14, vx: 0.7 + i * 0.3, vy: -1 - i * 0.2, g: 0, life: 70, c: "#fbf3df", big: true }); tell(); } else if (how.drops === "needle" && luck < 0.3) { this.coins(5); tell(); }
+      return;
+    }
+    if (!how.breaks && !how.drops) tell();
+  }
+
+  // Things that notice you going by.
+  passing() {
+    const h = this.hero;
+    const p = this.place;
+    for (const [dx, dy] of Object.values(FACE)) {
+      const [x, y] = [h.x + dx, h.y + dy];
+      const name = nameAt(p, x, y);
+      if (!name) continue;
+      if (name === "water") { if (chance(x + this.tick, y, 2) < 0.12) { this.rings.push([x, y, this.tick]); if (chance(x, y + this.tick, 4) < 0.4) this.noise("splash"); } } else if (TOUCH[name] && TOUCH[name].kind === "pass") { this.wob = this.wob || new Map(); if (this.tick - ((this.wob.get(`${x},${y}`) || [-99])[0]) > 60) this.nudge(x, y); }
+    }
   }
 
   // What the sand merchant's up to.
@@ -1285,7 +1429,7 @@ export class Game {
   }
 
   speak(o, list) {
-    o.dir = away(o, this.hero) < 5 ? C.dirTo(o, [this.hero.x, this.hero.y]) : o.dir;
+    if (away(o, this.hero) < 2) { o.dir = C.dirTo(o, [this.hero.x, this.hero.y]); o.turned = this.tick + 260; }
     if (o.line !== undefined && list === o.say) { const had = (this.past.heard[o.who] = this.past.heard[o.who] || []); if (!had.includes(o.line)) had.push(o.line); this.keepPast(); }
     this.ui.talk(list.map((t) => [o, t]));
   }
@@ -1453,7 +1597,7 @@ export class Game {
       this.hold("bird", 200);
       if (again && old("queen")) this.ui.talk([[this.who("queen"), S.REMEMBER.queen[0][0]], [this.who("guard"), old("guard")[0]]]);
       else this.ui.talk(S.HOME.queen.map(([w, t]) => [this.who(w), t]));
-      this.frames(230).then(() => { const q = this.who("queen"); if (q) q.dir = "l"; }); // she looks at the hill
+      this.frames(230).then(() => { const q = this.who("queen"); if (q) { q.dir = "l"; q.turned = this.tick + 400; } }); // she looks at the hill
       return;
     }
     if (!f.smithed && by("smith", 2)) { f.smithed = true; this.speak(this.who("smith"), again ? old("smith") : S.HOME.smith.first); return; }
@@ -1608,7 +1752,8 @@ export class Game {
   }
 
   tread(o) {
-    if (o.name === "tray" && !this.tray) { o.off = true; this.tray = true; this.hero.held = "tray"; this.noise("pick"); this.ui.toast(S.FINDS.tray); } else if (o.name === "torch") this.takeTorch(o);
+    if (o.name === "shell") { o.off = true; this.puff(o.x, o.y, "#ffe9f0", 8); if (o.what === "bottle") { this.noise("pick"); this.ui.toast(S.SURF.bottle[(this.w.bottles = (this.w.bottles || 0) + 1) % S.SURF.bottle.length]); this.coins(4); } else { this.coins(2); this.tip("shell"); } }
+    else if (o.name === "tray" && !this.tray) { o.off = true; this.tray = true; this.hero.held = "tray"; this.noise("pick"); this.ui.toast(S.FINDS.tray); } else if (o.name === "torch") this.takeTorch(o);
     else if (o.name === "paperbird") { o.off = true; this.w.birds += 1; this.noise("rustle"); this.hold("bird", 90); this.ui.letter([S.DRAFT[(this.stream("lines/draft").int(5) + this.w.birds) % S.DRAFT.length]], () => this.save(), { small: true, note: S.BIRD[Math.min(1, this.w.birds - 1)] }); }
   }
 
@@ -1630,7 +1775,7 @@ export class Game {
       case "shed": this.shed(); break;
       case "bench": case "steps": if (o.sit) this.sit(o); else if (o.palace) this.ui.toast(H.palace); break;
       case "house": this.ui.toast(this.stop.type === "home" ? (o.hers ? H.hers : o.mine ? "Home. You've only just left it." : H.house) : r.pick(S.HOUSE)); this.noise("knock"); break;
-      case "window": if (o.view || o.yard) { const n = this.run.lamps.length; this.ui.toast(o.yard ? "The courtyard's got a round pond in it, with four small ones along one side." : n ? `The whole road, down there in the dark. ${n === 1 ? "One light on it." : `${n} lights on it.`}` : "The whole road, down there in the dark. All of it dark."); break; }
+      case "window": if (o.view || o.yard) { const n = this.run.lamps.length; this.ui.toast(o.yard ? "There's a pond in the courtyard, shaped like a foot. You decide that's a coincidence." : n ? `The whole road, down there in the dark. ${n === 1 ? "One light on it." : `${n} lights on it.`}` : "The whole road, down there in the dark. All of it dark."); break; }
       // falls through
       case "bakery": case "bed": case "sign": this.ui.toast(H[o.name] || "It's a sign."); break;
       case "table": if (o.soup && !o.used) { o.used = true; this.ui.toast(S.FINDS.soup.join(" ")); this.heal(10); this.run.coins = Math.max(0, this.run.coins - 1); this.save(); } else this.ui.toast(o.soup ? "An empty bowl, and your coin." : H.table); break;
@@ -1652,7 +1797,10 @@ export class Game {
     this.band("jingle", "find");
     await this.frames(24);
     this.busy = false;
-    await this.gives(o.holds || "coins", `${this.stop.id}.${this.room.at}.${o.x}`);
+    // The lid's louder than it looks. Whoever was sleeping on it hears about it.
+    const near = this.place.foes.find((f) => !f.gone && f.state === "asleep" && f.heavy && away(f, o) <= 4);
+    await this.gives(near ? "rare" : o.holds || "coins", `${this.stop.id}.${this.room.at}.${o.x}`);
+    if (near) this.wakes(near, 70);
     this.save();
   }
 
