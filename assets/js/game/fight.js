@@ -1,5 +1,5 @@
 /*
-  Lamplight Keep: the rules of a fight.
+  The Long Road to Dawnspire: the rules of a fight.
 
   You, up to three allies in front of you, up to three enemies. No page,
   no clock: play() and finish() change the state and write down what
@@ -8,18 +8,22 @@
   the numbers were set.
 */
 
-import { CARDS, KEEPS, ALLIES, TYPES, CURSES, matchup, bestAgainst, costOf, num, allyStats } from "./cards.js?v=k2";
-import { FOES, SHRINK } from "./foes.js?v=k2";
+import { CARDS, KEEPS, ALLIES, CURSES, matchup, bestAgainst, costOf, num, allyStats } from "./cards.js?v=k2";
+import { FOES, SHRINK, POWER } from "./foes.js?v=k2";
+import { MODES, typesOf } from "./run.js?v=k2";
 
 export const HAND = 9;
 export const FRONT = 3;
-export const HARD = 1.04; // how hard everybody hits in the first castle
+export const RENT = 60;
+export const RAISE = 3; // turns before the torch can go up again
 
 export class Fight {
-  // run: { hp, max, deck, keeps, coins, level }.
+  // run: { hp, max, deck, keeps, coins, step, mode, torch }.
   // how: "seen", "ambush" (you jumped out) or "lurk" (they did).
   constructor(party, run, rng, how = "seen") {
     this.run = run;
+    this.mode = MODES[run.mode || "normal"];
+    this.step = run.step || 1;
     this.rng = rng;
     this.log = [];
     this.turn = 0;
@@ -31,10 +35,19 @@ export class Fight {
     this.traps = []; // set and waiting
     this.hexed = []; // curses that got through, for the run to keep
     this.foes = [];
+    this.last = 0; // your biggest hit last turn, for the Echo
+    this.lit = 0; // the turn the torch was up
+    this.torchAt = 1; // the turn it can next go up
+    this.held = []; // what the Landlord's holding on to
+    this.water = 0;
     party.forEach((id, i) => this.arrive(id, SHRINK[party.length], i));
+    if (how === "ambush") for (const f of this.foes) f.guard = false;
     this.target = this.foes[0].uid;
     this.pile = rng.shuffle(run.deck.map((c) => ({ ...c })));
     this.hand = [];
+    // Cornerstones are always there from the start.
+    const firsts = this.pile.filter((c) => CARDS[c.id].rare === 4);
+    this.pile = [...this.pile.filter((c) => CARDS[c.id].rare !== 4), ...firsts];
     this.gone = [];
     this.out = [];
     this.how = how;
@@ -55,15 +68,19 @@ export class Fight {
 
   arrive(id, shrink = 1, i = 0) {
     const def = FOES[id];
-    const hp = Math.round(def.hp * 1.12 * shrink * (1 + 0.09 * ((this.run.level || 1) - 1)));
-    const foe = { uid: `f${(this.ids += 1)}`, id, def, name: def.name, type: def.type, types: def.types.slice(), hp, max: hp, block: 0, power: 0, thorns: 0, burn: 0, chill: 0, shock: 0, stun: 0, step: def.boss ? 0 : i % def.turns.length, raging: false, soft: shrink < 0.8 ? 0.8 : 1 };
+    const hp = Math.round(def.hp * shrink * POWER[def.boss ? "boss" : "hp"][this.step] * this.mode.hp);
+    const types = typesOf(id, this.step, this.mode);
+    const foe = { uid: `f${(this.ids += 1)}`, id, def, name: def.name, type: types[0] === "plain" ? null : types[0], types, hp, max: hp, block: 0, power: 0, thorns: 0, burn: 0, chill: 0, shock: 0, stun: 0, step: def.boss ? 0 : i % def.turns.length, raging: false, soft: shrink < 0.8 ? 0.82 : 1 };
+    if (def.family === "shield") foe.guard = true;
+    if (def.family === "sleeper") { foe.asleep = 3; foe.step = 0; foe.woken = Math.round(hp * 0.3); }
+    if (def.family === "flyer") foe.step = i % 2;
     this.foes.push(foe);
     return foe;
   }
 
   // Everything the screen needs, as it stood when this happened.
   say(type, data = {}) {
-    const s = (o) => ({ uid: o.uid, hp: o.hp, max: o.max, block: o.block || 0, burn: o.burn || 0, chill: o.chill || 0, shock: o.shock || 0, power: o.power || 0, thorns: o.thorns || 0, stun: o.stun || 0, type: o.type, types: o.types, charge: o.charge || 0, raging: !!o.raging });
+    const s = (o) => ({ uid: o.uid, hp: o.hp, max: o.max, block: o.block || 0, burn: o.burn || 0, chill: o.chill || 0, shock: o.shock || 0, power: o.power || 0, thorns: o.thorns || 0, stun: o.stun || 0, type: o.type, types: o.types, charge: o.charge || 0, raging: !!o.raging, guard: !!o.guard, asleep: o.asleep || 0, up: !!o.up, eaten: o.eaten || 0, lit: this.isLit(o), coat: o.def.coat && o.raging ? (o.step % 2 === 0 ? "lit" : "dark") : null, wary: o.def.drill ? o.drilled || null : null, holding: o.id === "landlord" ? this.held.length : 0 });
     this.log.push({ type, ...data, now: { hp: this.run.hp, me: { ...this.me }, foes: this.foes.map(s), allies: this.allies.map(s), traps: this.traps.map((t) => t.id) } });
   }
 
@@ -77,9 +94,15 @@ export class Fight {
       const keep = Math.max(0, ...this.works.filter((w) => w.id === "window").map((w) => w.n));
       me.block = Math.min(me.block, keep);
     }
+    this.last = this.best || 0;
+    this.best = 0;
+    for (const f of this.alive()) f.hurt = false;
     me.energy = 3 + me.nextEnergy + (first && this.has("candle") ? 1 : 0) + (first ? { ambush: 1, lurk: -1 }[this.how] || 0 : 0) + (this.has("pocket") && this.run.deck.length <= 12 ? 1 : 0);
+    me.energy = Math.max(1, me.energy);
     me.nextEnergy = 0;
     me.played = 0;
+    this.reset = false;
+    this.struck = false;
     me.encore = 0;
     me.surge = 0;
     me.kinds = [];
@@ -95,13 +118,43 @@ export class Fight {
     for (const a of this.allies) if (a.def.guard) this.shield(a.def.guard);
     this.settle();
     if (this.over) return;
-    let n = 5 + (first && this.has("wing") ? 2 : 0) + (first ? { ambush: 2, lurk: -2 }[this.how] || 0 : 0);
+    let n = 5 + (first && this.has("wing") ? 2 : 0) + (first && this.has("mothcape") ? 2 : 0) + (first ? { ambush: 2, lurk: -2 }[this.how] || 0 : 0);
     if (this.has("hourglass")) n -= 1;
     if (this.has("cloak")) n -= 1;
     n += this.me.nextDraw || 0;
     this.me.nextDraw = 0;
+    if (this.water >= 3) n -= 1;
+    this.tied = null;
     this.draw(n);
+    if (this.hand.length && this.alive().some((f) => f.def.tie)) { const c = this.rng.pick(this.hand); this.tied = c.uid; this.say("tied", { id: c.id }); }
   }
+
+  /* ---------- the torch ---------- */
+
+  get canRaise() { return !!this.run.torch && !this.over && this.turn >= this.torchAt; }
+  raise() {
+    if (!this.canRaise) return false;
+    this.lit = this.turn;
+    this.torchAt = this.turn + RAISE;
+    for (const f of this.alive()) if (f.indoors) { f.indoors = false; f.block = 0; this.say("smoked", { uid: f.uid }); }
+    this.say("torch");
+    return true;
+  }
+
+  // A shadow that's lit up can be hit by anything.
+  isLit(f) { return this.lit === this.turn || f.burn > 0 || f.lit === this.turn || (f.raging && f.def.coat && f.step % 2 === 0); }
+  matches(type, f) {
+    let x = matchup(type, f.types);
+    if (x === 0 && (!type || type === "plain") && this.isLit(f)) x = matchup("plain", f.types.filter((t) => t !== "shadow"));
+    return x;
+  }
+
+  // Whether something in the air can be reached.
+  reaches(f, type, all) { return !f.up || all || type === "storm" || type === "light"; }
+
+  curses() { return this.run.deck.filter((c) => CARDS[c.id].kind === "curse").length; }
+  works_(id) { return this.works.some((w) => w.id === id); }
+  get room() { return this.works_("everybody") ? 5 : FRONT; }
 
   draw(n) {
     for (let i = 0; i < n; i += 1) {
@@ -147,12 +200,14 @@ export class Fight {
   costNow(c) {
     if (this.has("bells") && this.me.total % 4 === 3) return 0;
     if (this.has("toolbox") && CARDS[c.id].kind === "charm") return 0;
-    return Math.max(0, costOf(c) - (this.has("lantern") && CARDS[c.id].kind === "artifact" ? 1 : 0));
+    if (CARDS[c.id].kind === "curse" && (this.works_("badcompany") || this.has("veil"))) return 0;
+    if (CARDS[c.id].kind === "strike" && this.has("oddgloves") && !this.struck) return 0;
+    return Math.max(0, costOf(c) + (this.tied && this.tied === c.uid ? 1 : 0) - (this.has("lantern") && CARDS[c.id].kind === "artifact" ? 1 : 0));
   }
 
   canPlay(c) {
     if (this.over || CARDS[c.id].kind === "junk") return false;
-    if (CARDS[c.id].kind === "summon" && this.allies.length >= FRONT) return false;
+    if (CARDS[c.id].kind === "summon" && this.allies.length >= this.room) return false;
     if (CARDS[c.id].kind === "charm" && !this.allies.length) return false;
     return this.costNow(c) <= this.me.energy;
   }
@@ -160,7 +215,7 @@ export class Fight {
   // Why not, in words, for a card that won't go.
   why(c) {
     if (CARDS[c.id].kind === "junk") return "It can't be played.";
-    if (CARDS[c.id].kind === "summon" && this.allies.length >= FRONT) return "There's only room for three summons.";
+    if (CARDS[c.id].kind === "summon" && this.allies.length >= this.room) return "There's only room for three summons.";
     if (CARDS[c.id].kind === "charm" && !this.allies.length) return "There's nobody to put it on.";
     return "Not enough energy.";
   }
@@ -181,16 +236,22 @@ export class Fight {
     if (d.kind === "spell" && (me.spells += 1) % 3 === 0 && this.has("hat")) times += 1;
     if (!me.kinds.includes(d.kind)) me.kinds.push(d.kind);
     this.say("play", { card: c });
+    if (d.kind === "strike") this.struck = true;
+    if (d.kind === "guard") this.guarded = true;
+    this.pushed = false;
+    if (this.works_("oldstorm") && me.played % 2 === 0) me.power += 1;
+    if (d.kind === "curse" && (this.works_("badcompany") || this.has("veil"))) this.draw(1);
     for (let k = 0; k < times && !this.over; k += 1) this.resolve(c, d);
     if (d.kind === "artifact" && this.has("lantern")) this.draw(1);
     if (d.kind === "potion" && this.has("cork") && !this.corked) { this.corked = true; this.gone.push(c); } else if (["summon", "artifact", "charm", "curse", "potion"].includes(d.kind) || d.once) this.out.push(c);
     else this.gone.push(c);
     if (this.has("settings") && me.kinds.length >= 3 && !this.laid) { this.laid = true; me.energy += 2; this.say("energy", { n: 2 }); }
     for (const w of this.works) {
-      if (w.id === "forge" && (d.type === "fire" || d.type === "steel") && w.card !== c) this.shield(w.n);
+      if (w.id === "forge" && (d.type === "fire" || d.type === "stone") && w.card !== c) this.shield(w.n);
       if (w.id === "vane" && me.played % 3 === 0 && this.alive().length) this.strike(this.rng.pick(this.alive()), w.n, { type: "storm", flat: true });
       if (w.id === "cairn" && d.kind === "guard" && this.alive().length) this.strike(this.rng.pick(this.alive()), w.n, { type: "stone", flat: true });
     }
+    if (!this.hand.length) this.emptied = (this.emptied || 0) + 1;
     if (this.has("drum") && me.played === 5) for (const f of this.alive()) this.strike(f, 12, { flat: true });
     this.settle();
     return true;
@@ -198,6 +259,7 @@ export class Fight {
 
   resolve(c, d) {
     this.lastDealt = 0;
+    this.lastFell = false;
     const first = d.ops.some((o) => o.do === "hit") && this.prisms > 0;
     if (first) this.prisms -= 1;
     for (const o of d.ops) {
@@ -210,7 +272,7 @@ export class Fight {
           const grown = c.grown || 0;
           for (let k = 0; k < times; k += 1) {
             const list = o.all ? this.alive() : o.random ? (this.alive().length ? [this.rng.pick(this.alive())] : []) : [this.foe(t && t.uid)].filter(Boolean);
-            for (const f of list) this.strike(f, (typeof o.n === "function" ? o.n(this, c, f) : n) + grown, { type: d.type, prism: first });
+            for (const f of list) this.strike(f, (typeof o.n === "function" ? o.n(this, c, f) : n) + grown, { type: d.type, prism: first, all: !!o.all });
           }
           break;
         }
@@ -227,6 +289,8 @@ export class Fight {
         case "place":
           this.works.push({ id: c.id, n, card: c });
           this.say("place", { id: c.id });
+          if (c.id === "longburn") this.everburn = true;
+          if (c.id === "deadwinter") this.frozen = true;
           if (c.id === "whetstone") { this.me.power += n; this.say("power", { n }); }
           if (c.id === "prism") this.prisms += n;
           break;
@@ -241,7 +305,9 @@ export class Fight {
   // End your turn: allies go, then everybody else.
   finish() {
     if (this.over) return;
+    if (this.me.energy > 0) this.spare = (this.spare || 0) + 1;
     this.alliesStrike();
+    if (this.works_("keep") && this.me.block > 0) for (const f of this.alive()) this.strike(f, this.me.block, { type: "stone", flat: true, all: true });
     for (const w of this.works) if (w.id === "hedge") { this.me.thorns += w.n; this.say("thorns", { n: w.n }); }
     if (this.holding("heavyheart")) this.lose(3, "heavyheart");
     this.gone.push(...this.hand.splice(0));
@@ -250,25 +316,75 @@ export class Fight {
     if (this.me.burn > 0) { this.lose(this.me.burn, "burn"); this.me.burn -= 1; this.say("fade"); }
     this.settle();
     if (this.over) return;
+    if (this.again) { this.again = false; this.say("again-turn"); this.begin(); return; }
     for (const f of this.alive().slice()) {
       if (this.over) return;
       if (f.hp <= 0) continue;
       f.block = 0;
+      f.indoors = false;
       if (f.burn > 0) {
         f.hp = Math.max(0, f.hp - f.burn);
         this.say("burned", { uid: f.uid, n: f.burn });
-        f.burn -= 1;
+        f.burn += this.everburn ? 1 : -1;
+        if (f.hp <= 0) this.felled(f);
         this.settle();
         if (f.hp <= 0) continue;
       }
       if (f.stun) { f.stun = 0; this.say("stunned", { uid: f.uid }); }
+      else if (f.asleep) { f.asleep -= 1; f.step -= 1; this.say(f.asleep ? "snores" : "wakes", { uid: f.uid }); }
       else this.act(f);
+      this.tricks(f);
       this.fade(f);
       f.step += 1;
       if (f.def.rage && !f.raging && f.hp > 0 && f.hp <= f.max / 2) this.rage(f);
       this.settle();
     }
     if (!this.over) this.begin();
+  }
+
+  // A curse has a way out besides paying somebody. The ones you've just earned.
+  get lifted() {
+    if (this.over !== "won") return [];
+    const done = { coldfeet: !this.guarded, heavyheart: (this.healed || 0) >= 15, butter: (this.emptied || 0) >= 3, doubt: (this.spare || 0) >= 3, jinx: (this.unlucky || 0) >= 3, penny: this.run.coins <= 0 };
+    return [...new Set(this.run.deck.map((c) => c.id))].filter((id) => done[id]);
+  }
+
+  // The Landlord will take money instead.
+  get rent() { const f = this.alive().find((o) => o.id === "landlord" && o.charge > 0); return f && !this.over && this.run.coins >= RENT ? f : null; }
+  payUp() {
+    const f = this.rent;
+    if (!f) return false;
+    this.run.coins -= RENT;
+    f.charge = 0;
+    f.step += 1;
+    this.say("paid", { uid: f.uid, n: RENT });
+    return true;
+  }
+
+  // Run for it. Everybody still standing gets one go at you on the way out.
+  get canFlee() { return !this.over && !this.foes.some((f) => f.def.boss); }
+  flee() {
+    if (!this.canFlee) return false;
+    this.say("run");
+    for (const f of this.alive().slice()) { if (this.over) break; if (!f.stun && !f.asleep && this.plan(f).hit) this.act(f); }
+    if (!this.over || this.over === "won") { this.over = "fled"; this.say("fled"); }
+    return true;
+  }
+
+  // What its family does at the end of its turn.
+  tricks(f) {
+    if (f.hp <= 0 || this.over) return;
+    const k = this.mode.tricks;
+    if (f.def.family === "rooted") { f.power += k < 1 ? 1 : 2; this.say("grows", { uid: f.uid }); }
+    if ((f.def.family === "wolf" && !f.hurt) || (f.def.eats && this.turn % 2 === 0)) {
+      if (this.me.nextEnergy > -1) { this.me.nextEnergy -= 1; f.eaten = (f.eaten || 0) + 1; this.say("swallow", { uid: f.uid }); }
+    }
+    if (f.def.tide) {
+      this.water += 1;
+      this.say("water", { uid: f.uid, n: this.water });
+    }
+    // The shield comes back up, unless that was the big swing.
+    if (f.def.family === "shield") { f.guard = !f.opened; f.opened = false; }
   }
 
   // Half gone, and it minds.
@@ -280,7 +396,7 @@ export class Fight {
   }
 
   fade(o) {
-    if (o.chill > 0) o.chill -= 1;
+    if (o.chill > 0 && !(this.frozen && o !== this.me)) o.chill -= 1;
     if (o.shock > 0) o.shock -= 1;
   }
 
@@ -288,13 +404,19 @@ export class Fight {
 
   // What a hit would do to somebody, before block. The preview and the
   // rules both ask this.
-  measure(f, n, { type = null, flat = false, prism = false, mine = true } = {}) {
+  measure(f, n, { type = null, flat = false, prism = false, mine = true, all = false } = {}) {
+    if (!this.reaches(f, type, all)) return { v: 0, x: 0 };
     let t = type;
     if (!t && mine && this.has("key")) t = bestAgainst(f.types);
     if (prism) t = bestAgainst(f.types) || t;
     let v = n + (flat ? 0 : this.me.power + this.me.surge);
     if (mine && !flat) v -= this.me.chill + (this.has("crown") ? 2 : 0);
-    let x = matchup(t, f.types);
+    let x = this.matches(t, f);
+    if (f.def.drill && t && t === f.drilled) x *= 0.5;
+    if (f.def.coat && f.raging) x *= f.step % 2 === 0 ? 1.5 : 0.75;
+    if (f.asleep) x *= 1.25;
+    if (f.solid) x *= 3;
+    if (this.works_("badcompany") && !flat) v += 3 * this.curses();
     if (this.has("glass")) x = x > 1 ? x * 1.5 : x < 1 ? 0 : 1;
     v = Math.max(0, v) * x;
     if (mine && !flat && this.holding("jinx")) v = (v * 2) / 3;
@@ -306,14 +428,25 @@ export class Fight {
 
   strike(f, n, how) {
     if (this.over || !f || f.hp <= 0) return;
-    const { v, x } = this.measure(f, n, how);
+    let { v, x } = this.measure(f, n, how);
+    if (f.solid && v > 0) f.solid = false;
+    // Whatever hits it first, the shield eats.
+    if (f.guard && v > 0) { f.guard = false; if (this.mode.tricks < 1) v = Math.floor(v / 2); else { this.say("clang", { uid: f.uid }); return; } }
+    if (!how.flat) this.best = Math.max(this.best || 0, v);
     const through = Math.max(0, v - f.block);
     f.block = Math.max(0, f.block - v);
     const lost = Math.min(f.hp, through);
     f.hp -= lost;
     this.lastDealt = (this.lastDealt || 0) + lost;
+    if (lost > 0) f.hurt = true;
+    if (how.type === "light") f.lit = this.turn;
+    if (f.def.drill && how.type && how.mine !== false && !how.flat) f.drilled = how.type;
+    if (f.def.tide && x > 1 && !this.pushed && this.water > 0) { this.pushed = true; this.water -= 1; this.say("water", { uid: f.uid, n: this.water }); }
+    if (f.asleep && (f.woken -= lost) <= 0) { f.asleep = 0; this.say("wakes", { uid: f.uid }); }
+    if (x > 1 && !how.flat && this.holding("jinx")) this.unlucky = (this.unlucky || 0) + 1;
+    if (f.heldAt && f.hp <= f.heldAt) this.giveBack(f);
     this.say("hit", { uid: f.uid, n: v, lost, x, kind: how.type || null, by: how.by });
-    if (f.charge > 0 && lost > 0) { f.charge = Math.max(0, f.charge - lost); if (!f.charge) { f.broken = true; this.say("broken", { uid: f.uid }); } }
+    if (f.charge > 0 && lost > 0) { f.charge = Math.max(0, f.charge - lost); if (f.cuts) f.quarters = Math.floor(4 * (1 - f.charge / f.full)); if (!f.charge) { f.broken = true; this.say("broken", { uid: f.uid }); } }
     const pal = how.by && this.allies.find((o) => o.uid === how.by);
     if (pal && pal.def.drink && lost > 0) this.heal(pal.def.drink);
     if (x > 1 && this.has("lens") && !this.lensUsed && how.mine !== false) { this.lensUsed = true; this.draw(1); }
@@ -322,10 +455,32 @@ export class Fight {
       else this.lose(f.thorns, "thorns");
     }
     if (f.hp <= 0) this.felled(f);
+    else if (f.def.family === "splitter" && !f.split && f.hp <= f.max / 2 && this.alive().length < 3) this.split(f);
     this.check();
   }
 
+  // One jelly, then two.
+  split(f) {
+    const each = Math.ceil(f.hp * (this.mode.tricks < 1 ? 0.5 : 0.65));
+    f.split = true;
+    f.hp = each;
+    f.soft = 0.75;
+    const o = { ...f, types: f.types.slice(), uid: `f${(this.ids += 1)}`, step: f.step + 1, burn: 0, chill: 0, shock: 0 };
+    this.foes.push(o);
+    this.say("split", { uid: f.uid, two: o.uid });
+  }
+
+  giveBack(f) {
+    f.heldAt = 0;
+    this.gone.push(...this.held.splice(0));
+    this.say("giveback", { uid: f.uid });
+  }
+
   felled(f) {
+    if (f.fell) return;
+    f.fell = true;
+    this.lastFell = true;
+    if (f.eaten) { this.me.energy += f.eaten; this.say("energy", { n: f.eaten }); f.eaten = 0; }
     this.say("fall", { uid: f.uid });
     for (const w of this.works) if (w.id === "urn" && this.alive().length) { this.me.energy += 1; this.draw(w.n); }
   }
@@ -340,8 +495,8 @@ export class Fight {
     this.me.played += 1;
     const times = typeof o.times === "function" ? o.times(this) : o.times || 1;
     this.me.played -= 1;
-    const { v, x } = this.measure(f, n, { type: d.type, prism: this.prisms > 0 });
-    return { v, x, times, total: v * times, all: !!o.all, random: !!o.random };
+    const { v, x } = this.measure(f, n, { type: d.type, prism: this.prisms > 0, all: !!o.all });
+    return { v, x, times, total: v * (f.guard && this.mode.tricks >= 1 ? times - 1 : times), all: !!o.all, random: !!o.random };
   }
 
   afflict(f, what, n, raw = false) {
@@ -353,6 +508,8 @@ export class Fight {
       if (what === "shock" && this.has("rod")) v += 2;
     }
     f[what] += v;
+    if (what === "chill" && this.frozen && f.chill >= 6 && !f.def.boss) { f.chill = 0; f.solid = true; f.stun = 1; this.say("solid", { uid: f.uid }); }
+    if (what === "chill" && this.frozen && f.def.boss && f.chill >= 10) { f.chill = 4; f.solid = true; this.say("solid", { uid: f.uid }); }
     this.say(what, { uid: f.uid, n: v });
   }
 
@@ -367,22 +524,24 @@ export class Fight {
   heal(n) {
     const v = Math.min(n, this.run.max - this.run.hp);
     this.run.hp += v;
+    this.healed = (this.healed || 0) + v;
     this.say("heal", { n: v });
   }
 
   join(id, up = false) {
-    if (this.allies.length >= FRONT) return;
+    if (this.allies.length >= this.room) return;
     const def = { ...allyStats(id, up) }; // its own copy: charms change it
-    const hp = def.hp + (this.has("treats") ? 5 : 0);
+    const hp = def.hp + (this.has("treats") ? 3 : 0);
     const a = { uid: `a${(this.ids += 1)}`, id, def, hp, max: hp, type: def.type };
     this.allies.push(a);
     this.say("join", { uid: a.uid, id });
+    if (this.works_("everybody") && this.turn) this.alliesStrike([a]);
   }
 
-  alliesStrike() {
+  alliesStrike(who = this.allies.slice()) {
     const extra = this.works.filter((w) => w.id === "banner").reduce((n, w) => n + w.n, 0);
     for (let k = 0; k < (this.has("crown") ? 2 : 1); k += 1) {
-      for (const a of this.allies.slice().flatMap((o) => (o.def.twice ? [o, o] : [o]))) {
+      for (const a of who.flatMap((o) => (o.def.twice ? [o, o] : [o]))) {
         if (this.over) return;
         if (!this.allies.includes(a)) continue;
         this.say("lunge", { uid: a.uid });
@@ -397,16 +556,21 @@ export class Fight {
 
   /* ---------- what they do ---------- */
 
-  plan(f) { const list = f.raging ? f.def.rage : f.def.turns; return list[f.step % list.length]; }
+  plan(f) {
+    if (f.asleep) return { asleep: true };
+    if (f.def.flood && this.water >= 5) return f.def.flood;
+    const list = f.raging ? f.def.rage : f.def.turns; return list[f.step % list.length];
+  }
 
   // Something you left lying about. True if it stops the attack.
   spring(f, p) {
     const t = this.traps.shift();
     if (!t) return false;
+    if (this.works_("perfectplan") && !this.reset) { this.reset = true; this.traps.push({ ...t }); }
     this.say("spring", { uid: f.uid, id: t.id });
     const on = (n, type) => this.strike(f, n, { type, flat: true, mine: false, trap: true });
     if (t.id === "bucket") { on(t.n, "frost"); this.afflict(f, "chill", 3); }
-    if (t.id === "jaws") on(t.n, "steel");
+    if (t.id === "jaws") on(t.n, null);
     if (t.id === "vines") { on(t.n, "root"); this.me.thorns += 4; this.say("thorns", { n: 4 }); }
     if (t.id === "cracker") for (const o of this.alive()) { this.strike(o, t.n, { type: "fire", flat: true, mine: false, trap: true }); this.afflict(o, "burn", 2); }
     if (t.id === "rug") { if (t.n) on(t.n, null); if (!f.def.boss) return true; f.tripped = true; }
@@ -416,8 +580,15 @@ export class Fight {
   }
 
   force(f, n) {
-    let v = Math.round((n + f.power) * f.soft * (HARD + 0.07 * ((this.run.level || 1) - 1)));
-    if (f.broken && this.plan(f).ult) v = Math.round(v / 2);
+    const p = this.plan(f);
+    let v = n;
+    if (p.echo) v = Math.max(n, Math.min(18, Math.round(this.last * 0.6)));
+    if (f.def.family === "gang") v += (this.mode.tricks < 1 ? 1 : 2) * (this.alive().length - 1);
+    v = Math.round((v + f.power) * f.soft * POWER.hit[this.step] * this.mode.hit);
+    if (p.ult) v = Math.round(v * this.mode.ult);
+    if (f.def.coat && f.raging) v = Math.round(v * (f.step % 2 === 0 ? 0.85 : 1.2));
+    if (p.ult && f.quarters) v = Math.round(v * (1 - f.quarters * 0.2));
+    if (f.broken && p.ult) v = Math.round(v / 2);
     if (f.tripped) v = Math.round(v / 2);
     return Math.max(0, v - f.chill) + (this.me.shock || 0);
   }
@@ -425,9 +596,17 @@ export class Fight {
   act(f) {
     const p = this.plan(f);
     this.say("act", { uid: f.uid, plan: p });
-    if (p.type && p.type !== f.type) { f.type = p.type; f.types = ["shadow", p.type]; this.say("turncoat", { uid: f.uid, to: p.type }); }
-    if (p.charge) { f.charge = Math.round(p.charge * (1 + 0.09 * ((this.run.level || 1) - 1))); f.broken = false; this.say("charge", { uid: f.uid, n: f.charge }); }
-    const stopped = p.hit && this.traps.length ? this.spring(f, p) : false;
+    f.up = !!p.up;
+    if (p.open) f.opened = true;
+    if (p.indoors) f.indoors = true;
+    if (p.deposit) {
+      const from = this.pile.length ? this.pile : this.gone;
+      if (from.length) { const [c] = from.splice(this.rng.int(from.length), 1); this.held.push(c); f.heldAt = f.hp - Math.round(f.max * 0.2); this.say("deposit", { uid: f.uid, id: c.id }); }
+    }
+    if (p.charge) { f.charge = Math.round(p.charge * POWER.boss[this.step] * this.mode.hp); f.full = f.charge; f.cuts = !!p.quarters; f.broken = false; this.say("charge", { uid: f.uid, n: f.charge }); }
+    // Up to two go off at once, until something stops them.
+    let stopped = false;
+    if (p.hit) for (let k = Math.min(2, this.traps.length); k > 0 && !stopped && f.hp > 0 && !this.over; k -= 1) stopped = this.spring(f, p);
     if (f.hp <= 0 || this.over) return;
     if (p.ult) this.say("ult", { uid: f.uid, name: p.name, broken: !!f.broken });
     let hurt = 0;
@@ -446,11 +625,13 @@ export class Fight {
       }
       hurt = before - this.run.hp;
     }
-    if (p.ult) { f.broken = false; f.charge = 0; }
+    if (p === f.def.flood) this.water = 0;
+    if (p.ult && !f.broken && hurt > 0 && this.mode.hexes && !f.cursed) { f.cursed = true; const id = this.rng.pick(CURSES); this.hexed.push(id); this.say("hex", { uid: f.uid, id }); }
+    if (p.ult) { f.broken = false; f.charge = 0; f.quarters = 0; }
     f.tripped = false;
     if (f.hp <= 0 || this.over) return;
     // It got through, and it left something behind.
-    if (p.hex && hurt > 0 && !f.hexed) {
+    if (p.hex && hurt > 0 && !f.hexed && this.mode.hexes) {
       f.hexed = true;
       this.hexed.push(p.hex);
       this.gone.push({ id: p.hex, uid: `h${(this.ids += 1)}` });
@@ -464,14 +645,15 @@ export class Fight {
     if (p.heal) { const v = Math.min(p.heal, f.max - f.hp); f.hp += v; this.say("foeheal", { uid: f.uid, n: v }); }
     for (const w of ["burn", "chill", "shock"]) if (p[w]) { this.me[w] += p[w]; this.say("curse", { what: w, n: p[w] }); }
     if (p.junk) { for (let i = 0; i < p.junk; i += 1) this.gone.push({ id: "bruise", uid: `j${(this.ids += 1)}` }); this.say("junk", { n: p.junk }); }
-    if (p.call && this.alive().length < 3) { const n = this.arrive(p.call, 0.55); n.block = 0; n.step = 0; n.late = true; this.say("call", { uid: n.uid, id: p.call }); }
+    if (p.call && f.def.boss && this.step === 1) this.say("call", { uid: f.uid, id: null }); // nobody comes
+    else if (p.call && this.alive().length < 3) { const n = this.arrive(p.call, 0.5); n.block = 0; n.step = 0; n.late = true; this.say("call", { uid: n.uid, id: p.call }); }
     else if (p.call) { f.power += 1; this.say("foepower", { uid: f.uid, n: 1 }); }
   }
 
   // An ally takes a hit. What it can't hold comes back as the spill.
   hurtAlly(a, n, f) {
     // Types count for them too.
-    const x = f ? matchup(f.type, a.type) : 1;
+    const x = f ? Math.max(0.5, matchup(f.type, a.type ? [a.type] : null)) : 1;
     const v = Math.max(0, Math.round(n * x) - (a.def.hard || 0));
     const lost = Math.min(a.hp, v);
     a.hp -= lost;
@@ -494,7 +676,8 @@ export class Fight {
     me.block = Math.max(0, me.block - n);
     this.run.hp = Math.max(0, this.run.hp - through);
     this.say("ouch", { n: through, all: n, from: f && f.uid });
-    if (f && me.thorns && f.hp > 0) this.prick(f, me.thorns);
+    const sharp = me.thorns * (this.has("bramblecape") && me.block <= 0 ? 2 : 1);
+    if (f && sharp && f.hp > 0) { if (this.works_("rosequeen")) for (const o of this.alive()) this.prick(o, sharp); else this.prick(f, sharp); }
     if (through > 0 && this.has("rosethorn")) for (const o of this.alive()) this.strike(o, 6, { flat: true });
     this.fallen();
   }
@@ -513,6 +696,15 @@ export class Fight {
       this.say("again");
       return;
     }
+    // The first time a run would end, something offers you a way back up.
+    if (!this.run.caught) {
+      this.run.caught = true;
+      const gentle = this.mode.catch === "gentle";
+      this.run.hp = gentle ? Math.ceil(this.run.max * 0.5) : 15;
+      if (!gentle) for (let i = 0; i < 2; i += 1) { const id = this.rng.pick(CURSES); this.hexed.push(id); this.gone.push({ id, uid: `h${(this.ids += 1)}` }); }
+      this.say(gentle ? "caught" : "bargain");
+      return;
+    }
     this.over = "lost";
     this.say("lost");
   }
@@ -523,6 +715,7 @@ export class Fight {
   }
 
   settle() {
+    if (this.over === "fled") return;
     this.check();
     if (this.over === "won" && !this.told) { this.told = true; this.say("won"); }
   }
@@ -531,6 +724,7 @@ export class Fight {
 
   // The plan over somebody's head: what kind, how much, and a sentence.
   planOf(f) {
+    if (f.asleep) return { icon: "sleep", short: `${f.asleep}`, text: `${f.name} is asleep for ${f.asleep} more ${f.asleep === 1 ? "turn" : "turns"}, unless you wake it.` };
     if (f.stun) return { icon: "stun", short: "skips", text: `${f.name} skips this turn.` };
     const p = this.plan(f);
     const bits = [];
@@ -553,7 +747,10 @@ export class Fight {
     for (const w of ["burn", "chill", "shock"]) if (p[w]) { bits.push(`gives you ${w} ${p[w]}`); if (!p.hit) { icon = w; short = `${p[w]}`; } }
     if (p.junk) { bits.push(`puts ${p.junk} ${p.junk === 1 ? "bruise" : "bruises"} in your deck`); if (!p.hit) { icon = "junk"; short = `${p.junk}`; } }
     if (p.call) { bits.push("calls for help"); icon = "call"; short = "help"; }
-    if (p.type && p.type !== f.type) bits.push(`turns ${TYPES[p.type].name}`);
+    if (p.up) { bits.push("goes up out of reach"); if (!short) { icon = "up"; short = "up"; } }
+    if (p.deposit) { bits.push("takes one of your cards until you hurt him"); icon = "junk"; short = "1 card"; }
+    if (p.open) bits.push("drops its guard");
+    if (!bits.length) bits.push(p.name || "waits");
     const last = bits.pop();
     if (p.ult) return { icon, short, name: p.name, ult: true, text: `${p.name}: ${f.name} ${bits.length ? `${bits.join(", ")} and ` : ""}${last}.${f.broken ? " You broke it, so it's only half as big." : f.charge > 0 ? ` Do ${f.charge} more damage first and it'll be half as big.` : ""}` };
     return { icon, short, name: p.name, text: `${f.name} ${bits.length ? `${bits.join(", ")} and ` : ""}${last}.` };

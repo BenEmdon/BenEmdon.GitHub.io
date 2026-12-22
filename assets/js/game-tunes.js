@@ -5,19 +5,20 @@
   brightest. Press the drawing to hear it from there. While one's on, it
   says who's playing.
 
-  The slider's what the game does with energy(): the same tune with more
-  or fewer people on it.
+  The three buttons are what the game does with energy() and danger(): the
+  same tune with hardly anybody on it, with everybody, and gone sour.
 */
 
 import { setUpPage, themeWatchers } from "./game/page.js?v=k1";
-import { Sound } from "./game/sound.js?v=m8";
-import { TUNES, tuneSteps } from "./game/tunes.js?v=m8";
+import { Sound } from "./game/sound.js?v=n7";
+import { TUNES, JINGLES, tuneSteps } from "./game/tunes.js?v=n7";
 
 const GROUPS = [
-  ["the road", ["kingdom", "town", "seaside", "desert", "forest", "field"]],
+  ["the road", ["kingdom", "town", "desert", "seaside", "cave", "forest", "meadow", "field"]],
   ["the castle", ["grounds", "halls", "cellars", "tower"]],
   ["fights", ["fight", "duel", "boss", "umber"]],
-  ["the story", ["title", "story", "camp", "roof", "won"]],
+  ["the story", ["title", "story", "camp", "roof"]],
+  ["the pond man, and both endings", ["pondman", "rest", "gone", "won"]],
 ];
 
 setUpPage("tuning up", () => {
@@ -35,24 +36,39 @@ setUpPage("tuning up", () => {
       <small data-time></small>
       <canvas class="tunes__roll" data-roll height="40" aria-hidden="true"></canvas>
       <p class="tunes__band" data-band></p>
-    </li>`).join("")}</ul>`).join("");
+    </li>`).join("")}</ul>`).join("") + `<h3 class="tunes__group">short ones, over the top</h3>
+    <ul class="tunes">${Object.keys(JINGLES).map((id) => `<li>
+      <button type="button" class="gbtn tunes__play" data-bit="${id}" aria-label="Play ${JINGLES[id].name}">play</button>
+      <div><b>${JINGLES[id].name}</b><span>${JINGLES[id].where}</span></div>
+    </li>`).join("")}<li>
+      <button type="button" class="gbtn tunes__play" data-bell aria-label="Ring the bell">ring</button>
+      <div><b>A bell, a long way off</b><span>Nearer every time you ring it. Try it over a tune</span></div>
+    </li></ul>`;
 
-  const slide = document.querySelector("[data-energy]");
-  const says = document.querySelector("[data-energy-says]");
-  const SAYS = ["nobody about", "somebody's near", "monsters!"];
-  const energy = () => Number(slide.value);
-  sound.hold = 0.4; // no waiting about to hear them leave, not here
+  const moods = [...document.querySelectorAll("[data-mood]")];
+  const says = document.querySelector("[data-mood-says]");
+  let mood = "quiet";
+  let near = 1; // how close the monster's got
+  let creeping = 0;
+  let rung = 0;
+  sound.hold = 0.2; // no waiting about to hear them leave, not here
+  sound.bridge = false;
+  const takeOf = (id) => { const t = TUNES[id]; return mood === "monster" ? (t.takes[3] ? 2 + near : 2) : mood === "people" ? 2 : t.least || 0; };
+  const tell = () => {
+    sound.energy(mood === "quiet" ? 0 : 2);
+    sound.danger(mood === "monster" ? near : 0);
+  };
   const fill = () => {
-    for (const li of root.querySelectorAll("li")) {
+    for (const li of root.querySelectorAll("li[data-id]")) {
       const { id } = li.dataset;
-      const t = TUNES[id].takes[Math.max(TUNES[id].least || 0, energy())];
+      const t = TUNES[id].takes[takeOf(id)];
       const lead = t.parts.flatMap((p) => p.notes.filter((n) => n.lead));
       const rest = t.parts.filter((p) => p.on !== "drum").flatMap((p) => p.notes.filter((n) => !n.lead));
-      const midis = TUNES[id].parts.filter((p) => p.on !== "drum").flatMap((p) => p.notes.map((n) => n.midi)); // the same scale for all three
+      const midis = TUNES[id].takes.flatMap((k) => k.parts).filter((p) => p.on !== "drum").flatMap((p) => p.notes.map((n) => n.midi)); // the same scale for all of them
       rows.set(id, { li, t, lead, rest, band: li.querySelector("[data-band]"), said: null, low: Math.min(...midis), high: Math.max(...midis), steps: tuneSteps(t), seconds: secs(t), roll: li.querySelector("[data-roll]"), time: li.querySelector("[data-time]"), at: rows.has(id) ? rows.get(id).at : -1 });
     }
-    says.textContent = SAYS[energy()];
-    slide.setAttribute("aria-valuetext", SAYS[energy()]);
+    for (const b of moods) b.setAttribute("aria-pressed", String(b.dataset.mood === mood));
+    says.textContent = mood === "monster" ? (near > 1 ? "right behind you" : "somewhere about") : "";
   };
   fill();
 
@@ -77,7 +93,7 @@ setUpPage("tuning up", () => {
   const drawAll = () => { for (const [id, row] of rows) draw(row, id === on ? row.at : -1); };
 
   // Everybody in this section, whoever has the tune first.
-  const NAMES = { pan: "pan pipe", squeeze: "squeezebox", glass: "glass bells", tower: "tower bell", kettle: "kettledrum", pizz: "plucked viola", ghosts: "ghosts", drum: "drums", gurdy: "hurdy-gurdy", chip: "square wave" };
+  const NAMES = { pan: "pan pipe", squeeze: "squeezebox", glass: "glass bells", tower: "tower bell", oldpiano: "a piano out of tune", kettle: "kettledrum", pizz: "plucked viola", ghosts: "ghosts", drum: "drums", gurdy: "hurdy-gurdy", chip: "square wave" };
   const name = (on) => NAMES[on] || on;
   const playing = (row, step) => {
     const s = row.t.sections.find((x) => step < x.from + x.bars * row.t.bar) || row.t.sections[0];
@@ -103,15 +119,26 @@ setUpPage("tuning up", () => {
     on = id;
     sound.wake();
     sound.jump(id, at);
-    sound.energy(energy());
+    tell();
     show();
     drawAll();
   };
   // The join is a little way into the second time round.
   const now = (row) => { const t = sound.where(); return t < row.seconds ? t : t - row.seconds * (1 - row.t.loop / row.steps); };
-  slide.addEventListener("input", () => { fill(); sound.energy(energy()); show(); drawAll(); });
+  const turn = () => { fill(); if (on) tell(); show(); drawAll(); };
+  for (const b of moods) b.addEventListener("click", () => {
+    if (b.dataset.mood === mood) return;
+    mood = b.dataset.mood;
+    near = 1;
+    clearTimeout(creeping);
+    if (mood === "monster") creeping = setTimeout(() => { near = 2; turn(); }, 10000);
+    turn();
+  });
   root.addEventListener("click", (e) => {
-    const li = e.target.closest("li");
+    const bit = e.target.closest("[data-bit]");
+    if (bit) { sound.wake(); sound.jingle(bit.dataset.bit); return; }
+    if (e.target.closest("[data-bell]")) { sound.wake(); sound.bell((rung % 5) / 4); rung += 1; return; }
+    const li = e.target.closest("li[data-id]");
     if (!li) return;
     const { id } = li.dataset;
     if (e.target.closest("[data-play]")) {

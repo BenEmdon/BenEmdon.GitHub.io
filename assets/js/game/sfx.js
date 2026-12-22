@@ -30,7 +30,8 @@ const FLOOR = {
 */
 const VOICE = {
   prickle: ["rattle", 330, 0.3], vulture: ["screech", 720, 0.4], devil: ["wind", 900, 0.5], gull: ["screech", 1150, 0.36], crab: ["clack", 900, 0.24], jelly: ["gurgle", 420, 0.4], bucketed: ["rubble", 260, 0.4],
-  landlord: ["growl", 92, 0.6], moths: ["buzz", 320, 0.44], branch: ["creak", 190, 0.55], toadstool: ["gurgle", 180, 0.4], looseend: ["buzz", 120, 0.4], tangle: ["creak", 84, 0.9],
+  landlord: ["growl", 92, 0.6], ogre: ["growl", 150, 0.4], sandgolem: ["rubble", 210, 0.5], cavewolf: ["bark", 180, 0.22], woodwolf: ["bark", 140, 0.26], deadwood: ["creak", 150, 0.6], halberdier: ["helm", 140, 0.34],
+  crow: ["screech", 620, 0.34], torchbearer: ["helm", 240, 0.22], paperwork: ["flutter", 2600, 0.4], boiler: ["rubble", 120, 0.6], longshadow: ["moan", 120, 0.8], nightwatch: ["clack", 1500, 0.3], shade: ["wind", 900, 0.3], pondman: ["moan", 58, 1.6], moths: ["buzz", 320, 0.44], branch: ["creak", 190, 0.55], toadstool: ["gurgle", 180, 0.4], looseend: ["buzz", 120, 0.4], tangle: ["creak", 84, 0.9],
   goose: ["honk", 330, 0.3], gate: ["helm", 170, 0.3], mudlump: ["gurgle", 120, 0.44], puddle: ["gurgle", 520, 0.4], scarecrow: ["moan", 260, 0.7], hound: ["bark", 210, 0.2], pike: ["helm", 140, 0.34], archer: ["helm", 200, 0.28],
   torchy: ["helm", 185, 0.3], papers: ["flutter", 2600, 0.4], blank: ["moan", 190, 0.7], captain: ["helm", 96, 0.55], eel: ["buzz", 84, 0.5], bellows: ["wind", 320, 0.6], cask: ["knock", 130, 0.3], turnip: ["bark", 340, 0.18], echo: ["moan", 420, 0.9],
   snuffer: ["wind", 640, 0.5], undertow: ["gurgle", 62, 1], leaning: ["moan", 130, 0.8], watch: ["clack", 1500, 0.3], lampmoths: ["buzz", 400, 0.4], ivy: ["creak", 280, 0.45], draught: ["wind", 1200, 0.7], umber: ["growl", 70, 0.9],
@@ -49,6 +50,12 @@ export class Sfx {
   /* what the audio layer does, it still does */
   scene(name) { this.s.scene(name); }
   heat(v) { this.s.heat(v); }
+  energy(v) { this.s.energy?.(v); }
+  danger(v) { this.s.danger?.(v); }
+  night(v) { this.s.night?.(v); }
+  bell(v) { this.s.bell?.(v); }
+  mood(...a) { this.s.mood?.(...a); }
+  jingle(id) { return this.s.jingle?.(id); }
   wake() { this.s.wake(); }
   mute(q) { this.s.mute(q); this.hush(); }
   get quiet() { return this.s.quiet; }
@@ -327,6 +334,30 @@ const NOISES = {
   anvil: (s, t) => { for (const at of [0, 0.26, 0.4]) { s.clang(t, 1180, 0.5, 0.26, { at }); s.puff(t, 5600, 0.04, 0.3, { q: 3, at }); } s.tune(t, [79, 86], 0.06, 0.4, 0.07, "sine", 0.5); },
   snip: (s, t) => { for (const at of [0, 0.13]) { s.puff(t, 6200, 0.05, 0.3, { q: 5, at }); s.clang(t, 2600, 0.06, 0.12, { at }); } },
   bird: (s, t) => { for (let i = 0; i < 4; i += 1) { const f = 2200 + i * 210; s.tone(t, f, 0.08, 0.06, { to: f * 1.35, at: i * 0.11 }); } s.bits(t, 6, 0.5, (at) => s.puff(at, 2400, 0.04, 0.1)); },
+
+  /* the new fights */
+  flip: (s, t, r) => { s.puff(t, 1700, 0.07, 0.26, { to: 4600, q: 1.1 }); if (r >= 2) s.tune(t, [76, 83], 0.05, 0.3, 0.06, "soft", 0.05); if (r === 3) { s.duck(0.4, 0.7); s.tune(t, [72, 76, 79, 84, 88], 0.05, 0.7, 0.09, "soft", 0.04); s.puff(t, 6200, 0.7, 0.07, { slow: 0.3 }); } if (r === 4) { s.duck(0.1, 1.4); s.thump(t, 0.8, 120, 0.5); s.tune(t, [48, 55, 60, 67, 72, 76, 79, 84], 0.05, 1.5, 0.1, "reed"); s.clang(t, 520, 1.4, 0.2, { at: 0.05 }); } if (r === 5) { s.duck(0.05, 2); s.thump(t, 0.9, 150, 0.5); s.tune(t, [60, 64, 67, 71, 74, 79, 83, 86, 91, 95], 0.055, 1.6, 0.1, "soft"); s.tune(t, [96, 91, 98, 103], 0.12, 0.9, 0.05, "sine", 0.6); } },
+  hum: (s, t, r) => { const l = r === 5 ? 1.1 : r === 4 ? 0.76 : 0.42; s.duck(0.4, l); s.tone(t, 110, l, 0.12, { to: r >= 4 ? 440 : 260, w: "sawtooth", slow: l * 0.8, wob: 6, rate: 18 }); s.puff(t, 500, l, 0.18, { to: 4600, slow: l * 0.85 }); s.bits(t, Math.round(l * 18), l, (at, i) => s.tone(at, 700 + i * 110, 0.05, 0.03, { w: "sine" })); },
+  take: (s, t, r) => { s.puff(t, 3600, 0.16, 0.26, { to: 900 }); s.tune(t, r >= 4 ? [60, 67, 72, 76, 79, 84, 91] : r === 3 ? [67, 72, 76, 84] : [72, 79], 0.06, 0.7, 0.09, "soft", 0.05); if (r >= 4) s.thump(t, 0.6, 100, 0.4, 0.42); },
+  cornerstone: (s, t) => { s.duck(0.05, 1.6); s.thump(t, 0.9, 110, 0.6); s.tune(t, [43, 55, 59, 62, 67, 71, 74], 0.05, 1.5, 0.11, "reed"); s.clang(t, 430, 1.6, 0.24, { at: 0.1 }); },
+  power: (s, t) => { s.tone(t, 150, 0.32, 0.18, { to: 420, w: "sawtooth", slow: 0.1 }); s.thump(t, 0.4, 130, 0.16, 0.08); },
+  clang: (s, t) => { s.duck(0.3, 0.4); s.clang(t, 980, 0.7, 0.5); s.clang(t, 1460, 0.4, 0.24, { at: 0.012 }); s.puff(t, 5200, 0.05, 0.5, { q: 2 }); s.thump(t, 0.5, 230, 0.12); },
+  split: (s, t) => { s.tone(t, 220, 0.2, 0.3, { to: 90, w: "triangle" }); s.puff(t, 900, 0.16, 0.36, { to: 260, type: "lowpass" }); for (const at of [0.16, 0.26]) s.tone(t, 330, 0.16, 0.26, { to: 620, w: "sine", at }); },
+  trapset: (s, t) => { s.bits(t, 5, 0.26, (at) => s.puff(at, 1900, 0.02, 0.24, { q: 8 })); s.tone(t, 300, 0.05, 0.16, { w: "square", at: 0.28 }); },
+  trap: (s, t) => { s.puff(t, 3600, 0.03, 0.6, { q: 4 }); s.clang(t, 720, 0.24, 0.4); s.thump(t, 0.6, 180, 0.2, 0.01); s.bits(t, 6, 0.18, (at) => s.puff(at, any(700, 1800), 0.03, 0.24, { q: 4 })); },
+  deposit: (s, t) => { s.puff(t, 4600, 0.18, 0.3, { to: 900 }); s.clang(t, 1900, 0.2, 0.18, { at: 0.16 }); s.tone(t, 392, 0.14, 0.14, { w: "square", at: 0.2, to: 294 }); s.tone(t, 294, 0.24, 0.14, { w: "square", at: 0.34, to: 220 }); },
+  giveback: (s, t) => { s.puff(t, 900, 0.18, 0.28, { to: 4600 }); s.tune(t, [67, 72, 79], 0.06, 0.3, 0.1, "soft", 0.05); },
+  swallow: (s, t) => { s.tone(t, 420, 0.24, 0.26, { to: 90, w: "sine" }); s.tone(t, 130, 0.16, 0.3, { to: 60, w: "triangle", at: 0.22 }); s.puff(t, 2200, 0.24, 0.2, { to: 240 }); },
+  water: (s, t, n) => { s.puff(t, 300 + n * 90, 0.6, 0.16 + n * 0.05, { to: 1200 + n * 260, slow: 0.25 }); s.bits(t, 3 + n, 0.5, (at) => { const f = any(260, 640); s.tone(at, f, 0.09, 0.09, { to: f * 1.9 }); }); },
+  smoke: (s, t) => { s.puff(t, 700, 0.7, 0.34, { to: 2600, slow: 0.2, q: 0.6 }); for (const at of [0.3, 0.44]) s.puff(t, 480, 0.09, 0.4, { at, q: 2 }); },
+  torch: (s, t) => { s.duck(0.3, 0.8); s.puff(t, 380, 0.7, 0.5, { to: 3600, q: 0.7, slow: 0.08 }); s.bits(t + 0.1, 14, 0.7, (at) => s.puff(at, any(2400, 6500), 0.016, 0.22, { q: 3 })); s.tune(t, [64, 71, 76, 83], 0.05, 0.8, 0.08, "soft", 0.06); },
+  snore: (s, t) => { s.puff(t, 260, 0.5, 0.2, { to: 420, slow: 0.3, wob: 90, rate: 22 }); s.tone(t, 900, 0.3, 0.05, { to: 1300, at: 0.55, slow: 0.1 }); },
+  wake: (s, t) => { s.duck(0.2, 0.7); s.bits(t, 12, 0.4, (at) => s.puff(at, any(240, 900), 0.06, 0.34, { q: 2 })); s.thump(t, 0.8, 120, 0.4, 0.2); },
+  grows: (s, t) => { s.bits(t, 14, 0.42, (at, i) => s.puff(at, 460 + i * 60, 0.03, 0.22, { q: 7 })); s.tone(t, 120, 0.42, 0.12, { to: 220, w: "sawtooth", slow: 0.2 }); },
+  tie: (s, t) => { s.bits(t, 9, 0.24, (at) => s.puff(at, any(900, 1800), 0.03, 0.26, { q: 5 })); s.tone(t, 240, 0.12, 0.16, { to: 150, w: "triangle", at: 0.22 }); },
+  cleanse: (s, t) => { s.duck(0.3, 0.9); s.tune(t, [76, 79, 83, 88, 91, 95], 0.07, 0.9, 0.08, "sine"); s.puff(t, 4200, 0.9, 0.12, { to: 7000, slow: 0.4 }); },
+  caught: (s, t) => { s.duck(0.05, 2); s.tune(t, [55, 62, 67, 71, 74, 79], 0.1, 1.6, 0.1, "soft"); s.puff(t, 700, 1.1, 0.2, { to: 5200, slow: 0.6 }); },
+  bargain: (s, t) => { s.duck(0.03, 2.4); s.tone(t, 98, 1.8, 0.2, { to: 92, w: "reed", wob: 4, rate: 5, slow: 0.3 }); s.tone(t, 139, 1.8, 0.14, { to: 131, w: "reed", wob: 5, rate: 6, slow: 0.4 }); s.tune(t, [83, 82, 77, 76], 0.24, 0.6, 0.05, "sine", 0.3); s.thump(t, 0.7, 90, 0.6, 1.2); },
 
   /* the air, now and then */
   chirp: (s, t) => { for (let i = 0; i < 3; i += 1) s.tone(t, 2900 + (i % 2) * 500, 0.06, 0.018, { to: 3600, at: i * 0.1 }); },

@@ -1,132 +1,104 @@
 /*
-  Lamplight Keep: who's in the castle.
+  The Long Road to Dawnspire: who's on the road.
 
-  A turn is one of these, and it's written over the enemy's head before
-  it happens: a hit (n, sometimes several, sometimes on everybody, or
-  straight past your summons), block, burn, chill, shock, power, a bruise
-  for your deck, a curse if the hit gets through, or a call for help.
+  Numbers here are for the first stretch of road. How far along you are
+  scales them (POWER), so any monster can turn up in any area the seed
+  puts it in. A turn is written over the enemy's head before it happens.
 
-  The first things on the road have no type at all. After that they have
-  one, and by the cellars most of them have two.
-
-  A boss has two halves. At half HP it changes, and from then on every so
-  often it gathers itself for one enormous thing. Hurt it enough while
-  it's gathering and the enormous thing only comes out half as big.
+  Every monster belongs to a family, and a family has one trick:
+    gang     hits harder for every friend still standing
+    shield   swallows the first hit each turn, whole, until its big swing
+    sleeper  asleep for a few turns, or until it's hurt enough
+    wolf     swallows 1 energy each turn it isn't hurt; beat it, get it back
+    splitter at half HP it's two
+    rooted   grows every turn
+    flyer    out of reach every other turn
+    echo     hits back as hard as your last hit
+  In the castle and after it, monsters come with a second type as well.
 */
 
 const hit = (n, more = {}) => ({ hit: n, ...more });
+const up = (more = {}) => ({ up: true, ...more });
 
 export const FOES = {
-  /* the long sand */
-  prickle: { name: "Prickle", types: ["plain"], hp: 28, area: 1, from: 0, turns: [hit(6), { thorns: 2, block: 5, name: "bristles" }, hit(9)], note: "Offered a hug once, in 1580. Still waiting for the thank-you note." },
-  vulture: { name: "The Vulture", types: ["plain"], hp: 25, area: 1, from: 0, turns: [{ shock: 2, name: "looks at its watch" }, hit(4, { times: 2 }), hit(10, { name: "stoops" })], note: "Has been following you since before you set off. Very optimistic bird." },
-  devil: { name: "Dust Devil", types: ["fire"], hp: 30, area: 1, from: 1, turns: [hit(3, { times: 3 }), { burn: 3, name: "gets in your boots" }, hit(9)], note: "Not a real devil. It's only the dust that's upset." },
+  vulture: { name: "The Vulture", family: "flyer", types: ["plain"], late: "storm", hp: 26, turns: [up({ name: "circles" }), hit(13, { name: "stoops" })], home: ["desert", "seaside"] },
+  ogre: { name: "Dune Ogre", family: "gang", types: ["plain"], late: "fire", hp: 34, turns: [hit(8), { power: 1, name: "thumps his chest" }, hit(11)], home: ["desert", "forest", "field", "halls"] },
+  crab: { name: "Teapot Crab", family: "shield", types: ["plain"], late: "stone", hp: 27, turns: [hit(6, { block: 4 }), hit(12, { open: true, name: "pinches" })], home: ["seaside", "cellars"] },
+  sandgolem: { name: "Sand Golem", family: "sleeper", types: ["stone"], late: "root", hp: 44, turns: [hit(14), hit(6, { block: 8 }), hit(12)], home: ["desert", "seaside"] },
+  jelly: { name: "Jelly", family: "splitter", types: ["frost"], late: "storm", hp: 36, turns: [hit(8, { name: "hugs you" }), hit(4, { times: 2 })], home: ["seaside", "cellars"] },
+  cavewolf: { name: "Cave Wolf", family: "wolf", types: ["shadow"], late: "frost", hp: 30, turns: [hit(8), hit(5, { times: 2 })], home: ["desert", "seaside", "cellars"] },
+  deadwood: { name: "Deadwood", family: "rooted", types: ["root"], late: "shadow", hp: 34, turns: [hit(6), hit(3, { times: 2 })], home: ["forest", "field"] },
+  toadstool: { name: "Toadstool", family: "rooted", types: ["root"], late: "shadow", hp: 30, turns: [{ burn: 3, name: "says hello" }, hit(8, { hex: "butter" }), hit(6)], home: ["forest", "cellars", "field"] },
+  woodwolf: { name: "Wood Wolf", family: "wolf", types: ["shadow"], late: "root", hp: 34, turns: [hit(9), hit(6, { times: 2 })], home: ["forest", "field"] },
+  halberdier: { name: "Halberdier", family: "shield", types: ["stone"], late: "light", hp: 34, turns: [hit(8, { block: 5 }), hit(14, { open: true })], home: ["field", "halls"], staff: true },
+  crow: { name: "Storm Crow", family: "flyer", types: ["storm"], late: "shadow", hp: 28, turns: [up({ shock: 2, name: "goes up" }), hit(6, { times: 2 })], home: ["desert", "seaside", "forest", "field"] },
+  torchbearer: { name: "Torchbearer", family: "gang", types: ["fire"], late: "light", hp: 30, turns: [hit(6, { burn: 2 }), { burn: 4, name: "waves it about" }, hit(10)], home: ["desert", "halls", "field"], staff: true },
+  paperwork: { name: "Paperwork", family: "flyer", types: ["light"], late: "frost", hp: 26, turns: [up({ junk: 1, name: "files something" }), hit(4, { times: 3, hex: "doubt" })], home: ["halls"] },
+  snuffer: { name: "Snuffer", family: "wolf", types: ["shadow"], late: "frost", hp: 34, turns: [hit(8, { chill: 1 }), hit(13, { hex: "coldfeet" })], home: ["halls", "cellars"] },
+  boiler: { name: "Boiler Golem", family: "sleeper", types: ["stone"], late: "storm", hp: 48, turns: [hit(16), hit(7, { all: true, burn: 2 })], home: ["cellars", "halls"] },
+  echo: { name: "Echo", family: "echo", types: ["shadow"], late: "light", hp: 27, turns: [hit(7, { echo: true }), hit(5, { echo: true, hex: "jinx" })], home: ["halls", "cellars"] },
 
-  /* the seaside */
-  gull: { name: "The Gull", types: ["plain"], hp: 28, area: 2, from: 0, turns: [hit(5, { steal: 8, name: "has your chips" }), { power: 2, name: "screams" }, hit(4, { times: 3 })], note: "Those were somebody's chips. Now they're a lifestyle." },
-  crab: { name: "Teapot Crab", types: ["plain"], hp: 32, area: 2, from: 0, turns: [hit(8), { block: 11, name: "puts the lid on" }, hit(5, { times: 2 })], note: "Between shells. Don't mention the shell." },
-  jelly: { name: "Jelly", types: ["storm"], hp: 31, area: 2, from: 1, turns: [{ shock: 3, name: "trails about" }, hit(8), hit(4, { times: 2, shock: 1 })], note: "No brain, no bones, no plans. Doing very well." },
-  bucketed: { name: "Sandcastle", types: ["stone"], hp: 37, area: 2, from: 1, turns: [{ block: 9, name: "pats itself down" }, hit(11), hit(7, { block: 4 })], note: "First prize, under-sixes. It has never got over it." },
+  /* only in the tower */
+  longshadow: { name: "Long Shadow", family: "wolf", types: ["shadow", "storm"], hp: 36, turns: [hit(11, { over: true }), hit(6, { shock: 2 }), hit(6, { times: 2, hex: "jinx" })], home: ["dawnspire"] },
+  nightwatch: { name: "Night Watch", family: "shield", types: ["stone", "light"], hp: 36, turns: [hit(8, { ward: 4 }), hit(15, { open: true })], home: ["dawnspire"], staff: true },
+  lampmoths: { name: "Lamp Moths", family: "flyer", types: ["fire", "light"], hp: 28, turns: [up({ burn: 4, name: "go up" }), hit(3, { times: 4 })], home: ["dawnspire"] },
+
+  /* the big ones. HP is given whole; hits still scale. */
   landlord: {
-    name: "The Landlord", types: ["stone"], hp: 104, area: 2, boss: true,
-    turns: [hit(10), { block: 11, name: "goes indoors" }, hit(4, { times: 3 }), hit(9, { steal: 12, name: "collects" }), hit(14)],
-    rage: [{ charge: 24, block: 6, name: "draws up a final notice" }, hit(28, { all: true, ult: true, name: "Rent Day" }), hit(5, { times: 3 }), { power: 2, name: "puts the rent up" }, hit(13)],
-    note: "Owns the beach. Says so on a sign, which he also owns.",
+    name: "The Landlord", types: ["stone"], boss: true, hp: 112,
+    turns: [{ deposit: true, name: "takes a deposit" }, hit(10), { block: 12, indoors: true, name: "goes indoors" }, hit(4, { times: 3 }), hit(12)],
+    rage: [{ charge: 24, name: "draws up a final notice" }, hit(24, { all: true, ult: true, name: "Rent Day" }), hit(4, { times: 3 }), { power: 1, name: "puts the rent up" }, hit(12)],
   },
-
-  /* the wood */
-  moths: { name: "Moths", types: ["plain"], hp: 36, area: 3, from: 0, turns: [hit(3, { times: 3 }), { shock: 3, name: "get in your eyes" }, hit(3, { times: 4 })], note: "They ate a candle once and never got over it." },
-  branch: { name: "Deadwood", types: ["root"], hp: 43, area: 3, from: 0, turns: [hit(5, { times: 2 }), { power: 2, name: "creaks" }, hit(6, { times: 2 })], note: "Last year's tree, and still upset about it." },
-  toadstool: { name: "Toadstool", types: ["shadow"], hp: 38, area: 3, from: 0, turns: [{ burn: 3, chill: 1, name: "puffs" }, hit(10), hit(7, { hex: "butter" })], note: "The spots are a warning. The face is also a warning." },
-  looseend: { name: "Loose End", types: ["storm"], hp: 37, area: 3, from: 1, turns: [{ shock: 3, name: "crackles" }, hit(11), hit(8, { block: 6 })], note: "Off somebody's best jumper. Very static." },
   tangle: {
-    name: "The Tangle", types: ["root"], hp: 126, area: 3, boss: true,
-    turns: [hit(11), { block: 11, thorns: 1, name: "tightens" }, hit(5, { times: 3 }), { call: "toadstool", name: "pulls something up" }, hit(15)],
-    rage: [{ charge: 28, name: "draws every root in" }, hit(31, { all: true, ult: true, name: "The Whole Wood" }), hit(5, { times: 3 }), { heal: 8, thorns: 1, name: "grows over the hole" }, hit(15)],
-    note: "It was one rose. Somebody was unkind to it.",
+    name: "The Tangle", types: ["root"], boss: true, hp: 118, tie: true,
+    turns: [hit(9), { block: 9, thorns: 1, name: "tightens" }, hit(4, { times: 3 }), hit(12)],
+    rage: [{ charge: 28, quarters: true, name: "draws every root in" }, hit(26, { all: true, ult: true, name: "The Whole Wood" }), hit(4, { times: 3 }), { heal: 8, name: "grows over the hole" }, hit(12)],
   },
-
-  /* the big field */
-  goose: { name: "The Goose", types: ["plain"], hp: 43, area: 4, from: 0, turns: [hit(6, { times: 2, name: "pecks" }), { power: 3, name: "honks" }, hit(12, { name: "runs at you" })], note: "Technically a guard. It takes the work very personally." },
-  gate: { name: "Gate Guard", types: ["steel"], hp: 48, area: 4, from: 0, turns: [hit(8, { block: 7 }), hit(15)], note: "Guards the gate. There isn't a fence.", human: true },
-  mudlump: { name: "Flowerbed", types: ["root"], hp: 47, area: 4, from: 0, turns: [hit(10), { block: 10, name: "settles in" }, hit(14)], note: "It was planted there. Now it goes where it likes." },
-  puddle: { name: "Birdbath", types: ["frost"], hp: 46, area: 4, from: 0, turns: [{ chill: 2, block: 7, name: "drips on you" }, hit(12), hit(9, { chill: 1 })], note: "No bird has ever been seen to leave." },
-  scarecrow: { name: "The Scarecrow", types: ["shadow"], hp: 50, area: 4, from: 1, turns: [hit(13), { chill: 2, power: 2, name: "waves" }, hit(9, { times: 2, hex: "coldfeet" })], note: "The crow is a friend. The crow is his only friend." },
-
-  /* the halls */
-  hound: { name: "Guard Dog", types: ["plain"], hp: 46, area: 5, from: 0, turns: [hit(7, { times: 2 }), { ward: 7, name: "barks for everyone" }, hit(8, { times: 2 })], note: "Would rather be your dog, but it's a contract." },
-  pike: { name: "Halberdier", types: ["steel"], hp: 56, area: 5, from: 0, turns: [hit(10, { block: 7 }), hit(16), { power: 3, name: "stands up straight" }], note: "Twelve feet of pole and no idea what's at the end of it.", human: true },
-  archer: { name: "Crossbowman", types: ["storm"], hp: 44, area: 5, from: 0, turns: [{ block: 6, shock: 3, name: "winds it up" }, hit(18, { over: true })], note: "His bolts are the other sort of bolts.", human: true },
-  torchy: { name: "Torchbearer", types: ["fire"], hp: 50, area: 5, from: 0, turns: [hit(9, { burn: 2 }), hit(13), { burn: 5, name: "waves it about" }], note: "Afraid of the dark. Took the obvious job.", human: true },
-  papers: { name: "Paperwork", types: ["light"], hp: 48, area: 5, from: 1, turns: [{ junk: 2, name: "files something" }, hit(5, { times: 3 }), hit(12, { hex: "doubt" })], note: "Signed in triplicate by people who've all left." },
-  blank: { name: "Blank Page", types: ["frost"], hp: 53, area: 5, from: 1, turns: [{ chill: 3, name: "stares back" }, hit(14), { block: 11, name: "stays blank" }, hit(10, { chill: 2 })], note: "It isn't waiting for anything. That's the awful part." },
   captain: {
-    name: "The Captain", types: ["steel"], hp: 142, area: 5, boss: true, human: true,
-    turns: [hit(11, { block: 9 }), { call: "pike", name: "shouts for a guard" }, hit(19), { power: 3, ward: 9, name: "inspects the troops" }, hit(8, { times: 3 })],
-    rage: [{ charge: 34, block: 10, name: "raises the great sword" }, hit(40, { over: true, ult: true, name: "Thirty Years of Service" }), hit(12, { block: 10 }), hit(8, { times: 3 }), { power: 2, name: "takes his hat off" }],
-    note: "Has never lost a guest. That's his word for it.",
+    name: "The Captain", types: ["stone", "light"], boss: true, hp: 112, drill: true, staff: true,
+    turns: [hit(9, { block: 6 }), hit(13), { call: "halberdier", name: "shouts for a guard" }, hit(5, { times: 3 })],
+    rage: [{ count: 1, block: 6, name: "raises the great sword" }, hit(28, { over: true, ult: true, name: "Thirty Years of Service" }), hit(10, { block: 6 }), hit(5, { times: 3 })],
   },
-
-  /* the cellars */
-  eel: { name: "Cellar Eel", types: ["storm", "frost"], hp: 74, area: 6, from: 0, turns: [hit(10, { shock: 2 }), hit(7, { times: 3 }), { block: 13, name: "slides under" }], note: "Came up the drain in spring and liked the wine." },
-  bellows: { name: "Diving Bell", types: ["steel", "stone"], hp: 88, area: 6, from: 0, turns: [{ block: 15, name: "closes the hatch" }, hit(22), hit(12, { all: true })], note: "Nobody's in it. Nobody's been in it for years." },
-  cask: { name: "Hot Cask", types: ["fire", "root"], hp: 78, area: 6, from: 0, turns: [{ burn: 5, name: "leaks" }, hit(11, { all: true }), hit(16, { burn: 2 })], note: "Mulled wine, from before the castle had a chimney." },
-  turnip: { name: "Something Turnip", types: ["root", "stone"], hp: 84, area: 6, from: 0, turns: [hit(14), { heal: 10, thorns: 2, name: "grows back" }, hit(9, { times: 2 })], note: "Was a turnip. Is now something, comma, turnip." },
-  echo: { name: "Echo", types: ["shadow", "light"], hp: 70, area: 6, from: 1, turns: [hit(8, { times: 2 }), { chill: 2, junk: 1, name: "repeats you" }, hit(8, { times: 3, hex: "jinx" })], note: "Says whatever you said, slightly worse." },
-  snuffer: { name: "Snuffer", types: ["shadow", "frost"], hp: 80, area: 6, from: 1, turns: [hit(13, { chill: 2 }), { block: 9, power: 3, name: "straightens its hat" }, hit(18, { hex: "coldfeet" })], note: "Put out every light down here, one night at a time." },
   undertow: {
-    name: "The Undertow", types: ["frost", "shadow"], hp: 245, area: 6, boss: true,
-    turns: [hit(11, { all: true }), { chill: 3, block: 14, name: "goes quiet" }, hit(25), hit(9, { times: 3 }), { call: "eel", name: "gives something back" }],
-    rage: [{ charge: 48, name: "drinks the whole room" }, hit(16, { times: 3, all: true, ult: true, name: "High Tide" }), hit(24, { hex: "heavyheart" }), { chill: 3, heal: 12, name: "goes quiet" }, hit(10, { times: 3 })],
-    note: "Everything the castle ever poured away, and it remembers.",
+    name: "The Undertow", types: ["frost", "shadow"], boss: true, hp: 112, tide: true,
+    turns: [hit(8, { all: true }), { chill: 2, block: 8, name: "goes quiet" }, hit(13), hit(4, { times: 3 })],
+    rage: [hit(9, { hex: "heavyheart" }), hit(5, { times: 3 }), { chill: 2, heal: 8, name: "goes quiet" }, hit(13)],
+    flood: hit(11, { times: 2, all: true, ult: true, name: "High Tide" }),
   },
-
-  /* the tower */
-  leaning: { name: "Long Shadow", types: ["shadow", "storm"], hp: 98, area: 7, from: 0, turns: [hit(19, { over: true }), { shock: 4, name: "leans closer" }, hit(11, { times: 2, hex: "doubt" })], note: "Belongs to somebody much shorter." },
-  watch: { name: "Night Watch", types: ["steel", "light"], hp: 106, area: 7, from: 0, turns: [hit(16, { block: 10 }), { ward: 12, name: "locks shields" }, hit(25)], note: "Nine o'clock and all's well. Ten o'clock and all's you.", human: true },
-  lampmoths: { name: "Lamp Moths", types: ["fire", "light"], hp: 84, area: 7, from: 0, turns: [hit(6, { times: 4 }), { burn: 6, name: "pour out of the lamp" }, hit(8, { times: 3 })], note: "They were here for the lamp. Nobody told them it went out." },
-  ivy: { name: "Tower Ivy", types: ["root", "stone"], hp: 104, area: 7, from: 0, turns: [{ thorns: 3, block: 10, name: "climbs" }, hit(21), hit(8, { times: 3 })], note: "It'll have the whole tower by spring. It has plans for the hall." },
-  draught: { name: "The Draught", types: ["frost", "storm"], hp: 92, area: 7, from: 0, turns: [hit(12, { all: true, chill: 1 }), { chill: 3, name: "gets under the door" }, hit(22)], note: "Every castle has one. This one has teeth." },
   umber: {
-    name: "Lord Umber", types: ["shadow", "fire"], hp: 350, area: 7, boss: true,
-    turns: [
-      hit(18), { block: 14, burn: 4, type: "frost", name: "changes his coat" },
-      hit(12, { all: true, chill: 1 }), hit(23, { type: "storm" }),
-      { power: 2, shock: 3, name: "holds the lamp close" }, hit(9, { times: 3, type: "steel" }),
-      { call: "watch", block: 12, name: "rings for the watch" }, hit(26, { type: "root" }),
-    ],
-    rage: [
-      { charge: 60, type: "fire", name: "opens his coat" }, hit(54, { all: true, ult: true, name: "Lights Out" }),
-      hit(12, { times: 2, type: "frost", chill: 2 }), hit(24, { type: "storm", hex: "jinx" }),
-      { heal: 16, thorns: 2, type: "stone", name: "breathes in" }, hit(10, { times: 3, type: "steel" }),
-    ],
-    note: "Swallowed the tower lamp so that nobody would see where she was.",
+    name: "Lord Umber", types: ["shadow", "fire"], boss: true, hp: 250, eats: true,
+    turns: [hit(8), hit(4, { times: 3 }), { block: 10, burn: 3, name: "does up a button" }, hit(12)],
+    rage: [hit(9), hit(4, { times: 3 }), { charge: 50, name: "breathes in" }, hit(24, { all: true, ult: true, name: "Lights Out" }), hit(11, { hex: "heavyheart" })],
+    coat: true,
   },
+  pondman: {
+    name: "The Pond Man", types: ["plain"], boss: true, hp: 140, gentle: true,
+    turns: [hit(8, { all: true, name: "has a look at you" }), hit(11, { all: true, name: "leans in" }), hit(4, { times: 4, all: true, name: "shakes off the rain" }), hit(19, { all: true, name: "turns round" }), hit(24, { all: true, name: "lies down" })],
+  },
+  shade: { name: "Leftover", family: "wolf", types: ["shadow"], hp: 12, turns: [hit(4), hit(2, { times: 2 })], home: [] },
 };
 for (const f of Object.values(FOES)) f.type = f.types[0] === "plain" ? null : f.types[0];
-
 export const FOE_IDS = Object.keys(FOES);
-// tier: how far in it counts as, for coins and cards. tune: what plays.
-export const AREAS = [
-  { id: "kingdom", name: "The Kingdom of Wick", line: "Home. It's all right, really.", tier: 0, foes: [] },
-  { id: "desert", name: "The Long Sand", line: "It was a shortcut on the map.", tier: 0, first: true, foes: ["prickle", "vulture", "devil"] },
-  { id: "seaside", name: "The Seaside", line: "Bracing. Everybody keeps saying so.", tier: 0.3, boss: "landlord", foes: ["gull", "crab", "jelly", "bucketed"] },
-  { id: "forest", name: "The Muttering Wood", line: "It's only talking about you.", tier: 0.7, boss: "tangle", foes: ["moths", "branch", "toadstool", "looseend"] },
-  { id: "field", name: "The Big Field", line: "You can see the castle from here. It can see you.", tier: 1, foes: ["goose", "gate", "mudlump", "puddle", "scarecrow"] },
-  { id: "halls", name: "The Halls", line: "Red carpet, polished boots, no whispering.", tier: 1.4, indoor: true, boss: "captain", foes: ["hound", "pike", "archer", "torchy", "papers", "blank"] },
-  { id: "cellars", name: "The Cellars", line: "Under the kitchens, where the castle keeps what it's sorry about.", tier: 2.2, indoor: true, boss: "undertow", foes: ["eel", "bellows", "cask", "turnip", "echo", "snuffer"] },
-  { id: "tower", name: "The Tower", line: "Three hundred steps. She's at the top of them.", tier: 3, indoor: true, boss: "umber", foes: ["leaning", "watch", "lampmoths", "ivy", "draught"] },
-];
+export const WALKERS = FOE_IDS.filter((id) => !FOES[id].boss && FOES[id].home.length && !FOES[id].home.includes("dawnspire"));
+// Who can be waiting at the end of each area.
+export const ENDS = {
+  desert: ["landlord", "captain"], seaside: ["landlord", "undertow"], forest: ["tangle", "undertow"], field: ["tangle", "captain"],
+  halls: ["captain", "undertow"], cellars: ["captain", "undertow"],
+};
 
-// Who turns up together. Smaller each when there are more of them.
-export function makeParty(rng, area, size, row = 9) {
-  const pool = AREAS[area].foes.filter((id) => FOES[id].from <= row);
-  const out = [];
-  while (out.length < size && pool.length) {
-    const id = rng.pick(pool);
-    if (size > 1 && out.includes(id) && rng() < 0.7) continue;
-    out.push(id);
-  }
-  return out;
-}
+// How much bigger everything is, by stop and not by area, since the areas
+// come in any order. 1 to 3 are the road, 4 the castle, 5 Dawnspire.
+export const POWER = {
+  hp: [1, 1, 1.3, 1.65, 2.1, 2.6],
+  hit: [1, 1.05, 1.28, 1.5, 1.8, 2.1],
+  boss: [1, 0.9, 1.25, 1.65, 2.1, 1],
+};
+
+export const AREAS = {
+  wick: { name: "Wick" }, desert: { name: "The Long Sand" }, seaside: { name: "The Seaside" }, forest: { name: "The Muttering Wood" },
+  field: { name: "The Big Field" }, halls: { name: "The Halls" }, cellars: { name: "The Cellars" }, dawnspire: { name: "Dawnspire" },
+};
 export const SHRINK = [1, 1, 0.68, 0.52]; // HP by how many came
+
+// The old map code still asks for this by name. The new one uses party() in run.js.
+export const makeParty = (rng, _area, n) => Array.from({ length: Math.max(1, n) }, () => rng.pick(WALKERS));

@@ -1,0 +1,114 @@
+/*
+  The Long Road to Dawnspire: starting it up.
+
+  Sizes the picture to whole screen pixels, feeds the game its keys and
+  taps, and runs its clock. The game itself is in assets/js/game/.
+*/
+
+import { Game } from "./game/play.js?v=k2";
+import * as F from "./game/fights.js?v=k2";
+import { Look } from "./game/look.js?v=k2";
+import { Sound } from "./game/sound.js?v=k2";
+import { Sfx } from "./game/sfx.js?v=k2";
+
+const Fights = F.Fights || F.default || F;
+const root = document.querySelector("[data-game]");
+const q = (n) => root.querySelector(`[data-${n}]`);
+const stage = q("stage");
+const canvas = q("canvas");
+
+const band = new Sound();
+if (band.attach) band.attach(document);
+const sfx = new Sfx(band);
+// One thing to call for both: noises from one, everything about tunes from the other.
+const both = new Proxy(sfx, { get: (o, k) => { const v = k in o ? o[k] : band[k]; return typeof v === "function" ? v.bind(k in o ? o : band) : v; } });
+
+await Promise.all([Look.load(), Fights.mount(root, { sound: both })]);
+const game = new Game(root, { band, sfx });
+
+/* ---------- the picture ---------- */
+
+// A whole number of screen pixels to each of ours, as big as leaves
+// eleven tiles across and twelve down.
+const fit = () => {
+  const [w, h] = [stage.clientWidth, stage.clientHeight];
+  if (!w || !h) return;
+  const dpr = window.devicePixelRatio || 1;
+  const n = Math.max(1, Math.floor(Math.min((w * dpr) / 176, (h * dpr) / 192)));
+  const [vw, vh] = [Math.ceil((w * dpr) / n), Math.ceil((h * dpr) / n)];
+  const scale = n / dpr;
+  if (game.view.w === vw && game.view.h === vh && game.ui.scale === scale) return;
+  game.view.size(vw, vh);
+  game.ui.scale = scale;
+  canvas.style.width = `${vw * scale}px`;
+  canvas.style.height = `${vh * scale}px`;
+  game.snapCam();
+};
+new ResizeObserver(fit).observe(stage);
+fit();
+
+/* ---------- sound ---------- */
+
+const button = q("sound");
+const say = () => { button.setAttribute("aria-pressed", String(!band.quiet)); button.textContent = band.quiet ? "sound off" : "sound on"; };
+const flip = () => { both.mute(!band.quiet); try { localStorage.setItem("dawnspire-quiet", band.quiet ? "1" : "0"); } catch { /* this visit */ } say(); };
+try { const s = localStorage.getItem("dawnspire-quiet"); if (s) band.mute(s === "1"); } catch { /* default */ }
+say();
+button.addEventListener("click", (e) => { e.stopPropagation(); flip(); root.focus({ preventScroll: true }); });
+root.addEventListener("pointerup", () => sfx.wake());
+
+/* ---------- keys ---------- */
+
+const WAY = { ArrowUp: "u", ArrowDown: "d", ArrowLeft: "l", ArrowRight: "r", w: "u", s: "d", a: "l", d: "r" };
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+  if (e.target.matches && e.target.matches("input")) { if (e.key === "Escape") e.target.blur(); return; }
+  if (root.querySelector(".lf, .lf-sheet")) return; // the fights have their own
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const { ui } = game;
+  sfx.wake();
+  if (key === "m") { flip(); return; }
+  if (ui.open) {
+    const list = [...q("sheetin").querySelectorAll("button:not(:disabled), input")];
+    const i = list.indexOf(document.activeElement);
+    const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[key];
+    if (by && list.length) { list[(i + by + list.length) % list.length].focus(); e.preventDefault(); } else if (key === "Escape" && ui.back) ui.back();
+    else if (key === "z" && document.activeElement && document.activeElement.click) { document.activeElement.click(); e.preventDefault(); }
+    return;
+  }
+  const way = WAY[key];
+  if (way) { ui.touch = false; if (!e.repeat) game.press(way); } else if (key === "z" || key === "Enter" || key === " ") {
+    if (document.activeElement && document.activeElement !== root && document.activeElement.matches("button")) return;
+    if (!e.repeat) { if (game.throwing) game.pebbleAhead(); else game.act(); }
+  } else if (key === "x" || key === "Shift") game.running = true;
+  else if (key === "v") game.pebbleAhead();
+  else if (key === "t") game.flipTorch();
+  else if (key === "c") ui.showBag();
+  else if (key === "p") ui.showMap();
+  else if (key === "Escape") { if (game.throwing) game.aimPebble(); } else return;
+  e.preventDefault();
+});
+document.addEventListener("keyup", (e) => { const key = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (WAY[key]) game.lift(WAY[key]); if (key === "x" || key === "Shift") game.running = false; });
+window.addEventListener("blur", () => game.letGo());
+stage.addEventListener("contextmenu", (e) => e.preventDefault());
+
+/* ---------- the clock ---------- */
+
+const FRAME = 1000 / 60;
+let last = 0;
+let owed = 0;
+const loop = (now) => {
+  requestAnimationFrame(loop);
+  if (document.hidden) { last = now; return; }
+  owed = Math.min(owed + now - (last || now), FRAME * 6);
+  last = now;
+  let moved = false;
+  while (owed >= FRAME - 0.5) { game.update(); owed -= FRAME; moved = true; }
+  if (moved && game.mode !== "fight") { game.ui.step(); game.draw(); } else if (moved && game.fade > 0) game.draw();
+};
+document.addEventListener("visibilitychange", () => { if (document.hidden) game.letGo(); });
+window.addEventListener("pagehide", () => game.save());
+game.title();
+requestAnimationFrame(loop);
+window.__dawnspire = game; // for looking under the floor
+document.documentElement.classList.add("is-up");
