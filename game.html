@@ -7,7 +7,7 @@
     <title>Lamplight Keep · Ben Emdon</title>
     <meta
       name="description"
-      content="Lamplight Keep, a small deck-building adventure. There's a castle, a tower with no light in it, and somebody at the top."
+      content="Lamplight Keep, a deck-building adventure. A kingdom, a long road, a castle, and somebody at the top of it with a complaint about the lamps."
     />
     <!-- An experiment, kept unlisted while it is reviewed. -->
     <meta name="robots" content="noindex" />
@@ -35,7 +35,7 @@
     <link rel="stylesheet" href="assets/css/layout.css?v=20261216-pixel2" />
     <link rel="stylesheet" href="assets/css/components.css?v=20261216-pixel2" />
     <link rel="stylesheet" href="assets/css/cobalt.css?v=mcolor3" />
-    <link rel="stylesheet" href="assets/css/game.css?v=k1" />
+    <link rel="stylesheet" href="assets/css/game.css?v=k2" />
     <!-- Visit counting: GoatCounter; the config lives in chrome.js. -->
     <script
       data-goatcounter="https://benemdon.goatcounter.com/count"
@@ -88,7 +88,7 @@
             <p class="game__banner" data-game-banner hidden></p>
             <p class="game__toast" data-game-toast hidden></p>
             <p class="game__prompt" data-game-prompt hidden></p>
-            <div class="game__say" data-game-say hidden><b data-game-say-who hidden></b><p data-game-say-text></p><span class="game__more" aria-hidden="true"></span></div>
+            <div class="game__say" data-game-say hidden><span class="game__face" data-game-say-face hidden></span><b data-game-say-who hidden></b><p data-game-say-text></p><span class="game__more" aria-hidden="true"></span></div>
           </div>
 
           <div class="game__desk">
@@ -106,6 +106,7 @@
             <div class="game__walk" data-game-walk>
               <div class="game__pad" data-game-pad aria-hidden="true" hidden><i class="is-up"></i><i class="is-left"></i><i class="is-right"></i><i class="is-down"></i></div>
               <div class="game__mine" data-game-mine></div>
+              <button class="gbtn game__lantern" type="button" data-game-lantern aria-pressed="true" title="Up, and you can see, and be seen. Down, and neither." hidden>lantern</button>
               <button class="gbtn game__pebble" type="button" data-game-pebble title="Throw a pebble. They'll go and look.">pebble</button>
             </div>
           </div>
@@ -124,8 +125,7 @@
 
         <p class="muted game-note">
           A run is about half an hour and saves as you go, in this browser.
-          The castle is different every time. Your theme is the time of day
-          in the grounds.
+          The road is different every time.
         </p>
       </section>
 
@@ -148,28 +148,36 @@
         </p>
         <p>
           The lit tiles are where somebody's looking. Step on one and it's a
-          fight. Stay off them, hide in long grass, or throw a pebble to turn
-          a head, and you can walk straight past. You keep your hit points
-          and miss what's in the bubble over its head. Come up behind it and
-          you get the first go.
+          fight, and anybody standing near comes too. Stay off them, hide in
+          long grass, or throw a pebble to turn a head. Come up behind
+          something and you get the first go.
+        </p>
+        <p>
+          In the dark, your lantern is a choice. Up, you can see, and so can
+          they. Wells, ladders and holes in the floor lead somewhere worse,
+          with something better in it. Stay in one place too long and
+          somebody comes to find you.
         </p>
         <p>
           Fights are cards: three energy a turn, a new hand each time. You
-          can always see what they're about to do. Most cards and all
-          monsters have a type, and the right one does double.
+          can always see what they're about to do. Strikes, spells, guards,
+          summons, artifacts, charms, traps and potions all work
+          differently, and the line under each picture says which it is.
         </p>
-        <ul class="gchart gchart--page" data-chart></ul>
+        <div class="gchart--page" data-chart></div>
         <p>
-          Friends stand in front and take the hits. Artifacts stay out and
-          work every turn. Keepsakes last the whole run, and the odd ones
-          change how you play it.
+          The big ones change halfway down, and then they start gathering
+          for something enormous. Hurt them enough before it goes off and
+          it's half as bad. Curses get into your deck when things go wrong.
+          Burn them at a fire.
         </p>
         <p class="muted">
           Keys: <kbd>z</kbd> do, <kbd>x</kbd> run, <kbd>v</kbd> pebble,
-          <kbd>e</kbd> end turn, <kbd>c</kbd> deck, <kbd>m</kbd> sound. To
-          play the same castle as a friend, pick today's, or send them the
-          link at the end of a run. The <a href="game-tunes.html">tunes</a>
-          have a page of their own.
+          <kbd>l</kbd> lantern, <kbd>e</kbd> end turn, <kbd>c</kbd> deck,
+          <kbd>m</kbd> sound. To play the same road as a friend, type the
+          same word at the start, or send them the link at the end of a
+          run. The <a href="game-tunes.html">tunes</a> have a page of their
+          own.
         </p>
       </section>
 
@@ -181,7 +189,7 @@
 
     <script>window.SiteChrome && SiteChrome.keys([["1","game"],["2","who lives there"],["3","how to play"]])</script>
 
-    <script type="module" src="assets/js/game.js?v=k1"></script>
+    <script type="module" src="assets/js/game.js?v=k2"></script>
     <script type="module" src="assets/js/keycaps.js?v=mcolor3"></script>
   </body>
 </html>

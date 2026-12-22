@@ -90,10 +90,61 @@ const COLOURS = {
   S: ["#3f8fd6", "#3f8fd6", 1],
 };
 
+// Five steps each, from the line round the edge to the shine on top. The
+// dark end leans blue or red and the light end leans yellow, which is
+// what makes a flat shape look like a round one.
+export const PAINTS = {
+  skin: ["#6b2f3c", "#c26a5c", "#eaa184", "#fbd0ac", "#fff0dc"],
+  tan: ["#4a2438", "#92523f", "#c9835a", "#e8b482", "#fbdcb0"],
+  copper: ["#3c1238", "#84263c", "#bf4a34", "#e88a48", "#ffd08a"],
+  silver: ["#33335c", "#69719c", "#a3b0cc", "#d5e0ea", "#ffffff"],
+  leaf: ["#122c3a", "#1c5a4a", "#388a48", "#7cb848", "#d2e274"],
+  moss: ["#101f33", "#1a4246", "#2f6648", "#5a8c46", "#a8b95a"],
+  bark: ["#24142e", "#4c2a34", "#7e4a34", "#b57c48", "#e6bc78"],
+  steel: ["#211f40", "#444a70", "#6f7c9c", "#a8b8c6", "#eef4f0"],
+  gold: ["#4a1c30", "#97482c", "#d68a30", "#f5c74e", "#fff2ae"],
+  red: ["#380e30", "#7c1c3c", "#bf2f3c", "#e8604c", "#ffae86"],
+  blue: ["#171640", "#273a80", "#3a64b8", "#64a0dc", "#bce4f2"],
+  ice: ["#24336c", "#3f6cac", "#6cb0d4", "#b0e4ea", "#ffffff"],
+  teal: ["#0e2442", "#12506a", "#1d8480", "#54bc94", "#bcecb4"],
+  purple: ["#1f1040", "#432c74", "#6c48a0", "#a17ac8", "#dcc0ee"],
+  shade: ["#0b0820", "#1b1638", "#302850", "#4e4674", "#8a86ac"],
+  stone: ["#26223c", "#4a465c", "#75727e", "#aaa69c", "#dcd6be"],
+  paper: ["#4a3040", "#957060", "#c8a87c", "#ead8a8", "#fff8dc"],
+  orange: ["#4a1834", "#9a3a30", "#d86a30", "#f5a648", "#ffe09a"],
+  pink: ["#4c1a48", "#a03c6c", "#dc6c88", "#f8a8a8", "#ffe2d0"],
+  wine: ["#1f0a2c", "#4a1840", "#7a2448", "#ac4654", "#dc8c78"],
+  bone: ["#3e2c44", "#8a7074", "#c4ac94", "#ece0be", "#fffcea"],
+  ember: ["#8c1a1a", "#da461c", "#ff8a24", "#ffca40", "#fff8c8"],
+  glow: ["#1c5a86", "#2f9ad0", "#5fd8f4", "#b4f6ff", "#ffffff"],
+  // The clothes, dyed to order, and the room, by the part of the castle.
+  cloak: ["#15256e", "#1f3fb5", "#4a66d0", "#7f9af4", "#c4d4ff"],
+  floor: ["#1f5a3c", "#3f9a48", "#6cbc4e", "#9ad85c", "#d4f084"],
+  wall: ["#14362e", "#1f5e3c", "#358548", "#5cac50", "#a2d264"],
+  trim: ["#4a2e24", "#8c6440", "#c8a06a", "#ecd29c", "#fff2cc"],
+  soft: ["#3a0a28", "#8e1a38", "#d23440", "#f5705a", "#ffbc92"],
+};
+const SHINES = ["ember", "glow"];
+// Candlelight, not daylight: everything a little duller and a lot darker
+// at the bottom of its five steps.
+const DUSK = [1, 1, 1, 1, 1];
+const dusk = (hex, i) => {
+  const c = [1, 3, 5].map((q) => parseInt(hex.slice(q, q + 2), 16));
+  const grey = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15;
+  void grey;
+  return `#${c.map((v) => Math.round(v * DUSK[i]).toString(16).padStart(2, "0")).join("")}`;
+};
+for (const [name, list] of Object.entries(PAINTS)) list.forEach((hex, i) => { COLOURS[`${name}${i}`] = SHINES.includes(name) ? [hex, hex, 1] : [["floor", "wall", "trim", "soft", "cloak", "skin", "tan"].includes(name) ? hex : dusk(hex, i)]; });
+COLOURS.ink = ["#100c1c", "#100c1c"];
+COLOURS.rim0 = ["#38507e"];
+COLOURS.rim1 = ["#86aecb"];
+
 const KEYS = Object.keys(COLOURS);
 export const IDX = { ".": 0 };
 KEYS.forEach((k, i) => { IDX[k] = i + 1; });
 export const COUNT = KEYS.length + 1;
+// The five numbers of a paint, line first.
+export const ramp = (name) => [0, 1, 2, 3, 4].map((i) => IDX[`${name}${i}`]);
 
 export const CLOAKS = {
   cobalt: ["#6f8af0", "#3556cf", "#1b2f86"],
@@ -102,11 +153,62 @@ export const CLOAKS = {
   plum: ["#b58ad6", "#7a4fa3", "#432a68"],
 };
 
+const DYES = {
+  cobalt: ["#141c60", "#2440b4", "#3f6ae0", "#78a6f8", "#c8e4ff"],
+  rust: ["#4a1420", "#96341e", "#d86430", "#f89a54", "#ffd89a"],
+  moss: ["#1e2c2c", "#46602e", "#7c9a3c", "#b4ca5c", "#eaf09c"],
+  plum: ["#2a1044", "#5e2a86", "#944cc0", "#c886ea", "#f0ccff"],
+};
+
 export const RAMPS = {
   grounds: ["#1c2433", "#2f3b3f", "#475a4e", "#64795c", "#8a9b6e", "#b9bf8a"],
-  halls: ["#2a1c30", "#46303f", "#6b4b4c", "#8e6a5a", "#b8946f", "#e0c795"],
-  cellars: ["#0d1734", "#182d57", "#26497a", "#3f709f", "#6fa1c4", "#b0d2e2"],
-  tower: ["#120e2a", "#221a47", "#392c6b", "#58468f", "#8570b8", "#bba9de"],
+};
+
+// Each place on the road paints its own floor, walls, paths and cloth, and
+// has its own hour of the day. light: how bright it is where no lamp is
+// (2 is broad day, 1 is dusk, 0 is dark). dim and dark: what happens to a
+// colour there: times this, plus that.
+export const LOOKS = {
+  kingdom: {
+    floor: ["#16362e", "#28603a", "#42894a", "#6cb256", "#b4d874"], wall: ["#2a2438", "#574e62", "#86798a", "#b6a8ac", "#e8dcc8"],
+    trim: ["#4a3038", "#8a6258", "#bc8f70", "#dfbd8c", "#f8e6b8"], soft: ["#3a0a28", "#8e1a38", "#d23440", "#f5705a", "#ffbc92"],
+    light: 2, dim: [[0.62, 0.6, 0.78], [8, 4, 22]], dark: [[0.32, 0.34, 0.56], [8, 6, 26]],
+  },
+  desert: {
+    floor: ["#5a2c28", "#a45c34", "#d08c48", "#eab868", "#fbe29a"], wall: ["#401a26", "#7c3830", "#b0603c", "#d8935a", "#f4c890"],
+    trim: ["#522a2c", "#94563a", "#be8450", "#e2b474", "#f8deA0"], soft: ["#0e3040", "#1c6470", "#2f9a94", "#66cdae", "#c4f4d4"],
+    light: 2, dim: [[0.66, 0.54, 0.62], [8, 0, 24]], dark: [[0.3, 0.26, 0.44], [10, 4, 30]],
+  },
+  seaside: {
+    floor: ["#4a4450", "#8c7c74", "#bca68c", "#dccaa6", "#f6ecce"], wall: ["#1c2438", "#3c4a60", "#647488", "#92a2ae", "#ccd8d6"],
+    trim: ["#3a2a32", "#6e5448", "#9c7a5c", "#c4a47c", "#ead2a4"], soft: ["#0c2448", "#1a4c80", "#2f7eae", "#64b4cc", "#c4ecec"],
+    light: 2, dim: [[0.6, 0.66, 0.78], [2, 6, 18]], dark: [[0.28, 0.34, 0.5], [4, 8, 28]],
+  },
+  forest: {
+    floor: ["#0e1c26", "#1c3a34", "#2f5a40", "#4e7e4c", "#8cac64"], wall: ["#081420", "#10302e", "#1e4c3c", "#34704a", "#6ca05c"],
+    trim: ["#241a28", "#4a3634", "#6e5444", "#96785a", "#c4a87c"], soft: ["#28104c", "#5a2c94", "#9a54d0", "#d090f0", "#f4d4ff"],
+    light: 1.02, dim: [[0.62, 0.74, 0.8], [2, 6, 20]], dark: [[0.26, 0.36, 0.48], [4, 8, 24]],
+  },
+  field: {
+    floor: ["#3a2230", "#6e4a34", "#a27c3e", "#d2ac50", "#f6de88"], wall: ["#14222a", "#28442e", "#466a34", "#739044", "#b4bc64"],
+    trim: ["#34222e", "#60443e", "#8a6a50", "#b49468", "#e0c894"], soft: ["#3a1428", "#8c2c30", "#cc5a34", "#f0924c", "#ffd08c"],
+    light: 1.02, dim: [[0.78, 0.66, 0.72], [8, 4, 22]], dark: [[0.32, 0.28, 0.5], [12, 6, 34]],
+  },
+  halls: {
+    floor: ["#2a1430", "#54283c", "#824648", "#b07054", "#dca878"], wall: ["#22102e", "#432450", "#684070", "#946a90", "#ccA4b8"],
+    trim: ["#3a1c1c", "#7c4a24", "#b8803a", "#e4b45c", "#f8e4a4"], soft: ["#30081e", "#6e1430", "#a82a3c", "#d85a50", "#f8a888"],
+    light: 1.02, dim: [[0.52, 0.52, 0.66], [5, 4, 18]], dark: [[0.22, 0.24, 0.4], [5, 5, 22]],
+  },
+  cellars: {
+    floor: ["#0e1a30", "#1c3450", "#30546c", "#4e7a88", "#88b0ac"], wall: ["#0a122a", "#182c4a", "#2a4a68", "#486e86", "#84a8b0"],
+    trim: ["#221420", "#4c3028", "#745038", "#a07850", "#d0ac78"], soft: ["#0a2a30", "#145850", "#2a8a6c", "#5cbc84", "#b8ecac"],
+    light: 1.02, dim: [[0.5, 0.58, 0.7], [3, 5, 18]], dark: [[0.2, 0.26, 0.42], [3, 6, 24]],
+  },
+  tower: {
+    floor: ["#160e34", "#2e2058", "#4c3880", "#745aa8", "#b096d4"], wall: ["#100a2a", "#241a4c", "#3e3074", "#64509c", "#a088cc"],
+    trim: ["#2c2e58", "#565c94", "#8c94c0", "#c0cae0", "#f4f8fc"], soft: ["#14204e", "#243c88", "#3a62c4", "#6c9cec", "#bcdcfc"],
+    light: 1.02, dim: [[0.54, 0.52, 0.72], [4, 3, 20]], dark: [[0.22, 0.22, 0.42], [5, 4, 26]],
+  },
 };
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -115,39 +217,23 @@ const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
 const scale = (c, m, add = [0, 0, 0]) => c.map((v, i) => clamp(v * m[i] + add[i]));
 
 // The three tables a scene is lit with: dark, dim, lit.
-export function tables({ ramp = "grounds", cloak = "cobalt", night = false, below = false }) {
+export function tables({ look = "kingdom", cloak = "cobalt" } = {}) {
+  const L = LOOKS[look] || LOOKS.kingdom;
   const lit = new Uint32Array(COUNT);
   const dim = new Uint32Array(COUNT);
   const dark = new Uint32Array(COUNT);
   KEYS.forEach((k, i) => {
     let day = COLOURS[k][0];
-    let dusk = COLOURS[k][1];
-    const glow = COLOURS[k][2];
-    if (k >= "1" && k <= "6") day = RAMPS[ramp][k - 1];
+    if (k >= "1" && k <= "6") day = L.wall[Math.min(4, k - 1)];
     if (k >= "7" && k <= "9") day = CLOAKS[cloak][k - 7];
+    const slot = /^(floor|wall|trim|soft|cloak)(\d)$/.exec(k);
+    if (slot) day = slot[1] === "cloak" ? DYES[cloak][slot[2]] : L[slot[1]][slot[2]];
     const d = rgb(day);
     const at = i + 1;
-    if (glow) {
-      lit[at] = dim[at] = dark[at] = pack(d);
-      return;
-    }
-    if (below) {
-      const thing = "VWXY".includes(k);
-      lit[at] = pack(d);
-      dim[at] = pack(thing ? d : scale(d, [0.52, 0.56, 0.72], [4, 6, 18]));
-      dark[at] = pack(thing ? scale(d, [0.8, 0.8, 0.85]) : scale(d, [0.24, 0.28, 0.46], [5, 7, 24]));
-      return;
-    }
-    if (!night) {
-      lit[at] = dim[at] = dark[at] = pack(d);
-      return;
-    }
-    // After dark: the lantern's pool shows the day colour, a step
-    // warmer than the night, and the rest is the night palette.
-    const n = dusk ? rgb(dusk) : scale(d, [0.4, 0.5, 0.76], [2, 4, 10]);
-    dark[at] = pack(n);
-    dim[at] = pack(d.map((v, j) => clamp(n[j] * 0.62 + v * 0.38 * [1, 0.92, 0.8][j])));
-    lit[at] = pack(d.map((v, j) => clamp(n[j] * 0.3 + v * 0.7 * [1.04, 0.95, 0.78][j])));
+    lit[at] = pack(d);
+    const own = COLOURS[k][2]; // makes its own light
+    dim[at] = own ? pack(d) : pack(scale(d, ...L.dim));
+    dark[at] = own ? pack(d) : pack(scale(d, ...L.dark));
   });
   return [dark, dim, lit];
 }

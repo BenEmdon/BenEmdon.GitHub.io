@@ -20,6 +20,9 @@
   --storm: #c9a5ff;
   --steel: #b9c6dc;
   --root: #9bd36a;
+  --stone: #c9bfae;
+  --light: #ffe88a;
+  --shadow: #b79be8;
 }
 
 .game {
@@ -221,6 +224,23 @@
   cursor: pointer;
 }
 
+.game__say.is-cut {
+  background: rgb(10 18 56 / 0.86);
+}
+
+.game__say:has(.game__face:not([hidden])) {
+  padding-inline-start: 112px;
+}
+
+.game__face {
+  position: absolute;
+  inset: auto auto 0 12px;
+  width: 88px;
+  display: grid;
+  justify-items: center;
+  line-height: 0;
+}
+
 .game__say b {
   display: block;
   color: var(--gold);
@@ -265,24 +285,71 @@
 .gtype--storm { color: var(--storm); }
 .gtype--steel { color: var(--steel); }
 .gtype--root { color: var(--root); }
+.gtype--stone { color: var(--stone); }
+.gtype--light { color: var(--light); }
+.gtype--shadow { color: var(--shadow); }
+.gtype--plain { color: var(--ink-soft); }
 
-.gchart {
+.gtable {
+  margin-block: 8px;
+  overflow-x: auto;
+}
+
+.gtable table {
+  border-collapse: collapse;
+  line-height: 1.5rem;
+}
+
+.gtable th,
+.gtable td {
+  min-width: 34px;
+  height: 28px;
+  padding: 0 4px;
+  border: var(--px) solid var(--panel-edge);
+  font-weight: 400;
+  text-align: center;
+}
+
+.gtable th:first-child {
+  text-align: start;
+  white-space: nowrap;
+}
+
+.gtable .is-good {
+  color: #15256e;
+  background: var(--gold);
+  font-weight: 700;
+}
+
+.gtable .is-bad {
+  color: var(--ink-soft);
+  background: rgb(0 0 0 / 0.3);
+}
+
+.gkinds {
   display: grid;
   gap: 4px;
   margin-block: 8px;
-  list-style: none;
-  padding: 0;
 }
 
-.gchart li {
+.gkinds div {
   display: grid;
-  grid-template-columns: 5.5rem 7rem 1fr;
-  align-items: center;
-  line-height: 1.5rem;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 8px;
+}
+
+.gkinds dt {
+  color: var(--gold);
+}
+
+.gkinds dd {
+  margin: 0;
+  color: var(--ink-soft);
 }
 
 .gchart--page {
   width: fit-content;
+  max-width: 100%;
   margin-block-end: var(--step);
   padding: 8px 14px;
   color: var(--ink);
@@ -328,8 +395,14 @@
   line-height: 1.25rem;
 }
 
-.gfoe__plan--hit {
+.gfoe__plan--attack {
   background: #ffc9b8;
+}
+
+.gfoe__plan--ult,
+.gfoe__plan--charge {
+  color: #fff3cf;
+  background: #a02a36;
 }
 
 .gfoe__cast {
@@ -375,8 +448,18 @@
 
 .gfoe__weak {
   display: flex;
-  justify-content: space-between;
-  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 8px;
+}
+
+.gfoe__types {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.gweak--not {
+  opacity: 0.8;
 }
 
 .gweak {
@@ -439,7 +522,7 @@
 
 .game__fight {
   display: grid;
-  grid-template-rows: 2.25rem 132px 3.75rem;
+  grid-template-rows: 2.25rem 138px 3.75rem;
   gap: 6px;
   padding: 6px 8px 4px;
   position: relative;
@@ -543,29 +626,59 @@
 .gcard--storm { --edge: #7c5bc4; --wash: #d9c8f5; }
 .gcard--steel { --edge: #6b7c9a; --wash: #cfd6e2; }
 .gcard--root { --edge: #4c8a3c; --wash: #cbe2ae; }
+.gcard--stone { --edge: #857a6c; --wash: #dcd4c6; }
+.gcard--light { --edge: #c9962e; --wash: #fbe8a6; }
+.gcard--shadow { --edge: #54427f; --wash: #cfc3e6; }
+.gcard--bad { --edge: #6b2447; --wash: #e0bccb; }
 
 .ghand {
   width: 100%;
-  height: 118px;
+  height: 124px;
   padding: 0 0 2px;
   font-size: var(--text-caption);
   line-height: 0.875rem;
   overflow: hidden;
 }
 
-.ghand__type {
+.ghand__cast {
   position: absolute;
-  inset: 3px 3px auto auto;
-  line-height: 0;
+  z-index: 1;
+  inset: 0 0 auto auto;
+  padding: 2px 4px;
+  color: var(--ink);
+  background: #3a3f5e;
+  font-weight: 700;
+  line-height: 1rem;
 }
 
-.ghand__art {
+.ghand__cast.is-good {
+  color: #15256e;
+  background: var(--fire);
+}
+
+.ghand__art,
+.gcard__art {
   display: grid;
   place-items: center;
   width: 100%;
-  height: 48px;
   flex: none;
+  overflow: hidden;
+  background: #1a1440;
+}
+
+.ghand__art {
+  height: 50px;
+}
+
+.ghand__art canvas {
+  width: 96px;
+  height: 68px;
+}
+
+.ghand__kind {
+  width: 100%;
   background: var(--wash);
+  line-height: 0.875rem;
 }
 
 .ghand .gcard__name {
@@ -598,7 +711,7 @@
 .ghand.is-picked,
 .ghand:focus-visible {
   outline: none;
-  height: 130px;
+  height: 136px;
   background: #fff6da;
   border-color: #ff9e2c;
   box-shadow: inset 0 0 0 var(--px) #ff9e2c;
@@ -726,6 +839,12 @@
   margin-inline-start: auto;
 }
 
+/* A painted scene has the picture to itself. */
+.is-cut .game__prompt,
+.is-cut .game__toast {
+  display: none;
+}
+
 /* ---------- walking about ---------- */
 
 .game__walk {
@@ -745,7 +864,8 @@
   min-width: 0;
 }
 
-.game__pebble {
+.game__pebble,
+.game__lantern {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -858,7 +978,8 @@
 }
 
 .gkeep {
-  grid-template-columns: 42px 1fr;
+  height: auto;
+  grid-template-columns: 52px 1fr;
   align-items: center;
   column-gap: 12px;
 }
@@ -915,20 +1036,72 @@
 }
 
 .gcard__art {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  min-height: 64px;
-  padding: 6px 0;
-  background: var(--wash);
+  height: 92px;
   border-block: var(--px) solid var(--edge);
+}
+
+.gcard__art canvas {
+  width: 144px;
+  height: 102px;
+}
+
+.gcard__art--thing {
+  background: var(--wash);
+}
+
+.gcard__art--thing canvas {
+  width: auto;
+  height: auto;
+}
+
+.gcards--one {
+  grid-template-columns: 160px;
+}
+
+.gask__list .gbtn {
+  height: auto;
+}
+
+.gbag i {
+  color: #ffb0a2;
+  font-style: normal;
+}
+
+.gseed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 14px;
+}
+
+.gseed input {
+  flex: 1;
+  min-width: 10rem;
+  min-height: 2.25rem;
+  padding: 0 10px;
+  color: var(--ink);
+  background: var(--deep);
+  border: var(--px) solid var(--panel-edge);
+  font: inherit;
+  font-size: 1rem;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.gseed input:focus {
+  border-color: var(--gold);
+  outline: none;
 }
 
 .gcard__kind {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  padding: 4px 6px 0;
+  width: 100%;
+  padding: 2px 6px;
+  background: var(--wash);
   color: #6e4a2c;
 }
 
@@ -1110,7 +1283,7 @@ button.gcard:focus-visible,
   }
 
   .game__fight {
-    grid-template-rows: 2.25rem 122px 4.25rem;
+    grid-template-rows: 2.25rem 130px 4.25rem;
     padding-inline: 6px;
   }
 
@@ -1120,13 +1293,13 @@ button.gcard:focus-visible,
   }
 
   .ghand {
-    height: 110px;
+    height: 118px;
     font-size: 0.6875rem;
   }
 
   .ghand.is-picked,
   .ghand:focus-visible {
-    height: 120px;
+    height: 128px;
   }
 
   .ghand .gcard__name {
@@ -1188,8 +1361,9 @@ button.gcard:focus-visible,
 }
 
 .almanac canvas {
-  width: 132px;
-  height: 120px;
+  height: auto;
+  max-width: 100%;
+  margin-block-start: auto;
   image-rendering: pixelated;
 }
 

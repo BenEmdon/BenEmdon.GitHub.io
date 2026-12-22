@@ -1,35 +1,90 @@
 /*
   Lamplight Keep: drawing a frame.
 
-  Three pictures: a room seen from above, a fight, and the castle from
-  outside. All of them are painted as palette indices into one small
-  buffer, with a second buffer of light laid over it, and then resolved
-  to colour a cell at a time. Light only ever has three strengths, and
-  the seams between them are ordered dither, like the portrait on the
-  home page.
+  Three pictures: a room seen from above, a fight, and a painted scene
+  with the camera drifting over it. All of them are palette indices in
+  one small buffer, with a second buffer of light laid over it, and then
+  resolved to colour a cell at a time. Light only ever has three
+  strengths, and the seams between them are ordered dither, like the
+  portrait on the home page.
 */
 
-import { Surface, IDX, BAYER, bayer, tables, grain, mulberry32 } from "./pixels.js?v=k1";
-import * as art from "./art.js?v=k1";
-import { picture, small } from "./icons.js?v=k1";
-import { foeArt, mini, friend, princess, bird } from "./folk.js?v=k1";
-import { prop, paintGround } from "./grounds.js?v=k1";
-import { T, W, H, seenBy, tileAt, SPOILS, STEP } from "./castle.js?v=k1";
+import { Surface, IDX, LOOKS, BAYER, bayer, tables, grain } from "./pixels.js?v=k2";
+import * as art from "./art.js?v=k2";
+import { picture, small } from "./icons.js?v=k2";
+import { thing } from "./pictures.js?v=k2";
+import { CARDS } from "./cards.js?v=k2";
+import { DRAW, PALS, draw, drawPal } from "./beasts.js?v=k2";
+import { drawSmall, YOU, FOLK } from "./people.js?v=k2";
+import * as G from "./grounds.js?v=k2";
+import { backdrop, drawScene } from "./scenes.js?v=k2";
+import { FOES } from "./foes.js?v=k2";
+import { T, seenBy, tileAt, lampsLit, SPOILS, STEP, WAYS } from "./castle.js?v=k2";
+import { boom, ULTS, HUES } from "./fx.js?v=k2";
 
-const RAMP = ["grounds", "halls", "cellars", "tower"];
-const BOB = [0, 1, 0, 1];
-const SIGN = { patrol: () => picture("sword"), captain: () => picture("crown"), treasure: () => picture("gift"), camp: () => picture("brazier"), shop: () => art.icon("coin"), event: () => small("odd"), boss: () => small("eye"), roof: () => art.icon("moon") };
+const SIGN = { patrol: "sword", captain: "crown", treasure: "gift", camp: "brazier", shop: "coin", event: "odd", boss: "eye", roof: "moon" };
+export const anyIcon = (id) => picture(id) || small(id) || thing(id, 0.2) || art.icon(id);
+const ease = (t) => t * t * (3 - 2 * t);
+const seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+
+/* ---------- sprites, kept once drawn ---------- */
+
+const shelf = new Map();
+function kept(key, fn) {
+  let s = shelf.get(key);
+  if (s) return s;
+  s = fn();
+  shelf.set(key, s);
+  if (shelf.size > 900) shelf.delete(shelf.keys().next().value);
+  return s;
+}
+const q = (v, n = 6) => Math.round((v || 0) * n) / n;
+const SPIN = 16; // frames in a breath
+
+export function foeSprite(id, pose, scale, tick = 0) {
+  const t = (Math.floor(tick / 5) % SPIN) / SPIN;
+  const p = { t: pose.s > 0.05 || pose.h > 0.05 || pose.u > 0.05 ? 0 : t, w: q(pose.w), s: q(pose.s), h: q(pose.h, 4), c: q(pose.c, 4), g: q(pose.g, 4), u: q(pose.u, 5), mad: pose.mad ? 1 : 0, blink: pose.blink ? 1 : 0, type: pose.type };
+  return kept(`f${id}|${scale}|${Object.values(p).join()}`, () => draw(id, p, scale));
+}
+export function palSprite(id, pose, scale, tick = 0) {
+  const t = (Math.floor(tick / 5) % SPIN) / SPIN;
+  const p = { t, w: q(pose.w, 4), s: q(pose.s, 4), h: q(pose.h, 3), blink: pose.blink ? 1 : 0 };
+  return kept(`p${id}|${scale}|${Object.values(p).join()}`, () => drawPal(PALS[id] ? id : "cat", p, scale));
+}
+export function person(id, view, pose, scale, tick = 0) {
+  const p = { t: (Math.floor(tick / 6) % 12) / 12, step: q(pose.step, 3), w: q(pose.w, 4), s: q(pose.s, 4), h: q(pose.h, 3), c: q(pose.c, 3), blink: pose.blink ? 1 : 0, empty: !!pose.empty };
+  return kept(`h${id === "hero" && YOU.her ? "her" : id}|${view}|${scale}|${Object.values(p).join()}`, () => drawSmall(id, view, p, scale));
+}
 
 // Where everybody stands in a fight, in cells, for this size of picture.
 export function places(w, h, foes) {
-  const floor = Math.round(h * 0.52);
-  const across = foes === 1 ? [0.5] : foes === 2 ? [0.29, 0.73] : [0.18, 0.51, 0.84];
+  const floor = Math.round(h * 0.54);
+  const across = foes === 1 ? [0.54] : foes === 2 ? [0.32, 0.74] : [0.19, 0.52, 0.84];
+  const k = Math.min(1.5, Math.max(0.9, Math.min(w / 190, h / 128)));
   return {
     floor,
-    foes: across.map((f) => [Math.round(w * f), floor + 11]),
-    hero: [Math.round(w * 0.11), h - 11],
-    allies: [0.36, 0.56, 0.76].map((f) => [Math.round(w * f), h - 13]),
+    k,
+    size: [0.62, 0.62, 0.56, 0.47][foes] * k,
+    foes: across.map((f, i) => [Math.round(w * f), floor + 13 + (foes === 3 && i === 1 ? 4 : 0)]),
+    hero: [Math.round(w * 0.11), h - 5],
+    allies: [0.34, 0.55, 0.76].map((f) => [Math.round(w * f), h - 9]),
   };
+}
+
+// What a body is doing, from what's been asked of it and for how long.
+export function poseOf(o) {
+  const p = { w: 0, s: 0, h: 0, c: 0, g: 0, u: 0, mad: o.raging, type: o.type || "shadow", push: 0, back: 0, flash: 0 };
+  const a = o.anim;
+  if (o.charge > 0) p.g = 1;
+  if (!a) return p;
+  const t = a.age / a.for;
+  if (a.kind === "strike") { p.w = t < 0.42 ? ease(seg(t, 0, 0.36)) : 0; p.s = t < 0.42 ? 0 : 1 - ease(seg(t, 0.58, 1)); p.push = t < 0.42 ? -0.22 * p.w : p.s; }
+  if (a.kind === "hurt") { p.h = 1 - ease(seg(t, 0.2, 1)); p.flash = a.age < 4 ? 1 : 0; p.back = p.h; }
+  if (a.kind === "clever") p.c = Math.sin(t * Math.PI);
+  if (a.kind === "gather") { p.g = Math.max(p.g, ease(seg(t, 0, 0.6))); p.c = Math.sin(t * Math.PI) * 0.4; }
+  if (a.kind === "ult") { p.g = 1 - seg(t, 0.1, 0.2); p.u = t < 0.14 ? 0 : 1 - ease(seg(t, 0.8, 1)); p.push = p.u * 0.7; }
+  if (a.kind === "fall") p.h = 1;
+  return p;
 }
 
 export class View {
@@ -68,22 +123,14 @@ export class View {
     }
   }
 
-  present(g, area, below) {
-    const name = `${area}|${g.cloak}|${g.night}|${below}`;
-    if (name !== this.tableKey) {
-      this.tableKey = name;
-      const how = { ramp: RAMP[area], cloak: g.cloak, below };
-      this.sets = tables({ ...how, night: g.night });
-      this.other = below ? null : tables({ ...how, night: !g.night });
-    }
+  present(g, look) {
+    const name = `${look}|${g.cloak}`;
+    if (name !== this.tableKey) { this.tableKey = name; this.sets = tables({ look, cloak: g.cloak }); }
     const [dark, dim, lit] = this.sets;
     const { w, h, px } = this.buf;
     const { lum, out } = this;
-    const flat = !below && !g.night;
     const fade = g.fade || 0;
-    const blend = this.other && g.blend > 0 ? g.blend : 0;
-    const [oDark, oDim, oLit] = this.other || this.sets;
-    const black = dark[IDX.B];
+    const black = dark[IDX.ink];
     for (let y = 0; y < h; y += 1) {
       const row = (y & 3) << 2;
       for (let x = 0; x < w; x += 1) {
@@ -91,8 +138,7 @@ export class View {
         const b = BAYER[row | (x & 3)];
         if (b < fade) { out[at] = black; continue; }
         const v = lum[at] + b / 16;
-        if (b < blend) out[at] = (!flat ? oLit : v >= 2 ? oLit : v >= 1 ? oDim : oDark)[px[at]];
-        else out[at] = (flat ? lit : v >= 2 ? lit : v >= 1 ? dim : dark)[px[at]];
+        out[at] = (v >= 2 ? lit : v >= 1 ? dim : dark)[px[at]];
       }
     }
     this.ctx.putImageData(this.img, 0, 0);
@@ -111,227 +157,228 @@ export class View {
 
   drawPlace(g) {
     const { buf, lum } = this;
-    const { place, hero, tick } = g;
-    const indoor = place.area > 0;
+    const { place: p, hero, tick } = g;
+    const { look } = p;
+    const L = LOOKS[look];
     const cx = Math.round(g.cam.x) + (g.shake ? ((tick >> 1) % 2 ? 1 : -1) * Math.ceil(g.shake / 6) : 0);
     const cy = Math.round(g.cam.y);
-    if (!place.ground) place.ground = paintGround(place, g.run ? g.run.seed : "x");
-    lum.fill(indoor ? 1.05 : 0);
-    buf.px.fill(indoor ? IDX.B : IDX.f);
-    if (!indoor) for (let y = 0; y < buf.h; y += 1) for (let x = 0; x < buf.w; x += 1) { const n = grain((x + cx) >> 1, (y + cy) >> 1, 81); buf.px[y * buf.w + x] = n > 0.75 ? IDX.d : n > 0.3 ? IDX.e : IDX.f; }
-    const gr = place.ground;
-    for (let y = 0; y < buf.h; y += 1) {
-      const sy = y + cy;
-      if (sy < 0 || sy >= gr.h) continue;
-      const x0 = Math.max(0, -cx);
-      const x1 = Math.min(buf.w, gr.w - cx);
-      if (x1 > x0) buf.px.set(gr.px.subarray(sy * gr.w + cx + x0, sy * gr.w + cx + x1), y * buf.w + x0);
-    }
+    if (!p.ground) p.ground = G.paintGround(p, g.run ? g.run.seed : "x");
+    const day = L.light >= 2 && !p.dark;
+    lum.fill(p.dark ? 0 : L.light);
+    buf.px.fill(IDX.ink);
+    const gr = p.ground;
+    buf.blit(gr, -gr.m - cx, -gr.m - cy);
+    const at = (x, y) => [x * T - cx, y * T - cy];
 
+    for (const i of p.gone) { const [x, y] = at(i % p.w, Math.floor(i / p.w)); buf.blit(G.hole(look), x, y); }
     // Everywhere somebody is looking, the floor says so.
-    const drawn = new Set();
-    for (const f of place.foes) {
+    const drawn = new Map();
+    const less = g.unseenBy();
+    for (const f of p.foes) {
       if (f.gone || f.state === "alert") continue;
-      for (const [x, y] of seenBy(place, f, g.unseenBy())) {
-        const at = y * W + x;
-        if (drawn.has(at)) continue;
-        drawn.add(at);
-        const sx = x * T - cx;
-        const sy = y * T - cy;
-        for (let j = 0; j < T; j += 1) for (let i = 0; i < T; i += 1) {
-          const n = (i + j + (tick >> 3)) & 3;
-          if (n === 0 || ((i === 0 || i === 15 || j === 0 || j === 15) && (i + j) & 1)) buf.set(sx + i, sy + j, f.big ? "O" : "P");
-        }
+      for (const [x, y] of seenBy(p, f, less)) { const k = y * p.w + x; if (!drawn.has(k) || f.big) drawn.set(k, f.big || f.state === "hunt" ? "ember1" : "ember3"); }
+    }
+    for (const [k, c] of drawn) {
+      const tx = k % p.w;
+      const ty = Math.floor(k / p.w);
+      const [sx, sy] = at(tx, ty);
+      const edge = [!drawn.has(k - 1), !drawn.has(k + 1), !drawn.has(k - p.w), !drawn.has(k + p.w)];
+      for (let j = 0; j < T; j += 1) for (let i = 0; i < T; i += 1) {
+        const rim = (edge[0] && i === 0) || (edge[1] && i === 15) || (edge[2] && j === 0) || (edge[3] && j === 15);
+        if (rim ? (i + j + (tick >> 2)) % 4 < 2 : ((i + j + (tick >> 3)) & 3) === 0 && (i & 1)) buf.set(sx + i, sy + j, c);
       }
+      if (p.dark) this.light(sx + 8, sy + 8, 15, 0.8);
     }
     // The way you've been told to go, and where it ends.
-    if (g.path && g.path.length) {
-      g.path.forEach(([x, y], i) => { if (i < g.path.length - 1) { buf.rect(x * T + 7 - cx, y * T + 7 - cy, 2, 2, "E"); buf.rect(x * T + 7 - cx, y * T + 9 - cy, 2, 1, "N"); } });
-    }
+    if (g.path && g.path.length) g.path.forEach(([x, y], i) => { if (i < g.path.length - 1) { const [a, b] = at(x, y); buf.rect(a + 6, b + 7, 4, 3, "ink"); buf.rect(a + 7, b + 7, 2, 2, "bone4"); } });
     if (g.mark) {
       const inset = (tick >> 3) % 2;
-      const x = g.mark[0] * T - cx + inset;
-      const y = g.mark[1] * T - cy + inset;
+      const [x0, y0] = at(...g.mark);
       const n = T - 1 - inset * 2;
-      for (const [a, b, dx, dy] of [[0, 0, 1, 1], [n, 0, -1, 1], [0, n, 1, -1], [n, n, -1, -1]]) for (let i = 0; i < 4; i += 1) { buf.set(x + a + dx * i, y + b, "E"); buf.set(x + a, y + b + dy * i, "E"); buf.set(x + a + dx * i, y + b + dy, "N"); }
+      for (const [a, b, dx, dy] of [[0, 0, 1, 1], [n, 0, -1, 1], [0, n, 1, -1], [n, n, -1, -1]]) for (let i = 0; i < 5; i += 1) { const x = x0 + inset + a; const y = y0 + inset + b; buf.set(x + dx * i, y, "bone4"); buf.set(x, y + dy * i, "bone4"); buf.set(x + dx * i, y + dy, "ink"); buf.set(x + dx, y + dy * i, "ink"); }
     }
 
     const list = [];
     const add = (s, x, base, lift = 0, flip = false, order = 0) => {
-      const sx = Math.round(x - cx);
+      const sx = Math.round(x - s.w / 2 - cx);
       const sy = Math.round(base - s.h - lift - cy);
       if (sx > buf.w || sy > buf.h || sx + s.w < 0 || sy + s.h < 0) return;
       list.push({ y: base + order, s, sx, sy, flip });
     };
-    for (const d of place.doors) this.door(d, d.x * T - cx, T - cy, place.area, g, d.shut);
-    if (place.type !== "roof") this.door(null, 6 * T - cx, (H - 1) * T - cy, place.area, g, true);
-    for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
-      const k = place.t[y][x];
-      if (k !== "o" && k !== "b") continue;
-      const s = prop(place.area, k, x, y);
-      add(s, x * T, (y + 1) * T - 1);
-      if (place.area === 1 && k === "b") this.light(x * T + 12 - cx, y * T - cy, 34);
+    // A sprite that knows where its own feet are.
+    const stand = (s, x, base, flip = false, order = 0, lift = 0) => {
+      const sx = Math.round(x - (flip ? s.w - s.ox : s.ox) - cx);
+      const sy = Math.round(base - s.oy - lift - cy);
+      list.push({ y: base + order, s, sx, sy, flip });
+    };
+    const shade = (x, y, r) => { for (let i = -r; i <= r; i += 1) for (let j = -2; j <= 2; j += 1) if ((i / r) ** 2 + (j / 2.4) ** 2 < 1 && bayer(i + 64, j + 64) < 11) buf.set(Math.round(x - cx + i), Math.round(y - cy + j), "ink"); };
+
+    for (const d of p.doors) {
+      const x = d.x * T + 8;
+      add(G.door(look, !!d.shut), x, 2 * T - 1, 0, false, -T);
+      if (d.to) add(this.sign(d.to.type), x, T - 17, 0, false, 30);
+      if (!day) this.light(x - cx, T - 4 - cy, 30, 0.95);
     }
-    if (place.area === 1 || place.area === 3) for (const x of [0, 12]) for (const y of [3, 7, 11]) this.light(x * T + 8 - cx, y * T + 8 - cy, 40, 0.8);
-    for (const o of place.things) this.thing(o, g, add, cx, cy);
-    for (const f of place.foes) {
-      if (f.gone) continue;
-      const part = f.go > 0 ? f.go / STEP : 0;
-      const x = (f.x + (f.fx - f.x) * part) * T;
-      const y = (f.y + (f.fy - f.y) * part) * T;
-      const frame = f.go > 0 ? (tick >> 3) % 2 : (tick >> 5) % 2;
-      const type = g.typeOf(f.lead);
-      if (f.boss) add(foeArt(f.lead, type), x - 36, y + 20, (tick >> 5) % 2, false, 2);
-      else {
-        // Friends of theirs, a step behind.
-        const back = { u: [0, 1], d: [0, -1], l: [1, 0], r: [-1, 0] }[f.face];
-        f.party.slice(1).forEach((id, i) => add(mini(id, f.face, (frame + i) % 2, g.typeOf(id)), x + back[0] * 5 + (back[1] ? (i ? 5 : -5) : 0), y + 14 + back[1] * 3 + (back[0] ? (i ? 3 : -3) : 0), 0, false, -1));
-        add(mini(f.lead, f.face, frame, type), x, y + 15);
-        if (f.state === "alert") add(art.marks.bang, x + 5, y - 4 - Math.min(3, tick % 6), 0, false, 40);
-        else {
-          const p = picture(SPOILS[f.reward].icon) || art.icon(SPOILS[f.reward].icon);
-          add(this.bubble(f.reward, p), x - 1, y - 2 - ((tick >> 5) % 2), 0, false, 60);
-          if (f.state === "heard") add(small("odd"), x + 14, y + 4, 0, false, 61);
-        }
+    for (let y = 0; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) {
+      const k = p.t[y][x];
+      if (k === "." || k === "#" || k === ":") continue;
+      const base = (y + 1) * T - 1;
+      if (k === "o" || k === "b") {
+        add(G.prop(look, k, x, y), x * T + 8, base);
+        if (look === "halls" && k === "b") this.light(x * T + 8 - cx, y * T - cy, 34);
+        if (look === "forest" && k === "b") this.light(x * T + 8 - cx, y * T + 4 - cy, 24, 0.8);
+      } else if ("12G".includes(k)) add(G.gate(look, tileAt(p, x, y) !== "G"), x * T + 8, base, 0, false, tileAt(p, x, y) === "G" ? 0 : -14);
+      else if (k === "H" && p.t[y - 1][x] !== "H" && p.t[y][x - 1] !== "H") {
+        let n = 1;
+        while (p.t[y + n][x] === "H") n += 1;
+        add(G.house((x > p.w / 2 ? 1 : 0) + (y > p.h / 2 ? 2 : 0)), (x + 1) * T, (y + n) * T - 2);
       }
-      if (indoor && g.typeOf(f.lead) === "fire") this.light(x + 8 - cx, y + 4 - cy, 34);
     }
+    if (p.indoor && !p.dark && look !== "cellars") for (const x of [1, p.w - 2]) for (let y = 3; y < p.h; y += 5) this.light(x * T + 8 - cx, y * T + 8 - cy, 40, 0.8);
+    for (const o of p.things) this.thing(o, g, add, stand, shade, cx, cy);
+    for (const f of p.foes) this.foe(f, g, add, stand, shade, cx, cy, day);
     if (g.pebble) {
-      const p = g.pebble;
-      const t = p.age / p.for;
-      const x = p.x0 + (p.x1 - p.x0) * t;
-      const y = p.y0 + (p.y1 - p.y0) * t - Math.sin(t * Math.PI) * 26;
-      buf.rect(Math.round(x - cx), Math.round(y - cy), 3, 3, "v"); buf.set(Math.round(x - cx), Math.round(y - cy), "u"); buf.set(Math.round(x - cx) + 2, Math.round(y - cy) + 2, "x");
+      const b = g.pebble;
+      const t = b.age / b.for;
+      const x = Math.round(b.x0 + (b.x1 - b.x0) * t - cx);
+      const y = Math.round(b.y0 + (b.y1 - b.y0) * t - Math.sin(t * Math.PI) * 26 - cy);
+      buf.rect(x, y, 3, 3, "stone2"); buf.set(x, y, "stone4"); buf.set(x + 2, y + 2, "stone0");
     }
-    if (g.bird) {
-      const b = g.bird;
-      add(bird[(tick >> 3) % 2], b.x, b.y, 0, false, 200);
-    }
+    if (g.bird) this.bird(buf, Math.round(g.bird.x - cx), Math.round(g.bird.y - cy), tick);
 
     // You.
     const [hx, hy] = g.heroAt();
     if (!hero.hidden) {
-      const way = { u: "up", d: "down", l: "side", r: "side" }[hero.dir];
       const moving = hero.go > 0;
-      const step = moving ? (hero.steps % 2 ? 1 : 3) : 0;
-      const lift = moving ? BOB[(tick >> 2) % 2] : 0;
-      add(art.hero[way][moving && hero.go > hero.pace * 0.35 ? step : 0], hx, hy + 14, lift, hero.dir === "l", 0.5);
-      const lx = { l: -3, r: 14, u: 13, d: -2 }[hero.dir];
-      add(art.lantern[(tick >> 3) % 2], hx + lx, hy + 13, lift, false, hero.dir === "u" ? 0.4 : 0.6);
+      const st = moving ? Math.sin(((hero.steps % 2) + 1 - hero.go / hero.pace) * Math.PI) : 0;
+      const s = person("hero", { u: "u", d: "d", l: "l", r: "l" }[hero.dir], { step: st, blink: tick % 190 < 6 }, 0.4, tick);
+      shade(hx + 8, hy + 14, 7);
+      stand(s, hx + 8, hy + 15, hero.dir === "r", 0.5);
     }
+    // Long grass closes over your boots, and a curtain over the rest.
+    if (tileAt(p, hero.x, hero.y) === "," && !hero.hidden) { const c = G.cover(look, (hero.x * 7 + hero.y * 3) % 3); add(c, hero.x * T + 8, (hero.y + 1) * T + 2, 0, (hero.x + hero.y) % 2 === 0, 2); }
     list.sort((a, b) => a.y - b.y);
     for (const o of list) buf.blit(o.s, o.sx, o.sy, o.flip);
-    // Tall grass closes over your boots, and a curtain over the rest.
-    const [tx, ty] = [hero.x, hero.y];
-    if (!hero.hidden && tileAt(place, tx, ty) === "," && hero.go < 4) this.hide(place.area, tx * T - cx, ty * T - cy);
+    this.weather(look, tick, cx, cy, p);
     this.sparks(g, cx, cy);
-    if ((indoor || g.night) && !hero.hidden) this.light(hx + 8 - cx, hy + 6 - cy, 56 + ((tick >> 4) % 3) * 2, 1.05);
-    if (!indoor && g.night) for (const f of place.foes) if (!f.gone) this.light(f.x * T + 8 - cx, f.y * T + 6 - cy, 22, 0.7);
-    this.present(g, place.area, indoor);
-  }
-
-  hide(area, x, y) {
-    const { buf } = this;
-    if (area === 0) { for (let j = 0; j < 9; j += 1) for (let i = 0; i < T; i += 1) { const c = art.tallGrass.get(i, j + 2); if (c) buf.set(x + i, y + 7 + j, c); } return; }
-    for (let j = -4; j < T; j += 1) for (let i = 0; i < T; i += 1) if (bayer(i, j + 8) < 6) buf.set(x + i, y + j, "1");
-  }
-
-  bubble(id, p) {
-    const key = `bubble${id}`;
-    if (!this[key]) {
-      const s = new Surface(18, 19);
-      s.rect(1, 0, 16, 15, "m"); s.rect(0, 1, 18, 13, "m"); s.rect(1, 14, 16, 1, "o"); s.rect(7, 15, 4, 2, "m"); s.rect(8, 17, 2, 1, "o");
-      s.blit(p, Math.floor((18 - p.w) / 2), Math.floor((15 - p.h) / 2));
-      this[key] = s;
+    if (!day && !hero.hidden) {
+      const on = !p.dark || g.lantern;
+      this.light(hx + 8 - cx, hy + 6 - cy, (p.dark ? (on ? 84 : 25) : 58) + ((tick >> 4) % 3) * 2, p.dark && !on ? 0.5 : 1.1);
     }
-    return this[key];
+    this.present(g, look);
   }
 
-  thing(o, g, add, cx, cy) {
+  foe(f, g, add, stand, shade, cx, cy, day) {
     const { tick } = g;
-    const x = o.x * T;
+    if (f.gone) return;
+    const p = g.place;
+    if (f.state === "lurk") { // only if you've the nose for it
+      if (g.run && g.run.keeps.includes("nose")) for (const d of [-3, 2]) this.buf.rect(f.x * T + 8 + d - cx, f.y * T + 5 - cy, 2, tick % 120 < 8 ? 0 : 2, "ember3");
+      return;
+    }
+    const part = f.go > 0 ? f.go / STEP : 0;
+    const x = (f.x + (f.fx - f.x) * part) * T + 8;
+    const y = (f.y + (f.fy - f.y) * part) * T + 15;
+    if (f.face === "l" || f.face === "r") f.turned = f.face;
+    const flip = f.turned === "r";
+    const k = f.boss ? 0.46 : 0.31;
+    const hop = f.go > 0 ? Math.abs(Math.sin(part * Math.PI * 2)) * 1.4 : 0;
+    shade(x, y, f.boss ? 20 : 9);
+    const back = { u: [0, 1], d: [0, -1], l: [1, 0], r: [-1, 0] }[f.face];
+    f.party.slice(1).forEach((id, i) => stand(foeSprite(id, {}, k, tick + i * 31), x + back[0] * 7 + (back[1] ? (i ? 7 : -7) : 0), y - 2 + back[1] * 4 + (back[0] ? (i ? 4 : -4) : 0), flip, -1));
+    stand(foeSprite(f.lead, { mad: f.state === "alert", w: f.state === "alert" ? 0.5 : 0, type: FOES[f.lead].type || "shadow", blink: tick % 170 < 6 }, k, tick), x, y, flip, 0, hop);
+    if (f.state === "alert") add(this.mark("bang"), x, y - 30 - Math.min(4, tick % 7), 0, false, 60);
+    else if (!f.boss) {
+      if (!f.quiet) add(this.bubble(f.reward), x, y - 25 - ((tick >> 5) % 2), 0, false, 60);
+      if (f.state === "heard") add(this.mark("what"), x + 12, y - 26, 0, false, 61);
+    }
+    if (!day) this.light(x - cx, y - 12 - cy, p.dark ? 16 : 24, 0.72);
+    if (FOES[f.lead].type === "fire") this.light(x - cx, y - 12 - cy, 36);
+  }
+
+  mark(kind) {
+    return kept(`mark${kind}`, () => { const s = new Surface(9, 13); const rows = kind === "bang" ? ["..###..", "..###..", "..###..", "..###..", "...#...", ".......", "..###..", "..###.."] : [".####..", "##..##.", "....##.", "...##..", "..##...", ".......", "..##...", "..##..."]; for (const pass of [0, 1]) rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === "#") { if (pass) s.set(x + 1, y + 2, kind === "bang" ? "ember2" : "ember4"); else for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) s.set(x + 1 + a, y + 2 + b, "ink"); } })); return s; });
+  }
+
+  bubble(id) {
+    return kept(`bubble${id}`, () => {
+      const p = anyIcon(SPOILS[id].icon);
+      const s = new Surface(20, 21);
+      s.rect(2, 0, 16, 16, "ink"); s.rect(0, 2, 20, 12, "ink"); s.rect(1, 1, 18, 14, "ink"); s.rect(8, 15, 4, 4, "ink"); s.rect(9, 18, 2, 2, "ink");
+      s.rect(2, 1, 16, 14, "paper3"); s.rect(1, 2, 18, 12, "paper3"); s.rect(2, 13, 16, 1, "paper2"); s.rect(9, 15, 2, 3, "paper3");
+      s.blit(p, Math.floor((20 - p.w) / 2), Math.floor((16 - p.h) / 2));
+      return s;
+    });
+  }
+
+  // A sign over a door, for people who can't knock.
+  sign(type) {
+    return kept(`sign${type}`, () => { const p = anyIcon(SIGN[type] || "odd"); const s = new Surface(20, 20); s.rect(0, 1, 20, 17, "ink"); s.rect(1, 2, 18, 15, "bark2"); s.rect(1, 2, 18, 1, "bark4"); s.rect(1, 16, 18, 1, "bark1"); s.rect(2, 4, 16, 11, "paper3"); s.rect(2, 14, 16, 1, "paper1"); s.blit(p, 10 - Math.floor(p.w / 2), 9 - Math.floor(p.h / 2)); s.rect(5, 0, 1, 2, "steel2"); s.rect(14, 0, 1, 2, "steel2"); return s; });
+  }
+
+  bird(buf, x, y, tick) {
+    const up = (tick >> 3) % 2;
+    for (const [a, b, k] of [[0, 0, "bone4"], [1, 0, "bone4"], [2, 1, "bone3"], [3, 1, "bone2"], [4, 1, "bone3"], [-1, 0, "ember3"], [5, 0, "bone2"]]) buf.set(x + a, y + b, k);
+    for (let i = 1; i < 5; i += 1) { buf.set(x + 2, y + (up ? -i : i), "bone4"); buf.set(x + 1 + (i > 2 ? 0 : 1), y + (up ? -i : i), "bone3"); buf.set(x + 3, y + (up ? -i + 1 : i - 1), "bone2"); }
+  }
+
+  thing(o, g, add, stand, shade, cx, cy) {
+    const { tick, place: p } = g;
+    const x = o.x * T + 8;
     const base = (o.y + 1) * T - 1;
+    const f = (tick >> 3) % 4;
+    const glow = (dy, r, k = 1) => this.light(x - cx, base - dy - cy, r, k);
     switch (o.kind) {
-      case "chest": add(art.chest[o.open ? 1 : 0], x, base); if (!o.open) this.light(x + 8 - cx, base - 6 - cy, 24); break;
-      case "fire":
-        add(art.brazier.on[(tick >> 3) % 2], x, base);
-        this.light(x + 8 - cx, base - 8 - cy, 74 + ((tick >> 3) % 2) * 2, 1.15);
-        break;
-      case "peddler": add(art.peddler, x, base + 1, (tick >> 5) % 6 === 0 ? 1 : 0); this.light(x + 8 - cx, base - 8 - cy, 46); break;
-      case "princess": add(princess[(tick >> 2) % 47 === 0 ? 1 : 0], x, base + 1); this.light(x + 8 - cx, base - 10 - cy, 40); break;
-      case "lamp":
-        add(g.lampLit ? art.brazier.on[(tick >> 3) % 2] : art.brazier.off, x, base);
-        if (g.lampLit) this.light(x + 8 - cx, base - 10 - cy, 130 + ((tick >> 4) % 3) * 4, 1.3);
-        break;
+      case "chest": add(G.chest(!!o.open, false), x, base); if (!o.open) glow(6, 24); break;
+      case "cursed": add(G.chest(!!o.open, true), x, base); if (!o.open) { glow(6, 18, 0.8); const u = (tick % 60) / 60; this.buf.set(Math.round(x - cx + Math.sin(u * 7) * 5), Math.round(base - 12 - u * 14 - cy), "purple3"); } break;
+      case "fire": add(o.used === "out" ? G.torch(false) : G.fire(f), x, base); glow(8, 74 + (f % 2) * 2, 1.15); break;
+      case "torch": add(G.torch(!!o.open, o.open ? f : 0), x, base); if (o.open) glow(18, 60 + (f % 2) * 2, 1.1); break;
+      case "lever": add(G.lever(p.lever ? 1 : 0), x, base); glow(6, 20, 0.7); break;
+      case "way": add(G.way(WAYS[p.look][0], !!o.back), x, base, 0, false, o.back ? -10 : 0); glow(8, o.back ? 40 : 22, 0.9); break;
+      case "fountain": add(G.fountain(f), x, base + 5); glow(28, 44); break;
+      case "lamp": add(G.lamp(!!g.lampLit, g.lampLit ? f : 0), x, base); if (g.lampLit) glow(20, 150 + (f % 2) * 4, 1.3); else glow(20, 30, 0.7); break;
+      case "princess": { const s = person("maren", "d", { blink: tick % 150 < 6, c: g.lampLit ? 1 : 0 }, 0.42, tick); shade(x, base, 7); stand(s, x, base); glow(10, 42); break; }
+      case "peddler": { const s = person("peddler", "d", { blink: tick % 170 < 6 }, 0.42, tick); shade(x, base, 9); stand(s, x, base); glow(8, 46); break; }
       case "npc": {
-        const s = { gardener: art.keeper, painter: art.painter, well: art.well, statue: art.statue, easel: art.easel, bell: art.bell, cat: friend("cat"), mirror: art.crystal[1], guard: mini("pike", "d", 0, "steel"), sign: art.sign, squire: friend("squire"), books: picture("ledger") }[o.look] || art.statue;
-        add(s, x + 8 - Math.floor(s.w / 2), base + 1, ["gardener", "painter", "guard"].includes(o.look) && (tick >> 5) % 8 === 0 ? 1 : 0);
-        this.light(x + 8 - cx, base - 8 - cy, 44);
+        const k = o.look;
+        if (FOLK[k]) { const s = person(k, o.face || "d", { blink: (tick + o.x * 40) % 180 < 6 }, 0.42, tick + o.x * 50); shade(x, base, 7); stand(s, x, base, o.flip); } else if (DRAW[k]) stand(foeSprite(k, {}, 0.31, tick), x, base); else if (PALS[k]) stand(palSprite(k, {}, 0.45, tick), x, base); else if (k === "well") add(G.way("well", false), x, base); else add(G.prop(p.look, "o", o.x, o.y), x, base);
+        if (o.word && !o.used) add(this.mark("what"), x, base - 30 - ((tick >> 5) % 2), 0, false, 60);
+        glow(8, 44);
         break;
       }
       default:
     }
   }
 
-  door(d, x, y, area, g, shut) {
-    const b = this.buf;
-    if (x < -20 || y < -40 || x > b.w + 4 || y > b.h + 4) return;
-    const c = area === 0 ? ["x", "u", "v", "w"] : ["1", "6", "5", "3"];
-    b.rect(x - 2, y - 5, 20, 22, c[0]); b.rect(x - 1, y - 4, 18, 3, c[1]); b.rect(x - 1, y - 1, 18, 1, c[3]);
-    b.rect(x - 1, y, 3, 16, c[2]); b.rect(x + 14, y, 3, 16, c[2]); b.rect(x - 1, y, 1, 16, c[1]);
-    if (shut) {
-      b.rect(x + 2, y, 12, 16, "g"); for (const i of [4, 8, 12]) b.rect(x + 1 + i, y, 1, 16, "h");
-      b.rect(x + 2, y + 4, 12, 1, "x"); b.rect(x + 2, y + 11, 12, 1, "x"); b.rect(x + 11, y + 7, 2, 2, "k");
-    } else {
-      b.rect(x + 2, y, 12, 16, "B");
-      for (let i = 0; i < 12; i += 1) for (let j = 0; j < 6; j += 1) if (bayer(x + i, j) < 10 - j * 2) b.set(x + 2 + i, y + 15 - j, area === 0 ? "P" : "Q");
+  // Whatever's in the air. It belongs to the place and not to you.
+  weather(look, tick, cx, cy, p) {
+    const { buf } = this;
+    const { w, h } = buf;
+    const n = { kingdom: 5, desert: 26, seaside: 10, forest: 14, field: 16, halls: 12, cellars: 9, tower: 12 }[look];
+    for (let i = 0; i < n; i += 1) {
+      const a = grain(i, 1, 151);
+      const b = grain(i, 2, 151);
+      const wrap = (v, m) => ((v % m) + m) % m;
+      if (look === "desert") { const x = wrap(a * 999 + tick * (0.9 + b) - cx, w); const y = wrap(b * 777 + Math.sin(tick / 40 + i) * 5 - cy, h); buf.set(x | 0, y | 0, "floor4"); buf.set((x | 0) - 1, y | 0, "floor3"); if (i % 3 === 0) buf.set((x | 0) - 2, y | 0, "floor3"); } else if (look === "seaside") { const x = wrap(a * 999 + tick * 0.6 - cx, w); const y = wrap(b * 777 + tick * 0.2 - cy, h); buf.set(x | 0, y | 0, "bone4"); } else if (look === "forest" || look === "tower") { const x = wrap(a * 999 + Math.sin(tick / 90 + i * 2.1) * 16 - cx, w); const y = wrap(b * 777 + Math.cos(tick / 70 + i) * 12 - cy, h); if ((tick + i * 37) % 190 < 120) { buf.set(x | 0, y | 0, look === "forest" ? "gold4" : "glow3"); this.light(x, y, 8, 0.8); } } else if (look === "field") { const x = wrap(a * 999 + tick * (0.4 + b * 0.3) - cx, w); const y = wrap(b * 777 + tick * 0.25 + Math.sin(tick / 30 + i) * 6 - cy, h); buf.set(x | 0, y | 0, i % 3 ? "orange3" : "red2"); buf.set((x | 0) + ((tick >> 3) + i) % 2, (y | 0) + 1, "orange2"); } else if (look === "cellars") { const t = (tick + i * 47) % 160; const x = Math.floor(a * p.w * T) - cx; const y = Math.floor(b * p.h * T) - cy; if (t < 24) buf.set(x, y - 34 + Math.floor(t * 1.4), "soft4"); else if (t < 34) for (const d of [-1, 1]) buf.set(x + d * ((t - 22) >> 2), y, "soft3"); } else { const x = wrap(a * 999 + Math.sin(tick / 120 + i) * 14 - cx, w); const y = wrap(b * 777 - tick * 0.12 - cy, h); if ((tick + i * 31) % 150 < 100) buf.set(x | 0, y | 0, look === "halls" ? "gold4" : "bone4"); }
     }
-    if (!d) return;
-    // A sign over it, for people who can't knock.
-    const sign = SIGN[d.to.type]();
-    b.rect(x - 1, y - 21, 18, 16, "h"); b.rect(x, y - 20, 16, 14, "m"); b.rect(x, y - 7, 16, 1, "o"); b.rect(x + 2, y - 5, 1, 2, "h"); b.rect(x + 13, y - 5, 1, 2, "h");
-    b.blit(sign, x + 8 - Math.floor(sign.w / 2), y - 13 - Math.floor(sign.h / 2));
-    if (g.night || area > 0) this.light(x + 8, y - 10, 26, 0.9);
-    void g;
   }
 
   /* ---------- a fight ---------- */
 
-  wall(area, w, h, floor) {
-    const key = `${area}`;
-    if (this.walls.has(key)) return this.walls.get(key);
-    const s = new Surface(w, h);
-    for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
-      let c;
-      const b = (bayer(x, y) - 8) / 16;
-      if (y < floor) {
-        if (area === 0) {
-          // The lawn, a tall hedge, and sky over it.
-          const top = floor - 34 - (Math.floor(x / 26) % 2 ? 7 : 0);
-          if (y < top) c = y / floor + b * 0.24 < 0.2 ? "r" : "s";
-          else { const leaf = grain(x >> 1, y >> 1, 81) + b * 0.3; c = y === top ? "f" : y < top + 3 ? (leaf > 0.4 ? "b" : "c") : leaf > 0.8 ? "c" : leaf > 0.4 ? "d" : leaf > 0.1 ? "e" : "f"; }
-        } else if (area === 1) c = y > floor - 26 ? (y === floor - 26 ? "k" : y === floor - 25 ? "h" : x % 14 === 0 || y === floor - 22 || y === floor - 4 ? "h" : x % 14 === 1 ? "i" : "g") : grain(x >> 2, y >> 1, 33) > 0.8 ? "2" : "3";
-        else { const row = Math.floor(y / 9); const bx = x + (row % 2) * 9; c = y % 9 === 8 || bx % 18 === 0 ? "1" : y % 9 === 0 ? "3" : "2"; }
-      } else if (y < floor + 2) c = area === 0 ? "e" : "5";
-      else {
-        const depth = (y - floor) / (h - floor);
-        const back = 5.2 / (depth + 0.42);
-        const along = back - Math.floor(back);
-        const side = ((x - w / 2) * back) / 30 + 0.5;
-        const across = side - Math.floor(side);
-        if (area === 0) c = (Math.floor(back) + Math.floor(side)) % 2 ? (b + 0.5 > 0.94 ? "a" : "b") : grain(x, y, 4) > 0.93 ? "a" : b > 0.38 ? "b" : "c";
-        else if (area === 3) c = (Math.floor(back) + Math.floor(side)) % 2 ? "3" : "4";
-        else if (area === 1) c = across < 0.045 * back * 0.5 ? "2" : grain(Math.floor(side), y >> 1, 81) > 0.75 ? "4" : "3";
-        else c = across < 0.045 * back * 0.5 || along > 0.9 ? "2" : along > 0.78 ? "4" : grain(Math.floor(side), Math.floor(back), 81) > 0.7 ? "4" : "3";
-        if (area === 1 && Math.abs(x - w / 2) < 26 + depth * 46) { const e = 26 + depth * 46 - Math.abs(x - w / 2); c = e < 2 ? "k" : e < 5 ? "H" : along > 0.85 ? "H" : "G"; }
-      }
-      s.set(x, y, c);
+  wall(look, w, h, floor) {
+    if (!this.walls.has(look)) this.walls.set(look, backdrop(look, w, h, floor));
+    return this.walls.get(look);
+  }
+
+  // One body, with everything that's happening to it.
+  body(s, x0, y0, { flash = 0, tint = "bone4", gone = 0, flip = false, sink = 0 } = {}) {
+    const { buf } = this;
+    const c0 = IDX[tint];
+    for (let y = 0; y < s.h - sink; y += 1) for (let x = 0; x < s.w; x += 1) {
+      const c = s.px[y * s.w + (flip ? s.w - 1 - x : x)];
+      if (!c || (gone && bayer(x, y) < gone)) continue;
+      buf.set(x0 + x, y0 + y + sink, flash ? c0 : c);
     }
-    if (area === 1) for (const x of [0.08, 0.36, 0.64, 0.92]) { const px = Math.round(w * x) - 8; s.rect(px, 0, 16, floor - 34, "G"); s.rect(px + 12, 0, 4, floor - 34, "H"); s.rect(px + 5, 14, 6, 6, "k"); s.rect(px + 6, 15, 4, 4, "J"); for (let i = 0; i < 8; i += 1) s.rect(px + i, floor - 34 + i, 16 - i * 2, 1, "G"); }
-    if (area === 2) { for (const x of [0.14, 0.86]) { const px = Math.round(w * x); s.oval(px, 24, 9, 9, "1"); s.oval(px, 24, 7, 7, "B"); s.rect(px - 2, 30, 5, floor - 30, "S"); s.rect(px - 1, 30, 1, floor - 30, "R"); } s.rect(0, floor - 3, w, 4, "S"); for (let x = 0; x < w; x += 1) if ((x * 7) % 11 < 4) s.set(x, floor - 3, "R"); }
-    if (area === 3) { const rng = mulberry32(5); for (const x of [0.2, 0.5, 0.8]) { const px = Math.round(w * x) - 11; s.rect(px, 4, 23, floor - 24, "4"); s.rect(px + 2, 6, 19, floor - 28, "B"); s.rect(px, 4, 23, 1, "6"); s.rect(px + 11, 6, 1, floor - 28, "4"); s.rect(px + 2, 24, 19, 1, "4"); for (let i = 0; i < 9; i += 1) s.set(px + 3 + rng.int(17), 7 + rng.int(floor - 32), i % 3 ? "Y" : "E"); } }
-    this.walls.set(key, s);
-    return s;
   }
 
   drawFight(g) {
@@ -339,136 +386,116 @@ export class View {
     const { tick } = g;
     const m = g.stand; // the picture of the fight, as far as it's been told
     const { w, h } = buf;
-    const area = g.place.area;
-    const below = area > 0;
+    const { look } = g.place;
     const at = places(w, h, Math.max(1, m.foes.length));
-    const shake = m.shake ? ((tick >> 1) % 2 ? 1 : -1) * Math.ceil(m.shake / 4) : 0;
-    const wall = this.wall(area, w, h, at.floor);
-    if (shake) { buf.px.fill(IDX.B); buf.blit(wall, shake, 0); } else buf.px.set(wall.px);
-    lum.fill(below ? 0.55 : 0.6);
-    const shadow = (x, y, r) => { for (let i = -r; i <= r; i += 1) for (let j = -3; j <= 3; j += 1) if ((i / r) ** 2 + (j / 3) ** 2 < 1 && bayer(i + 64, j + 8) < 10) buf.set(x + i, y + j, below ? "1" : "e"); };
+    const sh = m.shake > 0 ? Math.min(7, Math.ceil(m.shake / 3)) : 0;
+    const jx = sh ? Math.round(Math.sin(tick * 2.3) * sh) : 0;
+    const jy = sh ? Math.round(Math.cos(tick * 1.9) * sh * 0.6) : 0;
+    const wall = this.wall(look, w, h, at.floor);
+    if (sh) { buf.px.fill(IDX.ink); buf.blit(wall, jx, jy); } else buf.px.set(wall.px);
+    const L = LOOKS[look];
+    const grim = m.foes.some((f) => f.raging && !f.gone);
+    const gather = m.foes.some((f) => f.charge > 0 && !f.gone);
+    m.gloom = (m.gloom || 0) + ((gather ? 1 : 0) - (m.gloom || 0)) * 0.06;
+    lum.fill(Math.max(0.1, (L.light >= 2 && !grim ? 2 : 0.98) - m.gloom * 1.7));
+    const shadow = (x, y, r) => { for (let i = -r; i <= r; i += 1) for (let j = -4; j <= 4; j += 1) if ((i / r) ** 2 + (j / 4) ** 2 < 1 && bayer(i + 64, j + 64) < 12) buf.set(x + i, y + j, "ink"); };
     m.foes.forEach((f, i) => {
-      const [fx, fy] = at.foes[i];
-      f.x = fx;
-      f.y = fy;
+      const [bx, by] = at.foes[i];
+      f.x = bx;
+      f.y = by;
       if (f.gone >= 16) return;
-      if (!f.gone) shadow(fx, fy, 26);
-      const s = foeArt(f.id, f.type);
-      const push = f.lunge ? Math.sin((f.lunge / 16) * Math.PI) : 0;
-      const bob = f.gone ? 0 : Math.round(Math.sin(tick / 26 + i * 2) * 1.4);
-      const x0 = fx - 44 + shake + (f.hurt ? ((tick >> 1) % 2 ? 2 : -2) : 0);
-      const y0 = fy - 78 + bob + Math.round(push * 10);
-      for (let y = 0; y < s.h; y += 1) {
-        const wob = Math.round(Math.sin(tick / 18 + y / 9 + i) * (y > 50 ? 1.1 : 0.4));
-        for (let x = 0; x < s.w; x += 1) {
-          let c = s.px[y * s.w + x];
-          if (!c) continue;
-          const b = bayer(x, y);
-          if (f.gone && b < f.gone) continue;
-          if (f.flash && b < 10) c = IDX[f.tint || "E"];
-          buf.set(x0 + x + wob, y0 + y, c);
-        }
-      }
-      if (f.block) for (let a = 0; a < 60; a += 1) { if ((a + (tick >> 3)) % 3 === 0) continue; const q = (a / 60) * Math.PI * 2; buf.set(Math.round(fx + Math.cos(q) * 34), Math.round(fy - 36 + Math.sin(q) * 40), a % 4 ? "s" : "E"); }
-      if (f.burn && !f.gone) for (let k = 0; k < Math.min(8, f.burn); k += 1) { const t = (tick + k * 13) % 40; const x = fx - 24 + ((k * 17) % 48); buf.set(x, fy - 8 - t, t < 20 ? "O" : "Q"); buf.set(x, fy - 9 - t, "P"); this.light(x, fy - 8 - t, 7); }
-      if (f.chill && !f.gone) for (let k = 0; k < Math.min(8, f.chill * 2); k += 1) { const t = (tick + k * 19) % 64; buf.set(fx - 26 + ((k * 13) % 52), fy - 66 + t, "t"); }
-      if (f.shock && !f.gone && (tick >> 3) % 4 === 0) { const x = fx - 20 + ((tick * 7) % 40); buf.line(x, fy - 60, x + 5, fy - 50, "k"); buf.line(x + 5, fy - 50, x - 1, fy - 42, "k"); }
-      if (f.stun && !f.gone) for (let k = 0; k < 3; k += 1) { const a = tick / 14 + k * 2.1; buf.rect(Math.round(fx + Math.cos(a) * 18), Math.round(fy - 74 + Math.sin(a) * 4), 2, 2, "k"); }
-      if (m.target === f.uid && m.foes.filter((o) => !o.gone).length > 1 && !f.gone) { const y = fy - 84 + ((tick >> 4) % 2); for (let k = 0; k < 4; k += 1) buf.rect(fx - 4 + k, y + k, 9 - k * 2, 1, "O"); }
-      this.light(fx, fy - 36, 54, 0.95);
+      const p = poseOf(f);
+      let k = Math.min(at.size, f.boss ? (by - 1) / 150 : 1);
+      if (p.push > 0.02) k *= 1 + Math.round(p.push * 4) * 0.045; // it comes at you
+      k = Math.round(k * 100) / 100;
+      const s = foeSprite(f.id, { ...p, blink: (tick + i * 70) % 170 < 6 }, k, tick + i * 23);
+      const fx = bx + jx + Math.round(p.back * 6 + (p.h > 0.3 && (tick >> 1) % 2 ? 2 : 0) - p.push * 7);
+      const fy = by + jy + Math.round(p.push * 11 - p.back * 2);
+      if (!f.gone) shadow(bx + jx, by + jy, Math.round(34 * k));
+      f.top = fy - Math.round(Math.min(s.oy, (f.boss ? 150 : 108) * k));
+      f.mid = fy - Math.round((f.boss ? 66 : 46) * k);
+      this.body(s, fx - s.ox, fy - s.oy, { flash: p.flash, tint: f.tint || "bone4", gone: f.gone, sink: f.gone ? Math.round(f.gone * 1.2) : 0 });
+      const cy = f.mid;
+      if (f.block) for (let a = 0; a < 90; a += 1) { if ((a + (tick >> 2)) % 5 === 0) continue; const z = (a / 90) * Math.PI * 2; const r = 46 * k; buf.set(Math.round(fx + Math.cos(z) * r), Math.round(cy + Math.sin(z) * r), a % 5 < 3 ? "ice3" : "ice4"); buf.set(Math.round(fx + Math.cos(z) * (r - 1)), Math.round(cy + Math.sin(z) * (r - 1)), "ice2"); }
+      if (!f.gone) this.ills(f, fx, fy, k, tick);
+      if (f.charge > 0) for (let n = 0; n < 22; n += 1) { const u = ((tick * 1.4 + n * 17) % 64) / 64; const a = n * 2.4 + tick / 90; const r = (1 - u) * 78 * k + 6; const c = HUES[f.type] || HUES.plain; buf.rect(Math.round(fx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.8), u > 0.6 ? 2 : 1, u > 0.6 ? 2 : 1, c[n % 3 ? 1 : 0]); }
+      if (m.target === f.uid && m.foes.filter((o) => !o.gone).length > 1 && !f.gone) { const y = f.top - 7 + ((tick >> 4) % 2); for (let n = 0; n < 6; n += 1) buf.rect(bx - 6 + n, y + n, 13 - n * 2, 1, "ink"); for (let n = 0; n < 4; n += 1) buf.rect(bx - 4 + n, y + 1 + n, 9 - n * 2, 1, "ember3"); }
+      this.light(fx, cy, 74 * k + (f.charge > 0 ? Math.sin(tick / 6) * 6 : 0), f.charge > 0 ? 0.8 : 1.05);
     });
     // You, and whoever's come with you.
     const [hx, hy] = at.hero;
     m.hx = hx;
     m.hy = hy;
-    shadow(hx, hy, 9);
-    const hop = m.leap ? Math.round(Math.sin((m.leap / 12) * Math.PI) * 5) : 0;
-    const hurt = m.hurt ? ((tick >> 1) % 2 ? 2 : -2) : 0;
-    if (!(m.hurt && (tick >> 2) % 2)) { buf.blit(art.hero.up[0], hx - 8 + hurt, hy - 19 - hop); buf.blit(art.lantern[(tick >> 3) % 2], hx + 6 + hurt, hy - 13 - hop); }
-    this.light(hx + 8, hy - 10, 62 + ((tick >> 4) % 3) * 2, 0.95);
-    if (m.block) for (let a = 0; a < 40; a += 1) { if ((a + (tick >> 2)) % 4 === 0) continue; const q = Math.PI + (a / 40) * Math.PI; const r = 13 + Math.min(5, Math.floor(m.block / 6)); buf.set(Math.round(hx + Math.cos(q) * r), Math.round(hy - 6 + Math.sin(q) * r), a % 3 ? "s" : "E"); }
-    m.allies.forEach((a, i) => {
+    m.hs = at.k;
+    const a = m.anim;
+    const hp = { blink: tick % 190 < 6 };
+    if (a && a.kind === "strike") { const t = a.age / a.for; hp.w = t < 0.35 ? ease(seg(t, 0, 0.3)) : 0; hp.s = t < 0.35 ? 0 : 1 - ease(seg(t, 0.5, 1)); }
+    if (a && a.kind === "cast") hp.w = Math.sin((a.age / a.for) * Math.PI);
+    if (a && a.kind === "hurt") hp.h = 1 - ease(a.age / a.for);
+    const hs = Math.round(0.62 * at.k * 100) / 100;
+    const s = person("hero", "u", hp, hs, tick);
+    const ho = Math.round((hp.s || 0) * 9 - (hp.h || 0) * 5);
+    shadow(hx, hy, Math.round(17 * at.k));
+    this.body(s, hx - s.ox + ho + jx + (hp.h > 0.3 && (tick >> 1) % 2 ? 2 : 0), hy - s.oy - Math.round((hp.s || 0) * 6) + jy, { flash: a && a.kind === "hurt" && a.age < 5, tint: "red3" });
+    this.light(hx + 8, hy - 16, 62 * at.k + ((tick >> 4) % 3) * 2, 0.95);
+    if (m.block) { const r = (30 + Math.min(8, Math.floor(m.block / 5))) * at.k; for (let i = 0; i < 70; i += 1) { if ((i + (tick >> 2)) % 6 === 0) continue; const z = Math.PI + (i / 70) * Math.PI; for (const d of [0, 1]) buf.set(Math.round(hx + Math.cos(z) * (r - d)), Math.round(hy - 14 + Math.sin(z) * (r - d) * 1.1), d ? "ice2" : i % 4 ? "ice3" : "ice4"); } }
+    m.allies.forEach((o, i) => {
+      if (!at.allies[i] || o.gone >= 16) return;
       const [ax, ay] = at.allies[i];
-      a.x = ax;
-      a.y = ay;
-      const s = friend(a.id);
-      const up = a.leap ? Math.round(Math.sin((a.leap / 14) * Math.PI) * 9) : (tick >> 5) % 2 && i % 2 ? 1 : 0;
-      if (a.gone >= 16) return;
-      shadow(ax, ay, 9);
-      for (let y = 0; y < s.h; y += 1) for (let x = 0; x < s.w; x += 1) { const c = s.px[y * s.w + x]; if (c && !(a.gone && bayer(x, y) < a.gone)) buf.set(ax - 10 + x + (a.hurt ? ((tick >> 1) % 2 ? 1 : -1) : 0), ay - s.h + y - up, a.hurt && bayer(x, y) < 8 ? IDX.G : c); }
-      this.light(ax, ay - 8, a.id === "imp" ? 40 : 26, 0.9);
+      const p = poseOf(o);
+      const c = palSprite(o.id, { ...p, blink: (tick + i * 50) % 160 < 6 }, Math.round(0.56 * at.k * 100) / 100, tick + i * 19);
+      const x = ax + Math.round(p.push * 12 - p.back * 5) + jx;
+      const y = ay - Math.round(Math.max(0, p.push) * 9) + jy;
+      o.x = ax;
+      o.y = ay;
+      o.mid = ay - 14;
+      shadow(ax, ay, Math.round(13 * at.k));
+      this.body(c, x - c.ox, y - c.oy, { flash: p.flash, tint: "red3", gone: o.gone });
+      this.light(ax, ay - 8, o.id === "imp" || o.id === "firefly" ? 44 : 28, 0.9);
     });
-    for (const b of m.beams) {
-      // Something thrown: a dotted line of its own colour.
+    (m.traps || []).forEach((id, i) => { const c = thing((CARDS[id] && CARDS[id].icon) || "snare", 0.24); if (c) buf.blit(c, Math.round(w * 0.24) + i * 13, at.floor + 26 - (tick >> 5) % 2); });
+    for (const b of m.beams) { // something thrown, and what it leaves behind it
       const t = 1 - b.left / b.for;
-      for (let k = 0; k < 7; k += 1) { const u = Math.max(0, t - k * 0.05); const x = Math.round(b.x0 + (b.x1 - b.x0) * u); const y = Math.round(b.y0 + (b.y1 - b.y0) * u - Math.sin(u * Math.PI) * b.arc); buf.rect(x, y, k < 2 ? 3 : 2, k < 2 ? 3 : 2, b.k[Math.min(b.k.length - 1, k >> 1)]); if (!k) this.light(x, y, 18); }
+      for (let n = 0; n < 9; n += 1) { const u = Math.max(0, t - n * 0.045); const x = Math.round(b.x0 + (b.x1 - b.x0) * u); const y = Math.round(b.y0 + (b.y1 - b.y0) * u - Math.sin(u * Math.PI) * b.arc); const z = n < 2 ? 4 : n < 5 ? 3 : 2; buf.rect(x - (z >> 1), y - (z >> 1), z, z, b.k[Math.min(b.k.length - 1, n >> 1)]); if (!n) this.light(x, y, 26); }
     }
+    for (const e of m.fx) boom(this, e, tick);
     this.sparks(g, 0, 0);
-    for (const n of m.floats) {
-      const y = n.y - Math.floor(n.age / 2.4);
-      art.figureText(buf, n.text, n.x, y, n.k);
-      if (n.big) art.figureText(buf, n.text, n.x, y - 1, n.k);
-    }
-    if (m.veil) for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) if (bayer(x, y) < m.veil) buf.px[y * w + x] = IDX.V;
-    this.present(g, area, below);
+    if (m.ult) ULTS[m.ult.id](this, m.ult.age / m.ult.for, tick, m, at);
+    for (const n of m.floats) this.number(n);
+    if (m.hurt > 0) for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const d = Math.max(Math.abs(x - w / 2) / (w / 2), Math.abs(y - h / 2) / (h / 2)); if (d > 0.72 && bayer(x, y) < (d - 0.72) * 4 * m.hurt) buf.px[y * w + x] = IDX.red1; }
+    if (m.white > 0) for (let i = 0; i < buf.px.length; i += 1) if (bayer(i % w, Math.floor(i / w)) < m.white) buf.px[i] = IDX[m.whiteKey || "bone4"];
+    this.present(g, look);
   }
 
-  /* ---------- the castle, from the road ---------- */
-
-  drawOutside(g) {
-    const { buf, lum } = this;
-    const { w, h } = buf;
-    const { tick } = g;
-    const key = `out${w}x${h}`;
-    if (!this.walls.has(key)) this.walls.set(key, castleFront(w, h));
-    const { s, lamp, window: win } = this.walls.get(key);
-    buf.px.set(s.px);
-    lum.fill(0);
-    if (g.lampLit) { buf.oval(lamp[0], lamp[1], 4, 4, "O"); buf.oval(lamp[0], lamp[1] + 1, 2.4, 2.6, "P"); buf.set(lamp[0], lamp[1] + 1, "E"); this.light(lamp[0], lamp[1], 90 + ((tick >> 4) % 3) * 3, 1.2); for (let i = 0; i < 28; i += 1) { const a = (i / 28) * Math.PI * 2 + tick / 300; const r = 11 + ((i * 7 + (tick >> 3)) % 13); buf.set(Math.round(lamp[0] + Math.cos(a) * r), Math.round(lamp[1] + Math.sin(a) * r), "P"); } }
-    buf.rect(win[0], win[1], 5, 7, "P"); buf.rect(win[0] + 2, win[1], 1, 7, "h");
-    // Somebody at the window, now and then.
-    if ((tick >> 7) % 3) { buf.rect(win[0] + 1, win[1] + 3, 3, 4, "K"); buf.rect(win[0] + 2, win[1] + 4, 1, 2, "C"); buf.rect(win[0] + 1, win[1] + 2, 3, 1, "k"); }
-    this.light(win[0] + 2, win[1] + 3, 22, 1);
-    // A paper bird, on its way down.
-    const t = (tick % 900) / 900;
-    if (t < 0.6) buf.blit(bird[(tick >> 3) % 2], Math.round(win[0] - t * 130 + Math.sin(t * 22) * 9), Math.round(win[1] + t * t * h * 1.1), true);
-    if (g.night) for (let i = 0; i < 12; i += 1) if ((tick + i * 37) % 190 < 110) { const x = Math.round(w * grain(i, 1, 61) + Math.sin(tick / 90 + i * 2.1) * 8); const y = Math.round(h - 14 - grain(i, 2, 61) * 34 + Math.cos(tick / 70 + i) * 5); buf.set(x, y, "P"); this.light(x, y, 8, 0.8); }
-    this.present(g, 0, false);
+  ills(f, fx, fy, k, tick) {
+    const { buf } = this;
+    const high = 88 * k;
+    if (f.burn) for (let n = 0; n < Math.min(12, 3 + f.burn); n += 1) { const t = (tick + n * 13) % 44; const x = Math.round(fx + (((n * 17) % 56) - 28) * k * 1.3 + Math.sin(t / 5 + n) * 2); const y = Math.round(fy - 6 - (t / 44) * high); buf.rect(x, y, t < 22 ? 2 : 1, t < 22 ? 3 : 2, t < 12 ? "ember4" : t < 26 ? "ember3" : "ember1"); if (t < 26) this.light(x, y, 9); }
+    if (f.chill) for (let n = 0; n < Math.min(10, 3 + f.chill * 2); n += 1) { const t = (tick + n * 19) % 70; const x = Math.round(fx + (((n * 13) % 60) - 30) * k * 1.3 + Math.sin(t / 9 + n) * 3); const y = Math.round(fy - high + (t / 70) * high); for (const [a, b] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) buf.set(x + a, y + b, a || b ? "ice3" : "ice4"); }
+    if (f.shock && (tick >> 2) % 9 < 3) { let x = fx + ((tick * 7) % 50) - 25; let y = fy - high; for (let n = 0; n < 7; n += 1) { const nx = x + ((n * 11 + tick) % 13) - 6; const ny = y + high / 8; buf.line(Math.round(x), Math.round(y), Math.round(nx), Math.round(ny), "gold4"); x = nx; y = ny; } }
+    if (f.stun) for (let n = 0; n < 4; n += 1) { const a = tick / 14 + n * 1.57; const x = Math.round(fx + Math.cos(a) * 24 * k * 1.4); const y = Math.round(f.top + 5 + Math.sin(a) * 5); buf.rect(x - 1, y, 3, 1, "gold4"); buf.rect(x, y - 1, 1, 3, "gold4"); }
+    if (f.thorns) for (let n = 0; n < Math.min(9, f.thorns + 2); n += 1) { const a = Math.PI + (n / 8) * Math.PI; const r = 40 * k; const x = Math.round(fx + Math.cos(a) * r * 1.1); const y = Math.round(fy - 8 + Math.sin(a) * r * 0.3); buf.line(x, y, Math.round(x + Math.cos(a) * 5), y - 5, "leaf1"); buf.set(Math.round(x + Math.cos(a) * 5), y - 5, "leaf4"); }
   }
-}
 
-function castleFront(w, h) {
-  const s = new Surface(w, h);
-  const ground = h - 34;
-  const rng = mulberry32(11);
-  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
-    const b = (bayer(x, y) - 8) / 16;
-    let c = y / ground + b * 0.3 < 0.28 ? "q" : y / ground + b * 0.3 < 0.62 ? "r" : "s";
-    const hill = ground - 16 - Math.sin(x / 38) * 9 - Math.sin(x / 17 + 2) * 4;
-    if (y > hill) c = y - hill < 2 ? "c" : b > 0.1 ? "d" : "e";
-    s.set(x, y, c);
+  // Damage, in figures you can read from the back of the room.
+  number(n) {
+    const { buf } = this;
+    const pop = n.age < 5 ? 1 + (5 - n.age) * 0.12 : 1;
+    const k = Math.max(1, Math.round((n.big ? 3 : n.small ? 1 : 2) * pop));
+    const y = Math.round(n.y - Math.min(18, n.age * 0.9) + Math.max(0, n.age - 20) * -0.25);
+    const key = `num${n.text}${n.k}`;
+    const s = kept(key, () => { const t = new Surface(String(n.text).length * 4 + 3, 9); art.figureText(t, n.text, Math.floor((String(n.text).length * 4 - 1) / 2) + 1, 1, n.k, "ink"); return t; });
+    const x0 = Math.round(n.x - (s.w * k) / 2) + Math.round(Math.sin(n.age / 2) * (n.big && n.age < 10 ? 2 : 0));
+    const out = n.age > n.for - 10 ? 16 - (n.for - n.age) * 1.6 : 0;
+    for (let j = 0; j < s.h * k; j += 1) for (let i = 0; i < s.w * k; i += 1) { const c = s.px[Math.floor(j / k) * s.w + Math.floor(i / k)]; if (c && !(out && bayer(i, j) < out)) buf.set(x0 + i, y + j, c); }
   }
-  for (let i = 0; i < 5; i += 1) { const x = Math.floor(rng() * w); const y = 10 + Math.floor(rng() * h * 0.3); s.oval(x, y, 11, 2.4, "t"); s.oval(x + 7, y - 2, 6, 2, "t"); }
-  const stone = (x0, y0, ww, hh) => { for (let y = 0; y < hh; y += 1) for (let x = 0; x < ww; x += 1) { const row = Math.floor((y0 + y) / 5); const v = x / ww + (bayer(x, y) - 8) / 40; s.set(x0 + x, y0 + y, (y0 + y) % 5 === 4 || (x0 + x + (row % 2) * 5) % 10 === 0 ? "x" : v < 0.3 ? "u" : v < 0.72 ? "v" : "w"); } for (let x = 0; x < ww; x += 6) { s.rect(x0 + x, y0 - 4, 4, 4, x / ww < 0.6 ? "v" : "w"); s.rect(x0 + x, y0 - 4, 4, 1, "u"); } };
-  const roof = (x0, y0, ww, hh) => { for (let y = 0; y < hh; y += 1) { const half = (ww / 2) * (y / hh); for (let x = -half; x <= half; x += 1) s.set(Math.round(x0 + ww / 2 + x), y0 + y, y % 4 === 3 ? "z" : x < -half * 0.2 ? "A" : "y"); } };
-  const slot = (x, y, lit) => { s.rect(x, y, 3, 6, lit ? "P" : "N"); };
-  const tx = Math.round(w * 0.82);
-  // the far wings, the keep, the gate
-  stone(tx - 70, ground - 44, 130, 50);
-  stone(tx - 64, ground - 70, 24, 40); roof(tx - 67, ground - 92, 30, 20); slot(tx - 54, ground - 56, true);
-  stone(tx + 20, ground - 76, 30, 60); roof(tx + 17, ground - 100, 36, 22); slot(tx + 33, ground - 60, false);
-  const top = Math.max(26, ground - 190);
-  stone(tx - 14, top + 22, 28, ground - top - 20);
-  stone(tx - 18, top + 18, 36, 8);
-  // the lamp room, dark
-  s.rect(tx - 11, top + 2, 22, 13, "N"); for (const x of [-11, -4, 3, 10]) s.rect(tx + x, top + 2, 1, 13, "v"); s.rect(tx - 13, top + 13, 26, 2, "u");
-  roof(tx - 16, top - 16, 32, 18); s.rect(tx, top - 24, 1, 8, "x"); s.rect(tx + 1, top - 24, 7, 4, "G"); s.rect(tx + 6, top - 23, 2, 2, "H");
-  for (let i = 0; i < 4; i += 1) slot(tx - 1, top + 62 + i * 26, i === 2);
-  for (const x of [-48, -34, 26, 40]) slot(tx + x, ground - 28, x > 0);
-  // hedges in front, and the road
-  for (let x = 0; x < w; x += 1) { const top2 = ground - 9 - (Math.floor(x / 19) % 2 ? 3 : 0); for (let y = top2; y < ground + 5; y += 1) { const leaf = grain(x >> 1, y >> 1, 81); s.set(x, y, y === top2 ? "f" : y < top2 + 2 ? "b" : leaf > 0.7 ? "c" : leaf > 0.3 ? "d" : "e"); } }
-  for (let y = ground + 5; y < h; y += 1) for (let x = 0; x < w; x += 1) { const g = grain(x, y, 4); const road = Math.abs(x - (tx - 30 - (y - ground) * 1.5)) < 7 + (y - ground) * 0.5; s.set(x, y, road ? (g > 0.9 ? "p" : g > 0.8 ? "o" : "n") : g > 0.95 ? "a" : bayer(x, y) < 5 ? "c" : "b"); }
-  for (let i = 0; i < 22; i += 1) s.blit(art.flowers[rng.int(3)], rng.int(w), ground + 8 + rng.int(22));
-  s.blit(art.hero.up[0], tx - 48, ground + 4); s.blit(art.lantern[0], tx - 35, ground + 12);
-  return { s, lamp: [tx, top + 9], window: [tx - 2, top + 32] };
+
+  /* ---------- a painted scene ---------- */
+
+  drawStory(g) {
+    const c = g.cut;
+    this.lum.fill(2);
+    const look = drawScene(this.buf, c.id, g.tick, c.pan, c.look || {});
+    this.present({ cloak: g.cloak, fade: Math.max(g.fade || 0, c.fade || 0) }, look);
+  }
 }

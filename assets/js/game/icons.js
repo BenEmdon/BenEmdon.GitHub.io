@@ -4,7 +4,7 @@
   keys, like every other sprite here.
 */
 
-import { sprite } from "./pixels.js?v=k1";
+import { sprite } from "./pixels.js?v=k2";
 
 const ICONS = {
   /* ---- cards ---- */
@@ -768,6 +768,66 @@ GGGGGGGGGGGGH.
 
 /* ---- damage types and plans: nine by nine ---- */
 const SMALL = {
+  stone: `
+...uuu...
+..uvvvu..
+.uvvwvvu.
+uvvvvwvvu
+uvwvvvvwu
+wvvvwvvvw
+wwvvvvvww
+.wwwwwww.
+.........`,
+  light: `
+....P....
+.P..E..P.
+..P.E.P..
+...PEP...
+PEEEEEEEP
+...PEP...
+..P.E.P..
+.P..E..P.
+....P....`,
+  shadow: `
+..mmmm...
+.mmkkk...
+mmkk.....
+mkk......
+mkk......
+mkk......
+mmkk...m.
+.mmkkkmm.
+..mmmmm..`,
+  plain: `
+.........
+...lll...
+..lmmml..
+.lmmmmml.
+.lmmmmml.
+.lmmmmml.
+..lmmml..
+...lll...
+.........`,
+  ult: `
+G...G...G
+GG.GGG.GG
+GGGGGGGGG
+.GEEGEEG.
+.GGEGEGG.
+.GGGGGGG.
+..GEGEG..
+..GEGEG..
+...G.G...`,
+  charge: `
+....P....
+..P...P..
+.P..E..P.
+...EPE...
+P.EPPPE.P
+...EPE...
+.P..E..P.
+..P...P..
+....P....`,
   fire: `
 ....O....
 ...OO.O..

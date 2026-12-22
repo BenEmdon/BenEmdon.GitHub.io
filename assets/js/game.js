@@ -2,17 +2,16 @@
   The game page: Lamplight Keep.
 
   The game lives in assets/js/game/. This file starts it, feeds it keys
-  and taps, sizes its picture to whole screen pixels, tells it whether
-  it's day or night, and keeps the list of who has been met.
+  and taps, sizes its picture to whole screen pixels, keeps the list of who has been met.
 */
 
-import { setUpPage, isDark, reduced, themeWatchers } from "./game/page.js?v=k1";
-import { Game } from "./game/play.js?v=k1";
-import { Sound } from "./game/sound.js?v=k1";
-import { FOES, FOE_IDS, AREAS } from "./game/foes.js?v=k1";
-import { TYPES, beatenBy } from "./game/cards.js?v=k1";
-import { foeArt } from "./game/folk.js?v=k1";
-import { paint, tables } from "./game/pixels.js?v=k1";
+import { setUpPage } from "./game/page.js?v=k2";
+import { Game } from "./game/play.js?v=k2";
+import { Sound } from "./game/sound.js?v=k2";
+import { FOES, FOE_IDS, AREAS } from "./game/foes.js?v=k2";
+import { TYPES, weakTo } from "./game/cards.js?v=k2";
+import { draw, trim } from "./game/beasts.js?v=k2";
+import { paint, tables } from "./game/pixels.js?v=k2";
 
 /* ---------- the game ---------- */
 
@@ -22,8 +21,6 @@ function setUpGame() {
   const canvas = root.querySelector("[data-game-canvas]");
   const sound = new Sound();
   const game = new Game(root, sound);
-  game.setNight(isDark(), true);
-  themeWatchers.push(() => game.setNight(isDark(), reduced.matches));
 
   // Whole screen pixels to a cell, always. A room wants to be big enough
   // to tap, a fight wants to be wide enough for three.
@@ -33,7 +30,7 @@ function setUpGame() {
     if (!w || !h) return;
     const dpr = window.devicePixelRatio || 1;
     const fighting = !!(game.fight && game.stand);
-    const [cw, ch] = fighting ? [176, 126] : game.mode === "title" ? [164, 126] : [176, 150];
+    const [cw, ch] = game.cut ? [170, 118] : fighting ? [176, 126] : [176, 150];
     const n = Math.max(1, Math.floor(Math.min((w * dpr) / cw, (h * dpr) / ch)));
     const vw = Math.min(480, Math.ceil((w * dpr) / n));
     const vh = Math.min(480, Math.ceil((h * dpr) / n));
@@ -45,6 +42,7 @@ function setUpGame() {
     canvas.style.height = `${vh * scale}px`;
     if (fighting) game.ui.fightPaint();
     else if (game.place) game.snapCam();
+    if (fighting && game.view.walls) game.view.walls.clear();
   };
   new ResizeObserver(fit).observe(stage);
   fit();
@@ -90,6 +88,7 @@ function setUpGame() {
     return game.mode !== "title" && r.top < window.innerHeight * 0.6 && r.bottom > window.innerHeight * 0.4;
   };
   document.addEventListener("keydown", (e) => {
+    if (e.target.matches && e.target.matches("input")) { if (e.key !== "Enter" && e.key !== "Escape") { e.stopPropagation(); return; } e.target.blur(); root.focus({ preventScroll: true }); return; }
     if (e.metaKey || e.ctrlKey || e.altKey || !mine()) return;
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     const { ui } = game;
@@ -114,6 +113,7 @@ function setUpGame() {
     } else if (key === "Shift") { game.running = true; used = false; }
     else if (key === "e" && game.fight) { if (!e.repeat) ui.endTurn(); }
     else if (key === "v" && !game.fight) { if (!e.repeat) game.pebbleAhead(); }
+    else if (key === "l" && !game.fight) { if (!e.repeat) game.flipLantern(); }
     else if (key === "c") { if (!e.repeat) ui.showBag(); }
     else if (key === "m") flipSound();
     else if (/^[1-9]$/.test(key) && game.fight && !ui.open) ui.focusHand(Number(key) - 1);
@@ -173,7 +173,7 @@ function setUpGame() {
 
 /* ---------- who has been met ---------- */
 
-const lit = tables({ below: true })[2];
+const lit = tables({})[2];
 
 function setUpAlmanac(game) {
   const list = document.querySelector("[data-almanac]");
@@ -194,21 +194,22 @@ function setUpAlmanac(game) {
       const li = document.createElement("li");
       li.className = met[id] ? "is-met" : "";
       const c = document.createElement("canvas");
-      paint(c, foeArt(id, f.type), met[id] ? lit : hidden);
+      paint(c, trim(draw(id, { t: 0.1, type: f.type }, f.boss ? 0.4 : 0.52)), met[id] ? lit : hidden);
+      c.style.width = `${c.width * 2}px`;
       c.setAttribute("aria-hidden", "true");
       const name = document.createElement("b");
       name.textContent = met[id] ? f.name : "?";
       const note = document.createElement("span");
       note.textContent = met[id] ? f.note : f.boss ? "Behind a big door." : `Somewhere in ${home(id).name.replace("The", "the")}.`;
       li.append(c, name, note);
-      if (met[id]) { const how = document.createElement("small"); how.textContent = `${TYPES[f.type].name}, weak to ${TYPES[beatenBy(f.type)].name.toLowerCase()}`; li.append(how); }
+      if (met[id]) { const how = document.createElement("small"); how.textContent = f.types.map((t) => TYPES[t].name).join(" and ") + (weakTo(f.types).length ? `, weak to ${weakTo(f.types).map((t) => TYPES[t].name.toLowerCase()).join(", ")}` : ""); li.append(how); }
       list.append(li);
     }
   };
   show();
   setInterval(show, 2000);
   const chart = document.querySelector("[data-chart]");
-  if (chart) { chart.innerHTML = game.ui.chart().match(/<ul[^>]*>([\s\S]*?)<\/ul>/)[1]; game.ui.icons(chart); }
+  if (chart) { chart.innerHTML = game.ui.chart(); game.ui.icons(chart); }
 }
 
 /* ---------- go ---------- */
