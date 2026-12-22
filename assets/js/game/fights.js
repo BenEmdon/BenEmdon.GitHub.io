@@ -15,7 +15,7 @@ import * as L from "./loot.js?v=k3";
 import { MODES, canPost, needs, waiting, bagsFor } from "./run.js?v=k3";
 import { FOES } from "./foes.js?v=k3";
 import { FightView, layout, enough, hue } from "./fightview.js?v=k3";
-import { loadLook, want, picture, long, portrait } from "./figures.js?v=k3";
+import { loadLook, want, picture, long, portrait, soon, ready } from "./figures.js?v=k3";
 import { kit, count, kick, Lean, tips, frame, sign } from "./kit.js?v=k3";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -415,6 +415,7 @@ class Screen {
     if (how === "behind") this.say("You got the jump on them.", "1 more energy and 2 more cards.");
     else if (how === "ambush") this.say("It was hiding.", "1 less energy, 2 fewer cards.");
     else if (boss) { this.say(FOES[boss].name); voice(boss, "g"); }
+    this.jobs = soon([{ kind: "hero", id: "hero", who: run.who, gear: run.wear, neck: run.neck }, ...[...new Set(fight.foes.map((f) => f.id))].map((id) => ({ kind: "foe", id }))]);
     let last = performance.now();
     let owed = 0;
     const loop = (now) => {
@@ -423,6 +424,7 @@ class Screen {
       last = now;
       while (owed >= 16.6) { owed -= 16.6; this.step(); }
       this.view.draw(this.m, this.tick);
+      if (this.jobs.length && !this.m.fx.length) ready(this.jobs.shift());
       this.frame = requestAnimationFrame(loop);
     };
     this.frame = requestAnimationFrame(loop);
@@ -850,7 +852,7 @@ class Screen {
       case "set": noise("trapset"); this.pop({ x: me.x + 40, top: me.top + 30 }, "Trap set"); return 12;
       case "spring": { const o = foe(e.uid); noise("trap"); shake(8); this.spray(o.x - 20, o.y ?? o.mid, 24, ["bone4", "gold4", "bark3"], { speed: 2.2, up: 1.2 }); this.pop(o, K.CARDS[e.id].name + "!", ""); return 16; }
       case "charm": { const o = pal(e.uid); noise("yes"); this.spray(o.x, o.mid, 14, ["gold4", "bone4"], { speed: 1, up: 0.8 }); return 9; }
-      case "join": { const o = pal(e.uid); act(o, "join", o.id); o.anim.long = 420; noise("join"); this.pop({ x: o.x || 80, top: (o.top || me.top) }, K.ALLIES[e.id].name, ""); return 16; }
+      case "join": { const o = pal(e.uid); this.jobs.push(...soon([{ kind: "pal", id: o.id }])); act(o, "join", o.id); o.anim.long = 420; noise("join"); this.pop({ x: o.x || 80, top: (o.top || me.top) }, K.ALLIES[e.id].name, ""); return 16; }
       case "lunge": {
         const o = pal(e.uid);
         const src = f.allies.find((a) => a.uid === e.uid);

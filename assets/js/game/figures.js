@@ -49,16 +49,19 @@ export const HIGH = {
 const tmp = {};
 const paper = (n) => { const c = (tmp[n] ||= make(420, 320)); const x = (c.x2 ||= c.getContext("2d", { willReadFrequently: true })); x.clearRect(0, 0, 420, 320); return x; };
 const inks = new Map();
-function lessen(name, k, draw) {
+function lessen(name, k, draw, room) {
   const x = paper("a");
   draw(x, 210, 300);
-  const d = x.getImageData(0, 0, 420, 320).data;
+  // Only the part it can reach, since reading pixels back is the slow bit.
+  const X = Math.max(0, 210 - room[0]); const Y = Math.max(0, 300 - room[1]); const W = Math.min(420 - X, room[0] * 2); const H = Math.min(320 - Y, room[1] + 14);
+  const d = x.getImageData(X, Y, W, H).data;
+  const at = (i, j) => ((j - Y) * W + i - X) * 4;
   let [l, rt, top, low] = [420, -1, 320, -1];
-  for (let j = 0; j < 320; j += 1) for (let i = 0; i < 420; i += 1) if (d[(j * 420 + i) * 4 + 3] > 200) { if (i < l) l = i; if (i > rt) rt = i; if (j < top) top = j; if (j > low) low = j; }
+  for (let j = Y; j < Y + H; j += 1) for (let i = X; i < X + W; i += 1) if (d[at(i, j) + 3] > 200) { if (i < l) l = i; if (i > rt) rt = i; if (j < top) top = j; if (j > low) low = j; }
   if (rt < l) return null;
   if (!inks.has(name)) {
     const n = new Map();
-    for (let j = top; j <= low; j += 1) for (let i = l; i <= rt; i += 1) { const o = (j * 420 + i) * 4; if (d[o + 3] > 200) { const c = (d[o] << 16) | (d[o + 1] << 8) | d[o + 2]; n.set(c, (n.get(c) || 0) + 1); } }
+    for (let j = top; j <= low; j += 1) for (let i = l; i <= rt; i += 1) { const o = at(i, j); if (d[o + 3] > 200) { const c = (d[o] << 16) | (d[o + 1] << 8) | d[o + 2]; n.set(c, (n.get(c) || 0) + 1); } }
     const all = [...n].filter((e) => e[1] > 6).map(([c]) => [c >> 16, (c >> 8) & 255, c & 255]).sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]);
     const ink = all[0];
     inks.set(name, { ink, lit: all.filter((c) => c[0] + c[1] + c[2] > ink[0] + ink[1] + ink[2] + 90) });
@@ -71,7 +74,7 @@ function lessen(name, k, draw) {
   for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) {
     const [a0, a1, b0, b1] = [Math.round(210 + (x0 + i) * k), Math.round(210 + (x0 + i + 1) * k), Math.round(300 + (y0 + j) * k), Math.round(300 + (y0 + j + 1) * k)];
     let [n, m, cr, cg, cb] = [0, 0, 0, 0, 0];
-    for (let b = b0; b < b1; b += 1) for (let a = a0; a < a1; a += 1) { const o = (b * 420 + a) * 4; if (d[o + 3] <= 200) continue; n += 1; if (Math.abs(d[o] - ink[0]) + Math.abs(d[o + 1] - ink[1]) + Math.abs(d[o + 2] - ink[2]) > 70) { m += 1; cr += d[o]; cg += d[o + 1]; cb += d[o + 2]; } }
+    for (let b = b0; b < b1; b += 1) for (let a = a0; a < a1; a += 1) { if (a < X || b < Y || a >= X + W || b >= Y + H) continue; const o = at(a, b); if (d[o + 3] <= 200) continue; n += 1; if (Math.abs(d[o] - ink[0]) + Math.abs(d[o + 1] - ink[1]) + Math.abs(d[o + 2] - ink[2]) > 70) { m += 1; cr += d[o]; cg += d[o + 1]; cb += d[o + 2]; } }
     if (n < (a1 - a0) * (b1 - b0) * 0.5) continue;
     let c = ink;
     if (m >= n * 0.34) { let best = 1e9; cr /= m; cg /= m; cb /= m; for (const e of lit) { const z = (e[0] - cr) ** 2 + (e[1] - cg) ** 2 + (e[2] - cb) ** 2; if (z < best) { best = z; c = e; } } }
@@ -84,6 +87,15 @@ function lessen(name, k, draw) {
   y.putImageData(im, 0, 0);
   return { img: out, ox: -x0, oy: -y0 };
 }
+const reach = (kind, id, who) => { const b = whole(kind, id, who); return [Math.min(208, Math.round(Math.max(b.l, b.r) * 1.8 + 10)), Math.min(298, Math.round(b.tall * 1.4 + 10))]; };
+// Everything somebody's about to do, made ahead, one drawing at a time, so nothing's made in the middle of a blow.
+export function soon(list) {
+  const jobs = [];
+  for (const o of list) for (const [act, ms, each] of [["idle", 3200, 160], ["hurt", 400, 80], ["attack", 480, 80], ["wind", 280, 80]]) for (let t = 0; t < ms; t += each) jobs.push({ ...o, act, t });
+  return jobs.sort((a, b) => ["idle", "hurt", "wind", "attack"].indexOf(a.act) - ["idle", "hurt", "wind", "attack"].indexOf(b.act));
+}
+const nowhere = () => (tmp.none ||= make(1, 1)).getContext("2d");
+export const ready = (job) => one(nowhere(), job, 0, 0);
 const FLAT = { white: "#fff6e0", dark: "#1c1636", hit: "#e4564e" };
 const flat = (c, k) => { const o = make(c.width, c.height); const x = o.getContext("2d"); x.drawImage(c, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = FLAT[k]; x.fillRect(0, 0, o.width, o.height); return o; };
 
@@ -200,9 +212,11 @@ export function one(ctx, o, x, y) {
   const small = body(kind, id, o.who, o.more).k;
   if (has(name) && small) {
     const state = o.state ? Object.values(o.state).map((v) => (v ? 1 : 0)).join("") : "";
-    const step = act === "idle" ? t % 3200 : t;
-    const key = `small${name}|${(o.gear || []).join()}${o.more || 0}|${act}|${Math.floor(step / 80)}|${o.mad ? 1 : 0}${o.charging ? 1 : 0}${state}`;
-    const s = shelf.get(key) || lessen(name, small, (x, a, b) => Look.draw(x, name, a, b, { act, gear: o.gear, neck: o.neck, t: Math.floor(step / 80) * 80, charging: o.charging, mad: o.mad, state: o.state }));
+    const idle = act === "idle" || act === "sleep";
+    const each = idle ? 160 : 80; // nobody idling needs more than six looks a second
+    const step = idle ? t % 3200 : t;
+    const key = `small${name}|${(o.gear || []).join()}${o.more || 0}|${act}|${Math.floor(step / each)}|${o.mad ? 1 : 0}${o.charging ? 1 : 0}${state}`;
+    const s = shelf.get(key) || lessen(name, small, (x, a, b) => Look.draw(x, name, a, b, { act, gear: o.gear, neck: o.neck, t: Math.floor(step / each) * each, charging: o.charging, mad: o.mad, state: o.state }), reach(kind, id, o.who));
     if (!s) return HIGH[id] + (o.more || 0); // still on its way
     if (!shelf.has(key)) kept(key, () => s);
     const how = tint ? (tint === "ink" ? "dark" : kind === "foe" ? "white" : "hit") : null;
