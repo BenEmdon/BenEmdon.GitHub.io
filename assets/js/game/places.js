@@ -49,7 +49,13 @@ export function stone(s, x0, y0, w, h, teeth = true, tones = "uvwx") {
 export function roof(s, x0, y0, w, h, tones = "Ayz") { for (let y = 0; y < h; y += 1) { const r = (w / 2) * (y / h); for (let x = -r; x <= r; x += 1) s.set(Math.round(x0 + w / 2 + x), y0 + y, y % 4 === 3 ? tones[2] : x < -r * 0.2 ? tones[0] : tones[1]); } }
 export function slot(s, x, y, lit) { s.rect(x, y, 3, 6, lit ? "P" : "N"); }
 export function hedge(s, y0, tall, skip = () => false) { for (let x = 0; x < s.w; x += 1) { const top = y0 - (Math.floor(x / 19) % 2 ? 3 : 0); for (let y = top; y < y0 + tall; y += 1) { if (skip(x, y)) continue; const leaf = grain(x >> 1, y >> 1, 81); s.set(x, y, y === top ? "f" : y < top + 2 ? "b" : leaf > 0.7 ? "c" : leaf > 0.3 ? "d" : "e"); } } }
-export function lawn(s, x, y) { const g = grain(x, y, 4); s.set(x, y, g > 0.955 ? "a" : bayer(x, y) < 5 ? "c" : "b"); }
+// Grass comes in fans, a few together, and then a good bit of nothing.
+const FANS = [["..a...a..", "a..a.a..a", ".a.bab.a.", ".cabbbac.", "..dcbcd..", "...ddd..."], [".a..a.", "a.ab.a", ".babb.", ".cbbc.", "..dd.."], ["...a..a...", ".a..a.a..a", "a.aababa.a", ".babbbbab.", "..cdbbdc..", "...ddddd.."]];
+export function fan(s, x, y, k, map) { const f = FANS[k % FANS.length]; s.rows(f, x - (f[0].length >> 1), y - f.length + 1, map); }
+export function meadow(s, y0, y1, seed, ok) { const n = Math.round((s.w * (y1 - y0)) / 1500); for (let i = 0; i < n; i += 1) { const x = grain(i, 1, seed) * s.w, y = y0 + 4 + grain(i, 2, seed) * (y1 - y0 - 4); for (let k = 0; k < 1 + Math.floor(grain(i, 3, seed) * 3); k += 1) { const a = Math.round(x + (grain(i, k, seed + 5) - 0.5) * 26), b = Math.round(y + (grain(i, k, seed + 6) - 0.5) * 12); if (b < y1 && b > y0 + 3 && ok(a, b)) fan(s, a, b, Math.floor(grain(i, k, seed + 7) * 3)); } } }
+const swell = (x, y, k, seed = 21) => { const u = x / k, v = y / k, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, p = a * a * (3 - 2 * a), q = b * b * (3 - 2 * b); return (grain(i, j, seed) * (1 - p) + grain(i + 1, j, seed) * p) * (1 - q) + (grain(i, j + 1, seed) * (1 - p) + grain(i + 1, j + 1, seed) * p) * q; };
+// Light lies on grass in big patches: flat where it's bright, checkered where it isn't.
+export function lawn(s, x, y) { const g = grain(x, y, 4), v = swell(x, y * 2.2, 46) * 1.5 - 0.35; s.set(x, y, g > 0.97 ? "a" : bayer(x, y) < v * 9 ? "c" : "b"); }
 export function road(s, x, y) { const g = grain(x, y, 4); s.set(x, y, g > 0.93 ? "p" : g > 0.84 ? "o" : "n"); }
 const BLOOM = [[".l.", "lkl", ".l."], [".k.", "kJk", ".k."], [".I.", "IGI", ".I."], [".t.", "tAt", ".t."]];
 export function flowers(s, n, y0, y1, seed, ok) { for (let i = 0; i < n; i += 1) { const x = Math.floor(grain(i, 1, seed) * s.w); const y = Math.floor(y0 + grain(i, 2, seed) * (y1 - y0)); if (ok(x, y)) s.rows(BLOOM[Math.floor(grain(i, 3, seed) * BLOOM.length)], x - 1, y - 1); } }
@@ -62,6 +68,35 @@ export function house(s, x, y, w, h, lit = true) {
   s.rect(x + w - 5, y - h - rh - 1, 2, 4, "w");
 }
 function sign(s, x, y) { s.rect(x, y - 15, 2, 15, "g"); s.rect(x + 1, y - 15, 1, 15, "h"); s.rect(x - 8, y - 15, 17, 7, "h"); s.rect(x - 7, y - 14, 15, 5, "j"); s.rect(x - 7, y - 10, 15, 1, "i"); s.rect(x + 9, y - 14, 1, 5, "h"); s.rect(x + 8, y - 14, 1, 5, "j"); s.rect(x + 10, y - 13, 1, 3, "h"); s.rect(x + 9, y - 13, 1, 3, "j"); for (const [a, b] of [[-5, 4], [0, 5]]) s.rect(x + a, y - 12, b, 1, "h"); }
+
+/* ---------- leaves ---------- */
+
+// Hedges, bushes and whole woods are heaps of round clumps, the nearer over
+// the further, each lit from the upper left. mask(x, y) says how much a dot
+// belongs to it (over 0.5 is in), r is the size of a clump. It comes back as
+// a list of what's leaf and what tone, 0 for the outline up to 5 for the light.
+export function heap(W, H, mask, { r = 8, seed = 1, calm = 0, lift = () => 0 } = {}) {
+  const gx = r * 1.25, gy = r * 0.86, own = new Int32Array(W * H).fill(-1), balls = [];
+  for (let j = -1; j * gy < H + r; j += 1) for (let i = -1; i * gx < W + r; i += 1) {
+    const k = r * (0.82 + grain(i, j, seed + 2) * 0.42), x = (i + 0.5 + (j & 1) * 0.5 + (grain(i, j, seed) - 0.5) * 0.5) * gx, y = (j + 0.5 + (grain(i, j, seed + 1) - 0.5) * 0.45) * gy;
+    if (mask(x, y + k * 0.35) > 0.5) balls.push([x, y, k]);
+  }
+  balls.sort((a, b) => a[1] - b[1]);
+  const near = (n, x, y) => { const [bx, by, k] = balls[n], u = (x + 0.5 - bx) / (k * 1.12), v = (y + 0.5 - by) / k; return u * u + v * v; };
+  balls.forEach(([bx, by, k], n) => { for (let y = Math.max(0, Math.floor(by - k - 1)); y <= Math.min(H - 1, by + k + 1); y += 1) for (let x = Math.max(0, Math.floor(bx - k * 1.2 - 1)); x <= Math.min(W - 1, bx + k * 1.2 + 1); x += 1) if (near(n, x, y) * (0.78 + grain(x >> 1, y >> 1, seed + 9) * 0.56) < 1) own[y * W + x] = n; });
+  const tone = new Int8Array(W * H).fill(-1), at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? -2 : own[y * W + x]);
+  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
+    const n = own[y * W + x]; if (n < 0) { if (mask(x, y) > 0.5) tone[y * W + x] = 1; continue; }
+    const [bx, by, k] = balls[n], u = (x + 0.5 - bx) / (k * 1.12), v = (y + 0.5 - by) / k, m = calm ? Math.max(0, Math.min(1, (mask(x, y) - 0.72) * 4)) * calm : 0;
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => at(x + a, y + b) === -1 && mask(x + a, y + b) <= 0.5)) { tone[y * W + x] = 0; continue; }
+    let l = 0.52 - u * 0.24 - v * 0.42 + lift(x, y); l = 0.46 + (l - 0.46) * (1 - m * 0.72);
+    const notch = grain(x >> 1, y >> 1, seed + 5); if (notch > 0.82) l += 0.2 * (1 - m); else if (notch < 0.14) l -= 0.18 * (1 - m);
+    const dn = at(x, y + 1), rt = at(x + 1, y); let q = Math.max(1, Math.min(5, 1 + Math.floor(l * 5 + half(x, y) * 0.9)));
+    if ((dn !== n && dn >= 0) || (rt !== n && rt > n)) q = Math.max(1, q - 2);
+    tone[y * W + x] = q;
+  }
+  return tone;
+}
 
 /* ---------- the title ---------- */
 
@@ -137,9 +172,13 @@ export function title(ctx, t, { w, h, logo = null, hero = null, at = 0.5 }) {
   ctx.drawImage(still("near" + key, () => {
     const s = new Sheet(w, h);
     const on = (x, y) => { const [m, q] = wind(p, w, h, y); return Math.abs(x - m) < q; };
-    hedge(s, ground - 5, 13, (x, y) => on(x, y) || Math.abs(x - wind(p, w, h, y)[0]) < wind(p, w, h, y)[1] + 3);
+    // the hedge: one heap of clumps, lower and rounder where the road goes through
+    const gapped = (x, y) => Math.abs(x - wind(p, w, h, y)[0]) - wind(p, w, h, y)[1];
+    const line = heap(w, h, (x, y) => (y > ground - 4 - Math.sin(x / 31) * 1.6 - Math.sin(x / 11) * 1 && y < ground + 7 && gapped(x, y) > 8 + Math.max(0, ground + 2 - y) * 1.6 ? 1 : 0), { r: 7, seed: 3, lift: (x, y) => (ground - 1 - y) * 0.028 });
     for (let y = ground + 8; y < h; y += 1) for (let x = 0; x < w; x += 1) if (on(x, y)) road(s, x, y); else lawn(s, x, y);
     for (let y = ground - 5; y < ground + 8; y += 1) for (let x = 0; x < w; x += 1) if (on(x, y)) road(s, x, y); else if (!s.px[y * w + x] || Math.abs(x - wind(p, w, h, y)[0]) < wind(p, w, h, y)[1] + 3) lawn(s, x, y);
+    for (let y = ground - 16; y < ground + 14; y += 1) for (let x = 0; x < w; x += 1) { const q = line[y * w + x]; if (q >= 0) s.set(x, y, "fedcba"[q]); else if (y > ground && !on(x, y) && line[(y - 3) * w + x] >= 0 && bayer(x, y) < 9) s.set(x, y, "d"); }
+    meadow(s, ground + 14, h - 3, 5, (x, y) => !on(x, y) && !on(x - 6, y) && !on(x + 6, y));
     flowers(s, Math.round((w * (h - ground)) / 420), ground + 14, h - 4, 11, (x, y) => !on(x - 3, y) && !on(x + 3, y));
     const sy = Math.round(ground + (h - ground) * 0.62), [m, q] = wind(p, w, h, sy); sign(s, Math.round(m + q + 9), sy);
     return s.canvas();

@@ -1,7 +1,7 @@
 // The Long Road to Dawnspire: everything you can see goes through here.
 // Drawings live in assets/img/game (sheets + atlas.json). A name with no drawing yet gets a plain stand-in.
 import * as Places from "./places.js?v=k3";
-import { T, Px, paintGround, noise, rnd } from "./ground.js";
+import { T, Px, paintGround, noise, rnd } from "./ground.js?v=k3";
 
 const BASE = new URL("../../img/game/", import.meta.url);
 const V = "k3";
@@ -151,7 +151,12 @@ function disc(x, cx, cy, r) { cx = Math.round(cx); cy = Math.round(cy); for (let
 function place(q) { return { x: Math.round((q.x + (q.w || 1) / 2) * T), y: Math.round((q.y + (q.h || 1)) * T) - 3 }; }
 function thing(ctx, q, t) { let n = q.name, fr; if (!atlas[n]) { const alt = { "prop/house": "prop/house-" + (["red", "blue", "straw"][(q.x + q.y) % 3]) }[n]; if (alt && atlas[alt]) n = alt; } const A = ACTS[n]; if (A) fr = A[q.act] ?? 0; if (n === "prop/flower") n = "prop/flower-white"; Look.draw(ctx, n, q.x, q.y, { ...q, frame: fr, t: t + q.x * 37 }); }
 const ACTS = { "prop/lamp": { dead: 0, catching: 1, lit: 3 }, "prop/chest": { shut: 0, shaking: 1, open: 2 }, "prop/gate": { shut: 0, open: 1 }, "prop/lever": { off: 0, on: 1 }, "prop/hum-chest": { shut: 0, open: 1 }, "prop/torch-stand": { dead: 0, lit: 1 }, "prop/candle": { out: 0, lit: 1 } };
-function blades(ctx, row, g, t) { const c = g.look.hide; for (const [x, y, h, i, big] of row) { const sw = Math.sin(t / 500 + x * 0.09) * 0.9; for (let k = 0; k < h; k++) { const u = k / h; ctx.fillStyle = css(c[Math.min(4, Math.max(0, Math.floor(u * 3.4 + (i < 0 ? 0.9 : 0) - (i > 1 ? 0.7 : 0) + big * 0.5)))]); ctx.fillRect(Math.round(x + u * u * (i * 1.5 + sw)), y - k, 1, 1); } } }
+// Tall grass is one drawn clump, over and over, with its tips leaning on the wind.
+const CLUMP = ["......4......", "..4...4...4..", "..43.443.34..", "4.33.343.33.4", "33.334333.333", ".33.3433.332.", ".2333343332..", "..233333322..", "..22333322...", "...1222221...", "...0112110..."];
+function blades(ctx, row, g, t) {
+  const c = g.look.hide, sets = (g.clumps ||= [-1, 0, 1].map((lean) => [0, 1, 2].map((k) => { const m = canvas(15, 11), x = m.getContext("2d"); CLUMP.forEach((r, j) => { for (let i = 0; i < 13; i++) { const q = r[k === 1 ? 12 - i : i]; if (q !== ".") { x.fillStyle = css(c[Math.max(0, +q - (k === 2 && q > 2 ? 1 : 0))]); x.fillRect(1 + i + (j < 3 ? lean : j < 5 && lean > 0 ? lean : 0), j, 1, 1); } } }); return m; })));
+  for (const [x, y, k] of row) ctx.drawImage(sets[1 + Math.round(Math.sin(t / 560 + x * 0.05 + y * 0.03) * 1.2)][k], x - 7, y - 10);
+}
 function stub(ctx, name, x, y, o) {
   const s = standIn(name), l = x - s.ax, u = y - s.ay; ctx.save(); if (o.alpha != null) ctx.globalAlpha *= o.alpha; ctx.fillStyle = "rgba(30,44,52,.3)"; ctx.fillRect(l, y - 2, s.w, 4); ctx.fillStyle = o.flash === "hit" ? "#d8404c" : "#6c6088"; const r = Math.min(8, s.w >> 2); ctx.fillRect(l + r, u, s.w - r * 2, s.h); ctx.fillRect(l, u + r, s.w, s.h - r); ctx.fillStyle = "#a49ac0"; ctx.fillRect(l + r, u + 1, s.w - r * 2, 2);
   if (s.w >= 40) { ctx.fillStyle = "#fff"; ctx.font = "8px sans-serif"; ctx.textAlign = "center"; ctx.fillText(name.split("/")[1], x, u + s.h / 2); } ctx.restore();

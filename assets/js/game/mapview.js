@@ -8,7 +8,7 @@
 */
 
 import { Look } from "./look.js?v=k3";
-import { LOOKS } from "./ground.js";
+import { LOOKS } from "./ground.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
 import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds, underWater } from "./castle.js?v=k3";
 

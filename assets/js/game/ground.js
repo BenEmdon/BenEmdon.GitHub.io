@@ -1,4 +1,7 @@
-// The Long Road to Dawnspire: places, painted as one scene. No repeating tiles: every edge is a wobbly shape laid over the walking grid.
+// The Long Road to Dawnspire: the ground, in clean dithered dots (places.js has the rules).
+// Few tones to a surface, the ordered checker where two of them meet, hard round shapes laid over the walking grid.
+import { heap } from "./places.js?v=k3";
+
 export const T = 16;
 const hex = (s) => [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
 export function rnd(seed) { let a = 2166136261; for (const c of String(seed)) a = Math.imul(a ^ c.charCodeAt(0), 16777619); return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -9,77 +12,114 @@ export class Px {
   set(x, y, c, a = 255) { if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = (y * this.w + x) * 4, d = this.d; if (a >= 255) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; } else { const k = a / 255; d[i] += (c[0] - d[i]) * k; d[i + 1] += (c[1] - d[i + 1]) * k; d[i + 2] += (c[2] - d[i + 2]) * k; d[i + 3] = Math.max(d[i + 3], a); } }
   get(x, y) { const i = (y * this.w + x) * 4; return [this.d[i], this.d[i + 1], this.d[i + 2], this.d[i + 3]]; }
 }
-// ---- colours of each place. floor: base, soft patch, second patch. tuft: dark to light.
+// ---- colours of each place.
+// floor: light, main, dark. mark: the little repeated shapes. path: main, grain, grain, edge. edge: outline, then dark to light.
+// water: deep, main, light, foam, bank. kind: how the floor's laid. wall: what a front looks like.
 const L = {
-  wick: { floor: ['9eb862', 'a9c26a', '94b05c'], tuft: ['6f9a4c', '83ab50', 'c6d274', 'e0dd86'], path: ['d8b27c', 'e4c490', 'c69a68', 'a87c56'], edge: ['1f4038', '2f6440', '478a42', '6cae48', 'a0cc54', 'd0e274'], leafy: 1, water: ['3f74b8', '4c8ccc', '6cb0e0', 'a8dcf0', '7c6a50'], hide: ['2f6440', '478a42', '6cae48', 'a0cc54', 'd0e274'], bloom: ['white', 'gold', 'red', 'blue'] },
-  desert: { floor: ['ecc88c', 'f2d49c', 'e4bc80'], tuft: ['c89c64', 'd8b074', 'f8e4b4', 'fff0cc'], path: ['dcae74', 'e8c088', 'c89860', 'ac7c50'], edge: ['5c3440', '8c5448', 'b87854', 'd89c64', 'f0c484', 'fce4b0'], water: ['2f8c9c', '44a8b0', '74ccc8', 'c0f0e0', 'b08858'], hide: ['7c5c3c', 'a48448', 'c8a858', 'e4c874', 'f8e8a4'], bloom: ['red', 'gold'], waves: 1 },
-  seaside: { floor: ['f0d8a8', 'f6e2b8', 'e8cc9a'], tuft: ['d0b078', 'e0c48c', 'fff0cc', 'fffae0'], path: ['c89468', 'dcac7c', 'a87450', '6c4440'], edge: ['4c2c48', '84485c', 'b46c70', 'dc9484', 'f4bc9c', 'ffdcb8'], grassTop: ['4f8c44', '7cb254', '8cbe5c'], water: ['3a86c4', '4aa4d4', '78cce0', 'e8fcf8', 'd8b888'], hide: ['3c7464', '5c9c6c', '8cc07c', 'b8dc94', 'e4f0b4'], bloom: ['white', 'blue'], planks: 1 },
-  cave: { floor: ['3c5488', '445e94', '364c7c'], tuft: ['2c4070', '4c6ca4', '6c94c4', '94c0e0'], path: ['4c6498', '5874a8', '3c5080', '2c3c68'], edge: ['141c3c', '1e2c58', '2c4074', '3c5890', '5478ac', '80a8d0'], water: ['1c6c94', '2888ac', '4cb4c8', 'a0ecec', '24345c'], hide: ['24406c', '34608c', '4c88a8', '74b4c4', 'b0e4e4'], bloom: [] },
-  forest: { floor: ['6c9858', '78a45e', '608c54'], tuft: ['44744c', '558450', '94b868', 'b4cc7c'], path: ['b08c60', 'c09c6c', '9c7854', '745844'], edge: ['16293c', '1f4450', '2c6458', '488460', '78a868', 'b0cc80'], leafy: 1, water: ['2c6c88', '3c8898', '64b0a8', 'b4e4cc', '50543c'], hide: ['1f4450', '2c6458', '488460', '78a868', 'b0cc80'], bloom: ['white', 'blue'], mush: 1 },
-  field: { floor: ['b8c06c', 'c4ca78', 'acb664'], tuft: ['8c9c4c', 'a0ac54', 'dcd884', 'f0e49c'], path: ['d8b47c', 'e4c48c', 'c49c68', 'a47c54'], edge: ['3c2c3c', '6c5044', '94704c', 'bc985c', 'dcc074', 'f4e49c'], leafy: 1, water: ['3f7cb4', '5096c8', '78b8dc', 'b8e4f0', '84704c'], hide: ['94703c', 'b88c44', 'd8b050', 'f0cc68', 'fce898'], bloom: ['red', 'white', 'gold', 'blue'] },
-  halls: { floor: ['b87c60', 'c0866a', 'b07458'], tuft: ['a06850', 'a87058', 'c89078', 'd8a488'], path: ['a83c4c', 'b84c58', '8c2c44', '6c2038'], edge: ['3c2440', '5c3c54', '84586c', 'a87c80', 'd0a89c', 'f0d4bc'], water: ['3c5c94', '4c78b0', '74a4cc', 'b8dcec', '5c3c54'], hide: ['5c2840', '843850', 'a84c60', 'c86c74', 'e49c90'], bloom: [], boards: 1 },
-  cellars: { floor: ['6c7490', '757e9a', '636a86'], tuft: ['545c7c', '5c6484', '848cac', '9ca4bc'], path: ['7c849c', '8890a8', '6c7490', '505878'], edge: ['20203c', '343858', '4c5478', '6c7898', '949cb4', 'bcc4d0'], water: ['1c7c7c', '2c9c94', '5cc4b0', 'b4f0d8', '3c4464'], hide: ['34504c', '4c7058', '6c9468', '94b47c', 'c0d498'], bloom: [], flags: 1 },
-  spire: { floor: ['504868', '585074', '484060'], tuft: ['3c3458', '443c60', '6c6090', '887cac'], path: ['5c5480', '685e8c', '4c446c', '383054'], edge: ['181430', '282048', '3c3464', '54487c', '786ca0', 'a498c4'], water: ['28346c', '384c8c', '5878b4', 'a0c0e4', '282048'], hide: ['2c2450', '40346c', '5c4c8c', '8070ac', 'b0a0d0'], bloom: [], flags: 1 },
+  wick: { floor: ['a4cc68', '8fbc5e', '7bb056'], mark: ['5da24e', 'bcd26c'], path: ['e3cf98', 'd2b57e', 'b8945e', '9a7446'], edge: ['1e4534', '2b5c46', '3e7f45', '5da24e', '8fbc5e', 'bcd26c'], leafy: 1, water: ['2e62a7', '3f7cbe', '5e9ed4', 'dfeef6', '7c6448'], hide: ['2b5c46', '3e7f45', '5da24e', '8fbc5e', 'bcd26c'], bloom: ['lkl', 'kJk', 'IGI', 'tAt'] },
+  desert: { floor: ['f8dca4', 'f0cc8c', 'e6bb78'], mark: ['d29c5c', 'fff0c4'], path: ['dda868', 'cf9656', 'b87c48', '9c6440'], edge: ['5c2c38', '8c4840', 'b4644a', 'd8885a', 'eeb074', 'fcd498'], water: ['1f7c98', '2f9cae', '64c4c0', 'e4fcec', 'a87448'], hide: ['7c5c34', 'a88040', 'cca850', 'e8cc6c', 'fcecA0'], bloom: ['IGI'], kind: 'sand' },
+  seaside: { floor: ['fdeac0', 'f6dcaa', 'ebca92'], mark: ['d4ac78', 'fffbe4'], path: ['c08a58', 'a87048', '8c5840', '5c3438'], edge: ['4c2440', '84405c', 'b8646c', 'e08c7c', 'f8bc94', 'ffdcb0'], grassTop: ['3e7f45', '8fbc5e', 'bcd26c'], water: ['2470b4', '3490cc', '68c0dc', 'f0fcfc', 'c49c70'], damp: ['e8c896', 'd8b07c', 'c89c6c'], shore: 1, hide: ['2c6460', '4c8c68', '7cb478', 'b0d490', 'e0ecb0'], bloom: ['lkl', 'tAt'], kind: 'sand', planks: 1 },
+  cave: { floor: ['4c68a0', '405a92', '354c80'], mark: ['283c6c', '6c90c4'], path: ['5474ac', '486498', '3c5488', '24386c'], edge: ['0d1747', '1c2c60', '2c447c', '40609c', '6088bc', '9cc4e4'], water: ['145c90', '1f80ac', '48b4c8', 'c0f8f0', '1c2c60'], hide: ['1c3c6c', '2c5c90', '4488ac', '70b8c8', 'b4ece4'], bloom: [], kind: 'rock' },
+  forest: { floor: ['70a45c', '5e9454', '4f844e'], mark: ['34644a', '94bc68'], path: ['b89466', 'a47e54', '8a6646', '5c4434'], edge: ['10282c', '1a3f3c', '28584a', '3e7452', '5c945a', '90b868'], leafy: 1, woods: 1, water: ['1f5c80', '2f7c94', '54a8a4', 'c8f0dc', '4c4c34'], hide: ['1a3f3c', '28584a', '3e7452', '6ca05c', 'a8c870'], bloom: ['lkl', 'tAt'] },
+  field: { floor: ['dcd47c', 'ccc46c', 'b8b45c'], mark: ['98984c', 'f0e498'], path: ['e4c48c', 'd0a870', 'b48854', '94683f'], edge: ['3c2438', '64403c', '94683f', 'c49448', 'e4bc5c', 'f8e08c'], leafy: 1, water: ['3470ac', '4890c4', '78b8dc', 'e4f4f4', '7c6448'], hide: ['8c5c30', 'b8843c', 'dcac48', 'f4cc64', 'fff0a4'], bloom: ['IGI', 'lkl', 'kJk', 'tAt'] },
+  halls: { floor: ['c88c6c', 'b87a5c', 'a86a50'], mark: ['8c5444', 'd8a080'], path: ['a8344a', '942c44', 'c04c58', '641c34'], edge: ['341c3c', '54344e', '7c5464', 'a47c7c', 'cca898', 'f0d4b4'], water: ['34549c', '4874b4', '78a4d0', 'dcecf8', '54344e'], hide: ['5c2440', '88344c', 'b04c5c', 'd07478', 'eca494'], bloom: [], kind: 'boards', wall: 'brick' },
+  cellars: { floor: ['7c88a4', '6c7894', '5e6984'], mark: ['464f6c', '98a4bc'], path: ['8c98b0', '7c88a4', '6c7894', '464f6c'], edge: ['181c38', '2c3454', '465070', '66728f', '8f9cb2', 'c0c8d4'], water: ['147478', '249890', '54c4ac', 'c8fce4', '343c5c'], hide: ['2c4c48', '446c54', '689464', '94b878', 'c4dc98'], bloom: [], kind: 'flags', wall: 'brick' },
+  spire: { floor: ['5c5480', '4e466f', '423b60'], mark: ['2e284a', '8478ac'], path: ['3c4c98', '324084', '4c60b0', '1c2454'], edge: ['100c2c', '201a40', '342c5a', '4c4278', '6c60a0', 'a498d0'], water: ['1c2c6c', '2c4490', '5074bc', 'b4d0f0', '201a40'], hide: ['28204c', '3c3070', '5c4c94', '8474b8', 'b8a8dc'], bloom: [], kind: 'flags', wall: 'brick' },
 };
-L.ruins = { ...L.desert, floor: ['bc9470', 'c49e7a', 'b48a66'], edge: ['4c2c3c', '744448', '986458', 'bc8868', 'dcb084', 'f4d8a8'], flags: 1, waves: 0 };
-export const LOOKS = Object.fromEntries(Object.entries(L).map(([k, o]) => [k, Object.fromEntries(Object.entries(o).map(([a, v]) => [a, Array.isArray(v) && a !== 'bloom' ? v.map(hex) : v]))]));
+L.ruins = { ...L.desert, floor: ['d4ac84', 'c49a72', 'b48860'], mark: ['94684c', 'e8c8a0'], edge: ['3c2034', '64383c', '90584c', 'b88064', 'dcac80', 'f8d8a4'], kind: 'flags', wall: 'brick' };
+const BLOOM = { l: 'fdfdff', k: 'f2cf6b', J: 'e8893a', I: 'f0a3a3', G: 'd9534a', t: 'dfeef6', A: '4a66d0' };
+export const LOOKS = Object.fromEntries(Object.entries(L).map(([k, o]) => [k, Object.fromEntries(Object.entries(o).map(([a, v]) => [a, Array.isArray(v) && a !== 'bloom' ? v.map((q) => hex(q.toLowerCase())) : v]))]));
 const SOLID = { edge: 1, wall: 1 };
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const dith = (x, y) => (BAYER[((y & 3) << 2) | (x & 3)] - 7.5) / 16;
+// The small shapes that repeat: 1 is the dark one, 2 the light one.
+const MARKS = { lawn: [['...2...2...', '2...2..2..2', '.2.22.22.2.', '..2322322..', '.133323331.', '..1133311..', '...11111...'], ['..2..2..', '2..2.2.2', '.23222..', '.133331.', '..1111..'], ['....2..2....', '.2..2.2...2.', '..2.2222.2..', '2.23223222.2', '.1332332331.', '..11333311..', '...111111...']], sand: [['....2222...', '.222.......', '.....1111..', '.1111......'], ['...222..', '222.....', '...1111.', '111.....'], ['.....111', '..111...', '11......']], rock: [['.11..', '1..1.', '....1'], ['11', '.1'], ['.22', '2..']], flags: [['1.1', '.1.']], boards: [] };
 // room: { w, h, area, seed, grid: [[kind,...],...], things: [{name,x,y}] }
 export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
   const W = room.w * T, H = room.h * T, p = new Px(W, H), R = rnd((room.seed || 'x') + room.area), S = Math.floor(R() * 9999);
   const kind = (x, y) => room.grid[Math.max(0, Math.min(room.h - 1, y))][Math.max(0, Math.min(room.w - 1, x))];
-  // how much of a kind a dot belongs to: smooth between cell centres, wobbled by noise
-  const field = (test, wob = 0.34, sc = 7) => { const c = []; for (let y = -1; y <= room.h; y++) { c.push([]); for (let x = -1; x <= room.w; x++) c[y + 1].push(test(kind(x, y), x, y) ? 1 : 0); }
-    const f = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const gx = (x + 0.5) / T + 0.5, gy = (y + 0.5) / T + 0.5, i = Math.floor(gx), j = Math.floor(gy), u = gx - i, v = gy - j; const a = c[j][i], b = c[j][i + 1] ?? a, d = (c[j + 1] || c[j])[i], e = (c[j + 1] || c[j])[i + 1] ?? d; f[y * W + x] = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + e * u) * v + (noise(x / sc, y / sc, S) - 0.5) * wob; } return f; };
+  const laid = look.kind || 'lawn', brick = look.wall === 'brick', soft = brick ? 0 : 1;
+  // How much of a kind a dot belongs to: smooth between the middles of the squares, so corners come out round.
+  const field = (test, wob = 0.16, sc = 13) => { const c = []; for (let y = -1; y <= room.h; y++) { c.push([]); for (let x = -1; x <= room.w; x++) c[y + 1].push(test(kind(x, y), x, y) ? 1 : 0); }
+    const f = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const gx = (x + 0.5) / T + 0.5, gy = (y + 0.5) / T + 0.5, i = Math.floor(gx), j = Math.floor(gy), u = gx - i, v = gy - j; const a = c[j][i], b = c[j][i + 1] ?? a, d = (c[j + 1] || c[j])[i], e = (c[j + 1] || c[j])[i + 1] ?? d; f[y * W + x] = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + e * u) * v + (wob ? (noise(x / sc, y / sc, S) - 0.5) * wob : 0); } return f; };
+  const square = (test) => { const f = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) f[y * W + x] = test(kind(Math.floor(x / T), Math.floor(y / T))) ? 1 : 0; return f; };
   const at = (f, x, y) => { x = Math.floor(x); y = Math.floor(y); return f[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))]; };
-  const F = look.floor, tu = look.tuft;
-  // ---- floor: one flat colour, two very soft patches
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const n = noise(x / 34, y / 24, S + 5) + (noise(x / 5, y / 4, S + 6) - 0.5) * 0.12; p.set(x, y, n > 0.62 ? F[1] : n < 0.34 ? F[2] : F[0]); }
-  if (look.waves) for (let k = 0; k < (W * H) / 900; k++) { const x0 = R() * W, y0 = R() * H, l = 10 + R() * 22; for (let i = 0; i < l; i++) { const u = i / l; if (R() < 0.94) p.set(Math.round(x0 + i), Math.round(y0 + Math.sin(u * 3.1) * -2.4), R() < 0.5 ? tu[1] : F[2]); if (u > 0.15 && u < 0.7) p.set(Math.round(x0 + i), Math.round(y0 + Math.sin(u * 3.1) * -2.4) - 1, tu[2]); } }
-  if (look.boards) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const r = Math.floor(y / 8); if (y % 8 === 7) p.set(x, y, tu[0]); else if (y % 8 === 0) p.set(x, y, F[1]); if ((x + r * 23) % 46 === 0 && y % 8 !== 7) p.set(x, y, tu[0]); }
-  if (look.flags) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const r = Math.floor(y / 12), o = (r % 2) * 9, q = Math.floor((x + o) / 18), e = y % 12 === 11 || (x + o) % 18 === 17; const v = hash(q, r, S); if (e) p.set(x, y, tu[v > 0.3 ? 0 : 1]); else if (y % 12 === 0 || (x + o) % 18 === 0) p.set(x, y, tu[2], 110); else if (v > 0.82) p.set(x, y, F[1]); else if (v < 0.2) p.set(x, y, F[2]); }
-  const path = field((k) => k === 'path' || k === 'pier'), water = field((k) => k === 'water', 0.3, 9), solid = field((k) => SOLID[k], look.leafy ? 0.44 : 0.26, 6), hide = field((k) => k === 'hide', 0.3, 5), wet = field((k) => k === 'wet' || k === 'water', 0.3, 10);
+  const tone = (x, y, v, tones, k = 1) => tones[Math.max(0, Math.min(tones.length - 1, Math.floor(v * tones.length + dith(x, y) * k)))];
+  const stamp = (rows, x, y, dark, light) => rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] !== '.') p.set(x + i, y + j, r[i] === '1' ? dark : r[i] === '3' ? F[1] : light); });
+  const F = look.floor, [mk, ml] = look.mark, P = look.path, Q = look.water, E = look.edge;
+  // ---- floor: wide flat patches, and the checker where two meet
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let c = tone(x, y, (noise(x / 46, y / 30, S + 5) - 0.18) * 1.5, F, 0.95);
+    if (laid === 'sand') { // dunes: a crisp crest, and the shade running out behind it, one way for the whole place
+      const sw = (x * 0.42 + y + (noise(x / 58, y / 44, S + 2) - 0.5) * 74) / 58, u = sw - Math.floor(sw), n = Math.floor(sw), a = Math.max(0, Math.min(1, (noise(x / 40 + n * 7, y / 60, S + 3) - 0.42) * 5));
+      const v = 0.42 + ((u < 0.1 ? 0.05 : u < 0.16 ? 0.95 : 0.95 - (u - 0.16) * 0.9) - 0.42) * a; c = tone(x, y, v, [F[0], F[1], F[1], F[2]], 0.9);
+      if (a > 0.5 && u >= 0.1 && u < 0.1 + 1.2 / 58) c = mk;
+    } else if (laid === 'lawn') { const g = hash(x, y, S); if (g > 0.972) c = ml; }
+    else if (laid === 'boards') { const r = Math.floor(y / 8), q = (x + r * 23) % 48; c = tone(x, y, 0.5 + (hash(Math.floor((x + r * 23) / 48), r, S) - 0.5) * 0.7, F, 0.8); if (y % 8 === 7 || q === 0) c = mk; else if (y % 8 === 0) c = F[0]; }
+    else if (laid === 'flags') { const r = Math.floor(y / 12), o = (r % 2) * 9, i = (x + o) % 18, j = y % 12, v = hash(Math.floor((x + o) / 18), r, S); c = tone(x, y, 0.5 + (v - 0.5) * 0.5 + (i / 18 + j / 12 - 1) * 0.22, F, 1); if (j === 11 || i === 17) c = mk; }
+    p.set(x, y, c);
+  }
+  const path = field((k) => k === 'path' || k === 'pier', 0.14 * soft), water = field((k) => k === 'water', 0.14), solid = brick ? square((k) => SOLID[k]) : field((k) => SOLID[k], look.leafy ? 0.22 : 0.14, look.leafy ? 9 : 14), hide = field((k) => k === 'hide', 0.2, 8), wet = field((k) => k === 'wet' || k === 'water', 0.12);
   const pier = (x, y) => kind(Math.floor(x / T), Math.floor(y / T)) === 'pier';
+  const edgy = [];
+  const free = (x, y) => at(path, x, y) < 0.36 && at(water, x, y) < 0.3 && at(solid, x, y) < 0.34 && at(solid, x, y - 6) < 0.34 && at(hide, x, y) < 0.4 && at(wet, x, y) < 0.3;
+  // grass and pebbles creeping over the edge of the path
+  if (laid === 'lawn') for (let y = 3; y < H - 3; y += 1) for (let x = 3; x < W - 3; x += 1) { const v = at(path, x, y); if (v > 0.44 && v < 0.5 && hash(x, y, S + 14) > 0.93) edgy.push([x, y]); }
+  // little marks, one to a patch and never in rows
+  if (laid === 'lawn') for (let k = 0; k < (W * H) / 1900; k++) { const x0 = R() * W, y0 = R() * H, e = Math.max(at(path, x0, y0), at(solid, x0, y0), at(water, x0, y0), at(solid, x0, y0 - 10)); if (e < 0.05 && R() < 0.7) continue; for (let q = 0; q < 1 + R() * 3; q++) { const m = MARKS.lawn[Math.floor(R() * 3)], x = Math.floor(x0 + (R() - 0.5) * 26), y = Math.floor(y0 + (R() - 0.5) * 14); if (free(x, y) && free(x + m[0].length, y + 4) && free(x + 4, y + 7)) stamp(m, x, y, mk, ml); } }
+  const set = laid === 'lawn' ? [] : MARKS[laid]; if (set.length) { const gx = laid === 'sand' ? 40 : 34, gy = laid === 'sand' ? 24 : 26; for (let j = 0; j * gy < H; j++) for (let i = 0; i * gx < W; i++) if (R() < (laid === 'flags' ? 0.12 : 0.62)) { const m = set[Math.floor(R() * set.length)], x = Math.floor((i + 0.1 + R() * 0.7) * gx), y = Math.floor((j + 0.1 + R() * 0.7) * gy); if (free(x, y) && free(x + m[0].length, y + 2)) stamp(m, x, y, mk, ml); } }
   // ---- wet sand, path, water
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (at(wet, x, y) > 0.36) p.set(x, y, look.path[2], at(wet, x, y) > 0.46 ? 130 : 70);
-    const v = at(path, x, y), P = look.path;
-    if (v > 0.5 && !pier(x, y)) { const up = at(path, x, y - 1) <= 0.5, dn = at(path, x, y + 1) <= 0.5, sd = at(path, x - 1, y) <= 0.5 || at(path, x + 1, y) <= 0.5, n = noise(x / 11, y / 8, S + 9); let c = n > 0.64 ? P[1] : n < 0.3 ? P[2] : P[0]; if (look.planks) { const m = y % 6; c = m === 5 ? P[3] : m === 0 ? P[1] : (hash(Math.floor(x / 19 + Math.floor(y / 6) * 0.37), Math.floor(y / 6), S) > 0.6 ? P[2] : P[0]); } p.set(x, y, up ? P[3] : dn ? P[1] : sd ? P[2] : c); }
-  }
-  // small stones in the path
-  for (let k = 0; k < W * H / 260; k++) { const x = Math.floor(R() * W), y = Math.floor(R() * H); if (at(path, x, y) > 0.62 && at(path, x + 3, y + 2) > 0.62 && !pier(x, y) && !look.planks) { p.set(x, y, look.path[1]); p.set(x + 1, y, look.path[1]); p.set(x, y + 1, look.path[3]); p.set(x + 1, y + 1, look.path[3]); if (R() < 0.4) { p.set(x + 2, y, look.path[1]); p.set(x + 2, y + 1, look.path[3]); } } }
   const wmask = new Uint8Array(W * H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = at(water, x, y), Q = look.water; if (v <= 0.5) continue; wmask[y * W + x] = 1; const bank = at(water, x, y - 4) <= 0.5; const foam = at(water, x, y + 1) <= 0.5 || at(water, x - 1, y) <= 0.5 || at(water, x + 1, y) <= 0.5; let c = v > 0.96 ? Q[0] : v > 0.76 ? Q[1] : Q[1]; if (v < 0.66) c = Q[2]; if (bank) c = at(water, x, y - 1) <= 0.5 ? look.path[3] : at(water, x, y - 3) <= 0.5 ? Q[4] : Q[0]; else if (foam) c = Q[3]; p.set(x, y, c); }
-  // ---- loose tufts, never in rows
-  const free = (x, y) => at(path, x, y) < 0.36 && at(water, x, y) < 0.34 && at(solid, x, y) < 0.4 && at(hide, x, y) < 0.4;
-  const tuft = (x, y, big) => { const n = big ? 7 : 4; for (let i = 0; i < n; i++) { const dx = (i - (n - 1) / 2) * 1.9 + (R() - 0.5) * 1.4, h = 2 + R() * (big ? 4 : 2) - Math.abs(dx) * 0.22, lean = dx * 0.28, c = R() < 0.4 ? tu[2] : R() < 0.45 ? tu[3] : tu[1]; for (let k = 0; k < h; k++) p.set(Math.round(x + dx + lean * (k / 2)), Math.round(y - k), k === 0 ? tu[0] : c); } for (let i = 0; i < n + 3; i++) if (R() < 0.5) p.set(Math.round(x + (R() - 0.5) * n * 3), Math.round(y + R() * 2 - 0.5), tu[0]); };
-  if (!look.boards && !look.flags && room.area !== 'cave') {
-    const N = (W * H) / (look.waves ? 5200 : 1500); for (let k = 0; k < N; k++) { const x = R() * W, y = R() * H; if (free(x, y) && free(x - 6, y) && free(x + 6, y)) tuft(x, y, R() < 0.45); }
-  }
-  // grass leaning over the path's edge
-  if (look.leafy) for (let y = 2; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (at(path, x, y) <= 0.5 && at(path, x, y + 1) > 0.5 && !pier(x, y + 1) && R() < 0.34) { p.set(x, y + 1, F[0]); if (R() < 0.5) p.set(x, y + 2, tu[0]); }
-  // ---- what can't be walked on: a raised mass with a lit top and a front you can see
-  const E = look.edge, FH = look.leafy ? 7 : 11;
-  const inS = (x, y) => y >= H ? true : at(solid, x, y) > 0.5;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (!inS(x, y)) { let d = 0; for (let k = 1; k <= 5; k++) if (inS(x - Math.round(k * 0.6), y - k)) { d = k; break; } if (d) p.set(x, y, E[0], d < 4 ? 74 : 40); continue; }
+    const we = at(wet, x, y); if (we > 0.3 && dith(x, y) + 0.5 < (we - 0.3) * 5) p.set(x, y, look.damp ? tone(x, y, (we - 0.3) * 1.3, look.damp, 0.9) : laid === 'sand' ? P[0] : F[2]);
+    if (at(path, x, y) > 0.5 && !pier(x, y)) {
+      const up = at(path, x, y - 1) <= 0.5, dn = at(path, x, y + 1) <= 0.5; let c;
+      if (look.planks) { const m = y % 6, n = Math.floor(y / 6), q = (x + n * 13) % 26; c = m === 5 || q === 0 ? P[3] : tone(x, y, hash(Math.floor((x + n * 13) / 26), n, S), [P[0], P[1]], 0.8); }
+      else if (brick) { const e = at(path, x, y - 3) <= 0.5 || at(path, x, y + 3) <= 0.5 || at(path, x - 3, y) <= 0.5 || at(path, x + 3, y) <= 0.5; c = e ? P[2] : (x + y) % 8 === 0 && (x - y) % 8 === 0 ? P[2] : P[0]; }
+      else { const g = hash(x, y, S + 4); c = g > 0.955 ? P[2] : g > 0.88 ? P[1] : P[0]; }
+      p.set(x, y, up ? P[3] : dn ? P[2] : c);
+    }
+    const v = at(water, x, y); if (v <= 0.5) continue; wmask[y * W + x] = 1;
+    let bank = 0; for (let k = 1; k <= 6; k++) if (at(water, x, y - k) <= 0.5) { bank = k; break; }
+    const foam = at(water, x, y + 1) <= 0.5 || at(water, x - 1, y) <= 0.5 || at(water, x + 1, y) <= 0.5;
+    if (look.shore) { // the sea: a white edge that comes and goes, a line of it further out, then deeper and deeper
+      const e = v + (noise(x / 9, y / 5, S + 12) - 0.5) * 0.1, sd = tone(x, y, Math.min(0.99, 1.7 - v * 1.7), [Q[0], Q[1], Q[2]], 1); p.set(x, y, e < 0.56 ? Q[3] : e < 0.62 ? Q[2] : e < 0.655 && noise(x / 14, 2, S) > 0.36 ? Q[3] : e < 0.74 ? (dith(x, y) > (e - 0.68) * 8 ? Q[2] : Q[1]) : sd); continue;
+    }
+    p.set(x, y, bank && bank < 4 ? (bank === 1 ? P[3] : Q[4]) : foam ? Q[3] : bank && dith(x, y) > (bank - 5) * 0.4 ? Q[0] : tone(x, y, Math.min(0.99, 1.62 - v * 1.6), [Q[0], Q[1], Q[2]], 1));
+  }
+  for (let j = 0; j * 13 < H; j++) for (let i = 0; i * 26 < W; i++) { const x = Math.floor((i + R()) * 26), y = Math.floor((j + R()) * 13); if (at(water, x, y) > 0.75 && at(water, x + 7, y) > 0.75) { for (let k = 0; k < 5; k++) p.set(x + k, y, Q[2]); for (let k = 2; k < 8; k++) p.set(x + k, y + 1, Q[2]); } }
+  for (const [x, y] of edgy) stamp(['2..2.', '.22.2', '.333.', '1.1.1'], x - 2, y - 2, mk, F[0]);
+  // ---- what can't be walked on: a top, a lip, and a front you can see. Hedges and woods are heaps of leaves.
+  const FH = brick ? 14 : 17, woods = look.leafy ? heap(W, H, (x, y) => at(solid, x, y), { r: look.woods ? 13 : 9, seed: S % 97, calm: 1, lift: (x, y) => { let k = 1; while (k < 9 && at(solid, x, y + k) > 0.5) k++; let u = 1; while (u < 7 && at(solid, x, y - u) > 0.5) u++; return (k < 9 ? -0.3 + k * 0.03 : 0) + (u < 7 ? 0.16 : 0); } }) : null;
+  const inS = woods ? (x, y) => y >= H || woods[Math.max(0, y) * W + Math.max(0, Math.min(W - 1, x))] >= 0 : (x, y) => y >= H ? true : at(solid, x, y) > 0.5;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!inS(x, y)) { let d = 0; for (let k = 1; k <= 6; k++) if (inS(x - (k >> 1), y - k)) { d = k; break; } if (d && dith(x, y) > (d - 4.5) / 4) p.set(x, y, at(path, x, y) > 0.5 ? P[2] : laid === 'lawn' ? mk : at(water, x, y) > 0.5 ? Q[0] : mk); continue; }
+    if (woods) { p.set(x, y, E[woods[y * W + x]]); continue; }
     let f = 0; for (let k = 1; k <= FH; k++) if (!inS(x, y + k)) { f = k; break; }
-    const rim = !inS(x - 1, y) || !inS(x + 1, y) || !inS(x, y - 1) || (f === 1);
-    if (look.leafy) { // hedge and tree line: clumps of leaves
-      let bd = 9, bx = 0, by = 0, sd = 9; const ci = Math.floor(x / 8), cj = Math.floor(y / 7);
-      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const qx = (ci + i + 0.5 + (hash(ci + i, cj + j, S) - 0.5) * 0.9) * 8, qy = (cj + j + 0.5 + (hash(ci + i, cj + j, S + 1) - 0.5) * 0.9) * 7, r = 0.8 + hash(ci + i, cj + j, S + 2) * 0.5, dx = (x - qx) / 5 / r, dy = (y - qy) / 4.4 / r, d = dx * dx + dy * dy - (qy - y) * -0.03; if (d < bd) { sd = bd; bd = d; bx = dx; by = dy; } else if (d < sd) sd = d; }
-      const big = noise(x / 30, y / 22, S + 3) - 0.5, z = Math.sqrt(Math.max(0, 1.2 - bd)); let l = 1.55 + z * 1.5 - bx * 1.0 - by * 1.35 - (sd - bd < 0.16 ? 0.8 : 0) - (f ? 1.9 - f * 0.18 : 0) + big * 2 + (hash(x, y, S) > 0.86 ? 1 : 0); const i = Math.max(1, Math.min(5, Math.round(l))); p.set(x, y, rim ? E[0] : E[i]);
-    } else if (f) { // rock face
-      const b = noise(x / 5, y / 14, S + 2), crack = Math.abs(noise(x / 6, y / 22, S + 4) - 0.5) < 0.035; p.set(x, y, rim ? E[0] : crack ? E[1] : f > FH - 2 ? E[3] : b > 0.55 ? E[2] : f < 4 ? E[1] : E[2]);
-    } else { const G = look.grassTop, n = noise(x / 13, y / 9, S + 8); const near = !inS(x, y + FH + 1) || !inS(x, y + FH + 2); let c; if (G) c = near ? G[0] : n > 0.6 ? G[2] : G[1]; else c = near ? E[5] : n > 0.62 ? E[5] : E[4]; p.set(x, y, rim ? E[0] : c); if (G && near && hash(x, 1, S) > 0.5) p.set(x, y + 1, G[0]); }
+    const top = !inS(x, y - 1), side = !inS(x - 1, y) || !inS(x + 1, y); let c;
+    if (f) { // a front: bricks, or bands of rock
+      if (side || f === 1) c = E[0]; else if (f === FH) c = E[5]; else if (f === FH - 1) c = E[4];
+      else if (brick) { const r = Math.floor(y / 5); c = y % 5 === 4 || (x + (r % 2) * 5) % 10 === 0 ? E[1] : tone(x, y, 1 - f / FH + (hash(Math.floor((x + (r % 2) * 5) / 10), r, S) - 0.5) * 0.4, [E[4], E[3], E[2]], 0.9); }
+      else { // fat upright stones, each lit on its left, shorter ones stood in front of taller
+        const cell = (q) => (q + 0.5 + (hash(q, 5, S) - 0.5) * 0.5) * 11, q0 = Math.floor(x / 11); let q = q0, bd = 99; for (let k = -1; k <= 1; k++) { const d = Math.abs(x - cell(q0 + k)); if (d < bd) { bd = d; q = q0 + k; } }
+        const l = (cell(q - 1) + cell(q)) / 2, w = (cell(q + 1) + cell(q)) / 2 - l, u = (x - l) / w, cap = 6 + Math.floor(hash(q, 8, S) * 6), low = f <= cap, v = low ? u : (u + 0.45) % 1;
+        c = x - l < 1 && low ? E[0] : f === cap ? E[1] : f === cap - 1 && u > 0.12 && u < 0.8 ? E[5] : !low && Math.abs(u - 0.55) < 0.6 / w ? E[1] : tone(x, y, v * 0.72 + (1 - f / FH) * 0.3, low ? [E[4], E[3], E[2]] : [E[3], E[2], E[2]], 0.9);
+      }
+    } else { // the top of it
+      const G = look.grassTop, near = !inS(x, y + FH + 1) || !inS(x, y + FH + 2) || !inS(x, y + FH + 3); c = top || side ? E[0] : G ? (near && dith(x, y) > -0.2 ? G[0] : tone(x, y, noise(x / 24, y / 18, S + 8) * 1.1, [G[1], G[1], G[2]], 0.9)) : brick ? tone(x, y, noise(x / 30, y / 24, S + 8), [E[2], E[1]], 0.5) : tone(x, y, near ? 0.9 : noise(x / 30, y / 22, S + 8) * 0.95, [E[4], E[4], E[5]], 0.9);
+      if (!G && !brick && !near && hash(x, y, S + 7) > 0.985) c = E[3];
+    }
+    p.set(x, y, c);
   }
   // ---- pier planks, holes
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = kind(Math.floor(x / T), Math.floor(y / T)), gx = Math.floor(x / T), gy = Math.floor(y / T); if (k === 'pier') { const m = y % 5, P = [hex('c89468'), hex('e0b484'), hex('a87450'), hex('5c3a40')]; let c = m === 4 ? P[3] : m === 0 ? P[1] : hash(Math.floor(x / 23 + gy), Math.floor(y / 5), S) > 0.55 ? P[2] : P[0]; const l = kind(gx - 1, gy) !== 'pier' && x % T === 0, r = kind(gx + 1, gy) !== 'pier' && x % T === T - 1; if (l || r) c = P[3]; p.set(x, y, c); if (kind(gx, gy + 1) === 'water' && y % T === T - 1) for (let q = 1; q < 6; q++) { const post = x % 12 < 3; p.set(x, y + q, post || q < 3 ? P[3] : look.water[0], post || q < 3 ? 255 : 160); } }
-    if (k === 'hole') { const u = (x % T - 7.5) / 7.4, v = (y % T - 8) / 6.4, d = u * u + v * v; if (d < 1) p.set(x, y, d > 0.8 ? look.path[3] : v < -0.35 ? hex('3b2436') : hex('1a1428')); } }
-  // ---- flowers and pebbles, in small families
-  const bloom = []; if (look.bloom.length) for (let k = 0; k < (W * H) / 5200; k++) { const bx = R() * W, by = R() * H, c = look.bloom[Math.floor(R() * look.bloom.length)], n = 1 + Math.floor(R() * 3); for (let i = 0; i < n; i++) { const x = Math.round(bx + (R() - 0.5) * 22), y = Math.round(by + (R() - 0.5) * 14); if (x > 6 && y > 8 && x < W - 6 && y < H - 4 && free(x, y) && free(x - 5, y) && free(x + 5, y)) bloom.push({ name: 'prop/flower-' + c, x, y }); } }
-  if (!look.boards) for (let k = 0; k < (W * H) / 16000; k++) { const x = Math.round(R() * W), y = Math.round(R() * H); if (free(x, y) && free(x + 8, y)) bloom.push({ name: 'prop/pebble', x, y }); }
+  const wood = ['c79a5b', 'e3bc7c', '9a6d3f', '4c331e'].map(hex);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = kind(Math.floor(x / T), Math.floor(y / T)), gx = Math.floor(x / T), gy = Math.floor(y / T); if (k === 'pier') { const m = y % 5, n = Math.floor(y / 5); let c = m === 4 || (x + n * 11) % 23 === 0 ? wood[3] : m === 0 ? wood[1] : tone(x, y, hash(Math.floor((x + n * 11) / 23), n, S), [wood[0], wood[2]], 0.8); if ((kind(gx - 1, gy) !== 'pier' && x % T === 0) || (kind(gx + 1, gy) !== 'pier' && x % T === T - 1)) c = wood[3]; p.set(x, y, c); if (kind(gx, gy + 1) === 'water' && y % T === T - 1) for (let q = 1; q < 6; q++) if (q < 3 || x % 12 < 3) p.set(x, y + q, wood[3]); else if (dith(x, y + q) > 0) p.set(x, y + q, Q[0]); }
+    if (k === 'hole') { const u = (x % T - 7.5) / 7.4, v = (y % T - 8) / 6.4, d = u * u + v * v; if (d < 1) p.set(x, y, d > 0.8 ? P[3] : v + dith(x, y) * 0.5 < -0.3 ? hex('3b2436') : hex('141a33')); } }
+  // ---- flowers, five dots each, in small families
+  if (look.bloom.length) for (let k = 0; k < (W * H) / 4200; k++) { const bx = R() * W, by = R() * H, c = look.bloom[Math.floor(R() * look.bloom.length)], n = 1 + Math.floor(R() * 3), o = hex(BLOOM[c[0]]), m = hex(BLOOM[c[1]]); for (let i = 0; i < n; i++) { const x = Math.round(bx + (R() - 0.5) * 26), y = Math.round(by + (R() - 0.5) * 18); if (x > 6 && y > 8 && x < W - 6 && y < H - 4 && free(x, y) && free(x - 4, y) && free(x + 4, y)) { p.set(x, y, m); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.set(x + a, y + b, o); } } }
+  const bloom = []; if (laid !== 'boards') for (let k = 0; k < (W * H) / 16000; k++) { const x = Math.round(R() * W), y = Math.round(R() * H); if (free(x, y) && free(x + 8, y)) bloom.push({ name: 'prop/pebble', x, y }); }
   // ---- hiding grass: blades you stand behind, one row of blades a strip so people sort between them
-  const blades = []; for (let gy = 0; gy < room.h; gy++) for (let gx = 0; gx < room.w; gx++) if (kind(gx, gy) === 'hide') for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) { const bx = gx * T + q * 5.5 + 2 + (r % 2) * 2.5 + (R() - 0.5) * 2, by = gy * T + 6 + r * 5 + Math.floor((R() - 0.5) * 3), big = R(); for (let i = -3; i <= 3; i++) blades.push([bx + i * 0.9, Math.round(by), Math.round(7 + big * 4 - Math.abs(i) * 1.1 + R() * 2), i, big]); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(hide, x, y) > 0.5 && !inS(x, y)) p.set(x, y, tone(x, y, 0.5, [look.hide[1], look.hide[0]], 0.8));
+  const blades = []; for (let gy = 0; gy < room.h; gy++) for (let gx = 0; gx < room.w; gx++) if (kind(gx, gy) === 'hide') for (let r = 0; r < 3; r++) for (let q = 0; q < 2; q++) { const v = hash(gx * 2 + q, gy * 3 + r, S); blades.push([gx * T + q * 8 + 4 + (r % 2) * 4 + Math.round((v - 0.5) * 3), gy * T + 8 + r * 5, Math.floor(v * 3)]); }
   return { px: p, water: wmask, bloom, blades, look, S, W, H };
 }
