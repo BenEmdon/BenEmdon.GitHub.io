@@ -14,7 +14,7 @@ import * as K from "./cards.js?v=k3";
 import * as L from "./loot.js?v=k3";
 import { MODES, canPost, needs, bagsFor } from "./run.js?v=k3";
 import { FOES } from "./foes.js?v=k3";
-import { FightView, layout, hue } from "./fightview.js?v=k3";
+import { FightView, layout, low, hue } from "./fightview.js?v=k3";
 import { loadLook, want, picture, long, portrait } from "./figures.js?v=k3";
 import { kit, count, kick, Lean, tips, frame, sign } from "./kit.js?v=k3";
 
@@ -435,10 +435,11 @@ class Screen {
     this.real = k;
     this.crowd = this.m.foes.length;
     this.tall = host.classList.contains("is-tall");
-    this.m.under = 42;
     const w = Math.max(120, Math.ceil((r.width || 390) / dot));
     const h = Math.max(100, Math.ceil((r.height || 440) / dot));
     this.view.size(w, h);
+    this.m.under = low(w, h) ? 32 : 42;
+    this.root.classList.toggle("is-low", low(w, h));
     this.view.canvas.style.width = `${w * dot}px`;
     this.view.canvas.style.height = `${h * dot}px`;
     for (const f of this.m.foes) f.shown = undefined;
@@ -926,6 +927,10 @@ class Screen {
       const icon = plan && ({ burn: "fire", chill: "frost", shock: "storm", sleep: "stun", up: "odd" }[plan.icon] || plan.icon);
       this.put(p.children[0], plan ? `${pic(icon === "attack" ? "kit:attack" : `small:${icon}`)}<b>${esc(plan.icon === "sleep" ? "zzz" : plan.short)}</b>` : "");
       p.children[0].className = `lf-plan k-tag ${plan && ["charge", "ult"].includes(plan.icon) ? "k-coral" : "k-cream"} lf-plan--${plan ? plan.icon : "none"}`;
+      // Not behind the buttons in the corner.
+      const c = parseFloat(p.style.left) / this.k; const half = 11 + (plan ? `${plan.short}`.length : 0) * 3.5;
+      const over = at.tall && y - 21 - tall / this.k < 38 ? Math.max(0, c + half - (this.view.w - 31)) : 0;
+      p.children[0].style.marginLeft = over ? `${-2 * Math.round(over) * this.k}px` : "";
       const foot = p.children[2];
       foot.children[0].textContent = o.name;
       p.children[0].dataset.tip = plan ? plan.text : "";

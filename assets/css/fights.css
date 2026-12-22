@@ -207,6 +207,7 @@
 .kit.is-tall .lf-row { gap: calc(var(--d) * 5); } .kit.is-tall .lf-row--wrap { gap: calc(var(--d) * 13) calc(var(--d) * 5); }
 .kit.is-tall .lf-chart td { width: calc(var(--d) * 14); }
 .kit:not(.is-tall) .lf-note { height: calc(var(--d) * 14); }
+.lf.is-low .lf-foe__name { display: none; }
 
 @keyframes lf-throb { to { transform: scale(1.12) rotate(-3deg); } }
 @keyframes lf-ready { to { transform: scale(1.05); } }

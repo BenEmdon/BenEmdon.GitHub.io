@@ -477,7 +477,7 @@ export const answers = (id, type) => { const d = CARDS[id]; return !!d.type && d
 // Some cards to choose between. lean: a type to make likelier. season: the
 // types this run deals in. need: types you're about to meet and can't yet
 // answer; the first card is always one that can.
-export function offerCards(rng, n, area = 0, lean = null, bonus = 0, { season = null, need = [] } = {}) {
+export function offerCards(rng, n, area = 0, lean = null, bonus = 0, { season = null, need = [], known = null } = {}) {
   const out = [];
   let guard = 0;
   const open = POOL.filter((id) => !season || !CARDS[id].type || season.includes(CARDS[id].type));
@@ -495,7 +495,22 @@ export function offerCards(rng, n, area = 0, lean = null, bonus = 0, { season = 
     const id = rng.pick(want.length ? want : list);
     out.push({ id, up: rng() < 0.06 + area * 0.07 ? 1 : 0 });
   }
+  if (known) oneNew(rng, out, open, known);
   return rng.shuffle(out);
+}
+
+// Early on, one offer brings one new word at most: burn today, chill another time.
+function oneNew(rng, out, open, known) {
+  const has = new Set(known);
+  let met = null;
+  out.forEach((c, i) => {
+    const fresh = wordsOf(c).filter((w) => !has.has(w));
+    if (!fresh.length) return;
+    if (!met) { [met] = fresh; return; }
+    if (fresh.every((w) => w === met)) return;
+    const list = open.filter((id) => CARDS[id].rare === CARDS[c.id].rare && !out.some((o) => o.id === id) && wordsOf({ id, up: c.up }).every((w) => w === met || has.has(w)));
+    if (list.length) out[i] = { id: rng.pick(list), up: c.up };
+  });
 }
 
 export function offerKeeps(rng, n, have, tier) {

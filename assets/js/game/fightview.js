@@ -28,13 +28,17 @@ export function room(foes, shape) {
   return shape < 1.05 ? [b.length === 1 ? Math.min(190, wide * 0.94) : wide * (b.length > 2 ? 0.64 : 0.72), tall + 56] : [10 + wide * 0.94, tall + 26];
 }
 
+// A phone held upright with the browser's own bars eating into it.
+export const low = (w, h) => w < 340 && h < 215;
+
 // under: how many cells to leave below their feet for a name and a bar.
 // Nobody else is drawn. The room belongs to them, and to whoever you've brought.
 export function layout(w, h, foes, boss = false, under = 30, pals = 0) {
-  const tall = h > w * 0.95;
+  const tall = w < 340 || h > w * 0.95;
   const b = bodies(foes);
-  const left = tall ? 4 : pals ? Math.min(w * 0.38, 22 + pals * 54) : 10; // your side's on the left of a wide one
-  const right = w - (tall ? 4 : 10);
+  const inset = tall ? 0 : Math.max(0, Math.round((w - 520) / 3)); // on a wide screen both sides come in towards the middle
+  const left = tall ? 4 : pals ? Math.min(w * 0.45, inset + 22 + pals * 54) : 10; // your side's on the left of a wide one
+  const right = w - (tall ? 4 : 10 + (pals ? inset : 0));
   const wide = b.reduce((n, o) => n + o.l + o.r, 0);
   // Side by side if there's room, closer together if there isn't.
   const space = right - left;
@@ -45,7 +49,7 @@ export function layout(w, h, foes, boss = false, under = 30, pals = 0) {
   if (b.length === 1 && tall) x = Math.max(left, Math.min(right - wide, w * 0.5 - wide / 2));
   if (b.length === 1 && x + wide > right) x = right - wide;
   const most = Math.max(...b.map((o) => o.tall));
-  const y = tall ? Math.max(Math.min(most + 24, pals ? h - under - 66 : h - under - 4), pals ? Math.round(h * 0.57) : Math.min(Math.round(h * 0.66), h - under - 14)) : h - under - 2;
+  const y = low(w, h) && pals ? Math.min(Math.max(most + 22, Math.round(h * 0.5)), h - under - 58) : tall ? Math.max(Math.min(most + 24, pals ? h - under - 66 : h - under - 4), pals ? Math.round(h * 0.57) : Math.min(Math.round(h * 0.66), h - under - 14)) : h - under - 2;
   const at = b.map((o, i) => { const c = x + o.l; x += o.l + o.r + between; return [Math.round(c), y - (b.length > 1 && i % 2 === 0 ? (tall ? 10 : 7) : 0)]; });
   const gap = b.length > 1 ? Math.min(...at.slice(1).map((p, i) => p[0] - at[i][0])) : 200;
   const floor = Math.round(tall ? Math.min(h * 0.44, y - 34) : Math.min(h * 0.54, y - 30));
@@ -72,7 +76,7 @@ export function layout(w, h, foes, boss = false, under = 30, pals = 0) {
   }
   const plates = tall && b.length > 1 ? at.map((_, i) => ((i + 0.5) * w) / b.length) : null;
   if (tall) return { tall, floor, gap, foes: at, back, line: y, plates, hero, pals: friends(w, h, pals) };
-  return { tall, floor, gap, foes: at, hero, pals: Array.from({ length: Math.max(1, pals) }, (_, i) => [Math.round(36 + (pals - 1 - i) * 52), h - 18 - (i % 2) * 8]) };
+  return { tall, floor, gap, foes: at, hero, pals: Array.from({ length: Math.max(1, pals) }, (_, i) => [Math.round(inset + 36 + (pals - 1 - i) * 52), h - 18 - (i % 2) * 8]) };
 }
 
 // Your side: in front of you, a row across the bottom, whoever takes the first hit on the left.
