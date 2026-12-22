@@ -243,6 +243,7 @@
 .lf-news .lf-row { display: flex; justify-content: center; gap: 4d; margin: 0; padding: 0; }
 .lf-news__keep, .lf-news__road { margin-top: 6d; line-height: 11d; } .lf-news__keep b, .lf-news__road b { color: #ffd98a; font-weight: 400; } .lf-news__keep .lf-pic { margin-right: 4d; } .lf-news__keep span, .lf-news__road span { display: block; color: #cfd6ff; } .lf-news__road .lf-pic { display: block; margin: 0 auto 2d; }
 .is-over .lf-foot { position: sticky; bottom: -6d; z-index: 2; margin-top: 7d; padding: 5d 0 6d; background: #161a4e; box-shadow: 0 -1d 0 #0f1138; }
+.kit:not(.is-tall) .is-over .dw-sheet__in { width: min(100%, 344d); } .kit:not(.is-tall) .is-over .lf-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5d; } .kit:not(.is-tall) .is-over .lf-foot > * { margin: 0; }
 .dw-level { margin: 6d 0 0; color: #cfd6ff; } .dw-level b { color: #ffd98a; font-weight: 400; } .dw-again { margin-left: 6d; padding: 2d 4d; border: 0; background: #241d49; color: #9aa4e6; font: inherit; }
 
 @media (prefers-reduced-motion: reduce) { .lf-host *, .lf-host *::before, .lf-host *::after { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; transition-duration: 0.01s !important; } }
