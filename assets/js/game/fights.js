@@ -881,7 +881,7 @@ export async function start(a, b) {
   if (big) tell("scene", MUSIC[list[0]] || "boss"); else tell("heat", 1);
   tell("energy", 1);
   tell("danger", 0);
-  await want(run.who, big ? [...list, "shade", "halberdier"] : list, m && m.area);
+  await want(run.who, big ? [...list, "shade", "halberdier"] : list, where);
   // Ours has its own words for these.
   const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk" }[how] || "seen");
   const result = await run_(run, f, { area: where, boss: big ? list[0] : null, how });
