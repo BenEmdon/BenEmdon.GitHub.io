@@ -20,6 +20,8 @@ export function walk(room, { torch = true } = {}) {
   for (const [n, p] of Object.entries(floors)) { boats[n] = new Set(); for (const b of p.boats) { let { x, y } = b; const put = () => { for (let i = 0; i < b.w; i += 1) boats[n].add(`${x + i},${y}`); }; put(); for (const c of b.go) if (c !== ".") { x += C.FACE[c][0]; y += C.FACE[c][1]; put(); if (p.t[y]?.[x] !== "~" || p.t[y]?.[x + b.w - 1] !== "~") say(`${room.stop.name}: a boat goes over ${p.t[y]?.[x]}${p.t[y]?.[x + b.w - 1]} at ${x},${y}`, "boat"); } if (x !== b.x || y !== b.y) say(`${room.stop.name}: a boat doesn't come back`, "boat"); } }
   let open = false;
   let seen;
+  // Whoever's asleep stays put, and you shouldn't have to fight them to get by.
+  const asleep = (p, x, y) => p.foes.some((f) => f.state === "asleep" && f.x === x && f.y === y);
   const go = () => {
     seen = new Map();
     const start = ["main", ...floors.main.start];
@@ -35,7 +37,7 @@ export function walk(room, { torch = true } = {}) {
         const [nx, ny] = [x + dx, y + dy];
         const c = p.t[ny]?.[nx] ?? "#";
         const ok = [".", ":", ",", "=", "%", "w", "L", "D", "p", "q", "y", "z"].includes(c) || (c === "~" && boats[f].has(`${nx},${ny}`)) || (c === "G" && open) || ["1", "2"].includes(c);
-        if (!ok || C.personAt(p, nx, ny)) continue;
+        if (!ok || C.personAt(p, nx, ny) || asleep(p, nx, ny)) continue;
         const n = [f, nx, ny].join();
         if (!seen.has(n)) { seen.set(n, [f, x, y].join()); if (c !== "D") edge.push([f, nx, ny]); }
       }
@@ -56,6 +58,28 @@ export function walk(room, { torch = true } = {}) {
   }
   if (open) go();
   for (const e of floors.main.exits) if (!seen.has(["main", e.x, e.y].join())) say(`${room.stop.area} ${room.stop.way} map ${room.stop.map} ${room.stop.type}: can't get out at ${e.x}`, "exit");
+  if (!Road.through(floors.main)) say(`${room.stop.area} ${room.stop.way} map ${room.stop.map} ${room.stop.type}: no way through`, "through");
+  // The water for real: where you can stand with it up, with it down, and
+  // which levers you can get at from there. From anywhere you can get to,
+  // you can still get out.
+  for (const [n, p] of Object.entries(floors)) {
+    if (!p.wet) continue;
+    const levers = p.things.filter((o) => o.name === "lever");
+    const next = ([x, y, l]) => {
+      p.lever = l;
+      const out = [];
+      for (const [dx, dy] of Object.values(C.FACE)) if (!C.solid(p, x + dx, y + dy) && !asleep(p, x + dx, y + dy)) out.push([x + dx, y + dy, l]);
+      if (levers.some((o) => Math.abs(o.x - x) + Math.abs(o.y - y) === 1)) out.push([x, y, l ? 0 : 1]);
+      return out;
+    };
+    const from = (s) => { const got = new Map([[s.join(), s]]); const edge = [s]; while (edge.length) for (const q of next(edge.pop())) if (!got.has(q.join())) { got.set(q.join(), q); edge.push(q); } return got; };
+    const all = from([...p.start, 0]);
+    const outs = (g) => p.exits.every((e) => g.has([e.x, e.y, 0].join()) || g.has([e.x, e.y, 1].join()));
+    if (!outs(all)) say(`${room.stop.area} ${room.stop.way} map ${room.stop.map}/${n}: the levers never let you out`, "levers");
+    else for (const s of all.values()) if (p.t[s[1]][s[0]] !== "D" && levers.some((o) => Math.abs(o.x - s[0]) + Math.abs(o.y - s[1]) === 1) && !outs(from(s))) { say(`${room.stop.area} ${room.stop.way} map ${room.stop.map}/${n}: the levers can shut you in at ${s}`, "levers"); break; }
+    for (const o of p.things) if (o.name === "chest" && ![...all.values()].some((s) => Math.abs(o.x - s[0]) + Math.abs(o.y - s[1]) === 1)) say(`${room.stop.area} ${room.stop.way} map ${room.stop.map}/${n}: no water gets you to the chest`, "levers");
+    p.lever = 0;
+  }
   for (const [n, p] of Object.entries(floors)) {
     for (const o of p.things) if (["chest", "hum-chest", "lamp", "bench", "well"].includes(o.name) && !by(n, o)) say(`${room.stop.area} ${room.stop.way} map ${room.stop.map} ${room.stop.type}/${n}: can't reach the ${o.name}`, "thing");
     for (const o of p.people) if (!by(n, { ...o, w: 1, h: 1 }) || !["."," :", ":", ","].includes(p.t[o.y][o.x]) && p.t[o.y][o.x] !== "=") say(`${room.stop.type} ${room.stop.area}: ${o.who} is standing on ${p.t[o.y][o.x]} or can't be reached`, "person");

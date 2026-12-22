@@ -520,7 +520,7 @@ export class Game {
     const foe = C.foeAt(p, x, y);
     if (foe) { if (byHand || (this.goal && this.goal.foe === foe)) this.strike(foe); return false; }
     const beast = C.beastAt(p, x, y);
-    if (beast) { if (byHand && beast.who === "cat") this.pet(beast); else if (beast.who === "goose") this.shoo(beast); return false; }
+    if (beast) { if (byHand && beast.key) this.pet(beast); else this.shoo(beast); return false; }
     if (C.personAt(p, x, y)) return false;
     const boat = C.boatAt(p, x, y);
     if (boat && boat.move > 0) return false;
@@ -1042,17 +1042,23 @@ export class Game {
           this.ui.talk([[b, S.CAT.run]], { short: true });
         }
       } else if (b.who === "goose") {
-        if (away(b, h) <= 2 && !(b.cool > this.tick)) { b.cool = this.tick + 280; b.dir = C.dirTo(b, [h.x, h.y]); this.noise("honk"); this.ui.talk([[b, S.GOOSE[(this.tick >> 3) % 3]]], { short: true }); if (!this.quiet) C.noise(p, b.x, b.y, 9); } else if (b.wait <= 0) { b.wait = 80; const d = "udlr"[(this.tick >> 4) % 4]; const [x, y] = [b.x + FACE[d][0], b.y + FACE[d][1]]; if (!C.solid(p, x, y) && ![",", "D", "L"].includes(C.tileAt(p, x, y)) && !C.foeAt(p, x, y) && (x !== h.x || y !== h.y)) b.path = [[x, y]]; }
+        if (away(b, h) <= 2 && !(b.cool > this.tick)) { b.cool = this.tick + 280; b.dir = C.dirTo(b, [h.x, h.y]); this.noise("honk"); this.ui.talk([[b, S.GOOSE[(this.tick >> 3) % 3]]], { short: true }); if (!this.quiet) C.noise(p, b.x, b.y, 9); } else if (b.wait <= 0) { b.wait = 80; const d = "udlr"[(this.tick >> 4) % 4]; const [x, y] = [b.x + FACE[d][0], b.y + FACE[d][1]]; if (!C.solid(p, x, y) && !C.boatAt(p, x, y) && ![",", "D", "L"].includes(C.tileAt(p, x, y)) && !C.foeAt(p, x, y) && (x !== h.x || y !== h.y)) b.path = [[x, y]]; }
       }
     }
   }
 
   // It'll move. It won't like it.
   shoo(b) {
-    if (b.go > 0 || (b.path && b.path.length)) return;
+    if (b.dance || b.go > 0 || (b.path && b.path.length)) return;
     const p = this.place;
-    const to = Object.values(FACE).map(([dx, dy]) => [b.x + dx, b.y + dy]).filter(([x, y]) => !C.solid(p, x, y) && !["D", "L"].includes(C.tileAt(p, x, y)) && !C.foeAt(p, x, y) && !C.personAt(p, x, y) && (x !== this.hero.x || y !== this.hero.y));
-    if (to.length) { b.path = [to[(this.tick >> 2) % to.length]]; b.wait = 60; }
+    const to = Object.values(FACE).map(([dx, dy]) => [b.x + dx, b.y + dy]).filter(([x, y]) => !C.solid(p, x, y) && !C.boatAt(p, x, y) && !["D", "L"].includes(C.tileAt(p, x, y)) && !C.foeAt(p, x, y) && !C.personAt(p, x, y) && (x !== this.hero.x || y !== this.hero.y));
+    if (to.length) { b.path = [to[(this.tick >> 2) % to.length]]; b.wait = 60; } else if (!C.boatAt(p, this.hero.x, this.hero.y)) {
+      // Nowhere to go but where you are. You both pretend that didn't happen.
+      const h = this.hero;
+      const [x, y] = [h.x, h.y];
+      Object.assign(h, { fx: x, fy: y, x: b.x, y: b.y, go: WALK, pace: WALK });
+      Object.assign(b, { fx: b.x, fy: b.y, x, y, go: WALK, pace: WALK, wait: 60 });
+    }
   }
 
   // Got it, if it didn't see you coming.

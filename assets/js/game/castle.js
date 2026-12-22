@@ -129,8 +129,8 @@ export function route(p, from, to, { avoid = null, near = false, foes = true, la
       const k = tileAt(p, nx, ny);
       const end = nx === to[0] && ny === to[1];
       if (SOLID.has(k) || ((k === "D" || (k === "L" && !ladders)) && !end)) continue;
-      if (foes && (foeAt(p, nx, ny) || personAt(p, nx, ny) || beastAt(p, nx, ny))) continue;
-      const nc = c + 1 + (k === "%" ? 4 : 0) + (k === "=" && boatAt(p, nx, ny) ? 1 : 0) + (avoid && avoid.has(key(nx, ny)) ? 6 : 0) + 0.001 * Math.abs(dx);
+      if (foes && (foeAt(p, nx, ny) || personAt(p, nx, ny))) continue;
+      const nc = c + 1 + (k === "%" ? 4 : 0) + (k === "=" && boatAt(p, nx, ny) ? 1 : 0) + (avoid && avoid.has(key(nx, ny)) ? 6 : 0) + (foes && beastAt(p, nx, ny) ? 5 : 0) + 0.001 * Math.abs(dx);
       if (nc < (cost.get(key(nx, ny)) ?? Infinity)) { cost.set(key(nx, ny), nc); back.set(key(nx, ny), key(x, y)); open.push([nc, nx, ny]); }
     }
   }

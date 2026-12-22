@@ -226,7 +226,33 @@ export function room(run, road, stop) {
     if (j) j.job = job;
   }
   if (stop.type === "town") main.animals = stop.area === "desert" ? [catIn(main, rng)] : stop.area === "field" ? [{ ...catIn(main, rng, [[3, 11], [11, 11], [3, 8], [13, 9]]), who: "goose" }] : [];
+  // Whatever the seed did, there's a way through. Anybody asleep across it
+  // is woken up, and the goose stays at home.
+  if (!through(main)) { for (const f of main.foes) if (f.state === "asleep") f.state = "round"; if (!main.animals || !main.animals.some((b) => b.key)) main.animals = main.type === "danger" ? undefined : main.animals; }
   return { stop, floors, at: "main" };
+}
+
+// Can you walk from the way in to every way out, round everybody who won't
+// budge? Boats, levers, ladders and gates count as open: they are, sooner
+// or later (tools/dawnspire-rooms/check.mjs tries those for real).
+export function through(p) {
+  const shut = new Set([...p.foes.filter((f) => !f.gone && f.state === "asleep"), ...p.people].map((o) => `${o.x},${o.y}`));
+  const boats = new Set();
+  for (const b of p.boats) { let { x, y } = b; const put = () => { for (let i = 0; i < b.w; i += 1) boats.add(`${x + i},${y}`); }; put(); for (const c of b.go) if (c !== ".") { x += { l: -1, r: 1 }[c] || 0; y += { u: -1, d: 1 }[c] || 0; put(); } }
+  const seen = new Set([p.start.join()]);
+  const edge = [p.start, ...(p.start && Object.values(p.links).map((l) => [l.x, l.y]))];
+  edge.forEach((e) => seen.add(e.join()));
+  while (edge.length) {
+    const [x, y] = edge.pop();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n = `${x + dx},${y + dy}`;
+      const k = p.t[y + dy] && p.t[y + dy][x + dx];
+      if (seen.has(n) || shut.has(n) || k === undefined || (["#", "o", "b", "X", "H"].includes(k) || ((k === "~" || k === "S") && !boats.has(n)))) continue;
+      seen.add(n);
+      if (k !== "D") edge.push([x + dx, y + dy]);
+    }
+  }
+  return p.exits.every((e) => e.wrong || seen.has(`${e.x},${e.y}`));
 }
 
 function link(p, k, x, y, name, to) { p.links[k] = { x, y, name, to, shut: false }; p.t[y][x] = "L"; }
