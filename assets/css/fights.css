@@ -92,10 +92,12 @@
 .lf-hand .lf-card { flex: none; margin: 0 var(--lap, 0) 0 0; width: var(--wide, calc(var(--d) * 50)); transform: translateY(var(--y)) rotate(var(--r)); transform-origin: 50% 100%; transition: transform 0.2s cubic-bezier(0.2, 1.9, 0.4, 1); touch-action: none; animation: lf-sway 2.6s ease-in-out calc(var(--i) * -0.7s) infinite alternate; }
 .lf-hand .lf-card[data-new] { animation: lf-dealt 0.24s calc(var(--i) * 0.03s) both cubic-bezier(0.2, 1.3, 0.4, 1), lf-sway 2.6s ease-in-out calc(var(--i) * -0.7s + 0.4s) infinite alternate; }
 .lf-hand .lf-card.is-picked { opacity: 0; }
+.lf-hand .lf-card.is-with { transform: translateY(calc(var(--d) * -5)); z-index: 3; }
+.lf-hand .lf-card.is-with::after { content: "+"; position: absolute; left: 50%; top: calc(var(--d) * -13); width: calc(var(--d) * 11); height: calc(var(--d) * 11); margin-left: calc(var(--d) * -6); font: calc(var(--d) * 12)/calc(var(--d) * 11) "Dawnspire Big", monospace; color: #1c1636; background: #f6c54a; box-shadow: 0 0 0 calc(var(--d) * 1) #1c1636; }
 /* Picked up: over the others, and big enough to read. */
 .lf-up:not(.is-held) { transition: transform 0.16s cubic-bezier(0.2, 1.6, 0.4, 1); }
-.lf-up { position: absolute; bottom: calc(var(--d) * 4); z-index: 6; width: 0; height: calc(var(--d) * 132); pointer-events: none; transform-origin: 50% 100%; }
-.lf-up .lf-big { position: absolute; left: calc(var(--d) * -48); width: calc(var(--d) * 96); height: calc(var(--d) * 132); animation: lf-up 0.2s cubic-bezier(0.2, 1.7, 0.4, 1) both; transform-origin: 50% 100%; }
+.lf-up { position: absolute; bottom: calc(var(--d) * 4); z-index: 6; width: 0; height: calc(var(--d) * 122); pointer-events: none; transform-origin: 50% 100%; }
+.lf-up .lf-big { position: absolute; left: calc(var(--d) * -48); width: calc(var(--d) * 96); height: calc(var(--d) * 122); animation: lf-up 0.2s cubic-bezier(0.2, 1.7, 0.4, 1) both; transform-origin: 50% 100%; }
 .lf-up.is-same .lf-big { animation: none; }
 @keyframes lf-up { from { transform: translateY(calc(var(--d) * 20)) scale(0.6); } to { transform: none; } }
 .lf-up .lf-card__name { height: calc(var(--d) * 15); }

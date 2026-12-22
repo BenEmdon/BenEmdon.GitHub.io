@@ -344,6 +344,32 @@ export function littleOf(c) {
   if (special(c) || ["curse", "junk"].includes(d.kind)) return LITTLE[c.id] || textOf(c);
   return "";
 }
+/* Cards that help each other. What a card wants, and what others give. */
+const gives = (id) => {
+  const d = CARDS[id];
+  const out = new Set([d.kind, d.type || "plain"]);
+  for (const o of d.ops) {
+    out.add(o.do);
+    if (o.do === "ally") for (const t of ["burn", "chill", "thorns", "guard"]) if (ALLIES[o.n][t]) out.add(t === "guard" ? "block" : t);
+    if (o.do === "hit" && (o.times || o.random)) out.add("many");
+  }
+  const c = Array.isArray(d.cost) ? d.cost[0] : d.cost;
+  if (c === 0 && !["curse", "junk"].includes(d.kind)) out.add("free");
+  return out;
+};
+const FRIENDS = ["summon"];
+const WANTS = {
+  kindling: ["burn"], stoke: ["burn"], longburn: ["burn"], freeze: ["chill"], deadwinter: ["chill"], creep: ["burn", "chill", "shock"],
+  bash: ["block"], keep: ["block"], window: ["block"], cairn: ["guard"], forge: ["fire", "stone"], rosequeen: ["thorns"], perfectplan: ["trap"], badcompany: ["curse"],
+  whistle: FRIENDS, banner: FRIENDS, everybody: FRIENDS, boots: FRIENDS, tinhat: FRIENDS, wings: FRIENDS, helping: FRIENDS, collar: FRIENDS,
+  clap: ["free", "draw"], vane: ["free", "draw"], oldstorm: ["free", "draw", "many"], whetstone: ["many"], firewater: ["many"], whisper: ["many"], ink: ["many"], static: ["many"],
+};
+export function together(a, b) {
+  if (a === b) return false;
+  const yes = (x, y) => !!WANTS[x] && WANTS[x].some((w) => gives(y).has(w));
+  return yes(a, b) || yes(b, a);
+}
+
 // Cards with a "when": is it now? t is whoever's marked.
 const WHEN = {
   kindling: (f, t) => t && t.burn > 0, stoke: (f, t) => t && t.burn > 0, freeze: (f, t) => t && t.chill > 0,

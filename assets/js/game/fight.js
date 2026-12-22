@@ -669,7 +669,7 @@ export class Fight {
     f.tripped = false;
     if (f.hp <= 0 || this.over) return;
     // It got through, and it left something behind.
-    if (p.hex && hurt > 0 && !f.hexed && this.mode.hexes) {
+    if (p.hex && hurt > 0 && !f.hexed && this.mode.hexes && this.step > 1) { // nobody curses you in the first place you come to
       f.hexed = true;
       this.hexed.push(p.hex);
       this.gone.push({ id: p.hex, uid: `h${(this.ids += 1)}` });
@@ -787,7 +787,7 @@ export class Fight {
       icon = p.ult ? "ult" : "attack";
       short = `${v}${p.times ? ` x${p.times}` : ""}`;
       bits.push(`hits ${p.all ? "you and all your summons" : p.over ? "you, straight past your summons," : this.allies.length ? "whoever's in front" : "you"} for ${v}${p.times ? `, ${p.times} times` : ""}`);
-      if (p.hex && !f.hexed) bits.push("curses you if it gets through");
+      if (p.hex && !f.hexed && this.mode.hexes && this.step > 1) bits.push("curses you if it gets through");
       if (p.steal) bits.push(`takes ${p.steal} coins if it gets through`);
     }
     if (p.charge) { icon = "charge"; short = "gathers"; bits.push("starts gathering for something enormous"); }

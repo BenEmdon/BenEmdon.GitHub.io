@@ -35,8 +35,8 @@ export const LATE = 4; // second types from here on
 // walkers and bosses: how hard each area bites, on top of the steady climb.
 // On Normal the first few fights are gentle and the second area isn't.
 export const MODES = {
-  easy: { name: "Easy", hp: 1, hit: 1, crowd: 0.5, most: 2, late: 5, tricks: 0.5, rest: 12, catch: "gentle", ambush: 0, hexes: false, ult: 0.7, heal: 0.4, startHp: 1.15, walkers: [1, 1, 1, 1, 1, 1], bosses: [1, 1, 1, 1, 1, 1] },
-  normal: { name: "Normal", hp: 1, hit: 1.05, crowd: 0.9, most: 3, late: LATE, tricks: 1, rest: 6, catch: "bargain", ambush: 0.25, hexes: true, ult: 1, heal: 0.25, startHp: 1, walkers: [1, 1, 1.36, 1.22, 1.05, 0.98], bosses: [1, 1.35, 1.78, 1.14, 1, 0.97] },
+  easy: { name: "Easy", hp: 1, hit: 1, crowd: 0.5, most: 2, late: 5, tricks: 0.5, rest: 12, catch: "gentle", ambush: 0, hexes: false, ult: 0.7, heal: 0.45, startHp: 1.15, walkers: [1, 1, 1, 0.96, 0.94, 0.94], bosses: [1, 1, 1, 0.96, 0.95, 0.95] },
+  normal: { name: "Normal", hp: 1, hit: 1.05, crowd: 0.9, most: 3, late: LATE, tricks: 1, rest: 6, catch: "bargain", ambush: 0.25, hexes: true, ult: 1, heal: 0.25, startHp: 1, walkers: [1, 1, 1.21, 1.08, 0.98, 0.93], bosses: [1, 1.27, 1.51, 1.04, 0.95, 0.93] },
 };
 
 export const weaknesses = (t) => KINDS_OF_HURT.filter((a) => TYPES[a].strong.includes(t));

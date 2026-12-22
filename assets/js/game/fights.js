@@ -114,7 +114,7 @@ function face(c, { q, cost = null, badge = "", foot = "", warn = "", word = "", 
     <span class="lf-card__art">${pic(`card:${c.id}`)}</span>
     ${fx.length && (words || !hand) ? `<span class="lf-strip">${fx.map((e) => cell(e, fx.length > 1 && !big)).join("")}</span>` : ""}
     <span class="lf-card__text ${gold ? "is-gold" : ""} ${ready ? "is-ready" : ""} ${big && words.length < 22 && !warn && !word ? "k-big" : ""}">${words ? `<span>${esc(words)}</span>` : `<span class="lf-sums lf-sums--${fx.length}">${fx.map((e) => cell(e, fx.length > 2)).join("")}</span>${all ? "<em>hits them all</em>" : ""}`}${warn ? `<span class="is-warn">${esc(warn)}</span>` : word ? `<span class="is-word">${esc(word)}</span>` : ""}</span>
-    <span class="lf-card__foot">${d.type && !bad && !(hand && sort[0].length > 7) ? pic(`small:${d.type}`) : ""}${hand && ((d.type && !bad) || sort[0].length > 7) ? "" : line}<span>${esc(big || !hand ? sort.slice(0, `${sort[0]}${sort[1] || ""}`.length < (d.type ? 9 : 11) ? 2 : 1).join(" ") : sort[0])}</span></span>
+    <span class="lf-card__foot">${d.type && !bad && !(hand && sort[0].length > 5) ? pic(`small:${d.type}`) : ""}${hand && ((d.type && !bad) || (sort[0].length > 5 && d.type)) ? "" : line}<span>${esc(big || !hand ? sort.slice(0, `${sort[0]}${sort[1] || ""}`.length < (d.type ? 9 : 11) ? 2 : 1).join(" ") : sort[0])}</span></span>
     ${gold ? `<span class="lf-card__star">${pic("kit:star")}</span>` : ""}${badge}${foot}`;
 }
 
@@ -180,7 +180,7 @@ async function pickOne(run, cards, { title, line = "", skip = true, cls = "" }) 
   const need = needs(run, run.step);
   const good = (c) => need.filter((t) => K.answers(c.id, t));
   const s = sheet(`lf-pick ${cls}`, `<h2>${esc(title)}</h2>${line ? `<p>${esc(line)}</p>` : ""}
-    <div class="lf-row">${cards.map((c, i) => { const g = good(c); return `<div class="lf-flip" style="--i:${i}"><div class="lf-flip__back k-cobalt"></div>${cardHtml(c, { attrs: `data-take="${i}"`, foot: `<span class="lf-card__rare k-tag k-cream">${RARE[K.CARDS[c.id].rare]}</span>`, badge: g.length ? `<span class="lf-card__good k-tag k-mint" title="Good against ${esc(K.TYPES[g[0]].name)}, and there's some of that ahead">beats ${pic(`small:${g[0]}`)}</span>` : "" })}</div>`; }).join("")}</div>
+    <div class="lf-row">${cards.map((c, i) => { const g = good(c); const mine = [...new Set(run.deck.filter((x) => K.together(c.id, x.id)).map((x) => K.nameOf({ id: x.id })))]; const many = run.deck.filter((x) => K.together(c.id, x.id)).length; return `<div class="lf-flip" style="--i:${i}"><div class="lf-flip__back k-cobalt"></div>${cardHtml(c, { attrs: `data-take="${i}"`, foot: `<span class="lf-card__rare k-tag k-cream">${RARE[K.CARDS[c.id].rare]}</span>`, badge: many > 1 ? `<span class="lf-card__good k-tag k-sun" data-tip="Works well with your ${esc(mine.slice(0, 4).join(", "))}">goes with ${many}</span>` : g.length ? `<span class="lf-card__good k-tag k-mint" title="Good against ${esc(K.TYPES[g[0]].name)}, and there's some of that ahead">beats ${pic(`small:${g[0]}`)}</span>` : "" })}</div>`; }).join("")}</div>
     <div class="lf-foot">${skip ? `<button type="button" class="lf-btn" data-take="no" data-out>Leave them (+${L.PAY.skip} coins)</button>` : ""}<button type="button" class="lf-btn lf-btn--quiet" data-look>Your deck (${run.deck.length})</button></div>`);
   s.addEventListener("click", (e) => { if (e.target.closest("[data-look]")) bag(run); });
   await turnOver(s, cards);
@@ -384,7 +384,7 @@ class Screen {
         <div class="lf-tally" hidden aria-hidden="true"></div></div>
       <div class="lf-tools"><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="throw" hidden>Throw everything</button><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="holdup" hidden>Hold the roof</button><button type="button" class="lf-btn lf-btn--sm" data-do="pay" hidden>Pay him 60</button><button type="button" class="lf-btn lf-btn--sm" data-do="torch" hidden>${pic("small:light")}Torch</button><button type="button" class="lf-btn lf-btn--sm" data-do="bag">Bag</button><button type="button" class="lf-btn lf-btn--sm" data-do="run">Run</button></div>
       <div class="lf-desk">
-        <div class="lf-me"><span class="lf-energy" data-tip="Energy. Cards cost it, and it comes back every turn."><b></b></span><span class="lf-hp"><span class="k-bar is-out k-mint"><i></i><em></em><b></b></span><span class="lf-shield k-tag k-frost" hidden></span><span class="lf-marks"></span></span><button type="button" class="lf-btn lf-btn--go lf-end" data-do="end">End turn</button></div>
+        <div class="lf-me"><span class="lf-energy" data-tip="Energy. Cards cost it, and it comes back every turn."><b></b></span><span class="lf-hp"><span class="k-bar is-out k-mint"><i></i><em></em><b></b></span><span class="lf-shield k-tag k-frost" hidden></span><span class="lf-marks"></span></span><button type="button" class="lf-btn lf-btn--go lf-end" data-do="end" data-tip="E ends your turn. 1 to 9 pick a card, twice to play it">End turn</button></div>
         <div class="lf-note"></div>
         <div class="lf-hand" role="group" aria-label="Your hand"></div><div class="lf-up" aria-hidden="true"></div>
       </div>
@@ -485,7 +485,7 @@ class Screen {
       this.root.classList.toggle("is-aiming", !!u);
       // The card comes with you, tucked under your finger so you can see who you're over.
       if (!d.lean) { const h = this.e.up.getBoundingClientRect(); d.home = [h.left, h.bottom]; d.lean = new Lean(this.e.up, HELD); }
-      d.lean.to(e.clientX - d.home[0], e.clientY + this.k * (4 + 132 * HELD) - d.home[1]);
+      d.lean.to(e.clientX - d.home[0], e.clientY + this.k * (4 + 122 * HELD) - d.home[1]);
     });
     const drop = (e, play = true) => {
       const d = this.drag;
@@ -526,8 +526,8 @@ class Screen {
     const k = e.key;
     this.keyed = true;
     const n = this.f.hand.length;
-    if (/^[1-9]$/.test(k)) { const i = Number(k) - 1; if (this.locked || i >= n) return; if (this.picked === i) this.playCard(i); else { this.pick(i); this.focus(i); } } else if (k === "ArrowLeft" || k === "ArrowRight") { if (!n) return; const i = (Math.max(0, this.picked) + (this.picked < 0 ? 0 : k === "ArrowRight" ? 1 : -1) + n) % n; this.pick(i); this.focus(i); } else if (k === "ArrowUp" || k === "ArrowDown" || k === "Tab" && this.m.many) this.aimNext(k === "ArrowDown" || e.shiftKey ? -1 : 1);
-    else if (k === "Enter" || k === " ") { if (document.activeElement && document.activeElement.closest("[data-do],[data-foe]")) return; if (this.picked >= 0) this.playCard(this.picked); } else if (k === "e" || k === "E") this.doIt("end"); else if (k === "r" || k === "R") this.doIt("torch"); else if (k === "b" || k === "B") this.doIt("bag"); else if (k === "Escape") { this.armed = null; this.root.classList.remove("is-armed"); this.pick(-1); } else return;
+    if (/^[1-9]$/.test(k)) { const i = Number(k) - 1; if (this.locked || i >= n) return; if (this.picked === i) this.playCard(i); else { this.pick(i); this.focus(i); } } else if (k === "ArrowLeft" || k === "ArrowRight") { if (!n) return; const i = (Math.max(0, this.picked) + (this.picked < 0 ? 0 : k === "ArrowRight" ? 1 : -1) + n) % n; this.pick(i); this.focus(i); } else if (k === "ArrowUp" || k === "ArrowDown" ) this.aimNext(k === "ArrowDown" ? -1 : 1);
+    else if (k === "Enter" || k === " ") { if (document.activeElement && document.activeElement.closest("[data-do],[data-foe]")) return; if (this.picked >= 0) this.playCard(this.picked); } else if (k === "e" || k === "E") this.doIt("end"); else if (k === "r" || k === "R") this.doIt("torch"); else if (k === "b" || k === "B") this.doIt("bag"); else if (k === "Escape" && (this.picked >= 0 || this.armed)) { this.armed = null; this.root.classList.remove("is-armed"); this.pick(-1); } else return;
     e.preventDefault();
   }
 
@@ -576,7 +576,13 @@ class Screen {
     this.picked = i;
     this.lifted = i >= 0;
     this.upId = i >= 0 && this.f.hand[i] ? this.f.hand[i].uid : null;
-    this.e.hand.querySelectorAll("[data-hand]").forEach((b) => b.classList.toggle("is-picked", Number(b.dataset.hand) === i));
+    const up = i >= 0 ? this.f.hand[i] : null;
+    this.e.hand.querySelectorAll("[data-hand]").forEach((b) => {
+      const n = Number(b.dataset.hand);
+      b.classList.toggle("is-picked", n === i);
+      // The ones it works well with put their hands up.
+      b.classList.toggle("is-with", !!up && n !== i && !!this.f.hand[n] && K.together(up.id, this.f.hand[n].id));
+    });
     this.raise();
     this.casts();
     this.note();

@@ -92,10 +92,12 @@
 .lf-hand .lf-card { flex: none; margin: 0 var(--lap, 0) 0 0; width: var(--wide, 50d); transform: translateY(var(--y)) rotate(var(--r)); transform-origin: 50% 100%; transition: transform 0.2s cubic-bezier(0.2, 1.9, 0.4, 1); touch-action: none; animation: lf-sway 2.6s ease-in-out calc(var(--i) * -0.7s) infinite alternate; }
 .lf-hand .lf-card[data-new] { animation: lf-dealt 0.24s calc(var(--i) * 0.03s) both cubic-bezier(0.2, 1.3, 0.4, 1), lf-sway 2.6s ease-in-out calc(var(--i) * -0.7s + 0.4s) infinite alternate; }
 .lf-hand .lf-card.is-picked { opacity: 0; }
+.lf-hand .lf-card.is-with { transform: translateY(-5d); z-index: 3; }
+.lf-hand .lf-card.is-with::after { content: "+"; position: absolute; left: 50%; top: -13d; width: 11d; height: 11d; margin-left: -6d; font: 12d/11d "Dawnspire Big", monospace; color: #1c1636; background: #f6c54a; box-shadow: 0 0 0 1d #1c1636; }
 /* Picked up: over the others, and big enough to read. */
 .lf-up:not(.is-held) { transition: transform 0.16s cubic-bezier(0.2, 1.6, 0.4, 1); }
-.lf-up { position: absolute; bottom: 4d; z-index: 6; width: 0; height: 132d; pointer-events: none; transform-origin: 50% 100%; }
-.lf-up .lf-big { position: absolute; left: -48d; width: 96d; height: 132d; animation: lf-up 0.2s cubic-bezier(0.2, 1.7, 0.4, 1) both; transform-origin: 50% 100%; }
+.lf-up { position: absolute; bottom: 4d; z-index: 6; width: 0; height: 122d; pointer-events: none; transform-origin: 50% 100%; }
+.lf-up .lf-big { position: absolute; left: -48d; width: 96d; height: 122d; animation: lf-up 0.2s cubic-bezier(0.2, 1.7, 0.4, 1) both; transform-origin: 50% 100%; }
 .lf-up.is-same .lf-big { animation: none; }
 @keyframes lf-up { from { transform: translateY(20d) scale(0.6); } to { transform: none; } }
 .lf-up .lf-card__name { height: 15d; }
