@@ -614,7 +614,6 @@
    almost nothing; above it the gain is real. On phone widths
    nothing in here applies and the page is exactly as it was. */
 @media (min-width: 48rem) {
-  .deck,
   .music-transport,
   .music-status,
   .music-tabs,
