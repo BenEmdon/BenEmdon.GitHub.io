@@ -14,6 +14,10 @@
 .lf-top { position: absolute; z-index: 3; left: 0; right: 0; top: 0; padding: calc(var(--d) * 4); pointer-events: none; }
 .lf-mine { display: flex; flex-wrap: wrap; gap: calc(var(--d) * 1); pointer-events: auto; }
 .lf-mini { width: calc(var(--d) * 16); height: calc(var(--d) * 16); padding: 0; }
+.lf-works { display: flex; flex-wrap: wrap; gap: calc(var(--d) * 2); margin-bottom: calc(var(--d) * 2); pointer-events: auto; } .lf-works:empty { display: none; }
+.lf-work { width: calc(var(--d) * 20); height: calc(var(--d) * 20); box-shadow: 0 0 0 calc(var(--d) * 1) #ffd98a; }
+.lf-work.is-stirred { animation: lf-stir 0.45s cubic-bezier(0.2, 1.8, 0.4, 1); }
+@keyframes lf-stir { 30% { transform: scale(1.6) rotate(-8deg); } }
 .lf-tools { position: absolute; z-index: 4; right: calc(var(--d) * 4); bottom: calc(var(--d) * 6); display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--d) * 2); }
 .lf-tools .lf-btn { min-height: calc(var(--d) * 18); padding: 0 calc(var(--d) * 4) calc(var(--d) * 1); font: calc(var(--d) * 10)/calc(var(--d) * 10) "Dawnspire Small", monospace; }
 
@@ -30,9 +34,12 @@
 .lf-cast em { color: #ff9d8f; }
 .lf-cast.is-super { color: var(--sun); } .lf-cast.is-weak { color: #b4aeca; }
 .lf-feet { margin-top: var(--body, 60px); width: 100%; padding: calc(var(--d) * 1) calc(var(--d) * 1) calc(var(--d) * 1); border: calc(var(--d) * 2) solid transparent; border-image: var(--b2) 24 / calc(var(--d) * 2) stretch; background: var(--face); background-clip: padding-box; }
+.lf-foe { min-width: calc(var(--d) * 27); min-height: calc(var(--d) * 27); }
 .lf-foe.is-aim .lf-foe__name { color: var(--sun); }
+.lf.is-choosing .lf-foe.is-aim .lf-feet { box-shadow: 0 0 0 calc(var(--d) * 1) #fff2d2; }
 .lf-foe__name { display: block; height: calc(var(--d) * 9); line-height: calc(var(--d) * 9); white-space: nowrap; overflow: hidden; }
 .lf-foe__types { display: flex; justify-content: center; align-items: center; gap: calc(var(--d) * 1); height: calc(var(--d) * 12); margin-top: calc(var(--d) * 1); color: var(--cream-2); }
+.lf-foe__types:empty { display: none; }
 .lf-foe__types > span:first-child { margin-right: calc(var(--d) * 1); }
 .lf-dot { display: inline-block; width: calc(var(--d) * 11); height: calc(var(--d) * 11); padding: calc(var(--d) * 1); background: var(--face); border: 0; }
 .lf-type { gap: calc(var(--d) * 3); }
@@ -40,9 +47,11 @@
 .lf-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--d) * 1); }
 .lf-marks:empty { display: none; }
 .lf-foe .lf-marks { margin-top: calc(var(--d) * 1); }
-.lf--boss .lf-feet { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 calc(var(--d) * 3); } .lf--boss .lf-foe__name, .lf--boss .lf-feet .k-bar { flex: 0 0 100%; }
+.lf--boss .lf-feet { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 calc(var(--d) * 3); } .lf--boss .lf-foe__name { flex: 0 0 100%; }
 .lf-mark { padding: 0 calc(var(--d) * 1); }
-.lf-friend { position: absolute; width: calc(var(--d) * 34); transform: translateX(-50%); }
+.lf-friend { position: absolute; display: flex; width: calc(var(--d) * 46); height: calc(var(--d) * 14); transform: translateX(-50%); border: calc(var(--d) * 1) solid #1c1636; background: #1c1636; }
+.lf-friend .lf-fx { flex: 1 1 0; }
+.lf-friend.is-first { box-shadow: 0 0 0 calc(var(--d) * 1) #ffd98a; }
 .lf-hp .k-bar.is-low { --face: #ea6554; --hi: #ffa08c; --lo: #a63446; }
 
 .lf-pop { position: absolute; transform: translate(-50%, 0); height: calc(var(--d) * 17); padding: 0 calc(var(--d) * 4); border-width: calc(var(--d) * 3); border-image: var(--b3) 36 / calc(var(--d) * 3) stretch; font: calc(var(--d) * 12)/calc(var(--d) * 11) "Dawnspire Big", monospace; animation: lf-pop 1.2s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
@@ -52,7 +61,8 @@
 .lf-thrown { position: absolute; bottom: calc(var(--d) * -30); margin-left: calc(var(--d) * -25); pointer-events: none; animation: lf-thrown 0.32s ease-in both; }
 .lf-cursed { position: absolute; left: 50%; top: 46%; pointer-events: none; text-align: center; animation: lf-cursed 1.5s ease-in-out both; }
 .lf-cursed b { display: block; margin-top: calc(var(--d) * 3); font: calc(var(--d) * 12)/calc(var(--d) * 14) "Dawnspire Big", monospace; color: #ff8fc0; }
-.lf-tally { position: absolute; z-index: 3; right: calc(var(--d) * 6); bottom: calc(var(--d) * 5); display: flex; flex-direction: column; align-items: flex-end; pointer-events: none; transform-origin: 100% 100%; transform: scale(var(--big, 1)); transition: transform 0.15s cubic-bezier(0.2, 1.8, 0.4, 1); text-shadow: calc(var(--d) * 1) 0 0 #1c1636, calc(var(--d) * -1) 0 0 #1c1636, 0 calc(var(--d) * 1) 0 #1c1636, 0 calc(var(--d) * -1) 0 #1c1636; }
+.lf-tally { position: absolute; z-index: 3; left: 0; right: 0; top: calc(var(--d) * 4); margin: 0 auto; width: max-content; display: flex; align-items: center; gap: calc(var(--d) * 3); white-space: nowrap; pointer-events: none; transform-origin: 50% 0; transform: scale(var(--big, 1)); transition: transform 0.15s cubic-bezier(0.2, 1.8, 0.4, 1); padding: calc(var(--d) * 1) calc(var(--d) * 3); background: #1c1636; }
+.kit.is-tall .lf-tally { left: calc(var(--d) * 26); right: calc(var(--d) * 50); }
 .lf-tally b { font: calc(var(--d) * 12)/calc(var(--d) * 12) "Dawnspire Big", monospace; } .lf-tally.is-hot b { color: var(--sun); }
 
 .lf-desk { position: relative; flex: 0 0 auto; padding: calc(var(--d) * 5) calc(var(--d) * 4) calc(var(--d) * 3); background: var(--night); border-top: calc(var(--d) * 1) solid #1c1636; box-shadow: inset 0 calc(var(--d) * 1) 0 #3d50c4; }
@@ -62,49 +72,70 @@
 .lf-energy b { display: block; font: calc(var(--d) * 12)/calc(var(--d) * 25) "Dawnspire Big", monospace; }
 .lf-energy.is-out { background-image: var(--o-night); color: var(--dim); }
 .lf-hp { position: relative; flex: 1 1 auto; max-width: calc(var(--d) * 190); }
-.lf-hp .k-bar { height: calc(var(--d) * 15); } .lf-hp .k-bar b { font: calc(var(--d) * 12)/calc(var(--d) * 11) "Dawnspire Big", monospace; }
+.lf-hp .k-bar { height: calc(var(--d) * 15); margin-right: calc(var(--d) * 28); } .lf-hp .k-bar b { line-height: calc(var(--d) * 16); }
+.lf--boss .lf-feet .k-bar { flex: 0 0 calc(100% - (var(--d) * 28)); }
+.lf-hp.is-lit .k-bar { box-shadow: 0 0 0 calc(var(--d) * 1) #fff2d2; animation: lf-hop 0.5s ease-in-out infinite alternate; }
+@keyframes lf-hop { to { transform: translateY(calc(var(--d) * -2)); } }
 .lf-hp.is-hit { animation: lf-hit 0.26s; }
 .lf-hp.is-deadly .k-bar b { color: #ffb3a7; }
 .lf-shield { position: absolute; z-index: 1; left: calc(var(--d) * -5); top: calc(var(--d) * -2); height: calc(var(--d) * 19); padding: 0 calc(var(--d) * 2); border-width: calc(var(--d) * 3); border-image: var(--b3) 36 / calc(var(--d) * 3) stretch; }
 .lf-shield b { font: calc(var(--d) * 12)/calc(var(--d) * 11) "Dawnspire Big", monospace; }
 .lf-hp .lf-marks { position: absolute; left: 0; top: calc(var(--d) * 16); }
-.lf-works { display: none; }
 .lf-end { flex: 0 0 auto; margin-left: auto; min-height: calc(var(--d) * 24); }
 .lf-end.is-ready { animation: lf-ready 0.6s steps(2) infinite alternate; }
-.lf-note { display: grid; place-content: center; height: calc(var(--d) * 24); line-height: calc(var(--d) * 9); text-align: center; color: var(--cream-2); }
+.lf-note { display: grid; place-content: center; height: calc(var(--d) * 14); line-height: calc(var(--d) * 9); text-align: center; color: var(--cream-2); }
 .lf-note b { color: var(--sun); } .lf-note .is-warn { color: #ffb3a7; }
 
 /* The hand. Each card sways a little on its own, and that's only a transform. */
-.lf-hand { display: flex; justify-content: center; height: calc(var(--d) * 108); padding: calc(var(--d) * 11) calc(var(--d) * 4) 0; }
-.lf-hand .lf-card { flex: 0 1 var(--wide); min-width: 0; margin: 0 calc(var(--d) * -1); width: var(--wide); transform: translateY(var(--y)) rotate(var(--r)); transform-origin: 50% 100%; transition: transform 0.2s cubic-bezier(0.2, 1.9, 0.4, 1); touch-action: none; animation: lf-sway 2.6s ease-in-out calc(var(--i) * -0.7s) infinite alternate; }
+.lf-hand .lf-card:last-child { margin-right: 0; }
+.lf-hand { display: flex; justify-content: center; height: calc(var(--d) * 110); padding: calc(var(--d) * 9) calc(var(--d) * 4) 0; }
+.lf-hand .lf-card { flex: none; margin: 0 var(--lap, 0) 0 0; width: var(--wide, calc(var(--d) * 50)); transform: translateY(var(--y)) rotate(var(--r)); transform-origin: 50% 100%; transition: transform 0.2s cubic-bezier(0.2, 1.9, 0.4, 1); touch-action: none; animation: lf-sway 2.6s ease-in-out calc(var(--i) * -0.7s) infinite alternate; }
 .lf-hand .lf-card[data-new] { animation: lf-dealt 0.24s calc(var(--i) * 0.03s) both cubic-bezier(0.2, 1.3, 0.4, 1), lf-sway 2.6s ease-in-out calc(var(--i) * -0.7s + 0.4s) infinite alternate; }
-.lf-hand .lf-card.is-picked { transform: translateY(calc(var(--d) * -6)) scale(1.1); z-index: 5; flex-shrink: 0; }
-.lf-hand .lf-card.is-held { transition: none; animation: none; z-index: 9; }
+.lf-hand .lf-card.is-picked { opacity: 0; }
+/* Picked up: over the others, and big enough to read. */
+.lf-up:not(.is-held) { transition: transform 0.16s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.lf-up { position: absolute; bottom: calc(var(--d) * 4); z-index: 6; width: 0; height: calc(var(--d) * 132); pointer-events: none; transform-origin: 50% 100%; }
+.lf-up .lf-big { position: absolute; left: calc(var(--d) * -48); width: calc(var(--d) * 96); height: calc(var(--d) * 132); animation: lf-up 0.2s cubic-bezier(0.2, 1.7, 0.4, 1) both; transform-origin: 50% 100%; }
+.lf-up.is-same .lf-big { animation: none; }
+@keyframes lf-up { from { transform: translateY(calc(var(--d) * 20)) scale(0.6); } to { transform: none; } }
+.lf-up .lf-card__name { height: calc(var(--d) * 15); }
+.lf-up .lf-card__text { padding: calc(var(--d) * 1) calc(var(--d) * 3); line-height: calc(var(--d) * 10); gap: calc(var(--d) * 2); }
+.lf-up .lf-card__text.k-big { line-height: calc(var(--d) * 13); }
+.lf-big .is-warn { color: #a63446; } .lf-big .is-word { color: #8b6f4c; line-height: calc(var(--d) * 8); }
 .lf-hand .lf-card[data-dear] { filter: brightness(0.6) saturate(0.6); }
 .lf-hand .lf-card.is-no { animation: lf-no 0.25s; }
 .lf.is-aiming .lf-hand .lf-card:not(.is-held) { filter: brightness(0.7); }
 
 /* ---------- a card: small in the hand, big when you're choosing ---------- */
-.lf-card { --wide: calc(var(--d) * 50); position: relative; display: flex; flex-direction: column; align-items: stretch; width: calc(var(--d) * 72); height: calc(var(--d) * 108); padding: 0; border: calc(var(--d) * 3) solid transparent; border-image: var(--b3) var(--cut, 36) / calc(var(--d) * 3) stretch; background: var(--face); background-clip: padding-box; image-rendering: pixelated; color: #fff !important; text-align: center; }
-.k-ring4, .k-ring5 { --cut: 48; }
-.lf-card.k-ring4, .lf-card.k-ring5 { border-width: calc(var(--d) * 4); border-image-width: calc(var(--d) * 4); }
-.lf-hand .lf-card, .lf-thrown .lf-card { width: calc(var(--d) * 50); height: calc(var(--d) * 88); }
-.lf-card__cost { position: absolute; left: calc(var(--d) * -5); top: calc(var(--d) * 13); z-index: 1; width: calc(var(--d) * 13); height: calc(var(--d) * 13); background: var(--c-sun) 0 0 / calc(var(--d) * 13) calc(var(--d) * 13); image-rendering: pixelated; color: #1c1636; line-height: calc(var(--d) * 13); }
-.lf-card__name { display: grid; place-content: center; flex: 0 0 auto; height: calc(var(--d) * 18); padding: 0; line-height: calc(var(--d) * 8); text-wrap: balance; }
+.lf-card { position: relative; display: flex; flex-direction: column; align-items: stretch; width: calc(var(--d) * 72); height: calc(var(--d) * 112); padding: 0; border: calc(var(--d) * 3) solid transparent; background: none; image-rendering: pixelated; color: #fff !important; text-align: center; }
+.lf-hand .lf-card, .lf-thrown .lf-card { height: calc(var(--d) * 97); } .lf-thrown .lf-card { width: calc(var(--d) * 50); }
+.lf-card__cost { position: absolute; left: calc(var(--d) * -5); top: calc(var(--d) * 14); z-index: 2; width: calc(var(--d) * 13); height: calc(var(--d) * 13); background: var(--c-sun) 0 0 / calc(var(--d) * 13) calc(var(--d) * 13); image-rendering: pixelated; color: #1c1636; line-height: calc(var(--d) * 13); }
+.lf-card__name { display: grid; place-content: center; flex: 0 0 auto; height: calc(var(--d) * 19); padding: calc(var(--d) * 1) 0 0; line-height: calc(var(--d) * 8); text-wrap: balance; }
 .lf-card.is-up .lf-card__name { color: #c9ffb0; }
 .lf-card__art { flex: 0 0 auto; height: calc(var(--d) * 32); border: solid #1c1636; border-width: calc(var(--d) * 1) 0; background: #1c1636; overflow: hidden; }
 .lf-card__art .lf-pic { display: block; position: relative; left: 50%; margin-left: calc(var(--d) * -24); margin-top: calc(var(--d) * -2); }
-.lf-card__chips { position: relative; z-index: 1; display: flex; justify-content: center; gap: calc(var(--d) * 1); height: 0; }
-.lf-chip { height: calc(var(--d) * 13); min-height: 0; margin-top: calc(var(--d) * -8); padding: 0 calc(var(--d) * 1); gap: calc(var(--d) * 1); line-height: calc(var(--d) * 9); }
-.lf-chip.is-one b { font: calc(var(--d) * 12)/calc(var(--d) * 9) "Dawnspire Big", monospace; }
-.lf-chip.is-more { color: #1f7a4c; } .lf-chip.is-less { color: #8b84a8; }
-.lf-card__line { flex: 0 0 auto; height: calc(var(--d) * 10); line-height: calc(var(--d) * 10); white-space: nowrap; overflow: hidden; }
-.lf-card__line .lf-pic { margin-right: calc(var(--d) * 2); } .lf-card__line span + span::before { content: " · "; }
-.lf-card__kind { flex: 1 1 auto; padding-top: calc(var(--d) * 17); line-height: calc(var(--d) * 9); background: #fff2d2; color: #8b6f4c; }
-.lf-card.is-bare .lf-chip { margin-top: calc(var(--d) * 3); }
-.lf-card__text { flex: 1 1 auto; min-height: 0; display: grid; place-content: center; padding: calc(var(--d) * 1) 0 0; border-top: calc(var(--d) * 1) solid #1c1636; background: #fff2d2; color: #1c1636; line-height: calc(var(--d) * 8); overflow: hidden; }
-.lf-hand .lf-card__text, .lf-thrown .lf-card__text { border-top: 0; padding: calc(var(--d) * 6) 0 0; }
-.lf-card__x { position: absolute; right: calc(var(--d) * -4); top: calc(var(--d) * 13); z-index: 1; }
+.lf-card__foot { display: flex; align-items: center; justify-content: center; gap: calc(var(--d) * 2); flex: 0 0 auto; height: calc(var(--d) * 11); line-height: calc(var(--d) * 10); white-space: nowrap; }
+/* What it does, each in its own colour: the same colours over the monsters. */
+.lf-fx { display: flex; align-items: center; justify-content: center; gap: calc(var(--d) * 2); color: #1c1636; background: #ffd3c4; }
+.lf-fx b { font: calc(var(--d) * 12)/calc(var(--d) * 12) "Dawnspire Big", monospace; } .lf-fx.is-small { gap: calc(var(--d) * 1); } .lf-fx.is-small b { font: calc(var(--d) * 10)/calc(var(--d) * 10) "Dawnspire Small", monospace; }
+.lf-fx--block { background: #c4e2ff; } .lf-fx--heal { background: #c9f0b4; } .lf-fx--hp { background: #ffdede; } .lf-fx--burn { background: #ffc27a; } .lf-fx--chill { background: #bff0ff; } .lf-fx--shock { background: #dccaff; } .lf-fx--thorns { background: #d5e6a0; } .lf-fx--power { background: #ffb3b3; } .lf-fx--draw { background: #ffffff; } .lf-fx--energy { background: #ffe9a8; }
+.lf-fx.is-more { background: #4fae78; color: #fff; } .lf-fx.is-less b { color: #8b84a8; }
+.lf-strip { position: relative; z-index: 1; flex: 0 0 auto; display: flex; height: calc(var(--d) * 12); margin-top: calc(var(--d) * -12); border-top: calc(var(--d) * 1) solid #1c1636; }
+.lf-strip .lf-fx { flex: 1 1 0; } .lf-strip .lf-fx + .lf-fx, .lf-sums .lf-fx + .lf-fx { border-left: calc(var(--d) * 1) solid #1c1636; }
+.lf-card__text { flex: 1 1 auto; min-height: 0; display: grid; place-content: center; padding: 0; border: solid #1c1636; border-width: calc(var(--d) * 1) 0; background: #fff2d2; color: #1c1636; line-height: calc(var(--d) * 8); overflow: hidden; }
+.lf-card__text em { font-style: normal; color: #655a80; }
+.lf-sums { display: flex; width: calc(var(--d) * 44); height: calc(var(--d) * 27); }
+.lf-sums .lf-fx { flex: 1 1 0; flex-direction: column; gap: calc(var(--d) * 1); } .lf-sums--1 .lf-fx { flex-direction: row; gap: calc(var(--d) * 3); }
+.lf-sums:has(+ em) { height: calc(var(--d) * 17); } .lf-sums:has(+ em) .lf-fx { flex-direction: row; } .lf-card__text em { height: calc(var(--d) * 9); line-height: calc(var(--d) * 9); background: #fff2d2; }
+/* One that does something of its own: words on gold, and a star. */
+.lf-hand .lf-card__text { padding-top: calc(var(--d) * 1); }
+.lf-card__text.is-gold { background: var(--k-foil) 0 0 / calc(var(--d) * 16) calc(var(--d) * 16); box-shadow: inset 0 0 0 calc(var(--d) * 1) #f6c54a; image-rendering: pixelated; }
+.lf-card__text.is-ready { animation: lf-foil 1.6s steps(16) infinite; }
+@keyframes lf-foil { to { background-position: calc(var(--d) * 16) calc(var(--d) * 16); } }
+.lf-card__star { position: absolute; right: calc(var(--d) * -4); top: calc(var(--d) * -4); z-index: 2; line-height: 0; }
+.lf-card__text.is-ready ~ .lf-card__star { animation: lf-throb 0.4s ease-in-out infinite alternate; }
+.lf-card__x { position: absolute; right: calc(var(--d) * -4); top: calc(var(--d) * 20); z-index: 2; }
+.lf-card__rare, .lf-card__good, .lf-card__price { z-index: 2; }
 .lf-card__rare { position: absolute; left: 50%; bottom: calc(var(--d) * -8); transform: translateX(-50%); }
 .lf-card__good { position: absolute; left: 50%; top: calc(var(--d) * -13); transform: translateX(-50%); }
 .lf-card__price { position: absolute; right: calc(var(--d) * -4); bottom: calc(var(--d) * -6); }
@@ -121,7 +152,8 @@
 .lf-row { display: flex; justify-content: center; align-items: stretch; gap: calc(var(--d) * 8); padding: calc(var(--d) * 18) 0 calc(var(--d) * 14); }
 .lf-row--wrap { flex-wrap: wrap; gap: calc(var(--d) * 14) calc(var(--d) * 9); padding: calc(var(--d) * 10) 0; }
 .lf-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--d) * 5); margin-top: calc(var(--d) * 4); }
-.lf-pick--corner .lf-card { height: calc(var(--d) * 124); }
+.lf-pick .lf-card, .lf-shop .lf-card { height: calc(var(--d) * 122); }
+.lf-pick--corner .lf-card { height: calc(var(--d) * 144); }
 .lf-card { transition: transform 0.16s cubic-bezier(0.2, 1.8, 0.4, 1); }
 .lf-pick .lf-card:hover, .lf-pick .lf-card:focus-visible, .lf-shop .lf-card:hover, .lf-shop .lf-card:focus-visible { transform: translateY(calc(var(--d) * -3)) rotate(-1.5deg) scale(1.05); }
 .lf-flip { position: relative; perspective: 400px; flex: 0 0 auto; width: calc(var(--d) * 72); }
@@ -165,13 +197,12 @@
 
 /* ---------- tall screens ---------- */
 .kit.is-tall .lf-tools { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; right: calc(var(--d) * 3); top: calc(var(--d) * 3); bottom: auto; max-width: 74%; }
-.kit.is-tall .lf-top { top: auto; bottom: 0; padding: calc(var(--d) * 2); }
-.kit.is-tall .lf-mine { flex-wrap: wrap-reverse; justify-content: flex-end; }
-.kit.is-tall .lf-tally { bottom: calc(var(--d) * 21); }
+.kit.is-tall .lf-top { right: calc(var(--d) * 80); padding: calc(var(--d) * 3); }
 .kit.is-tall .lf-pick--keep .lf-row, .kit.is-tall .lf-start:not(.lf-bags) .lf-row { flex-direction: column; align-items: center; }
 .kit.is-tall .lf-pick--keep .lf-keep, .kit.is-tall .lf-start:not(.lf-bags) .lf-choice { width: calc(var(--d) * 190); }
-.kit.is-tall .lf-flip, .kit.is-tall .lf-pick .lf-card { width: calc(var(--d) * 66); }
-.kit.is-tall .lf-pick .lf-row { gap: calc(var(--d) * 6); }
+.kit.is-tall .lf-sheet__in { padding-left: calc(var(--d) * 3); padding-right: calc(var(--d) * 3); }
+.kit.is-tall .lf-flip, .kit.is-tall .lf-sheet .lf-card { width: var(--third); }
+.kit.is-tall .lf-row { gap: calc(var(--d) * 5); } .kit.is-tall .lf-row--wrap { gap: calc(var(--d) * 13) calc(var(--d) * 5); }
 .kit.is-tall .lf-chart td { width: calc(var(--d) * 14); }
 .kit:not(.is-tall) .lf-note { height: calc(var(--d) * 14); }
 
