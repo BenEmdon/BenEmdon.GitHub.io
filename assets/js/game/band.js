@@ -119,7 +119,10 @@ function pluck(midi, secs, { bright, ring, soften = 3000, pick = 0.16, rel = 0.1
   for (let k = 1; k < n / 2.2 && k <= 60; k += 1) {
     const amp = (Math.sin(Math.PI * k * pick) / k ** 0.85) / (1 + ((k * f) / soften) ** 2);
     const ph = spin() * Math.PI;
-    for (let i = 0; i < n; i += 1) loop[i] += amp * Math.sin((TAU * k * i) / n + ph);
+    const turn = 2 * Math.cos((TAU * k) / n);
+    let a = Math.sin(ph - (TAU * k) / n);
+    let b = Math.sin(ph);
+    for (let i = 0; i < n; i += 1) { loop[i] += amp * b; const c = turn * b - a; a = b; b = c; }
   }
   const out = new Float32Array(Math.round((secs + rel) * RATE));
   let last = 0; let ax = 0; let ay = 0; let at = 0;
@@ -143,15 +146,26 @@ function pluck(midi, secs, { bright, ring, soften = 3000, pick = 0.16, rel = 0.1
 
 const bump = (f, at, wide, gain) => gain * Math.exp(-(((f - at) / wide) ** 2));
 
+const tables = new Map(); // by who's blowing, then by pitch
+
 function table(f, spec) {
+  let mine = tables.get(spec);
+  if (!mine) { mine = new Map(); tables.set(spec, mine); }
+  if (mine.has(f)) return mine.get(f);
   const size = 2048;
   const d = new Float32Array(size);
   for (let k = 1; k * f < RATE * 0.42 && k <= 40; k += 1) {
     const amp = spec(k, k * f);
     if (Math.abs(amp) < 1e-4) continue;
     const ph = (k * k * 0.7) % TAU; // spread the phases, so there's no spike
-    for (let i = 0; i < size; i += 1) d[i] += amp * Math.sin((TAU * k * i) / size + ph);
+    // Each step round a circle from the last one, which is a sine without
+    // asking for one two thousand times.
+    const turn = 2 * Math.cos((TAU * k) / size);
+    let a = Math.sin(ph - (TAU * k) / size);
+    let b = Math.sin(ph);
+    for (let i = 0; i < size; i += 1) { d[i] += amp * b; const c = turn * b - a; a = b; b = c; }
   }
+  mine.set(f, d);
   return d;
 }
 
@@ -166,13 +180,14 @@ function blow(midi, secs, v) {
   const many = v.many ?? [[0, 5.2, 0]];
   const deep = v.vib ?? 8;
   const late = v.late ?? 0.22;
+  const open = v.open ?? 0.09;
   for (const [cents, speed, phase, share = 1] of many) {
     let p = (phase * 2048) / TAU;
     const inc = (f * 2 ** (cents / 1200) * 2048) / RATE;
     let bend = 1;
     for (let i = 0; i < n; i += 1) {
-      const t = i / RATE;
       if ((i & 31) === 0) {
+        const t = i / RATE;
         const sway = deep * clamp((t - late) / 0.25, 0, 1) * Math.sin(TAU * speed * t + phase);
         const scoop = v.scoop ? -v.scoop * Math.exp(-t / 0.018) : 0;
         bend = 2 ** ((sway + scoop) / 1200);
@@ -182,9 +197,12 @@ function blow(midi, secs, v) {
       const a = p | 0;
       const b = (a + 1) & 2047;
       const w = p - a;
-      const m = v.lit ? clamp(t / (v.open ?? 0.09), 0, 1) * (1 - 0.35 * clamp((t - 0.15) / 0.6, 0, 1)) : 0;
       const lo = dark[a] + (dark[b] - dark[a]) * w;
-      out[i] += share * (m ? lo + (lit[a] + (lit[b] - lit[a]) * w - lo) * m : lo);
+      if (lit !== dark) {
+        const t = i / RATE;
+        const m = Math.min(1, t / open) * (1 - 0.35 * clamp((t - 0.15) / 0.6, 0, 1));
+        out[i] += share * (lo + (lit[a] + (lit[b] - lit[a]) * w - lo) * m);
+      } else out[i] += share * lo;
     }
   }
   if (v.breath) {
@@ -195,11 +213,14 @@ function blow(midi, secs, v) {
     for (let i = 0; i < n; i += 1) out[i] += air[i] * v.breath * (1 + 5 * Math.exp(-i / (0.02 * RATE)));
   }
   const sag = v.sag ?? 0.85;
+  const sink = Math.exp(-1 / (0.18 * RATE));
+  let high = 1;
   for (let i = 0; i < n; i += 1) {
     const t = i / RATE;
     const up = t < att ? Math.sin((t / att) * (Math.PI / 2)) ** 2 : 1;
     const down = t > secs ? (1 - (t - secs) / rel) ** 2 : 1;
-    out[i] *= up * down * (sag + (1 - sag) * Math.exp(-Math.max(0, t - att) / 0.18));
+    if (t > att) high *= sink;
+    out[i] *= up * down * (sag + (1 - sag) * high);
   }
   return out;
 }
@@ -216,7 +237,10 @@ function strike(freq, modes, { knock = 0, tone = 2500, seed = 1 } = {}) {
     const die = 10 ** (-3 / (len * RATE));
     let e = amp;
     const n = Math.min(out.length, Math.round(len * RATE));
-    for (let i = 0; i < n; i += 1) { out[i] += e * Math.sin(w * i); e *= die; }
+    const turn = 2 * Math.cos(w);
+    let a = -Math.sin(w);
+    let b = 0;
+    for (let i = 0; i < n; i += 1) { out[i] += e * b; e *= die; const c = turn * b - a; a = b; b = c; }
   }
   if (knock) {
     const roll = dice(seed);
@@ -386,37 +410,53 @@ function recorded(name, set, midi, secs, ring) {
 
 /* ---------- the hall ---------- */
 
-// Eight echoes feeding each other. A tune that goes round from the top is
-// run through twice and the second lap kept, so the end's still ringing at
-// the start. One with an opening only goes through once.
-function hall(send, frames, size, once) {
+// Eight echoes feeding each other. Hand it what's sent in, in as many
+// pieces as you like, and it carries on from the last one.
+function hall(size) {
   const gaps = [1117, 1291, 1433, 1583, 1741, 1889, 2039, 2221].map((g) => Math.round(g * size));
   const lines = gaps.map((g) => new Float32Array(g));
   const at = new Int32Array(8);
-  const dull = new Float32Array(8);
+  const dull = new Float64Array(8);
   const keep = gaps.map((g) => 10 ** ((-3 * g) / (RATE * 1.15 * size)));
-  const L = new Float32Array(frames);
-  const R = new Float32Array(frames);
-  const o = new Float32Array(8);
-  for (let lap = once ? 1 : 0; lap < 2; lap += 1) {
-    for (let i = 0; i < frames; i += 1) {
-      let sum = 0;
-      for (let k = 0; k < 8; k += 1) { dull[k] += (lines[k][at[k]] - dull[k]) * 0.55; o[k] = dull[k] * keep[k]; sum += o[k]; }
-      const x = send[i];
-      sum *= 0.25;
-      for (let k = 0; k < 8; k += 1) { lines[k][at[k]] = x + o[k] - sum; at[k] = at[k] + 1 === gaps[k] ? 0 : at[k] + 1; }
-      if (lap) { L[i] = (o[0] + o[2] - o[4] + o[6]) * 0.4; R[i] = (o[1] - o[3] + o[5] + o[7]) * 0.4; }
+  return (send, L, R) => {
+    // A short stretch at a time, one echo after another. None of them comes
+    // back sooner than the shortest gap, so nobody misses anything.
+    const some = Math.min(512, gaps[0]);
+    const sum = new Float64Array(some);
+    const out = lines.map(() => new Float64Array(some));
+    for (let from = 0; from < send.length; from += some) {
+      const n = Math.min(some, send.length - from);
+      sum.fill(0);
+      for (let k = 0; k < 8; k += 1) {
+        const line = lines[k]; const o = out[k]; const hold = keep[k]; const gap = gaps[k];
+        let p = at[k]; let d = dull[k];
+        for (let i = 0; i < n; i += 1) { d += (line[p] - d) * 0.55; const v = d * hold; o[i] = v; sum[i] += v; p += 1; if (p === gap) p = 0; }
+        dull[k] = d;
+      }
+      for (let k = 0; k < 8; k += 1) {
+        const line = lines[k]; const o = out[k]; const gap = gaps[k];
+        let p = at[k];
+        for (let i = 0; i < n; i += 1) { line[p] = send[from + i] + o[i] - sum[i] * 0.25; p += 1; if (p === gap) p = 0; }
+        at[k] = p;
+      }
+      const [a, b, c, d, e, f, g, h] = out;
+      for (let i = 0; i < n; i += 1) { L[from + i] += (a[i] + c[i] - e[i] + g[i]) * 0.4; R[from + i] += (b[i] - d[i] + f[i] + h[i]) * 0.4; }
     }
-  }
-  return [L, R];
+  };
 }
 
-/* ---------- playing a tune ---------- */
+/* ---------- reading a tune ---------- */
 
 const LOUD = -18; // where every tune ends up, in the meters' units
 const CEIL = 0.84;
+const AIR = biquad("shelf", 3000, 0.707, 3.5); // a little air on top
 
-export function perform(tune, sets) {
+// Round the peaks off.
+const soften = (v) => { const a = Math.abs(v); return a > 0.6 ? Math.sign(v) * (0.6 + (CEIL - 0.6) * Math.tanh((a - 0.6) / (CEIL - 0.6))) : v; };
+
+// Every note there is: who plays it, from which sample, how loud, where.
+// Working this out plays nothing, so it's quick.
+function read(tune) {
   const step = 60 / tune.tempo / 4; // seconds in a sixteenth
   const steps = Math.max(...tune.parts.map((p) => p.steps));
   // A tune with an opening goes back to where the opening ends. It's played
@@ -427,10 +467,7 @@ export function perform(tune, sets) {
   const round = Math.round((steps - back) * step * RATE); // once round, in whole samples
   const tail = tune.once ? 2.5 : 0; // room to ring
   const frames = Math.round(((steps + over) * step + tail) * RATE);
-  const L = new Float32Array(frames);
-  const R = new Float32Array(frames);
-  const send = new Float32Array(frames);
-  const done = new Map();
+  const notes = [];
   for (const part of tune.parts) {
     const who = BAND[part.on];
     const roll = dice(part.on.length * 97 + part.notes.length);
@@ -442,19 +479,6 @@ export function perform(tune, sets) {
     let nth = 0;
     for (const n of part.notes) {
       const secs = n.len * step * (n.short ? 0.45 : who.legato);
-      const key = `${part.on}|${n.hit || n.midi}|${Math.round(secs * 1000)}`;
-      let d = done.get(key);
-      if (!d) {
-        if (who.hits) d = who.hits[n.hit]();
-        else if (who.play) d = who.play(n.midi, secs);
-        else d = recorded(who.from, sets[who.from], n.midi, secs, who.ring);
-        if (who.sour) { // a second string that's drifted off the first
-          const two = recorded(who.from, sets[who.from], n.midi - who.sour * 2, secs, who.ring);
-          for (let i = 0; i < d.length; i += 1) d[i] += two[i] * 0.8;
-        }
-        level(d);
-        done.set(key, d);
-      }
       nth = n.step === was ? nth + 1 : 0;
       was = n.step;
       // Nobody plays every note the same. The first beat leans, the last
@@ -465,37 +489,164 @@ export function perform(tune, sets) {
       const g = (n.vol / 10) * lean * arch * (1 + roll() * 0.04);
       const late = who.strum ? nth * who.strum : 0;
       const slip = late + (n.step ? Math.abs(roll()) * 0.004 : 0);
-      const first = Math.round((n.step * step + slip) * RATE);
-      for (const at of n.step >= back && n.step < back + over ? [first, first + round] : [first]) {
-        for (let i = 0; i < d.length; i += 1) {
-          let j = at + i;
-          if (j >= frames) { if (over || tune.once) break; j %= frames; } // what rings past the end belongs at the start
-          const v = d[i] * g;
-          L[j] += v * gl;
-          R[j] += v * gr;
-          send[j] += v * who.room;
-        }
+      const at = Math.round((n.step * step + slip) * RATE);
+      notes.push({ on: part.on, midi: n.midi, hit: n.hit, secs, key: `${part.on}|${n.hit || n.midi}|${Math.round(secs * 1000)}`, at, l: g * gl, r: g * gr, send: g * who.room, again: n.step >= back, soon: n.step >= back && n.step < back + over });
+    }
+  }
+  return { notes, round, frames, back, over, once: !!tune.once, size: tune.hall || 1, from: over ? frames - round : 0 };
+}
+
+// One note, on its own, at the standard level.
+function sound({ on, midi, hit, secs }, sets) {
+  const who = BAND[on];
+  let d;
+  if (who.hits) d = who.hits[hit]();
+  else if (who.play) d = who.play(midi, secs);
+  else d = recorded(who.from, sets[who.from], midi, secs, who.ring);
+  if (who.sour) { // a second string that's drifted off the first
+    const two = recorded(who.from, sets[who.from], midi - who.sour * 2, secs, who.ring);
+    for (let i = 0; i < d.length; i += 1) d[i] += two[i] * 0.8;
+  }
+  return level(d);
+}
+
+/* ---------- playing it a few seconds at a time ---------- */
+
+export const LAP = 256; // samples each piece shares with the next, one fading into the other
+
+/*
+  The way the game does it. Whole tunes are twenty megabytes each and
+  take a phone some seconds, so nobody ever plays one through: you ask for
+  the next few seconds of a take, from anywhere in it, and that's all
+  that's made. A line is one listener going steadily forwards: ask for the
+  piece after the last one and it carries on, echoes and all. Ask for
+  anywhere else and it takes a run-up first, so the echoes are there.
+
+  Notes are kept for next time, up to a limit, oldest out first.
+*/
+export function stage(sets, most = 3e6) {
+  const kept = new Map();
+  let held = 0;
+  const scores = new Map();
+  const lines = new Map();
+  const note = (n) => {
+    let d = kept.get(n.key);
+    if (d) { kept.delete(n.key); kept.set(n.key, d); return d; }
+    d = sound(n, sets);
+    kept.set(n.key, d);
+    held += d.length;
+    for (const [k, v] of kept) { if (held <= most || v === d) break; kept.delete(k); held -= v.length; }
+    return d;
+  };
+  // Everything that can be heard between two samples, dry.
+  const mix = (s, a, b) => {
+    const n = b - a;
+    const [L, R, send] = [new Float32Array(n), new Float32Array(n), new Float32Array(n)];
+    for (const e of s.notes) {
+      // Which times round this note's in here. It has to have been played
+      // to know how long it is, so guess long and look again.
+      const go = !s.once && e.again;
+      const last = go ? Math.floor((b - 1 - e.at) / s.round) : 0;
+      if ((go ? s.back && last < 0 : e.at >= b) || e.at + last * s.round + (e.secs + 3.2) * RATE < a) continue;
+      const d = note(e);
+      for (let k = last; ; k -= 1) {
+        const first = e.at + k * s.round;
+        if (first + d.length <= a || (k < 0 && s.back)) break;
+        const i0 = Math.max(0, a - first);
+        const i1 = Math.min(d.length, b - first);
+        for (let i = i0, j = first + i0 - a; i < i1; i += 1, j += 1) { const v = d[i]; L[j] += v * e.l; R[j] += v * e.r; send[j] += v * e.send; }
+        if (!go) break;
+      }
+    }
+    return [L, R, send];
+  };
+  // The next lot of a line, wet and finished.
+  const run = (line, n) => {
+    const [L, R, send] = mix(line.s, line.at, line.at + n);
+    line.wet(send, L, R);
+    [L, R].forEach((d, c) => {
+      const m = line.air[c];
+      const [b0, b1, b2, a1, a2] = AIR;
+      for (let i = 0; i < n; i += 1) {
+        const x = d[i];
+        const y = b0 * x + b1 * m[0] + b2 * m[1] - a1 * m[2] - a2 * m[3];
+        m[1] = m[0]; m[0] = x; m[3] = m[2]; m[2] = y;
+        d[i] = soften(y * line.gain);
+      }
+    });
+    line.at += n;
+    return [L, R];
+  };
+  return {
+    // n samples of a take from `at`, and LAP more. key names the take and
+    // gain is how loud it is (levels.js). An opening starts dead on; anything
+    // else fades in over the end of the one before.
+    piece({ tune, key, gain, at, n, line: who, opening = false }) {
+      let s = scores.get(key);
+      if (!s) { s = read(tune); scores.set(key, s); }
+      if (s.once) n = Math.max(0, Math.min(n, s.frames - LAP - at));
+      let line = lines.get(who);
+      const fresh = !line || line.due !== at || line.key !== key;
+      if (fresh) {
+        line = { s, key, gain, at: 0, wet: hall(s.size), air: [new Float64Array(4), new Float64Array(4)], held: null, due: at };
+        const up = s.once || s.back ? Math.min(at, Math.round(1.3 * s.size * RATE)) : Math.round(1.3 * s.size * RATE);
+        line.at = at - up;
+        if (up) run(line, up);
+        line.held = run(line, LAP);
+        lines.set(who, line);
+        if (lines.size > 12) lines.delete(lines.keys().next().value);
+      }
+      const more = run(line, n);
+      const chans = more.map((d, c) => {
+        const out = new Float32Array(n + LAP);
+        out.set(line.held[c]);
+        out.set(d, LAP);
+        line.held[c] = out.slice(n);
+        for (let i = 0; i < LAP; i += 1) { if (!opening) out[i] *= i / LAP; out[n + i] *= 1 - i / LAP; }
+        return out;
+      });
+      line.due = at + n;
+      return { chans, rate: RATE, frames: n + LAP };
+    },
+    done(who) { lines.delete(who); },
+    get held() { return held; },
+  };
+}
+
+/* ---------- playing one right through ---------- */
+
+// Only the tools do this now, to see how loud a take comes out and to
+// check that the pieces add up to the whole.
+export function perform(tune, sets) {
+  const s = read(tune);
+  const { frames, round, over } = s;
+  const [L, R, send] = [new Float32Array(frames), new Float32Array(frames), new Float32Array(frames)];
+  const done = new Map();
+  for (const e of s.notes) {
+    let d = done.get(e.key);
+    if (!d) { d = sound(e, sets); done.set(e.key, d); }
+    for (const at of e.soon ? [e.at, e.at + round] : [e.at]) {
+      for (let i = 0; i < d.length; i += 1) {
+        let j = at + i;
+        if (j >= frames) { if (over || s.once) break; j %= frames; } // what rings past the end belongs at the start
+        L[j] += d[i] * e.l; R[j] += d[i] * e.r; send[j] += d[i] * e.send;
       }
     }
   }
-  const wet = hall(send, frames, tune.hall || 1, over > 0 || tune.once);
-  for (let i = 0; i < frames; i += 1) { L[i] += wet[0][i]; R[i] += wet[1][i]; }
-  // A little air on top. The filter gets a run-up from the end of the loop,
-  // so the join stays quiet.
-  const air = biquad("shelf", 3000, 0.707, 3.5);
+  const wet = hall(s.size);
+  // A tune that goes round from the top has its end still ringing at the
+  // start, so it's run through twice and the second lap kept.
+  if (!over && !s.once) wet(send, new Float32Array(frames), new Float32Array(frames));
+  wet(send, L, R);
   for (const d of [L, R]) {
-    const run = new Float32Array(frames + 512);
-    if (!over && !tune.once) run.set(d.subarray(frames - 512));
-    run.set(d, 512);
-    d.set(filter(run, air).subarray(512));
+    const up = new Float32Array(frames + 512);
+    if (!over && !s.once) up.set(d.subarray(frames - 512));
+    up.set(d, 512);
+    d.set(filter(up, AIR).subarray(512));
   }
-  // The same loudness for every tune, with the peaks rounded off.
+  // The same loudness for every tune.
   const gain = 10 ** ((LOUD + (tune.soft || 0) - loudness([L, R])) / 20);
   let squeezed = 0;
-  for (const d of [L, R]) for (let i = 0; i < frames; i += 1) {
-    const v = d[i] * gain;
-    const a = Math.abs(v);
-    if (a > 0.6) { squeezed += 1; d[i] = Math.sign(v) * (0.6 + (CEIL - 0.6) * Math.tanh((a - 0.6) / (CEIL - 0.6))); } else d[i] = v;
-  }
-  return { chans: [L, R], frames, rate: RATE, from: over ? (frames - round) / RATE : 0, to: frames / RATE, squeezed: squeezed / (2 * frames), gain };
+  for (const d of [L, R]) for (let i = 0; i < frames; i += 1) { d[i] *= gain; if (Math.abs(d[i]) > 0.6) squeezed += 1; d[i] = soften(d[i]); }
+  return { chans: [L, R], frames, rate: RATE, from: s.from / RATE, to: frames / RATE, squeezed: squeezed / (2 * frames), gain };
 }
