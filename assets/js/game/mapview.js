@@ -14,16 +14,20 @@ import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds, underWater 
 
 // Ground painted past the edge of the map, for windows wider than a room.
 const PX = 6;
-const PY = 4;
+const PY = 9;
 const DIR = { u: "up", d: "down", l: "left", r: "right" };
 const FOE = { ogre: "dune-ogre", crab: "teapot-crab", sandgolem: "sand-golem", cavewolf: "cave-wolf", woodwolf: "wood-wolf", crow: "storm-crow", boiler: "boiler-golem", longshadow: "long-shadow", nightwatch: "night-watch", lampmoths: "lamp-moths" };
 export const mapName = (id) => `map/${FOE[id] || id}`;
 // What stands on a tile that's in the way, by place. Two or three each.
-const TALLS = { wick: ["tree", "fruit", "tree"], desert: ["palm", "rock-pink", "palm"], seaside: ["rock-pink", "palm"], forest: ["tree-deep", "tree"], field: ["tree-autumn", "haystack"], cave: ["rock-grey", "rock"], ruins: ["pillar", "rock-grey"], inside: ["bookcase"], halls: ["pillar"], cellars: ["barrel"], spire: ["bookcase"] };
-const LOWS = { wick: ["crate", "barrel"], desert: ["pot", "crate"], seaside: ["lobster-pot", "barrel", "crate"], forest: ["stump", "bush"], field: ["crate", "bush2"], cave: ["rock"], ruins: ["pot"], inside: ["crate"], halls: ["crate"], cellars: ["crate"], spire: ["crate"] };
+const TALLS = { wick: ["tree", "fruit", "tree"], desert: ["bigrock", "palm", "bigrock"], seaside: ["rock-pink", "palm"], forest: ["tree-deep", "tree"], field: ["tree-autumn", "haystack"], cave: ["rock-grey", "rock"], ruins: ["pillar", "rock-grey"], inside: ["bookcase"], halls: ["pillar"], cellars: ["barrel"], spire: ["pillar"], dawnspire: ["pillar"] };
+const LOWS = { wick: ["crate", "barrel"], desert: ["pot", "crate"], seaside: ["lobster-pot", "barrel", "crate"], forest: ["stump", "bush"], field: ["crate", "bush2"], cave: ["rock"], ruins: ["pot"], inside: ["crate"], halls: ["table"], cellars: ["barrel", "crate"], dawnspire: ["table"] };
+const CASTLE = { halls: ["#1b1230", "#3a1c34", "#8c3a50", "#a84c60", "#f0c878", "#5c3038", "#7c4848"], dawnspire: ["#0f0d20", "#241d40", "#3c3462", "#4c4478", "#a8a0d8", "#2c2448", "#544c80"] };
+CASTLE.spire = CASTLE.dawnspire;
 const grain = (x, y, s = 1) => { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const pickOf = (list, x, y) => list[Math.floor(grain(x, y, 9) * list.length)];
 const STANDS = { sweeper: "gardener", "net-mender": "maid" }; // till they're drawn
+// Whose house it is by the look of it.
+const houseOf = (p, o) => (p.type === "home" ? (o.mine ? "house-red" : o.hers ? "house-rose" : "house-blue") : p.look === "seaside" ? (p.type === "town" ? "house-stilt" : "house-teal") : p.look === "desert" ? "house-sand" : `house-${["straw", "teal", "blue", "rose"][o.tone % 4 || 0]}`);
 const LINK = { ladder: "ladder", roof: "buried-roof", door: "door", well: "well", hatch: "ladder-down", "cave-mouth": "cave" };
 
 export class MapView {
@@ -44,12 +48,12 @@ export class MapView {
   // The room as the art wants it: kinds, with some more of the same all round.
   room(p, flood = false) {
     const key = flood ? "seen2" : "seen";
-    const stamp = p.gone.length;
+    const stamp = `${p.gone.length}.${p.wet ? p.lever : 0}`;
     if (p[key] && p[key].stamp === stamp) return p[key];
     const k = kinds(p, flood);
     const grid = [];
     for (let y = -PY; y < p.h + PY; y += 1) { const row = []; for (let x = -PX; x < p.w + PX; x += 1) row.push(p.look === "inside" ? "floor" : k[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))].replace("house", p.type === "town" && p.look === "seaside" ? "pier" : "floor")); grid.push(row); }
-    const o = { id: p.id, seed: p.id, look: LOOKS[p.look] ? p.look : p.look === "inside" ? "halls" : p.look === "dawnspire" ? "spire" : "wick", hour: p.under || p.look === "inside" ? "day" : p.hour, dark: p.under ? 0.9 : 0, w: p.w + PX * 2, h: p.h + PY * 2, kinds: grid, stamp, things: [] };
+    const o = { id: p.id, seed: p.id, look: LOOKS[p.look] ? p.look : p.look === "inside" ? "halls" : p.look === "dawnspire" ? "spire" : "wick", hour: p.under || p.look === "inside" || p.glim ? "day" : p.way === "party" ? "sunset" : p.hour, dark: p.under ? 0.9 : p.glim ? 0.62 : 0, w: p.w + PX * 2, h: p.h + PY * 2, kinds: grid, stamp, things: [] };
     Object.defineProperty(p, key, { value: o, enumerable: false, configurable: true, writable: true });
     return o;
   }
@@ -84,25 +88,33 @@ export class MapView {
       else list.push({ y, z: order, paint: () => Stand.draw(ctx, name, x, y - (o.up || 0), { t, look: p.look, ...o }) });
     };
     // Things the art sorts itself, or a stand-in if it can't yet.
-    const thing = (name, x, y, tw, th, act, o = {}, order = 0) => {
-      if (!order && (Look.has(`prop/${name}`) || (name === "house" && Look.has("prop/house-red")))) room.things.push({ name: `prop/${name}`, x: x + PX, y: y + PY, w: tw, h: th, act, ...o });
-      else put(`prop/${name}`, Math.round((x + PX + tw / 2) * T), Y(y + th - 1), { act, frame: act === "open" || act === "on" || act === "lit" ? 1 : 0, ...o }, order);
+    const thing = (id, x, y, tw, th, act, o = {}, order = 0) => {
+      const name = id === "house" ? houseOf(p, o) : id;
+      if (!order && Look.has(`prop/${name}`)) room.things.push({ name: `prop/${name}`, x: x + PX, y: y + PY, w: tw, h: th, act, ...o });
+      else put(`prop/${Look.has(`prop/${name}`) ? name : id}`, Math.round((x + PX + tw / 2) * T), Y(y + th - 1), { act, t, frame: act === "open" || act === "on" || act === "lit" ? 1 : 0, ...o }, order);
     };
     for (let y = 0; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) {
       const k = p.t[y][x];
-      if (k === "o") thing(pickOf(TALLS[p.look] || TALLS.wick, x, y), x, y, 1, 1, null, { gx: x, gy: y });
+      // A row of things in a library is shelves. One on its own holds the roof up.
+      if (k === "o" && CASTLE[p.look] && (p.t[y][x - 1] === "o" || p.t[y][x + 1] === "o")) thing("bookcase", x, y, 1, 1, null, { gx: x, gy: y });
+      else if (k === "o") thing(pickOf(TALLS[p.look] || TALLS.wick, x, y), x, y, 1, 1, null, { gx: x, gy: y });
       else if (k === "b") thing(pickOf(LOWS[p.look] || LOWS.wick, x, y), x, y, 1, 1, null, { gx: x, gy: y });
-      else if (k === "G" || k === "1" || k === "2") thing("gate", x, y, 1, 1, tileAt(p, x, y) === "G" ? "shut" : "open");
+      else if (p.grown.includes(k)) thing("bramble", x, y, 1, 1, null, { gx: x, gy: y });
+      else if ("pqyz".includes(k)) put("prop/thorns", X(x), Y(y), { gx: x, gy: y }, -14);
+      else if (k === "G" || (!p.wet && (k === "1" || k === "2"))) thing("gate", x, y, 1, 1, tileAt(p, x, y) === "G" ? "shut" : "open");
     }
+    // Out past the edge, where nobody goes, something's still growing.
+    for (const [name, x, y] of this.beyond(p)) thing(name, x, y, 1, 1, null, { gx: x + 40, gy: y + 40 });
+    if (p.chimes) for (const e of p.exits) put("prop/chime", X(e.x), Y(e.y) - 2, { up: 6, act: e.rings ? "swinging" : "still", t: e.rings ? t : 0, frame: e.rings ? undefined : 0, flip: e.rings && Math.floor(tick / 14) % 2 === 0 }, 8);
     for (const e of p.exits) if (e.shut) thing("gate", e.x, e.y, 1, 1, "shut");
     for (const l of Object.values(p.links)) {
       if (l.shut) thing("sandheap", l.x, l.y, 1, 1, null, {}, -14);
-      else if (LINK[l.name]) thing(LINK[l.name], l.x, l.y, 1, 1, null, {}, l.name === "well" ? 0 : -14);
+      else if (LINK[l.name] && !(l.name === "door" && p.type === "home" && p.look !== "inside")) thing(LINK[l.name], l.x, l.y, 1, 1, null, {}, l.name === "well" ? 0 : -14);
     }
     for (const o of p.things) {
       if (o.off) continue;
-      const act = { lamp: o.lit ? "lit" : o.catching ? "catching" : "dead", "torch-stand": o.lit ? "lit" : "dead", chest: o.open ? "open" : o.shaking ? "shaking" : "shut", "hum-chest": o.open ? "open" : "shut", lever: p.lever ? "on" : "off" }[o.name] || null;
-      thing(o.name === "paperbird" ? "bird" : o.name, o.x, o.y, o.w, o.h, act, { tone: o.tone || 0, turn: o.turn }, o.flat ? -14 : 0);
+      const act = { lamp: o.lit ? "lit" : o.catching ? "catching" : "dead", "torch-stand": o.lit ? "lit" : "dead", chest: o.open ? "open" : o.shaking ? "shaking" : "shut", "hum-chest": o.open ? "open" : "shut", lever: p.lever ? "on" : "off", candle: o.lit ? "lit" : "out", brazier: "lit" }[o.name] || null;
+      thing(o.name === "paperbird" ? "bird" : o.name, o.x, o.y, o.w, o.h, act, { tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers }, o.flat ? -14 : 0);
       if (o.name === "plate" && o.roll) put("prop/roll", X(o.x), Y(o.y) - 2, {}, -13);
     }
     for (const b of p.boats) {
@@ -113,15 +125,19 @@ export class MapView {
     for (const o of p.people) if (!o.off) put(`map/${Look.has(`map/${o.who}`) ? o.who : STANDS[o.who] || o.who}`, X(o.x), Y(o.y), { act: o.act || "stand", dir: DIR[o.dir || "d"], t: o.since ? t - o.since : t + o.x * 170 });
     for (const o of p.animals || []) if (!o.off) { const u = o.go > 0 ? o.go / (o.pace || 12) : 0; put(`map/${o.who}`, X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u), { act: o.go > 0 ? "walk" : o.act || "stand", dir: DIR[o.dir], t: t + o.x * 170 }); }
     const marks = [];
-    for (const f of p.foes) if (!f.gone && f.state !== "lurk") {
+    p.foes.forEach((f) => {
+      if (f.gone || f.state === "lurk") return;
       const u = f.go > 0 ? f.go / (f.pace || STEP) : 0;
       const [fx, fy] = [f.x + (f.fx - f.x) * u, f.y + (f.fy - f.y) * u];
       const act = f.watcher ? (windy(p) ? "shut" : f.state === "alert" ? "spot" : "stand") : f.state === "asleep" ? "sleep" : ["alert", "hunt"].includes(f.state) ? "spot" : f.go > 0 ? "walk" : "stand";
+      // In the barley, all you get is the barley moving.
+      if (p.way === "barley" && ["round", "asleep", "back", "heard"].includes(f.state) && tileAt(p, f.x, f.y) === "," && Math.abs(f.x - hero.x) + Math.abs(f.y - hero.y) > 2) { f.hid = true; if (f.go > 0) list.push({ y: Y(fy), z: 2, paint: () => this.rustle(X(fx), Y(fy), tick) }); return; }
+      f.hid = false;
       const back = FACE[f.face] || [0, 1];
       f.party.slice(1).forEach((id, i) => put(mapName(id), X(fx) - back[0] * 9 + (back[1] ? (i ? 9 : -9) : 0), Y(fy) - 3 - back[1] * 4, { act, dir: DIR[f.face], t: t + i * 400 }));
       put(mapName(f.lead), X(fx), Y(fy), { act, dir: DIR[f.face], up: f.watcher ? 8 + Math.round(Math.sin(tick / 20) * 2) : 0 });
       marks.push([f, X(fx), Y(fy)]);
-    }
+    });
     if (!hero.off) {
       const [hx, hy] = g.heroAt();
       const act = hero.act || (hero.go > 0 ? "walk" : tileAt(p, hero.x, hero.y) === "," ? "hide" : "stand");
@@ -134,7 +150,7 @@ export class MapView {
     }
     if (g.bird) put("prop/bird", g.bird.x + PX * T, g.bird.y + PY * T, { flip: g.bird.vx > 0, frame: Math.floor(tick / 6) % 2 }, 60);
 
-    Look.scene(ctx, room, t, list, { floor: () => { if (p.look === "inside") this.walls(p); this.water(p, t); this.sights(g, p, tick); this.beam(p, tick); this.going(g, tick); }, lights: this.lights(g, p, tick) });
+    Look.scene(ctx, room, t, list, { floor: () => { if (p.look === "inside") this.walls(p); else if (CASTLE[p.look]) this.castle(p, t); this.water(p, t); this.sights(g, p, tick); this.beam(p, tick); this.going(g, tick); }, lights: this.lights(g, p, tick) });
 
     for (const [f, x, y] of marks) {
       if (f.state === "alert" || f.state === "hunt") this.mark("!", x, y - 34 - Math.min(4, tick % 7));
@@ -145,9 +161,50 @@ export class MapView {
     if (g.pebble) { const b = g.pebble; const u = b.age / b.for; const [a, c] = [Math.round(b.x0 + (b.x1 - b.x0) * u + PX * T), Math.round(b.y0 + (b.y1 - b.y0) * u - Math.sin(u * Math.PI) * 26 + PY * T)]; ctx.fillStyle = "#1a1420"; ctx.fillRect(a - 1, c - 1, 4, 4); ctx.fillStyle = "#d9d2c2"; ctx.fillRect(a, c, 2, 2); }
     for (const s of g.sparks) { ctx.fillStyle = s.c || "#ffe9a8"; const n = s.big ? 2 : 1; ctx.fillRect(Math.round(s.x) + PX * T, Math.round(s.y) + PY * T, n, n); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.sweep(p, tick);
     this.wind(p, tick);
     this.air(g, p, tick);
     this.fade(g.fade || 0);
+  }
+
+  beyond(p) {
+    if (p.past) return p.past;
+    const list = p.under || p.look === "inside" ? null : { desert: ["palm", "rock-pink", "bigrock", "palm"], seaside: ["tree", "bush", "bush2", "tree2"], forest: ["tree-deep"], field: ["tree-autumn", "bush"] }[p.look];
+    const out = [];
+    const solid = (x, y) => { const c = (p.t[Math.max(0, Math.min(p.h - 1, y))] || [])[Math.max(0, Math.min(p.w - 1, x))]; return c === "#"; };
+    if (list) for (let y = -PY + 1; y < p.h + PY; y += 1) for (let x = -PX; x < p.w + PX; x += 1) {
+      if (grain(x, y, 21) > 0.13) continue;
+      let ok = true;
+      for (let j = -1; j <= 3 && ok; j += 1) for (let i = -1; i <= 1; i += 1) if (!solid(x + i, y - j)) { ok = false; break; }
+      if (ok && !out.some(([, a, b]) => Math.abs(a - x) < 2 && Math.abs(b - y) < 2)) out.push([pickOf(list, x, y), x, y]);
+    }
+    Object.defineProperty(p, "past", { value: out, enumerable: false });
+    return out;
+  }
+
+  // The castle's rooms: papered or bare, with an arch wherever you can go.
+  castle(p, t) {
+    const { ctx } = this;
+    const [out, line, wall, light, trim, wood, rail] = CASTLE[p.look];
+    const [a, b, c, d] = [(1 + PX) * T, (2 + PY) * T, (p.w - 1 + PX) * T, (p.h - 1 + PY) * T];
+    const box = (col, x, y, w, h) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+    const W = (p.w + PX * 2) * T;
+    box(out, 0, 0, W, b); box(out, 0, d, W, PY * T + T); box(out, 0, 0, a, (p.h + PY * 2) * T); box(out, c, 0, PX * T + T, (p.h + PY * 2) * T);
+    box(line, a - 4, b - 43, c - a + 8, d - b + 47);
+    ctx.drawImage(Look.ground(this.room(p)), a, b, c - a, d - b, a, b, c - a, d - b);
+    box(wall, a, b - 40, c - a, 28);
+    for (let x = a; x < c; x += 16) { box(light, x + 7, b - 40, 2, 28); if (p.look === "halls") { box(trim, x + 7, b - 30, 2, 2); box(trim, x + 15, b - 22, 1, 1); } else { box(line, x, b - 32 + ((x >> 4) % 2) * 8, 16, 1); } }
+    box(trim, a, b - 40, c - a, 1); box(rail, a, b - 12, c - a, 2); box(wood, a, b - 10, c - a, 10);
+    for (let x = a + 5; x < c; x += 12) box(line, x, b - 8, 1, 8);
+    ctx.fillStyle = "rgba(20,10,30,.3)"; ctx.fillRect(a, b, c - a, 4); ctx.fillRect(a, b, 2, d - b); ctx.fillRect(c - 2, b, 2, d - b);
+    // Tall windows, with whatever's left of the moon in them.
+    const far = (x) => p.exits.every((e) => Math.abs((e.x + PX) * T + 8 - x) > 22);
+    for (let x = a + 24; x < c - 12; x += 48) if (far(x)) { box(line, x - 6, b - 37, 12, 22); box("#22305c", x - 5, b - 36, 10, 20); box("#3c5490", x - 5, b - 36, 10, 6); box("#cfe0ff", x - 3, b - 33, 1, 1); box("#cfe0ff", x + 2, b - 28, 1, 1); box(line, x, b - 36, 1, 20); }
+    for (const e of p.exits) { const x = (e.x + PX) * T; box(trim, x - 3, b - 32, 22, 32); box(line, x - 1, b - 30, 18, 30); box(e.shut ? wood : "#0b0a14", x, b - 28, 16, 28); if (!e.shut) for (let i = 0; i < 4; i += 1) box(["#2c2440", "#3c3458", "#544a74", "#6c6090"][i], x + 3 - i, b - 16 + i * 4, 10 + i * 2, 3); }
+    // And the way you came in, at the bottom.
+    const s = (p.start[0] + PX) * T;
+    box(rail, s - 2, d, 20, 6); box(line, s, d, 16, 6);
+    void t;
   }
 
   // Indoors stops where the walls do. There's nothing outside it.
@@ -198,9 +255,10 @@ export class MapView {
     const less = g.unseenBy();
     const on = new Map();
     for (const f of p.foes) {
-      if (f.gone || f.state === "alert") continue;
+      if (f.gone || f.state === "alert" || f.hid) continue;
       for (const [x, y] of seenBy(p, f, less)) on.set(y * p.w + x, f.watcher ? "eye" : f.state === "hunt" ? "hunt" : on.get(y * p.w + x) || "look");
     }
+    for (const b of p.animals || []) if (b.key && !b.off) for (const [x, y] of seenBy(p, { ...b, face: b.dir, sight: 4, wide: true, state: "round" })) if (!on.has(y * p.w + x)) on.set(y * p.w + x, "look");
     const beat = 0.2 + Math.sin(tick / 16) * 0.05;
     for (const [k, how] of on) {
       const [x, y] = [((k % p.w) + PX) * T, (Math.floor(k / p.w) + PY) * T];
@@ -263,28 +321,48 @@ export class MapView {
   // How far you can see in the dark: lamps, sun, and whatever's in your hand.
   lights(g, p, tick) {
     const night = ["night", "deep", "dawn"].includes(p.hour) && p.look !== "inside";
-    if (!p.under && !night) return [];
+    if (!p.under && !night && !p.glim) return [];
     const out = [];
     const spot = (x, y, r, c) => out.push({ x: Math.round((x + PX) * T + 8), y: Math.round((y + PY) * T + 4), r, c });
     const [hx, hy] = g.heroAt();
     const up = g.run && g.run.torch && g.run.torchUp;
-    if (up) spot(hx / T, hy / T - 0.5, 62 + ((tick >> 4) % 2)); else if (p.under) spot(hx / T, hy / T, 34, "rgba(120,150,220,A)");
+    if (up) spot(hx / T, hy / T - 0.5, 62 + ((tick >> 4) % 2)); else if (p.under || p.glim) spot(hx / T, hy / T, p.glim ? 24 : 34, "rgba(120,150,220,A)");
     for (const o of p.things) {
       if (o.off) continue;
       if (o.name === "torch") spot(o.x, o.y, 48);
+      else if (o.name === "candle" && o.lit) spot(o.x, o.y, p.glim ? 42 : 24, "rgba(255,190,110,A)");
+      else if (o.name === "brazier") spot(o.x, o.y, p.glim ? 52 : 40, "rgba(255,180,96,A)");
       else if (["house", "bakery", "stall"].includes(o.name) && night) spot(o.x + o.w / 2 - 0.5, o.y + 1, 34);
       else if (["chest", "hum-chest"].includes(o.name) && !o.open && p.under) spot(o.x, o.y, 15, "rgba(255,220,130,A)");
       else if (["eye", "mirror"].includes(o.name) && p.under) spot(o.x, o.y, 16, "rgba(255,240,190,A)");
     }
     if (p.sun) for (const [x, y] of [[p.sun.x, p.sun.y], ...sunbeam(p).tiles]) spot(x, y, 22, "rgba(255,240,170,A)");
-    if (p.under) {
+    if (p.under || p.glim) {
       for (const l of Object.values(p.links)) if (!l.shut) spot(l.x, l.y, 26, "rgba(220,230,255,A)");
       for (const e of p.exits) if (!e.shut) spot(e.x, e.y, 34, "rgba(220,230,255,A)");
       spot(p.start[0], p.start[1], 30, "rgba(220,230,255,A)");
       for (const f of p.foes) if (!f.gone && f.state !== "lurk") spot(f.x, f.y, f.lead === "torchbearer" ? 44 : 14, "rgba(255,120,120,A)");
     }
-    for (const o of p.people) if (!o.off && o.who === "owl") spot(o.x, o.y, 46);
+    for (const o of p.people) if (!o.off && o.who === "owl") spot(o.x, o.y, 46); else if (!o.off && (p.glim || p.under)) spot(o.x, o.y, 40, "rgba(255,214,150,A)");
     return out;
+  }
+
+  // The light from the castle, coming round.
+  sweep(p, tick) {
+    if (!p.beam || p.beam.wait > 0) return;
+    const { ctx, h } = this;
+    const x = Math.round((p.beam.x + (p.beam.clock / 17) * p.beam.dir) * T - this.cx);
+    ctx.fillStyle = `rgba(255,246,190,${0.34 + Math.sin(tick / 9) * 0.03})`;
+    ctx.fillRect(x, 0, T * 2, h);
+    ctx.fillStyle = "rgba(255,250,220,.22)";
+    ctx.fillRect(x - 5, 0, T * 2 + 10, h);
+    ctx.fillRect(x + 7, 0, T * 2 - 14, h);
+  }
+
+  rustle(x, y, tick) {
+    const { ctx } = this;
+    for (let i = 0; i < 7; i += 1) { const a = x - 9 + i * 3 + Math.round(Math.sin(tick / 3 + i) * 2); ctx.fillStyle = i % 2 ? "#f4e49c" : "#dcc074"; ctx.fillRect(a, y - 14 - ((i * 5) % 4), 1, 12); }
+    ctx.fillStyle = "#fff6c8"; ctx.fillRect(x - 4 + Math.round(Math.sin(tick / 4) * 5), y - 19, 2, 2);
   }
 
   wind(p, tick) {
@@ -303,7 +381,7 @@ export class MapView {
 
   // Whatever's in the air. It belongs to the place and not to you.
   air(g, p, tick) {
-    if (p.under || p.look === "inside") return;
+    if (p.under || p.look === "inside" || CASTLE[p.look]) return;
     const { ctx, w, h } = this;
     const drift = (i, vx, vy, wob) => [Math.floor((((grain(i, 1) * 999 + tick * vx - this.cx + Math.sin(tick / 40 + i) * wob) % w) + w) % w), Math.floor((((grain(i, 2) * 777 + tick * vy - this.cy) % h) + h) % h)];
     if (p.road === "rain") { ctx.fillStyle = "rgba(210,228,248,.55)"; for (let i = 0; i < 70; i += 1) { const [x, y] = drift(i, -1.2, 7, 0); ctx.fillRect(x, y, 1, 5); } }

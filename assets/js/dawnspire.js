@@ -109,7 +109,7 @@ const loop = (now) => {
   last = now;
   let moved = false;
   while (owed >= FRAME - 0.5) { game.update(); owed -= FRAME; moved = true; }
-  if (moved && game.mode !== "fight") { game.ui.step(); game.draw(); } else if (moved && game.fade > 0) game.draw();
+  if (moved && game.mode !== "fight") { fit(); game.ui.step(); game.draw(); } else if (moved && game.fade > 0) game.draw();
 };
 document.addEventListener("visibilitychange", () => { if (document.hidden) game.letGo(); });
 window.addEventListener("pagehide", () => game.save());

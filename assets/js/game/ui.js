@@ -176,8 +176,9 @@ export class UI {
     this.signs();
     if (g.cut) {
       const w = g.cut.words;
-      const n = w ? Math.min(w.length, Math.floor((g.cut.age - 40) / 90) + 1) : 0;
-      if (n !== this.said) { this.said = n; this.el.words.hidden = n < 1; if (n > 0) { this.el.words.innerHTML = w.slice(0, n).map((t) => `<span>${esc(t)}</span>`).join(""); this.speakUp(w[n - 1]); } }
+      const each = w && w.length > 2 ? 116 : 90;
+      const n = w ? Math.min(w.length, Math.floor((g.cut.age - 40) / each) + 1) : 0;
+      if (n !== this.said) { this.said = n; this.el.words.hidden = n < 1; if (n > 0) { this.el.words.innerHTML = w.slice(w.length > 2 ? n - 1 : 0, n).map((t) => `<span>${esc(t)}</span>`).join(""); this.speakUp(w[n - 1]); } }
     } else { this.said = -1; if (!this.el.words.hidden) this.el.words.hidden = true; if (!this.el.titled.hidden) this.el.titled.hidden = true; }
   }
 
@@ -185,7 +186,7 @@ export class UI {
   signs() {
     const g = this.game;
     const p = g.place;
-    const show = g.mode === "walk" && !g.cut && !this.open && p && p.exits.length > 1 && g.hero.y < 9 && g.fade === 0;
+    const show = g.mode === "walk" && !g.cut && !this.open && p && p.exits.length > 1 && !p.chimes && g.hero.y < 9 && g.fade === 0;
     const key = show ? p.id : "";
     if (key !== this.signed) {
       this.signed = key;
@@ -196,11 +197,11 @@ export class UI {
     [...this.el.tags.children].forEach((el, i) => {
       const e = p.exits[i];
       const x = (e.x * T + 8 - g.cam.x) * this.scale;
-      const y = ((e.y + 1) * T - g.cam.y) * this.scale;
+      const y = (e.y * T - 6 - g.cam.y) * this.scale - el.offsetHeight;
       const half = W / 2 - 8;
       el.style.maxWidth = `${half}px`;
       const left = i ? Math.max(W / 2 + 4, Math.min(W - el.offsetWidth - 6, x - el.offsetWidth / 2)) : Math.max(6, Math.min(W / 2 - el.offsetWidth - 4, x - el.offsetWidth / 2));
-      el.style.transform = `translate(${Math.round(left)}px, ${Math.round(Math.max(44, y + 6))}px)`;
+      el.style.transform = `translate(${Math.round(left)}px, ${Math.round(Math.max(40, y))}px)`;
     });
   }
 
@@ -273,7 +274,7 @@ export class UI {
   title(past, saved) {
     this.root.classList.add("is-titled");
     const first = !past.tries;
-    this.sheet(`<h1 class="sr-only">The Long Road to Dawnspire</h1>
+    this.sheet(`<a class="dw-home" href="./">&larr; the rest of the site</a><h1 class="sr-only">The Long Road to Dawnspire</h1>
       <div class="dw-list">${saved ? `<button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>Carry on <small>${esc(PLACES[(saved.run.road.steps[saved.run.step] || {}).area || "wick"].name)}, ${saved.run.hp} HP</small></button>` : ""}<button type="button" class="lf-btn ${saved ? "" : "lf-btn--go"}" data-act="1" ${saved ? "" : "data-first"}>${first ? "Get up" : "A new morning"}</button></div>`, null, "is-title");
     this.root.classList.add("is-titled");
     this.acts = [() => { this.game.noise("yes"); this.game.resume(); }, () => { this.game.noise("yes"); this.who(past); }];
@@ -301,16 +302,17 @@ export class UI {
 
   over(o) {
     const lost = o.end === "lost";
+    const E = S.ENDS[o.end] || S.STRETCH;
     const s = o.stats;
     const mins = Math.max(1, Math.round(s.ticks / 3600));
     const link = `${window.location.origin}${window.location.pathname}?seed=${encodeURIComponent(o.word)}`;
     const rows = [["Got as far as", lost ? o.where : o.area], ["Fights", s.fights], ["Times seen", s.seen], ["Lamps lit", o.lamps], ["Sat down", s.sat], ["Minutes", mins]];
-    this.sheet(`<h2>${lost ? esc(o.wake) : S.STRETCH.name}</h2>${lost ? "" : S.STRETCH.lines.map((l) => `<p>${esc(l)}</p>`).join("")}
+    this.sheet(`<h2>${lost ? esc(o.wake) : E.name}</h2>${lost ? "" : E.lines.map((l) => `<p>${esc(l)}</p>`).join("")}
       <dl class="dw-stats">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       <p class="dw-hint">This road's word is <b>${esc(o.word)}</b>. ${esc(o.odd)}, that day.</p>
       <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>${lost ? "Get up" : "A new morning"}</button><button type="button" class="lf-btn" data-act="1">Same road again</button><button type="button" class="lf-btn lf-btn--quiet" data-act="2">Copy a link to it</button></div>`, null, "is-over");
     const g = this.game;
     this.acts = [() => { this.shut(); g.title(); }, () => { this.shut(); g.begin({ who: g.past.who, neck: g.past.neck, mode: o.mode, seed: o.word }); }, (b) => { const said = () => { b.textContent = "Copied"; }; if (navigator.clipboard) navigator.clipboard.writeText(link).then(said, () => { b.textContent = link; }); else b.textContent = link; }];
-    this.speakUp(lost ? o.wake : S.STRETCH.name);
+    this.speakUp(lost ? o.wake : E.name);
   }
 }

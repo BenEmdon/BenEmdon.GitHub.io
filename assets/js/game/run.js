@@ -36,20 +36,19 @@ export const LATE = 4; // second types from here on
 // On Normal the first few fights are gentle and the second area isn't.
 export const MODES = {
   easy: { name: "Easy", hp: 1, hit: 1, crowd: 0.5, most: 2, late: 5, tricks: 0.5, rest: 12, catch: "gentle", ambush: 0, hexes: false, ult: 0.7, heal: 0.4, startHp: 1.15, walkers: [1, 1, 1, 1, 1, 1], bosses: [1, 1, 1, 1, 1, 1] },
-  normal: { name: "Normal", hp: 1, hit: 1.05, crowd: 0.9, most: 3, late: LATE, tricks: 1, rest: 6, catch: "bargain", ambush: 0.25, hexes: true, ult: 1, heal: 0.25, startHp: 1, walkers: [1, 1, 1.27, 1.05, 0.87, 0.86], bosses: [1, 1.25, 1.62, 0.94, 0.82, 0.84] },
+  normal: { name: "Normal", hp: 1, hit: 1.05, crowd: 0.9, most: 3, late: LATE, tricks: 1, rest: 6, catch: "bargain", ambush: 0.25, hexes: true, ult: 1, heal: 0.25, startHp: 1, walkers: [1, 1, 1.32, 1.16, 1, 0.95], bosses: [1, 1.35, 1.72, 1.08, 0.97, 0.97] },
 };
 
 export const weaknesses = (t) => KINDS_OF_HURT.filter((a) => TYPES[a].strong.includes(t));
 export const typesOf = (id, step, mode) => { const f = FOES[id]; if (f.tide && step < TORCH_AT) return ["frost"]; return f.late && step >= mode.late ? [...f.types, f.late].filter((t) => t !== "plain") : f.types.slice(); };
 
-// Three bags on the wall at home, dealt by the seed. Never three that all
-// need care: one of them is always a bag you can lean on.
+// Three bags on the wall at home, dealt by the seed: two you can lean on,
+// and one that needs care. That's what keeps a hard road beatable.
 const STEADY = ["tin", "wriggling", "humming", "trapper"];
 export function bagsFor(word) {
   const rng = mulberry32(hash(`${word}/bags`));
   const all = rng.shuffle(Object.keys(BAGS));
-  const first = all.find((b) => STEADY.includes(b));
-  return rng.shuffle([first, ...all.filter((b) => b !== first).slice(0, 2)]);
+  return rng.shuffle([...all.filter((b) => STEADY.includes(b)).slice(0, 2), all.find((b) => !STEADY.includes(b))]);
 }
 
 export function dealRun(word, modeName = "normal") {
