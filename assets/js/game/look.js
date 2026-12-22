@@ -2,7 +2,7 @@
 // Drawings live in assets/img/game (sheets + atlas.json). A name with no drawing yet gets a plain stand-in.
 import * as Places from "./places.js?v=k3";
 import { PAINT, back } from "./backs.js?v=k3";
-import { T, Px, paintGround, noise, rnd } from "./ground.js?v=k3";
+import { T, Px, painted, LOOKS } from "./ground.js?v=k3";
 
 const BASE = new URL("../../img/game/", import.meta.url);
 const V = "k3";
@@ -19,6 +19,38 @@ function standIn(name) {
   const [a, b] = name.split("/"), [w, h] = SIZES[name] || (a === "fight" ? [84, 110] : a === "scene" ? [80, 125] : a === "map" ? [20, 26] : a === "pic" ? (b.startsWith("card") ? [48, 34] : [9, 9]) : [16, 16]);
   return { w, h, ax: a === "pic" ? 0 : w >> 1, ay: a === "pic" ? 0 : h - 2 };
 }
+// ---- painting grounds, in another thread where there is one
+const plan = (room) => ({ area: room.look || room.area, seed: room.seed || room.id, grid: room.kinds || room.grid, w: room.w, h: room.h });
+function laid(room, p) {
+  const c = canvas(p.W, p.H); c.getContext("2d").putImageData(new ImageData(p.d, p.W, p.H), 0, 0);
+  const g = { stamp: room.stamp, c, rows: p.rows, still: p.still, glints: p.glints, look: LOOKS[room.look || room.area] || LOOKS.wick, W: p.W, H: p.H };
+  Object.defineProperty(room, "_look", { value: g, enumerable: false, configurable: true, writable: true });
+  return g;
+}
+const waiting = [];
+let painter = null, jobs = 0;
+const alone = () => { painter = false; const w = waiting.splice(0); w.forEach((j) => { Look.ground(j.room); j.ok(); }); };
+function hand() {
+  if (painter === null) {
+    try {
+      painter = new Worker(new URL("./painter.js?v=k3", import.meta.url), { type: "module" });
+      painter.onmessage = ({ data: { n, g } }) => {
+        const j = waiting[0];
+        if (!j || j.n !== n) return;
+        waiting.shift();
+        if (!j.room._look || j.room._look.stamp !== j.room.stamp) { if (g) laid(j.room, g); else Look.ground(j.room); }
+        j.ok();
+        hand();
+      };
+      painter.onerror = alone;
+    } catch { painter = false; }
+  }
+  if (!painter) { alone(); return; }
+  const j = waiting[0];
+  if (!j || j.sent) return;
+  j.sent = true; j.n = jobs += 1;
+  painter.postMessage({ n: j.n, room: plan(j.room) });
+}
 const tints = new Map();
 // A tinted copy of a sheet (hit = red, white = white, or a neckerchief colour), made once.
 function tinted(sheet, how) {
@@ -29,7 +61,11 @@ function tinted(sheet, how) {
   tints.set(k, c); return c;
 }
 const coming = {};
-const fetchSheet = (n) => (coming[n] ||= image(new URL(n + ".png?v=" + V, BASE)).then((i) => { sheets[n] = i; }, () => {}));
+const fetchSheet = (n) => (coming[n] ||= image(new URL(n + ".png?v=" + V, BASE)).then(async (i) => {
+  // Unpacked now, while nobody's moving, and not halfway through a step. What's on the map all the time is kept unpacked.
+  try { await i.decode(); } catch { /* it'll unpack when it's drawn */ }
+  if (/^(people|props|beasts|builds)$/.test(n)) { const c = canvas(i.width, i.height); c.getContext("2d").drawImage(i, 0, 0); sheets[n] = c; } else sheets[n] = i;
+}, () => {}));
 const ROW = { down: 0, up: 1, right: 2, left: 2 };
 
 export const Look = {
@@ -107,19 +143,34 @@ export const Look = {
   ground(ctx, room, t = 0) {
     if (ctx && ctx.kinds) { room = ctx; t = room || 0; ctx = null; }
     let g = room._look;
-    if (!g || g.stamp !== room.stamp) {
-      const r = { ...room, area: room.look || room.area, seed: room.seed || room.id, grid: room.kinds || room.grid }; const p = paintGround(r);
-      const c = canvas(p.W, p.H); c.getContext("2d").putImageData(new ImageData(p.px.d, p.W, p.H), 0, 0);
-      const rows = {}; for (const b of p.blades) (rows[b[1]] ||= []).push(b);
-      const glints = [], G = rnd('glint' + r.seed); for (let i = 0; i < p.W * p.H; i++) if (p.water[i] && G() < 0.02) { const x = i % p.W, y = (i / p.W) | 0; let ok = 1; for (let k = -5; k <= 6 && ok; k++) if (!p.water[y * p.W + x + k] || !p.water[Math.max(0, y - 5) * p.W + x + k] || !p.water[Math.min(p.H - 1, y + 1) * p.W + x + k]) ok = 0; if (ok) glints.push([x, y, noise(x / 3, y / 3, 7) * 6.3]); }
-      g = { stamp: room.stamp, c, rows, still: p.bloom, glints, look: p.look, W: p.W, H: p.H };
-      Object.defineProperty(room, "_look", { value: g, enumerable: false, configurable: true, writable: true });
-    }
+    if (!g || g.stamp !== room.stamp) g = laid(room, painted(plan(room)));
     if (!ctx) return g.c;
     ctx.drawImage(g.c, 0, 0);
     // light sliding over the water, in whole dots
     const w = g.look.water; for (const [x, y, ph] of g.glints) { const s = Math.sin(t / 900 + ph + x * 0.05); if (s > 0.35) { const l = Math.round((s - 0.2) * 6); ctx.fillStyle = css(w[s > 0.9 ? 3 : 2]); ctx.fillRect(x - l, y, l * 2, 1); } }
     return g.c;
+  },
+  // Have a room's ground painted without holding anything up. Says when it's there.
+  // now: somebody's waiting for this one.
+  prepare(room, now = false) {
+    if (room._look && room._look.stamp === room.stamp) return Promise.resolve();
+    const had = waiting.find((j) => j.room === room);
+    if (had) { if (now && !had.sent) { waiting.splice(waiting.indexOf(had), 1); waiting.splice(waiting[0] && waiting[0].sent ? 1 : 0, 0, had); } return had.done; }
+    const job = { room, sent: false };
+    job.done = new Promise((r) => { job.ok = r; });
+    if (now) waiting.splice(waiting[0] && waiting[0].sent ? 1 : 0, 0, job); else waiting.push(job);
+    hand();
+    return job.done;
+  },
+  // Nobody's going back there: give the memory back now, not when somebody gets round to it.
+  forget(room) {
+    if (!room) return;
+    const k = waiting.findIndex((j) => j.room === room && !j.sent);
+    if (k >= 0) waiting.splice(k, 1)[0].ok();
+    const g = room._look;
+    if (!g) return;
+    for (const c of [g.c, g.dark]) if (c) { c.width = 0; c.height = 0; }
+    room._look = null;
   },
   // Things in front of people when you sort yourself. scene() already does it.
   over() {},
