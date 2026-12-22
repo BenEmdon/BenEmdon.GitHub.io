@@ -42,9 +42,18 @@ const NAMES = {
   dunes: ["The First Dune", "The Dune You've Seen Before", "The Bones of Something", "The Old Riverbed", "The Standing Stones"],
   ruins: ["The Roofs", "Under the Dome", "Washing Street", "The Sunken Tower", "Somebody's Attic"],
   tide: ["The Long Beach", "Gull Island", "The Rock Pools", "The Ribs", "Three Headlands"],
+  brambles: ["The Thicket", "Two Ways Round", "The Hollow Trunk", "Mushroom Street", "The Prickly Bit"],
+  chimes: ["The Clearing", "The Same Clearing", "Not That Way", "Moth Light", "Too Many Trees"],
+  beam: ["The Stubble", "Haystack Row", "The Scarecrow", "The Long Wall", "Two Carts"],
+  barley: ["In the Barley", "The Crooked Path", "The Ring", "The Gate With No Fence", "Something Rustling"],
+  candles: ["The Long Hall", "The Library", "The Small Dog Gallery", "Dinner for Forty", "The Blue Room"],
+  party: ["The Ballroom", "The Birthday", "Under the Long Table", "The Last Dance", "The Cloakroom"],
+  lamps: ["Three Cold Lamps", "Barrels: Do Not", "The Crossroads", "Somebody Lives Here", "The Old Drain"],
+  levers: ["The Wheel Room", "Green Water", "The Slow Stream", "The Long Drop", "The Knitted Lever"],
+  shadows: ["The Stopped Clock", "The Map Room", "The Tree on the Landing"],
   water: ["The Two Islands", "The Broken Pier", "Pot Alley", "Washing Channel", "The Deep Bit"],
 };
-const QUIET_NAME = { desert: "The Palace in the Lake", seaside: "The Bench" };
+const QUIET_NAME = { desert: "The Palace in the Lake", seaside: "The Bench", forest: "The Still Pool", field: "The Small Shrine", halls: "The Kitchen", cellars: "Behind the Waterfall", dawnspire: "The Window" };
 const WAY_IN = { desert: "well", seaside: "waterfall", forest: "stump", field: "shrine" };
 
 /* ---------- the road ---------- */
@@ -64,7 +73,7 @@ export function plan(run) {
     const room = (n, more = {}) => at({ type: "danger", map: pool[n % pool.length], flip: r() < 0.5, name: names[n % names.length], ...more });
     const town = R.TOWNS[leg.area];
     rows.push([room(0, { first: true })]);
-    rows.push(r.shuffle([room(1), room(2, { prize: r() < 0.5 ? "chest" : "crowd" })]));
+    if (FIGHTS[leg.step] > 1) rows.push(r.shuffle([room(1), room(2, { prize: r() < 0.5 ? "chest" : "crowd" })]));
     if (town) rows.push([at({ type: "town", name: town.name })]);
     if (FIGHTS[leg.step] >= 3) rows.push([room(3)]);
     if (R.QUIET[leg.area]) rows.push([at({ type: "quiet", name: QUIET_NAME[leg.area] })]);
@@ -74,7 +83,7 @@ export function plan(run) {
   rows.forEach((row, y) => row.forEach((s, i) => { s.row = y; s.id = `${y}.${i}`; }));
   // Two side trips, wherever there's a dangerous room to hide one in.
   const s = stream(seed, "secret/where");
-  const spots = s.shuffle(rows.flat().filter((o) => o.type === "danger"));
+  const spots = s.shuffle(rows.flat().filter((o) => o.type === "danger" && o.step < 4));
   s.shuffle(Object.keys(R.SECRETS)).slice(0, 2).forEach((id, i) => { if (spots[i]) spots[i].secret = id; });
   return { rows, legs, odd: stream(seed, "rooms/odd").pick(Object.keys(ODD)) };
 }
@@ -84,7 +93,7 @@ export const following = (road, stop) => road.rows[stop.row + 1] || [];
 
 /* ---------- one room ---------- */
 
-const TALL = new Set(["house", "bakery", "shed", "palace", "wreck", "stall", "cart", "waterfall"]);
+const TALL = new Set(["house", "bakery", "shed", "palace", "wreck", "stall", "cart", "waterfall", "inn"]);
 const FLAT = new Set(["plate", "window", "steps", "paperbird"]);
 const LINKS = "jklmn";
 export const SPOILS = { cards: { icon: "deck" }, coins: { icon: "coin" }, heart: { icon: "heart" }, anvil: { icon: "hammer" }, purge: { icon: "scissors" }, keep: { icon: "gift" } };
@@ -106,7 +115,7 @@ function floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id 
   const mid = (w - 1) >> 1;
   const p = {
     id, look: spec.look || look, area, way, hour, mood: spec.mood || "", name: spec.name, w, h, t, start: [mid, h - 2], stamp: 0, tick: 0,
-    dark: !!spec.dark, under: !!spec.dark, foes: [], things: [], people: [], exits: [], links: {}, boats: [], gone: [], lever: 0, lamps: 0, opened: false, steps: 0, marks: {}, sun: null, eye: null, tide: null, gust: null,
+    dark: !!spec.dark, under: !!spec.dark, wet: !!spec.wet, grown: [], glim: false, beam: null, torchAt: null, foes: [], things: [], people: [], exits: [], links: {}, boats: [], gone: [], lever: 0, lamps: 0, opened: false, steps: 0, marks: {}, sun: null, eye: null, tide: null, gust: null,
   };
   for (const [name, x, y, bw, bh, more] of (spec.put || []).map((o) => [o.name, o.x, o.y, o.w, o.h, o])) {
     const o = { ...more, name, x: X(x, bw), y: y + OY, w: bw, h: bh };
@@ -120,6 +129,10 @@ function floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id 
     else if (k === "U") thing("hum-chest");
     else if (k === "T") { thing("torch-stand"); p.lamps += 1; } else if (k === "V") thing("lever");
     else if (k === "t") thing("torch", { flat: true });
+    else if (k === "i") thing("candle", { lit: true });
+    else if (k === "f") thing("brazier", { act: "lit" });
+    else if (k === "r") thing("tray", { flat: true });
+    else if (k === "d") { t[y][x] = "."; (p.animals = p.animals || []).push({ who: ["maid", "old-lord", "cook", "gardener"][(x + y) % 4], x, y, fx: x, fy: y, go: 0, dir: "r", dance: "rdlu", at: (x * 3 + y) % 4, wait: 20 }); }
     else if (k === "E") { thing("eye"); p.eye = [x, y]; } else if (k === "/" || k === "\\") thing("mirror", { turn: k });
     else if (k === "*") { p.sun = { x, y, dir: flip ? turn[spec.sun || "d"] : spec.sun || "d", beam: !!spec.sun }; t[y][x] = "."; } else if (LINKS.includes(k)) { p.links[k] = { x, y, name: (spec.links || {})[k] || "ladder", shut: false }; t[y][x] = "L"; } else if (k === "x" || k === "B" || k === "c" || (k >= "3" && k <= "9")) { (p.marks[k] = p.marks[k] || []).push([x, y]); t[y][x] = k === "9" ? "," : "."; }
   }
@@ -129,7 +142,12 @@ function floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id 
   (spec.boats || []).forEach(([x, y, go, bw = 2]) => p.boats.push({ x: X(x, bw), y: y + OY, w: bw, go: flip ? [...go].map((c) => turn[c] || c).join("") : go, at: 0, wait: rng ? rng.int(30) : 0, fx: 0, fy: 0, move: 0 }));
   if (t.some((r) => r.includes("S"))) p.tide = tideOf(p);
   if (area === "desert" && !p.under && p.look !== "inside") p.gust = { clock: 200 + (rng ? rng.int(200) : 0), state: "still" };
-  // The way out is at the top.
+  if (way === "beam" && !p.under && spec.map[0].length > 13) p.beam = { x: 0, dir: 1, clock: 0, wait: 120 };
+  if (way === "candles" || way === "shadows") p.glim = p.things.some((o) => o.name === "candle");
+  // The way out is at the top. Among the chimes there are four, and only
+  // the ones that lead somewhere ring.
+  const chimes = way === "chimes" && spec.map[0].length === 15 && exits.length;
+  if (chimes) { const at = rng.shuffle([2, 6, 10, 14]); exits.forEach((to, i) => { p.exits.push({ x: at[i], y: 1, to, shut: false, rings: true }); }); at.slice(exits.length).forEach((x) => p.exits.push({ x, y: 1, to: { name: "Out?" }, shut: false, wrong: true })); p.exits.forEach((e) => { t[1][e.x] = "D"; }); p.chimes = true; p.X = X; return p; }
   const slots = exits.length === 1 ? [mid] : exits.length === 2 ? [3, w - 4] : [];
   exits.forEach((to, i) => { p.exits.push({ x: slots[i], y: 1, to, shut: false }); t[1][slots[i]] = "D"; });
   p.X = X;
@@ -197,23 +215,23 @@ export function room(run, road, stop) {
   if (stop.type === "lair") { const [x, y] = main.marks.B[0]; foe(main, x, y, [stop.boss], "boss", { boss: true, sight: 2, all: true }); main.exits.forEach((e) => { e.shut = true; }); main.start = [main.start[0], main.start[1]]; }
   if (road.odd === "asleep") for (const f of Object.values(floors)) f.foes.forEach((o, i) => { if (!o.boss && !o.wolf && o.state === "round" && (i + stop.row) % 2 === 0 && !inTheWay(f, o)) { o.state = "asleep"; } });
   if (stop.type === "danger" && road.odd === "washing") sheets(main, rng);
-  if (stop.type === "danger" && road.odd === "goose") { const at = spotFor(main, rng, 1, 1); if (at) main.animals = [{ who: "goose", x: at[0], y: at[1], fx: at[0], fy: at[1], go: 0, dir: "d", wait: 40 }]; }
+  if (stop.type === "danger" && road.odd === "goose" && !main.animals) { const at = spotFor(main, rng, 1, 1); if (at) main.animals = [{ who: "goose", x: at[0], y: at[1], fx: at[0], fy: at[1], go: 0, dir: "d", wait: 40 }]; }
   if (stop.type === "town") {
     // One or two people passing through, never the same ones twice in a run.
     const roam = stream(seed, "people/passing").shuffle(["witch", "peddler", "old-knight", "beekeeper", "osk"]);
     const at = rng.shuffle((spec.spots || []).slice());
-    roam.slice((stop.step - 1) * 2, stop.step * 2).slice(0, 1 + rng.int(2)).forEach((who, i) => { if (at[i]) main.people.push({ who, x: main.X(at[i][0]), y: at[i][1] + OY, dir: at[i][2] }); });
-    const j = main.people.find((o) => o.who === (stop.area === "desert" ? "hat-seller" : "harbourmaster"));
-    if (j) j.job = stop.area === "desert" ? "cat" : "permit";
+    [...roam, roam[0]].slice((stop.step - 1) * 2, stop.step * 2).slice(0, 1 + rng.int(2)).forEach((who, i) => { if (at[i]) main.people.push({ who, x: main.X(at[i][0]), y: at[i][1] + OY, dir: at[i][2] }); });
+    const [w, job] = { desert: ["hat-seller", "cat"], seaside: ["harbourmaster", "permit"], forest: ["carpenter", "plank"], field: ["innkeeper", "goose"] }[stop.area];
+    const j = main.people.find((o) => o.who === w);
+    if (j) j.job = job;
   }
-  if (stop.type === "town") main.animals = stop.area === "desert" ? [catIn(main, rng)] : [];
+  if (stop.type === "town") main.animals = stop.area === "desert" ? [catIn(main, rng)] : stop.area === "field" ? [{ ...catIn(main, rng, [[3, 11], [11, 11], [3, 8], [13, 9]]), who: "goose" }] : [];
   return { stop, floors, at: "main" };
 }
 
 function link(p, k, x, y, name, to) { p.links[k] = { x, y, name, to, shut: false }; p.t[y][x] = "L"; }
 
-function catIn(p, rng) {
-  const spots = p.marks.c;
+function catIn(p, rng, spots = p.marks.c) {
   const [x, y] = rng.pick(spots);
   return { who: "cat", x, y, fx: x, fy: y, go: 0, dir: "d", wait: 60, spots, key: true };
 }
@@ -275,7 +293,7 @@ function room4(p) {
     const next = [];
     for (const [x, y] of edge) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const [nx, ny] = [x + dx, y + dy];
-      if ([".", ":", ",", "=", "w", "%", "L"].includes(p.t[ny] && p.t[ny][nx]) && !seen.has(`${nx},${ny}`)) { seen.add(`${nx},${ny}`); next.push([nx, ny]); }
+      if ([".", ":", ",", "=", "w", "%", "L", "p", "q", "y", "z", "1", "2"].includes(p.t[ny] && p.t[ny][nx]) && !seen.has(`${nx},${ny}`)) { seen.add(`${nx},${ny}`); next.push([nx, ny]); }
     }
     edge = next;
   }

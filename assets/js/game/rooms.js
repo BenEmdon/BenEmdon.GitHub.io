@@ -24,6 +24,8 @@
   links:  what the letters above look like
 */
 
+import { LATER, QUIET2, TOWNS2, LAIRS2 } from "./rooms2.js?v=k2";
+
 const P = (name, x, y, w = 1, h = 1, more = {}) => ({ name, x, y, w, h, ...more });
 
 /* ---------- home ---------- */
@@ -415,6 +417,7 @@ const WATER = [
 /* ---------- quiet places ---------- */
 
 export const QUIET = {
+  ...QUIET2,
   desert: { mood: "An orange palace standing in a still, perfectly round lake with not a ripple on it. Four small round pools sit along one side.", map: [
     ".............",
     ".o.........o.",
@@ -451,6 +454,7 @@ export const QUIET = {
 /* ---------- towns ---------- */
 
 export const TOWNS = {
+  ...TOWNS2,
   desert: {
     name: "Nearly", mood: "A half-buried village of round stone huts with moss on the shady side. Somebody is sweeping the sand off a doorstep, and it's coming straight back.",
     map: [
@@ -523,6 +527,7 @@ export const CAVE = {
 };
 
 export const LAIRS = {
+  ...LAIRS2,
   landlord: { mood: "A shipwreck on its side with curtains in the portholes, a doormat, and a very large crab.", map: [
     "......:......",
     "......:......",
@@ -602,6 +607,7 @@ export const SECRETS = {
 };
 
 export const ROOMS = {
+  ...LATER,
   desert: { dunes: DUNES, ruins: RUINS },
   seaside: { tide: TIDE, water: WATER },
 };

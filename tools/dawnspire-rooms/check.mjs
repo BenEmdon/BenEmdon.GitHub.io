@@ -34,7 +34,7 @@ export function walk(room, { torch = true } = {}) {
       for (const [dx, dy] of Object.values(C.FACE)) {
         const [nx, ny] = [x + dx, y + dy];
         const c = p.t[ny]?.[nx] ?? "#";
-        const ok = [".", ":", ",", "=", "%", "w", "L", "D"].includes(c) || (c === "~" && boats[f].has(`${nx},${ny}`)) || (c === "G" && open) || ["1", "2"].includes(c);
+        const ok = [".", ":", ",", "=", "%", "w", "L", "D", "p", "q", "y", "z"].includes(c) || (c === "~" && boats[f].has(`${nx},${ny}`)) || (c === "G" && open) || ["1", "2"].includes(c);
         if (!ok || C.personAt(p, nx, ny)) continue;
         const n = [f, nx, ny].join();
         if (!seen.has(n)) { seen.set(n, [f, x, y].join()); if (c !== "D") edge.push([f, nx, ny]); }
