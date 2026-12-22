@@ -5,6 +5,7 @@ import * as Road from "../../assets/js/game/road.js?v=k3";
 import * as C from "../../assets/js/game/castle.js?v=k3";
 import * as R from "../../assets/js/game/rooms.js?v=k3";
 import { dealRun } from "../../assets/js/game/run.js?v=k3";
+import { look } from "./steps.mjs";
 
 const bad = new Map();
 const sailed = new Set();
@@ -33,7 +34,7 @@ export function walk(room, { torch = true } = {}) {
       const [f, x, y] = edge.shift();
       const p = floors[f];
       const k = p.t[y][x];
-      if (k === "L") { const l = Object.values(p.links).find((o) => o.x === x && o.y === y); if (l.to) { const [key] = Object.entries(p.links).find(([, o]) => o === l); const o = floors[l.to].links[key]; const n = [l.to, o.x, o.y]; if (!seen.has(n.join())) { seen.set(n.join(), [f, x, y].join()); edge.push(n); } } else say(`${room.stop.name}: a way down with no other end`, "link"); }
+      if (k === "L") { const l = C.linkAt(p, x, y); if (l.to) { const [key] = Object.entries(p.links).find(([, o]) => o === l); const o = floors[l.to].links[key]; const n = [l.to, o.x, o.y]; if (!seen.has(n.join())) { seen.set(n.join(), [f, x, y].join()); edge.push(n); } } else say(`${room.stop.name}: a way down with no other end`, "link"); }
       for (const [dx, dy] of Object.values(C.FACE)) {
         const [nx, ny] = [x + dx, y + dy];
         const c = p.t[ny]?.[nx] ?? "#";
@@ -137,6 +138,9 @@ for (let i = from; i < from + many; i += 1) {
     shapes.add(`${stop.type}${stop.area}${stop.way}${stop.map}${stop.top ?? ""}${stop.flip}${stop.byway ?? ""}`);
     walk(r);
     crowd(r);
+    // Two squares wide everywhere, and no open ground you can't get to. How much
+    // ground's drawn under each square takes longer: steps.mjs does that.
+    for (const [n, p] of Object.entries(r.floors)) { const o = look(p, { paint: false }); const key = `${stop.type} ${stop.area} ${stop.way || ""}${stop.map ?? ""}/${n}`; if (o.thin.length > 2) say(`${key}: ${o.thin.length} squares one wide, ${seed} at ${o.thin[0]}`, "thin"); if (o.cut.length) say(`${key}: the way out's one wide, ${seed}`, "thin"); }
   }
 }
 console.log(`${many} roads, ${rooms} rooms, ${shapes.size} different ones, ${secrets} side trips`);

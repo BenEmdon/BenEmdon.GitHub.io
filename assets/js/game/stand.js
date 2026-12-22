@@ -222,9 +222,10 @@ export function wall(ctx, a, b, p, x, y) {
   for (let i = 0; i < 16; i += 1) {
     const e = Math.min(l ? 16 : i, r ? 16 : 15 - i);
     const n = grain(x * 3 + Math.floor(i / 5.4), y, 7);
-    const h = Math.round((d ? 12 : 9) + n * 6 - (e < 3 ? (3 - e) * 2 : 0));
+    // Low enough that the ground behind it's still ground.
+    const h = Math.round((d ? 6 : 7) + n * 3 - (e < 3 ? 3 - e : 0));
     // the top of it, then the front of it down to the ground
-    const back = on(0, -1) ? 0 : 3;
+    const back = on(0, -1) ? 0 : 5;
     box(STONE[0], i, back - h - 1, 1, 17 + h - back);
     for (let j = back - h; j < 16 - (d ? 0 : h); j += 1) { const m = grain(Math.floor((i + x * 16) / 3), Math.floor((j + y * 16) / 2), 5); box(m > 0.62 ? MOSS[2] : m > 0.3 ? MOSS[1] : STONE[4], i, j, 1, 1); }
     if (!d) for (let j = 16 - h; j < 15; j += 1) {
