@@ -383,7 +383,8 @@ export function kinds(p, flood = false) {
     if (c === "X" && p.tide && p.tide.far.has(y * p.w + x)) return flood ? "water" : "wet";
     if (c === "~") return "water";
     if (p.wet && (c === "1" || c === "2")) return tileAt(p, x, y) === "=" ? "pier" : "water";
-    if (c === "w") return flood ? "water" : "wet";
+    // On the long beach only the sand the sea can lick is wet, so it's one band and not a bog.
+    if (c === "w") return flood ? "water" : p.tide && p.tide.surf && (p.tide.far.get(y * p.w + x) || 0) > 1 ? "floor" : "wet";
     if (c === "I" && ["treetops", "arches"].includes(p.way)) return "floor";
     if (c === "%") return p.gone.includes(y * p.w + x) ? "hole" : "floor";
     if (c === "#" && (p.under || ["halls", "cellars", "dawnspire", "inside"].includes(p.look))) return "wall";

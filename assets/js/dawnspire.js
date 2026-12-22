@@ -10,6 +10,7 @@ import * as F from "./game/fights.js?v=k3";
 import { Look } from "./game/look.js?v=k3";
 import { Sound } from "./game/sound.js?v=k3";
 import { Sfx } from "./game/sfx.js?v=k3";
+import { kit } from "./game/kit.js?v=k3";
 
 const Fights = F.Fights || F.default || F;
 const root = document.querySelector("[data-game]");
@@ -44,6 +45,8 @@ const fit = () => {
   const n = Math.max(1, big ? Math.max(Math.ceil((w * dpr) / 584), Math.floor(Math.min((w * dpr) / 352, (h * dpr) / 256))) : Math.floor(Math.min((w * dpr) / 176, (h * dpr) / 192)));
   const [vw, vh] = [Math.ceil((w * dpr) / n), Math.ceil((h * dpr) / n)];
   const scale = n / dpr;
+  // The words are made of the same dots. A fight has its own, so they come back after it.
+  if (!root.querySelector(".lf") && root.style.getPropertyValue("--d") !== `${scale}px`) kit(root, { k: n });
   if (game.view.w === vw && game.view.h === vh && game.ui.scale === scale) return;
   game.view.size(vw, vh);
   game.ui.scale = scale;
