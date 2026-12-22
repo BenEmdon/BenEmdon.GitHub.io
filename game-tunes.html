@@ -36,6 +36,7 @@
     <link rel="stylesheet" href="assets/css/components.css?v=20261216-pixel2" />
     <link rel="stylesheet" href="assets/css/cobalt.css?v=mcolor3" />
     <link rel="stylesheet" href="assets/css/game.css?v=k1" />
+    <link rel="stylesheet" href="assets/css/game-tunes.css?v=m1" />
     <!-- Visit counting: GoatCounter; the config lives in chrome.js. -->
     <script
       data-goatcounter="https://benemdon.goatcounter.com/count"
@@ -72,11 +73,21 @@
       <section class="section">
         <h2 class="section__title" id="tunes"><span class="prompt" aria-hidden="true">$</span> tunes<a class="anchor" href="#tunes" aria-label="Link to this section">#</a></h2>
         <p>
-          The music in <a href="game.html">Lamplight Keep</a>. The four areas
-          have a second layer for when somebody's seen you, and it comes in
-          over whatever's playing.
+          The music in <a href="game.html">Lamplight Keep</a>. Press a
+          drawing to hear the tune from there.
         </p>
-        <ul class="tunes" data-tunes></ul>
+        <div data-tunes></div>
+      </section>
+
+      <section class="section">
+        <h2 class="section__title" id="how"><span class="prompt" aria-hidden="true">$</span> how they're written<a class="anchor" href="#how" aria-label="Link to this section">#</a></h2>
+        <ul class="how">
+          <li>One short idea, said again and again with small changes.</li>
+          <li>Mostly small steps. After a jump, the tune walks back.</li>
+          <li>The strong beats land on notes of the chord.</li>
+          <li>One high point, then a long note to breathe on.</li>
+          <li>Old modes, bare fifths, lutes, pipes and drums.</li>
+        </ul>
       </section>
 
       <pre class="divider" aria-hidden="true">░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
@@ -85,9 +96,9 @@
       <script>window.SiteChrome && SiteChrome.footer()</script>
     </main>
 
-    <script>window.SiteChrome && SiteChrome.keys([["1","tunes"]])</script>
+    <script>window.SiteChrome && SiteChrome.keys([["1","tunes"],["2","how"]])</script>
 
-    <script type="module" src="assets/js/game-tunes.js?v=k1"></script>
+    <script type="module" src="assets/js/game-tunes.js?v=m1"></script>
     <script type="module" src="assets/js/keycaps.js?v=mcolor3"></script>
   </body>
 </html>

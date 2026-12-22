@@ -1,0 +1,44 @@
+/* The tunes page: what it needs beyond the list in game.css. */
+
+.tunes__group {
+  margin-block-start: var(--step);
+  color: var(--muted-color);
+  font-size: var(--text-small);
+  font-weight: normal;
+}
+
+.tunes__group + .tunes {
+  margin-block-start: var(--step-half);
+}
+
+.tunes li {
+  grid-template-columns: 4.5rem 1fr auto;
+}
+
+.tunes small {
+  grid-column: 3;
+  grid-row: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tunes__roll {
+  grid-column: 2 / -1;
+  width: 100%;
+  height: 52px;
+  cursor: pointer;
+  image-rendering: pixelated;
+}
+
+.how {
+  margin-block-start: var(--step);
+}
+
+@media (max-width: 40rem) {
+  .tunes li {
+    grid-template-columns: 4rem 1fr auto;
+  }
+
+  .tunes__roll {
+    grid-column: 1 / -1;
+  }
+}
