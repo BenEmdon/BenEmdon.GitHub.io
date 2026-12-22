@@ -28,7 +28,7 @@
   score.js explains the shorthand.
 */
 
-import { song, shelf, play, pad, bass, under, same, thread, answer, beat, bend, jingle, tuneSteps } from "./score.js?v=n5";
+import { song, shelf, play, pad, bass, under, same, thread, answer, beat, bend, jingle, tuneSteps } from "./score.js?v=n6";
 
 export { tuneSteps };
 
@@ -873,6 +873,131 @@ const won = () => {
    In the order you'd meet them. `fight` names the tune for a fight there;
    the bosses don't have one, because they are one. */
 
-export const TUNES = shelf({ title, story, kingdom, town, seaside, desert, forest, field, meadow, fight, grounds, halls, cellars, tower, duel, boss, umber, camp, roof, won });
+/* ================ the pond man, in Eb ================ */
+
+// Big gentle steps, because he takes them. Everything he's in has it: the
+// last stand, him lying down, him going away, and being carried home.
+const POND_1 = "g4/12 eb/4 | bb4/12 -/4 | ab4/8 c5/4 bb4/4 | f/12 -/4 | g/12 eb/4 | c5/12 -/4 | bb4/6 ab/2 g/4 f/4 | eb/12 -/4";
+const POND_2 = "c5/8 d/4 eb/4 | d/8 bb4/8 | c5/8 ab4/4 c5/4 | bb4/12 -/4 | ab4/8 c5/4 eb/4 | g5/8 d/4 c/4 | bb4/8 ab/4 f/4 | g/8 f/8";
+const POND_C1 = "Eb Cm7 Abadd9 Bb | Eb/G Ab Eb/Bb,Eb/Bb,Eb/Bb,Bb7 Eb";
+const POND_C2 = "Abmaj7,Bb Gm7 Fm7 Eb/G | Abadd9 Cm7,Gm Ebadd9,Fm7 Eb,Bb7";
+const BELL = bass(["R/16", "-/16"], {}, { lo: 48, hi: 59 });
+
+// Five turns on the roof with something the size of a hill.
+const pondman = () => {
+  const WALK = beat("b-------q-------");
+  const ROLL = ["0/2 1/2 2/2 3/2 4/2 3/2 2/2 1/2", "0/2 2/2 3/2 4/2 5/2 4/2 3/2 2/2"];
+  return song({
+    name: "The Hill Stood Up", where: "The last stand, on the roof", by: "New", tempo: 80, bar: 16, mode: "Eb F G Ab Bb C D", hall: 1.35, start: 1, least: 1,
+    full: [
+      { intro: true, chords: "Eb Ab/Eb", band: { tower: [6, BELL], choir: [6, pad(55, 72)], bass: [8, bass("R/8 R/8")], drum: [6, WALK] } },
+      { chords: POND_C1, band: { horn: [10, POND_1], cello: [7, thread(48, 60)], strings: [6, pad(55, 74)], choir: [5, pad(58, 74)], tower: [4, BELL], bass: [9, bass(["R/8 R/8"])], drum: [6, WALK] } },
+      { chords: POND_C2, band: { fiddle: [10, POND_2], horn: [7, thread(50, 63)], harp: [7, play(ROLL)], strings: [7, pad(55, 74, 4)], cello: [6, thread(46, 58)], bass: [9, bass(["R/8 V/4 w/4"])], drum: [5, beat(["b-------q-------", "----h-------h-h-"], { 8: ["b-------r-r-rrrr"] })] } },
+      { chords: POND_C1, band: { trumpet: [10, POND_1], fiddle: [7, answer(70, 84)], horn: [7, pad(50, 65)], lute: [7, play(["c/2 u/1 u/1 u/2 u/2 c/2 u/1 u/1 u/2 u/2"])], choir: [6, pad(58, 75, 4)], strings: [7, pad(57, 76, 4)], tower: [4, BELL], bass: [9, bass(["R/4 R/2 R/2 V/4 w/4"])], drum: [6, beat(["b---n---q-q-n---", "--h---h---h---h-"], { 1: ["z---n---q-q-n---"], 8: ["b---n---n-n-nnnn"] })] } },
+      { chords: POND_C2, band: { fiddle: [10, POND_2], flute: [7, same(12)], ocarina: [6, answer(75, 87)], horn: [7, thread(50, 63)], harp: [7, play(ROLL)], strings: [7, pad(57, 76, 4)], choir: [6, pad(55, 75, 4)], bass: [9, bass(["R/4 R/2 R/2 V/4 w/4"])], drum: [6, beat(["b---n---q-q-n---", "--h---h---h---h-"], { 1: ["z---n---q-q-n---"], 8: ["b-------o-------"] })] } },
+    ],
+    few: [
+      { intro: true, chords: "Eb Ab/Eb", band: { tower: [6, BELL], choir: [6, pad(55, 72)], drum: [5, WALK] } },
+      { chords: POND_C1, band: { horn: [10, POND_1], choir: [6, pad(55, 72)], bass: [9, bass(["R/8 R/8"])], drum: [5, WALK] } },
+      { chords: POND_C2, band: { fiddle: [10, POND_2], harp: [8, play(ROLL)], cello: [7, thread(48, 60)], bass: [8, bass(["R/8 V/4 w/4"])], drum: [5, WALK] } },
+      { chords: POND_C1, band: { horn: [10, POND_1], flute: [6, answer(75, 87)], strings: [7, pad(55, 72)], tower: [4, BELL], bass: [9, bass(["R/8 R/8"])], drum: [5, WALK] } },
+      { chords: POND_C2, band: { fiddle: [10, POND_2], horn: [7, thread(50, 63)], harp: [8, play(ROLL)], strings: [6, pad(55, 72)], bass: [8, bass(["R/8 V/4 w/4"])], drum: [5, WALK] } },
+    ],
+  });
+};
+
+// He goes round once, lies down where he always lay, and it fits.
+const rest = () => {
+  const HUM = ["0/2 2/2 3/2 4/2 3/2 2/2 3/2 1/2", "0/2 2/2 3/2 5/2 4/2 3/2 2/2 1/2"];
+  return song({
+    name: "It Fits", where: "He lies down round the tower", by: "New", tempo: 66, bar: 16, mode: "Eb F G Ab Bb C D", hall: 1.4, start: 0, calm: true,
+    full: [
+      { chords: POND_C1, band: { piano: [10, POND_1], harp: [6, play(HUM)], strings: [6, pad(55, 72)], cello: [6, thread(48, 60)], bass: [6, bass(["R/16"])], glass: [4, play("-/16", { 4: "-/8 5/4 6/4", 8: "5/4 6/4 7/8" })] } },
+      { chords: POND_C2, band: { ocarina: [10, POND_2], piano2: [7, play(HUM)], strings: [6, pad(55, 74, 4)], choir: [5, pad(55, 72)], cello: [6, thread(48, 60)], bass: [7, bass(["R/12 w/4"])] } },
+      { chords: POND_C1, band: { flute: [10, high(POND_1)], horn: [6, same(0)], piano2: [7, play(HUM)], strings: [6, pad(55, 74, 4)], choir: [5, pad(55, 72)], bass: [7, bass(["R/12 w/4", "R/16"])], glass: [4, play("-/8 5/4 6/4")] } },
+    ],
+    few: [
+      { chords: POND_C1, band: { piano: [10, POND_1], piano2: [6, play(["0/4 2/4 3/4 2/4"])], cello: [6, thread(48, 60)] } },
+      { chords: POND_C2, band: { ocarina: [10, POND_2], piano2: [7, play(HUM)], strings: [6, pad(55, 72)] } },
+      { chords: POND_C1, band: { flute: [10, high(POND_1)], piano2: [7, play(HUM)], strings: [6, pad(55, 72)], bass: [6, bass(["R/16"])] } },
+    ],
+  });
+};
+
+// You drove him off. The bell goes back down the road, and that's all of
+// it: this one stops.
+const gone = () => {
+  const THIN = "g4/12 eb/4 | bb4/12 -/4 | ab4/8 c5/8 | f4/12 -/4 | g/12 eb/4 | c5/12 -/4 | -/16 | -/16";
+  const few = [
+    { chords: POND_C1, band: { ocarina: [10, POND_1], harp: [7, play(["0/4 2/4 3/4 4/4"])], strings: [6, pad(55, 72)], cello: [6, thread(48, 60)] } },
+    { chords: "Eb Cm7 Abadd9 Bb | Eb/G Abmaj7 Fm7 Bb7sus4", band: { piano: [7, THIN], ghosts: [5, pad(55, 72, 2)], tower: [4, BELL] } },
+    { chords: "Cm Abmaj7 Fm7 Eb", band: { piano: [5, "g4/12 eb/4 | bb4/16 | -/16 | -/16"], ghosts: [3, pad(55, 70, 2)], tower: [3, BELL] } },
+  ];
+  return song({ name: "One Hill Fewer", where: "You drove him off", by: "New", tempo: 69, bar: 16, mode: "Eb F G Ab Bb C D", hall: 1.5, start: 1, least: 1, calm: true, once: true, full: few, few });
+};
+
+// The blue cave. Water, mostly.
+const cave = () => {
+  const A = "-/8 e6/8 | -/16 | -/4 b5/12 | -/16 | -/8 d6/8 | -/16 | a5/4 b/4 e/8 | -/16";
+  const B = "-/8 c6/8 | b5/16 | -/8 a5/4 g/4 | e/16 | -/8 a5/8 | c6/8 b5/8 | -/8 a5/4 f/4 | e/12 -/4";
+  const CA = "Amadd9 Amadd9 Em7 Em7 Fmaj7 Fmaj7 Amadd9 Amadd9";
+  const CB = "Fmaj7 Em7 Am7 Em7 Fmaj7 Am7/E Dm7 Em7";
+  const DRIP = ["-/6 4/2 -/8", "-/16", "-/10 6/2 -/4", "-/2 5/2 -/12"];
+  const M = { b: "bb" };
+  return song({
+    name: "Blue", where: "The cave, before the torch", by: "New", tempo: 66, bar: 16, mode: "A B C D E F G", hall: 1.6, soft: -9, fight: "fight", calm: true,
+    full: [
+      { chords: CA, band: { glass: [10, A], ghosts: [6, pad(55, 70, 2)], harp: [5, play(DRIP)], cello: [5, thread(45, 57)] } },
+      { chords: CB, band: { glass: [10, B], ghosts: [6, pad(55, 70, 3)], marimba: [5, play(DRIP)], cello: [6, thread(45, 57)], harp: [5, play(["0/4 2/4 3/4 4/4", "-/16"])] } },
+    ],
+    dark: { parts: [[bend(A, M), "Amadd9 Am Gm7 Gm7 Bbmaj7 Bbmaj7 Am Am"], [bend(B, M), "Fmaj7 Gm Am7 C7 Fmaj7 Am7/E Dm Dm"]], mode: "A Bb C D E F G",
+      step: ["R/2' -/14"], creep: ["R/2' -/6 R/2' -/6"], heart: "K--K------------", colour: ["marimba", 4, play(DRIP)] },
+    few: [
+      { chords: CA, band: { glass: [10, A], ghosts: [6, pad(55, 70, 2)], marimba: [5, play(DRIP)] } },
+      { chords: CB, band: { glass: [10, B], ghosts: [6, pad(55, 70, 2)], marimba: [5, play(DRIP)], cello: [6, thread(45, 57)] } },
+    ],
+  });
+};
+
+/* ================ short ones, played over the top ================ */
+
+// You found a torch. It's on fire. That's the good part.
+const torch = () => jingle({
+  name: "It's on Fire", where: "The torch", by: "New", tempo: 116, bar: 16, mode: "D E F# G A B C#", hall: 1.3,
+  form: [{ chords: "Gmaj7,A6 D/F#,G6 Em7,A7 D D", band: {
+    trumpet: [10, "d5/2 d/2 g/4 a/6 e/2 | f#/4 a/4 b/4 a/4 | g/4 f#/2 e/2 a/4 c#6/4 | d/16 | -/16"], horn: [7, pad(55, 69)], strings: [7, pad(57, 76, 4)], fiddle: [6, under(4)],
+    harp: [8, play(["0/1 1/1 2/1 3/1 4/1 5/1 6/1 7/1 0/1 1/1 2/1 3/1 4/1 5/1 6/1 7/1", "0/2 2/2 4/2 6/2 0/2 2/2 4/2 6/2"], { 5: "-/16" })], glass: [5, play("-/16", { 4: "4/2 5/2 6/2 7/2 -/8" })],
+    bass: [8, bass(["R/8 R/8"], { 4: "R/16", 5: "-/16" })], drum: [6, beat("r-r-r-r-r-r-rrrr", { 2: "b---n---b---n---", 3: "b---n---n-n-nnnn", 4: "z---------------", 5: "----------------" })],
+  } }],
+});
+
+// Something in a chest.
+const find = () => jingle({
+  name: "Ooh", where: "A chest", by: "New", tempo: 132, bar: 16, mode: "G A B C D E F#",
+  form: [{ chords: "Cmaj7,D G", band: { ocarina: [10, "e5/2 g/2 a/2 b/2 d6/4 a5/4 | b/10 -/6"], harp: [8, play(["0/2 1/2 2/2 3/2 0/2 2/2 3/2 5/2", "0/1 2/1 4/1 5/1 6/1 7/1 -/10"])], glass: [6, play("-/16", { 2: "5/4 6/4 -/8" })], pizz: [7, bass(["R/8 R/8", "R/4 -/12"])] } }],
+});
+
+// A town's lamp, lit. Hers, the first two bars of it.
+const lamp = () => jingle({
+  name: "Somebody's Up", where: "A town's lamp", by: "New", tempo: 88, bar: 12, mode: "G A B C D E F#", hall: 1.3,
+  form: [{ chords: "Cadd9 D6 Gadd9 G", band: { ocarina: [10, "b4/6 c5/2 d/4 | f#/6 e/2 d/4 | g/12 | -/12"], harp: [8, play(["0/2 1/2 2/2 3/2 4/2 5/2"], { 4: "-/12" })], choir: [6, pad(55, 72)], strings: [6, pad(55, 74)], glass: [5, play("-/12", { 3: "5/4 6/4 7/4" })], bass: [7, bass(["R/12"])] } }],
+});
+
+// That's that dealt with.
+const cheer = () => jingle({
+  name: "That's That", where: "A fight won", by: "New", tempo: 144, bar: 16, mode: "G A B C D E F#",
+  form: [{ chords: "C,D G,C G", band: { trumpet: [10, "e5/4 g/4 f#/2' d/2' a/4 | b/6 g/2 c6/4 a5/4 | b/4 g/8 -/4"], fiddle: [7, under(3)], lute: [8, play(["c/2 u/1 u/1 u/2 u/2 c/2 u/1 u/1 u/2 u/2"], { 3: "c/8 -/8" })], horn: [6, pad(52, 67)], bass: [8, bass(["R/4 R/4 V/4 w/4"], { 3: "R/8 -/8" })], drum: [6, beat(["k---n---k-k-n---", "--h---h---h---h-"], { 3: ["z---k-----------"] })] } }],
+});
+
+// Something picks you up, very carefully.
+const carried = () => jingle({
+  name: "Very Carefully", where: "Carried home", by: "New", tempo: 66, bar: 16, mode: "Eb F G Ab Bb C D", hall: 1.5,
+  form: [{ chords: "Eb Cm7 Abadd9 Ebadd9", band: { piano: [10, "g4/12 eb/4 | bb4/16 | ab4/8 c5/4 bb4/4 | g/16"], strings: [6, pad(55, 72)], cello: [7, thread(48, 60)], bass: [6, bass(["R/16"])], tower: [4, BELL] } }],
+});
+
+export const TUNES = shelf({ title, story, kingdom, town, seaside, desert, forest, field, meadow, fight, grounds, halls, cellars, tower, duel, boss, umber, camp, roof, won, cave, pondman, rest, gone });
+
+// These don't go round. They play once, over whatever's on.
+export const JINGLES = shelf({ torch, find, lamp, cheer, carried });
 
 export const TUNE_IDS = Object.keys(TUNES);

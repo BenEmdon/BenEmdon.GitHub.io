@@ -2,9 +2,8 @@
   The Long Road to Dawnspire: the audio layer.
 
   It has its own clock and nothing else in the game can touch it. The
-  game says five things: which scene this is, whether there's a fight on,
-  how much is going on, whether there's a monster about, and that a noise
-  happened. It never says "play":
+  game says where it is, whether there's a fight on, how much is going on,
+  whether there's a monster about, and that something just happened. It never says "play":
   saying the same thing twice does nothing, however often, so no amount of
   walking, tapping or opening menus can start a tune over.
 
@@ -36,7 +35,7 @@
   the rest is made ahead and waits.
 */
 
-import { TUNES } from "./tunes.js?v=n5";
+import { TUNES, JINGLES, tuneSteps } from "./tunes.js?v=n6";
 
 const AUDIO = new URL("../../audio/", import.meta.url).href;
 const FILES = {
@@ -48,11 +47,22 @@ const FILES = {
   piano: [[60, "piano-60.mp3"], [72, "piano-72.mp3"], [84, "piano-84.mp3"]],
 };
 const RATE = 32000;
-const KEEP = 6; // takes held in memory at once; a phone hasn't much
+const PHONE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+const KEEP = PHONE ? 4 : 6; // takes held in memory at once; a phone hasn't much
 const LOUD = [0.68, 0.84, 1, 0.76, 0.86]; // one or two, a few, everybody; a monster near, very near
 const HOLD = 6; // seconds it has to have been quieter before anybody leaves
 const CALM = 0.6; // and how much of that before a monster's forgotten
 const FILL = [18, 50]; // when the rest join in, if the game never says
+const MUTED = "lamplight-quiet"; // where the sound button's last answer is kept
+
+// What the game calls a place, and the tune it has. A place that isn't here
+// or in tunes.js keeps whatever's on.
+const PLACES = {
+  home: "kingdom", wick: "kingdom", nearly: "town", lowdamp: "town", underbough: "town", lastorders: "town",
+  dunes: "desert", ruins: "cellars", beach: "seaside", field: "meadow", bigfield: "meadow", raft: "field", river: "field",
+  quiet: "camp", rest: "camp", shrine: "camp", side: "cave", gardens: "grounds", castle: "halls", spire: "tower", dawnspire: "tower",
+  landlord: "boss", captain: "boss", tangle: "boss", undertow: "boss", pond: "pondman", asleep: "rest", driven: "gone", ending: "won",
+};
 
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 
@@ -102,7 +112,7 @@ async function recordings() {
 async function hire() {
   const raw = await recordings();
   try {
-    const worker = new Worker(new URL("./band-worker.js?v=n5", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./band-worker.js?v=n6", import.meta.url), { type: "module" });
     await new Promise((yes, no) => {
       const late = setTimeout(() => no(new Error("no answer")), 8000);
       worker.onerror = (e) => { clearTimeout(late); no(e); };
@@ -115,9 +125,9 @@ async function hire() {
     worker.onerror = () => { for (const w of waiting.values()) w.no(new Error("the band stopped")); waiting.clear(); };
     return (id, take) => new Promise((yes, no) => { job += 1; waiting.set(job, { yes, no }); worker.postMessage({ job, id, take }); });
   } catch {
-    const { perform, tuneUp } = await import("./band.js?v=n5");
+    const { perform, tuneUp } = await import("./band.js?v=n6");
     const sets = tuneUp(raw);
-    return async (id, take) => perform(TUNES[id].takes[take], sets);
+    return async (id, take) => perform((TUNES[id] || JINGLES[id]).takes[take], sets);
   }
 }
 
@@ -141,6 +151,8 @@ export class Sound {
     this.left = new Map(); // how far into each tune you'd got
     this.made = new Map(); // tunes already played through, oldest first
     this.band = null;
+    this.bits = new Map(); // the short ones, ready to go
+    this.late = 0; // how much of a night it is
     this.last = {};
     this.log = []; // every start and stop, for checking
   }
@@ -158,7 +170,9 @@ export class Sound {
       this.out.connect(this.ctx.destination);
       this.music = this.ctx.createGain();
       this.music.gain.value = 0.8;
-      this.music.connect(this.out);
+      this.under = this.ctx.createGain(); // everything steps back for a jingle
+      this.music.connect(this.under);
+      this.under.connect(this.out);
       this.noises = this.ctx.createGain();
       this.noises.gain.value = 0.85;
       this.noises.connect(this.out);
@@ -170,9 +184,25 @@ export class Sound {
     this.follow();
   }
 
+  // Everything a page needs to do, in one go. Nothing makes a sound before
+  // somebody presses something. The sound button's last answer is
+  // remembered. A phone that takes the sound away for a call gives it back
+  // on the next press.
+  attach(root = document) {
+    this.keeps = true;
+    try { this.quiet = localStorage.getItem(MUTED) === "1"; } catch { /* default */ }
+    const press = () => this.wake();
+    for (const kind of ["pointerup", "touchend", "click", "keydown"]) root.addEventListener(kind, press, { passive: true });
+    document.addEventListener("visibilitychange", () => this.look(document.hidden));
+    window.addEventListener("pagehide", () => this.look(true));
+    window.addEventListener("pageshow", () => this.look(document.hidden));
+    return this;
+  }
+
   // The sound button.
   mute(quiet) {
     this.quiet = quiet;
+    if (this.keeps) try { localStorage.setItem(MUTED, quiet ? "1" : "0"); } catch { /* this visit */ }
     if (quiet) {
       this.on = false;
       this.drop(0.08);
@@ -188,12 +218,39 @@ export class Sound {
     else this.ctx.resume().catch(() => {});
   }
 
-  scene(name) {
+  // Where we are: anything in PLACES, or a tune's own name.
+  scene(place) {
+    let name = place;
+    if (place) {
+      const key = String(place).toLowerCase().replace(/[^a-z]/g, "");
+      name = PLACES[key] || key;
+      if (!TUNES[name]) { this.log.push(["what's", String(place)]); return; }
+    }
+    this.go(name);
+  }
+
+  // The same, by the tune's own name and nothing else.
+  go(name) {
     if (this.name === name) return;
     this.name = name;
     this.hot = 0;
     this.fresh();
     if (this.on) this.follow();
+  }
+
+  area(place) { this.scene(place); }
+
+  // The three moods by name. The second number is how much: 1 or 2.
+  mood(what, much = 1) {
+    this.danger(what === "monster" ? much : 0);
+    if (what !== "monster") this.energy(what === "people" ? Math.max(1, much) : 0);
+  }
+
+  // After dark everybody plays more softly, and never all of them.
+  night(v) {
+    if (!!v === !!this.late) return;
+    this.late = v ? 1 : 0;
+    this.swap();
   }
 
   heat(v) {
@@ -249,7 +306,7 @@ export class Sound {
     if (id !== this.want()) return Math.max(t.least || 0, t.start || 0);
     const fear = this.hot ? 0 : this.fear;
     if (fear && t.takes.length > 3) return 2 + fear;
-    return Math.max(t.least || 0, this.level, fear ? 1 : 0);
+    return Math.max(t.least || 0, this.late && !this.hot && !t.least ? Math.min(1, this.level) : this.level, fear ? 1 : 0);
   }
 
   // The tune there ought to be.
@@ -317,7 +374,7 @@ export class Sound {
     this.drop(fight ? 0.25 : slow ? 1.2 : 0.5);
     const { ctx } = this;
     const at = ctx.currentTime + 0.03;
-    const from = fight ? 0 : Math.min(this.left.get(id) || 0, tune.to - 0.05);
+    const from = fight || TUNES[id].once ? 0 : Math.min(this.left.get(id) || 0, tune.to - 0.05);
     const all = ctx.createGain();
     all.gain.setValueAtTime(0.0001, at);
     all.gain.linearRampToValueAtTime(1, at + (slow ? 0.8 : from ? 0.5 : 0.02));
@@ -326,7 +383,7 @@ export class Sound {
     this.deck.now = this.enter(this.deck, tune, take, at, 0);
     this.log.push(["start", id, Math.round(from * 10) / 10, take]);
     this.swap();
-    this.ahead();
+    this.ahead().then(() => this.pack());
     clearInterval(this.filling);
     const since = ctx.currentTime;
     this.filling = setInterval(() => {
@@ -410,9 +467,8 @@ export class Sound {
     gain.connect(deck.all);
     const src = ctx.createBufferSource();
     src.buffer = tune.buffer;
-    src.loop = true;
-    src.loopStart = tune.from;
-    src.loopEnd = tune.to;
+    src.loop = !TUNES[deck.id].once;
+    if (src.loop) { src.loopStart = tune.from; src.loopEnd = tune.to; }
     src.connect(gain);
     src.start(at, this.where(at, deck));
     return { src, gain, take };
@@ -442,13 +498,14 @@ export class Sound {
   jump(id, at) {
     if (this.deck && this.deck.id === id) this.drop(0.06);
     this.left.set(id, at);
-    if (this.name === id) this.follow(); else this.scene(id);
+    if (this.name === id) this.follow(); else this.go(id);
   }
 
   // How far into the tune this is, or will be.
   where(when = this.ctx ? this.ctx.currentTime : 0, d = this.deck) {
     if (!d) return 0;
     const t = Math.max(0, when - d.at) + d.from;
+    if (TUNES[d.id].once) return Math.min(t, d.to);
     return t < d.to ? t : d.back + ((t - d.to) % (d.to - d.back));
   }
 
@@ -462,6 +519,92 @@ export class Sound {
     try { d.now.src.stop(t + over + 0.3); } catch { /* already gone */ }
     this.log.push(["stop", d.id]);
     this.deck = null;
+  }
+
+  /* ---------- short ones ---------- */
+
+  // One of the jingles, over the top. The tune steps back for it and
+  // carries on underneath. Resolves when it's done.
+  async jingle(id) {
+    if (!this.on || !JINGLES[id]) return;
+    const asked = this.ctx.currentTime;
+    let bit;
+    try { bit = await this.bit(id); } catch { return; }
+    if (!this.on || this.ctx.currentTime - asked > 2) return; // too late to mean anything
+    const { ctx } = this;
+    const t = ctx.currentTime + 0.02;
+    const long = bit.duration;
+    const g = this.under.gain;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(0.12, t, 0.04);
+    g.setTargetAtTime(1, t + long - 2.2, 0.5);
+    if (this.over) try { this.over.stop(t + 0.05); } catch { /* already gone */ }
+    const src = ctx.createBufferSource();
+    src.buffer = bit;
+    if (!this.solo) { this.solo = ctx.createGain(); this.solo.gain.value = 0.8; this.solo.connect(this.out); }
+    src.connect(this.solo);
+    src.start(t);
+    this.over = src;
+    this.log.push(["jingle", id]);
+    await new Promise((yes) => { setTimeout(yes, (long - 2) * 1000); });
+  }
+
+  bit(id) {
+    if (!this.bits.has(id)) {
+      if (!this.band) { this.band = hire(); this.band.catch(() => { this.band = null; }); }
+      const p = this.band.then((play) => play(id, 0)).then(({ chans, frames, rate }) => {
+        const buffer = this.ctx.createBuffer(2, frames, rate);
+        chans.forEach((d, c) => buffer.getChannelData(c).set(d));
+        return buffer;
+      });
+      this.bits.set(id, p);
+      p.catch(() => this.bits.delete(id));
+    }
+    return this.bits.get(id);
+  }
+
+  // Have them all ready, once there's nothing more pressing.
+  async pack() {
+    for (const id of Object.keys(JINGLES)) { if (!this.on) return; try { await this.bit(id); } catch { return; } }
+  }
+
+  // One deep bell, a long way off (0) to right here (1). It waits for the
+  // next bar, and it's on whatever chord's there.
+  bell(near = 0) {
+    if (!this.on || !this.ctx || this.ctx.state !== "running") return;
+    const { ctx, deck } = this;
+    let at = ctx.currentTime + 0.05;
+    let root = 2; // a D, if nobody's playing
+    if (deck && deck.now) {
+      const t = TUNES[deck.id];
+      at = this.next(deck, (t.bar * 15) / t.tempo);
+      const { sections } = t.takes[deck.now.take];
+      const step = Math.round((this.where(at, deck) * t.tempo) / 15) % tuneSteps(t);
+      const s = sections.find((x) => step < x.from + x.bars * t.bar) || sections[0];
+      root = s.at(step - s.from).bass;
+    }
+    if (at < (this.rung || 0)) return; // it's already on its way
+    this.rung = at + 0.5;
+    const v = Math.max(0, Math.min(1, near));
+    const f = hz(45 + ((root - 45) % 12 + 12) % 12);
+    const dull = ctx.createBiquadFilter();
+    dull.type = "lowpass";
+    dull.frequency.value = 500 + 3500 * v * v;
+    const all = ctx.createGain();
+    all.gain.value = 0.06 + 0.2 * v;
+    dull.connect(all).connect(this.out);
+    for (const [ratio, loud, long] of [[0.5, 0.5, 6], [1, 1, 5], [1.19, 0.18, 3], [1.5, 0.22, 2.6], [2, 0.55, 2.8], [3.01, 0.2, 1.4], [4.1, 0.1, 0.8]]) {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = f * ratio;
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(loud, at + 0.008 + 0.05 * (1 - v));
+      g.gain.exponentialRampToValueAtTime(0.0005, at + long);
+      o.connect(g).connect(dull);
+      o.start(at);
+      o.stop(at + long + 0.05);
+    }
+    this.log.push(["bell", Math.round(v * 10) / 10]);
   }
 
   /* ---------- noises ---------- */

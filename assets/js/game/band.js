@@ -425,7 +425,8 @@ export function perform(tune, sets) {
   const back = tune.loop || 0;
   const over = back ? Math.min(steps - back, Math.ceil(3 / step)) : 0;
   const round = Math.round((steps - back) * step * RATE); // once round, in whole samples
-  const frames = Math.round((steps + over) * step * RATE);
+  const tail = tune.once ? 2.5 : 0; // room to ring
+  const frames = Math.round(((steps + over) * step + tail) * RATE);
   const L = new Float32Array(frames);
   const R = new Float32Array(frames);
   const send = new Float32Array(frames);
@@ -489,7 +490,7 @@ export function perform(tune, sets) {
     d.set(filter(run, air).subarray(512));
   }
   // The same loudness for every tune, with the peaks rounded off.
-  const gain = 10 ** ((LOUD - loudness([L, R])) / 20);
+  const gain = 10 ** ((LOUD + (tune.soft || 0) - loudness([L, R])) / 20);
   let squeezed = 0;
   for (const d of [L, R]) for (let i = 0; i < frames; i += 1) {
     const v = d[i] * gain;

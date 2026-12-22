@@ -10,15 +10,15 @@
 */
 
 import { setUpPage, themeWatchers } from "./game/page.js?v=k1";
-import { Sound } from "./game/sound.js?v=n5";
-import { TUNES, tuneSteps } from "./game/tunes.js?v=n5";
+import { Sound } from "./game/sound.js?v=n6";
+import { TUNES, JINGLES, tuneSteps } from "./game/tunes.js?v=n6";
 
 const GROUPS = [
-  ["the big field, two ways. All three moods", ["meadow", "field"]],
-  ["the road", ["kingdom", "town", "seaside", "desert", "forest"]],
+  ["the road", ["kingdom", "town", "desert", "seaside", "cave", "forest", "meadow", "field"]],
   ["the castle", ["grounds", "halls", "cellars", "tower"]],
   ["fights", ["fight", "duel", "boss", "umber"]],
-  ["the story", ["title", "story", "camp", "roof", "won"]],
+  ["the story", ["title", "story", "camp", "roof"]],
+  ["the pond man, and both endings", ["pondman", "rest", "gone", "won"]],
 ];
 
 setUpPage("tuning up", () => {
@@ -36,13 +36,21 @@ setUpPage("tuning up", () => {
       <small data-time></small>
       <canvas class="tunes__roll" data-roll height="40" aria-hidden="true"></canvas>
       <p class="tunes__band" data-band></p>
-    </li>`).join("")}</ul>`).join("");
+    </li>`).join("")}</ul>`).join("") + `<h3 class="tunes__group">short ones, over the top</h3>
+    <ul class="tunes">${Object.keys(JINGLES).map((id) => `<li>
+      <button type="button" class="gbtn tunes__play" data-bit="${id}" aria-label="Play ${JINGLES[id].name}">play</button>
+      <div><b>${JINGLES[id].name}</b><span>${JINGLES[id].where}</span></div>
+    </li>`).join("")}<li>
+      <button type="button" class="gbtn tunes__play" data-bell aria-label="Ring the bell">ring</button>
+      <div><b>A bell, a long way off</b><span>Nearer every time you ring it. Try it over a tune</span></div>
+    </li></ul>`;
 
   const moods = [...document.querySelectorAll("[data-mood]")];
   const says = document.querySelector("[data-mood-says]");
   let mood = "quiet";
   let near = 1; // how close the monster's got
   let creeping = 0;
+  let rung = 0;
   sound.hold = 0.2; // no waiting about to hear them leave, not here
   sound.bridge = false;
   const takeOf = (id) => { const t = TUNES[id]; return mood === "monster" ? (t.takes[3] ? 2 + near : 2) : mood === "people" ? 2 : t.least || 0; };
@@ -51,7 +59,7 @@ setUpPage("tuning up", () => {
     sound.danger(mood === "monster" ? near : 0);
   };
   const fill = () => {
-    for (const li of root.querySelectorAll("li")) {
+    for (const li of root.querySelectorAll("li[data-id]")) {
       const { id } = li.dataset;
       const t = TUNES[id].takes[takeOf(id)];
       const lead = t.parts.flatMap((p) => p.notes.filter((n) => n.lead));
@@ -104,7 +112,7 @@ setUpPage("tuning up", () => {
       play.setAttribute("aria-pressed", String(mine));
       play.setAttribute("aria-label", `${mine ? "Stop" : "Play"} ${t.name}`);
       if (!mine) small.textContent = time(seconds);
-      if (!mine) { rows.get(id).band.textContent = mood === "monster" && TUNES[id].fight && !TUNES[id].takes[3] ? "No uneasy version yet." : ""; rows.get(id).said = null; }
+      if (!mine) { rows.get(id).band.textContent = ""; rows.get(id).said = null; }
     }
   };
   const start = (id, at = 0) => {
@@ -127,7 +135,10 @@ setUpPage("tuning up", () => {
     turn();
   });
   root.addEventListener("click", (e) => {
-    const li = e.target.closest("li");
+    const bit = e.target.closest("[data-bit]");
+    if (bit) { sound.wake(); sound.jingle(bit.dataset.bit); return; }
+    if (e.target.closest("[data-bell]")) { sound.wake(); sound.bell((rung % 5) / 4); rung += 1; return; }
+    const li = e.target.closest("li[data-id]");
     if (!li) return;
     const { id } = li.dataset;
     if (e.target.closest("[data-play]")) {
