@@ -12,7 +12,7 @@ export const INK = {
   a: "#bcd26c", b: "#8fbc5e", c: "#5da24e", d: "#3e7f45", e: "#2b5c46", f: "#1e4534", // greens, light to deep
   j: "#c79a5b", i: "#9a6d3f", g: "#6e4a2c", h: "#4c331e", // wood
   k: "#f2cf6b", l: "#fdfdff", m: "#f2ead8", n: "#e3cf98", o: "#cdb27a", p: "#a98b58", // accents, the road
-  q: "#2e62a7", r: "#5e8ec5", s: "#9dbfe1", t: "#dfeef6", // sky and water
+  q: "#2e62a7", r: "#5e8ec5", s: "#9dbfe1", t: "#dfeef6", $: "#bfd7ec", // sky and water
   u: "#d5d8d3", v: "#a9b2b4", w: "#78869a", x: "#4c5b77", // stone
   A: "#4a66d0", y: "#1f3fb5", z: "#15256e", B: "#0d1747", N: "#141a33", // cobalt, and the dark
   G: "#d9534a", H: "#8f2d3c", I: "#f0a3a3", J: "#e8893a", K: "#a84e22", // reds
@@ -42,6 +42,31 @@ export class Sheet {
 
 export function sky(s, to, tones = "qrs", x0 = 0, x1 = s.w) { const n = tones.length; for (let y = 0; y < to; y += 1) for (let x = x0; x < x1; x += 1) { const v = (y / to) * n - 0.25 + half(x, y) * 0.95; s.set(x, y, tones[Math.max(0, Math.min(n - 1, Math.floor(v)))]); } }
 export function cloud(s, x, y, k = 1) { s.oval(x, y, 11 * k, 2.4 * k, "t"); s.oval(x + 7 * k, y - 2 * k, 6 * k, 2 * k, "t"); s.oval(x - 4 * k, y - 1.6 * k, 4.4 * k, 1.8 * k, "t"); }
+// One great heap of summer cloud: round puffs, white where the light lands, blue
+// underneath, thinning into the sky along the bottom.
+export function heapcloud(s, cx, base, w, tall, seed = 1) {
+  const puffs = [];
+  const add = (x, y, r) => puffs.push([x, y, r]);
+  for (let i = 0; i < 74; i += 1) { // big ones low down, small ones round the top
+    const u = grain(i, 1, seed) * 2 - 1;
+    const crown = (0.62 + 0.38 * Math.cos(u * 4.4 + seed)) * (1 - Math.abs(u) ** 2.2);
+    const up = crown * tall * Math.sqrt(grain(i, 2, seed));
+    add(cx + u * w * 0.52, base - up, w * (0.045 + 0.05 * grain(i, 3, seed)) * (1.75 - (up / tall) * 0.95) * (1.1 - Math.abs(u) * 0.5));
+  }
+  puffs.sort((a, b) => a[1] - b[1]);
+  // Which puff's in front, one puff at a time. Much quicker than asking every dot.
+  const own = new Int16Array(s.w * s.h).fill(-1);
+  puffs.forEach(([a, b, r], n) => { const q = r * 0.86; for (let y = Math.max(0, Math.ceil(b - q)); y <= Math.min(s.h - 1, base + 2, b + q); y += 1) { const half1 = r * Math.sqrt(Math.max(0, 1 - ((y - b) / q) ** 2)); for (let x = Math.max(0, Math.ceil(a - half1)); x <= Math.min(s.w - 1, a + half1); x += 1) own[y * s.w + x] = n; } });
+  for (let y = 0; y < Math.min(s.h, base + 3); y += 1) for (let x = 0; x < s.w; x += 1) {
+    const p = puffs[own[y * s.w + x]];
+    if (!p) continue;
+    const on = [(x - p[0]) / p[2], (y - p[1]) / (p[2] * 0.86)];
+    const low = (y - (base - tall * 0.42)) / (tall * 0.42); // 0 half way down, 1 at the bottom
+    if (low > 0.72 && bayer(x, y) / 16 < (low - 0.72) * 3.4) continue;
+    const v = 0.27 + on[0] * 0.2 + on[1] * 0.36 + Math.max(0, low) * 0.34 + ((x - cx) / w) * 0.2;
+    s.tone(x, y, Math.max(0, Math.min(0.99, v)), ["l", "l", "t", "$", "s"], 0.8);
+  }
+}
 // A round hill, lit from the upper left.
 export function hill(s, top, to, tones = "cde", steep = 18) { for (let x = 0; x < s.w; x += 1) { const y0 = Math.round(top(x)); const lean = (top(x + 3) - top(x - 3)) / 6; for (let y = y0; y < to; y += 1) { const d = y - y0; if (d < 1) s.set(x, y, tones[0]); else s.tone(x, y, Math.min(0.99, 0.3 + (d / steep) * 0.55 - lean * 0.5), tones, 1.1); } } }
 export function stone(s, x0, y0, w, h, teeth = true, tones = "uvwx") {
@@ -150,10 +175,10 @@ function pondman(s, x0, y0, r) {
 export function title(ctx, t, { w, h, logo = null, hero = null, at = 0.5 }) {
   const p = titlePlan(w, h), key = `${w}x${h}`, s1 = t / 1000;
   const { ground, man, base } = p, far = (x) => base - 10 - Math.sin(x / 38 + 1) * 6 - Math.sin(x / 17 + 2) * 3;
-  ctx.drawImage(still("sky" + key, () => { const s = new Sheet(w, h); sky(s, base + 6); return s.canvas(); }), 0, 0);
+  ctx.drawImage(still("sky" + key, () => { const s = new Sheet(w, h); sky(s, base + 6); heapcloud(s, Math.round(w * (p.tall ? 0.3 : 0.6)), base - (p.tall ? 34 : 24), Math.round(w * (p.tall ? 1.05 : 0.46)), Math.round((p.tall ? 0.52 : 0.4) * base), 5); return s.canvas(); }), 0, 0);
   // clouds, a dot at a time
   const puff = still("cloud1", () => { const s = new Sheet(28, 9); cloud(s, 12, 6); return s.canvas(); }), n = Math.max(5, Math.round((w * base) / 9000));
-  for (let i = 0; i < n; i += 1) { const y = Math.round(p.tall ? h * 0.05 + grain(i, 2, 7) * base * 0.62 : 6 + grain(i, 2, 7) * base * 0.6); if (logo && p.tall && y > p.logo[1] - 14 && y < p.logo[1] + 84) continue; const x = Math.floor((grain(i, 1, 7) * (w + 60) + s1 * (0.9 + grain(i, 3, 7))) % (w + 60)) - 30; if (logo && !p.tall && Math.abs(x + 12 - p.logo[0]) < 112 && y > p.logo[1] - 14 && y < p.logo[1] + 84) continue; ctx.drawImage(puff, x, y); }
+  for (let i = 0; i < n; i += 1) { const y = Math.round(p.tall ? h * 0.05 + grain(i, 2, 7) * base * 0.62 : 6 + grain(i, 2, 7) * base * 0.6); if (y > base * (p.tall ? 0.3 : 0.34)) continue; if (logo && p.tall && y > p.logo[1] - 14 && y < p.logo[1] + 84) continue; const x = Math.floor((grain(i, 1, 7) * (w + 60) + s1 * (0.9 + grain(i, 3, 7))) % (w + 60)) - 30; if (logo && !p.tall && Math.abs(x + 12 - p.logo[0]) < 112 && y > p.logo[1] - 14 && y < p.logo[1] + 84) continue; ctx.drawImage(puff, x, y); }
   ctx.drawImage(still("far" + key, () => { const s = new Sheet(w, h); hill(s, far, h, "cde", 26); for (let i = 0; i < w / 26; i += 1) { const x = Math.round(i * 26 + grain(i, 4, 3) * 18); if (Math.abs(x - p.tx) > 50) tree(s, x, Math.round(far(x)) + 2, 3 + Math.floor(grain(i, 5, 3) * 2)); } dawnspire(s, p); return s.canvas(); }), 0, 0);
   // the green he sits on, Wick, and the road coming down through it
   ctx.drawImage(still("green" + key, () => {
