@@ -65,7 +65,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .is-title .lf-btn { font-size: 19px !important; min-width: 220px; min-height: 48px; }
 .is-title .lf-btn small { display: block; font-size: 13px; opacity: 0.85; }
 .dw-hint { margin-top: 14px !important; color: #e4dcf8; }
-.is-title .dw-hint { display: inline-block; padding: 3px 12px; border-radius: 8px; background: rgba(29, 24, 56, 0.72); }
+.is-title .dw-hint { margin: 0 0 12px !important; display: inline-block; padding: 3px 12px; border-radius: 8px; background: rgba(29, 24, 56, 0.72); }
 .dw-list { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 14px; }
 .dw-big { font-size: 19px; }
 .is-who, .is-over { background: rgba(20, 16, 42, 0.9); }

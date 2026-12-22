@@ -7,10 +7,10 @@
   somebody's looking, the wind, the tide, and the way you're going.
 */
 
-import { Look } from "./look.js?v=k2";
+import { Look } from "./look.js?v=k3";
 import { LOOKS } from "./ground.js";
-import * as Stand from "./stand.js?v=k2";
-import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds, underWater } from "./castle.js?v=k2";
+import * as Stand from "./stand.js?v=k3";
+import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds, underWater } from "./castle.js?v=k3";
 
 // Ground painted past the edge of the map, for windows wider than a room.
 const PX = 6;
@@ -19,11 +19,13 @@ const DIR = { u: "up", d: "down", l: "left", r: "right" };
 const FOE = { ogre: "dune-ogre", crab: "teapot-crab", sandgolem: "sand-golem", cavewolf: "cave-wolf", woodwolf: "wood-wolf", crow: "storm-crow", boiler: "boiler-golem", longshadow: "long-shadow", nightwatch: "night-watch", lampmoths: "lamp-moths" };
 export const mapName = (id) => `map/${FOE[id] || id}`;
 // What stands on a tile that's in the way, by place. Two or three each.
-const TALLS = { wick: ["tree", "fruit", "tree"], desert: ["palm", "rock-pink", "palm"], seaside: ["rock-pink", "palm"], forest: ["tree-deep", "tree"], field: ["tree-autumn", "haystack"], cave: ["rock-grey", "rock"], ruins: ["pillar", "rock-grey"], inside: ["bookcase"], halls: ["pillar"], cellars: ["barrel"], spire: ["bookcase"] };
+const TALLS = { wick: ["tree", "fruit", "tree"], desert: ["bigrock", "palm", "bigrock"], seaside: ["rock-pink", "palm"], forest: ["tree-deep", "tree"], field: ["tree-autumn", "haystack"], cave: ["rock-grey", "rock"], ruins: ["pillar", "rock-grey"], inside: ["bookcase"], halls: ["pillar"], cellars: ["barrel"], spire: ["bookcase"] };
 const LOWS = { wick: ["crate", "barrel"], desert: ["pot", "crate"], seaside: ["lobster-pot", "barrel", "crate"], forest: ["stump", "bush"], field: ["crate", "bush2"], cave: ["rock"], ruins: ["pot"], inside: ["crate"], halls: ["crate"], cellars: ["crate"], spire: ["crate"] };
 const grain = (x, y, s = 1) => { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const pickOf = (list, x, y) => list[Math.floor(grain(x, y, 9) * list.length)];
 const STANDS = { sweeper: "gardener", "net-mender": "maid" }; // till they're drawn
+// Whose house it is by the look of it.
+const houseOf = (p, o) => (p.type === "home" ? (o.mine ? "house-red" : o.hers ? "house-rose" : "house-blue") : p.look === "seaside" ? (p.type === "town" ? "house-stilt" : "house-teal") : p.look === "desert" ? "house-sand" : `house-${["straw", "teal", "blue", "rose"][o.tone % 4 || 0]}`);
 const LINK = { ladder: "ladder", roof: "buried-roof", door: "door", well: "well", hatch: "ladder-down", "cave-mouth": "cave" };
 
 export class MapView {
@@ -84,9 +86,10 @@ export class MapView {
       else list.push({ y, z: order, paint: () => Stand.draw(ctx, name, x, y - (o.up || 0), { t, look: p.look, ...o }) });
     };
     // Things the art sorts itself, or a stand-in if it can't yet.
-    const thing = (name, x, y, tw, th, act, o = {}, order = 0) => {
-      if (!order && (Look.has(`prop/${name}`) || (name === "house" && Look.has("prop/house-red")))) room.things.push({ name: `prop/${name}`, x: x + PX, y: y + PY, w: tw, h: th, act, ...o });
-      else put(`prop/${name}`, Math.round((x + PX + tw / 2) * T), Y(y + th - 1), { act, frame: act === "open" || act === "on" || act === "lit" ? 1 : 0, ...o }, order);
+    const thing = (id, x, y, tw, th, act, o = {}, order = 0) => {
+      const name = id === "house" ? houseOf(p, o) : id;
+      if (!order && Look.has(`prop/${name}`)) room.things.push({ name: `prop/${name}`, x: x + PX, y: y + PY, w: tw, h: th, act, ...o });
+      else put(`prop/${Look.has(`prop/${name}`) ? name : id}`, Math.round((x + PX + tw / 2) * T), Y(y + th - 1), { act, t, frame: act === "open" || act === "on" || act === "lit" ? 1 : 0, ...o }, order);
     };
     for (let y = 0; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) {
       const k = p.t[y][x];
@@ -99,12 +102,12 @@ export class MapView {
     for (const e of p.exits) if (e.shut) thing("gate", e.x, e.y, 1, 1, "shut");
     for (const l of Object.values(p.links)) {
       if (l.shut) thing("sandheap", l.x, l.y, 1, 1, null, {}, -14);
-      else if (LINK[l.name]) thing(LINK[l.name], l.x, l.y, 1, 1, null, {}, l.name === "well" ? 0 : -14);
+      else if (LINK[l.name] && !(l.name === "door" && p.type === "home" && p.look !== "inside")) thing(LINK[l.name], l.x, l.y, 1, 1, null, {}, l.name === "well" ? 0 : -14);
     }
     for (const o of p.things) {
       if (o.off) continue;
       const act = { lamp: o.lit ? "lit" : o.catching ? "catching" : "dead", "torch-stand": o.lit ? "lit" : "dead", chest: o.open ? "open" : o.shaking ? "shaking" : "shut", "hum-chest": o.open ? "open" : "shut", lever: p.lever ? "on" : "off" }[o.name] || null;
-      thing(o.name === "paperbird" ? "bird" : o.name, o.x, o.y, o.w, o.h, act, { tone: o.tone || 0, turn: o.turn }, o.flat ? -14 : 0);
+      thing(o.name === "paperbird" ? "bird" : o.name, o.x, o.y, o.w, o.h, act, { tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers }, o.flat ? -14 : 0);
       if (o.name === "plate" && o.roll) put("prop/roll", X(o.x), Y(o.y) - 2, {}, -13);
     }
     for (const b of p.boats) {

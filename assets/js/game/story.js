@@ -20,7 +20,8 @@ export const LETTER = ["The light's out. It's complicated.", "Could you come? Br
 export const DRAFT = ["Dear Mum, don't be cross.", "Dear Mum, I hope you're sitting down.", "Dear Mum. How are you? I'm fine. Some of the lamps are out.", "To whoever finds this: have you got a roll?", "Dear Mum, do you remember the hill?"];
 
 export const HOME = {
-  baker: { first: ["That's ten I've made her now.", "One doesn't like to stop."], more: [["Cheese. She only likes the end bit."], ["Straight up the road and on her step. You know the way."]] },
+  plate: "Yesterday's plate. Somebody's washed it.",
+  baker: { call: "Morning! It's still warm!", first: ["That's ten I've made her now.", "One doesn't like to stop."], more: [["Cheese. She only likes the end bit."], ["Straight up the road and on her step. You know the way."]] },
   queen: [["queen", "I can't wake four hundred people over a bird, dear."], ["guard", "Nine nights dark? I've had longer naps."], ["queen", "You're having one now."]],
   queenMore: [["She did write. Look.", "\"Having a lovely time. Do not come. Yours, The Princess.\""], ["She's never once called herself The Princess."]],
   guardMore: [["That hill? That's always been there."], ["I'm not asleep. This is how I stand."]],
