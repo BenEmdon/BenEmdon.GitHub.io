@@ -45,19 +45,19 @@ export const HOME = {
 };
 
 export const WICK = {
-  look: "wick", mood: "A small town with blue roofs at sunrise, a round pond with four little ones beside it, long grass, and one green hill sitting right behind the houses.",
+  look: "wick", mood: "A small town with blue roofs at sunrise, a round pond, long grass, and one green hill sitting right behind the houses.",
   map: [
     ".......:.......",
     ".o.....:.....o.",
-    "..bbb..:..bbb..",
     ".......:.......",
-    "..~~~..:....,,.",
-    ".~~~~~.:....,,.",
+    ".......:.......",
+    "..~~...:....,,.",
+    ".~~~~..:....,,.",
     ".~~~~~.:.......",
-    ".~~~~~.:.o.....",
-    "..~~~..:.......",
+    "..~~~~.:.o.....",
+    "...~~..:.......",
     ".......:.......",
-    "~.~.~.~:.....o.",
+    ".......:.....o.",
     ".......:.......",
     ".......::::::..",
     ".o.....:.......",
@@ -76,9 +76,9 @@ export const WICK = {
   put: [
     P("house", 3, 21, 3, 2, { mine: true }),
     P("bakery", 1, 14, 3, 2), P("house", 11, 14, 3, 2, { hers: true, tone: 1 }), P("plate", 12, 16, 1, 1, { flat: true }),
-    P("shed", 12, 10, 2, 2), P("steps", 9, 8, 3, 2, { palace: true }), P("lamp", 8, 18, 1, 1, { town: "wick", nest: true }), P("well", 11, 19, 1, 1), P("sign", 8, 1, 1, 1),
+    P("shed", 12, 10, 2, 2), P("gatehouse", 9, 8, 3, 2, { palace: true }), P("lamp", 8, 18, 1, 1, { town: "wick", nest: true }), P("well", 11, 19, 1, 1), P("sign", 8, 1, 1, 1),
   ],
-  people: [["baker", 4, 16, "r"], ["queen", 8, 12, "l"], ["guard", 9, 13, "l"], ["smith", 12, 12, "l"], ["pip", 6, 2, "r"], ["osk", 10, 5, "l"]],
+  people: [["baker", 4, 16, "r"], ["queen", 8, 12, "l"], ["guard", 9, 13, "l"], ["smith", 10, 11, "d"], ["pip", 6, 2, "r"], ["osk", 9, 3, "l"]],
 };
 
 /* ---------- the desert ---------- */
@@ -419,7 +419,7 @@ const WATER = [
 
 export const QUIET = {
   ...QUIET2,
-  desert: { mood: "An orange palace standing in a still, perfectly round lake with not a ripple on it. Four small round pools sit along one side.", map: [
+  desert: { mood: "An orange palace standing in a still, perfectly round lake with not a ripple on it.", map: [
     ".............",
     ".o.........o.",
     ".............",
@@ -431,11 +431,11 @@ export const QUIET = {
     "..~~~~...~~..",
     "...~~~===~...",
     ".............",
-    "..~..~..~..~.",
+    ".............",
     "......:......",
     "......:......",
   ], put: [P("palace", 4, 4, 5, 3), P("steps", 6, 7, 3, 2, { sit: true, flat: true })], sit: [7, 8], people: [["owl", 5, 10, "r"]] },
-  seaside: { mood: "A bench on top of pink cliffs, the whole sea going gold, and a round pool with four small ones where the rain collects.", map: [
+  seaside: { mood: "A bench on top of pink cliffs, the whole sea going gold, and a round pool where the rain collects.", map: [
     ".............",
     ".,.......o...",
     ".............",
@@ -445,7 +445,7 @@ export const QUIET = {
     "...~~~~~.....",
     "....~~~......",
     ".............",
-    "..~.~.~.~....",
+    ".............",
     ".............",
     ".o....:......",
     "......:......",
@@ -482,8 +482,8 @@ export const TOWNS = {
   seaside: {
     name: "Low Damp", mood: "A whole town of huts on boardwalks over clear water, boats tied up under the washing, everybody out of doors.",
     map: [
-      "~~~~~~~=~~~~~~~",
-      "~~~~~~~=~~~~~~~",
+      "~~~~~~===~~~~~~",
+      "~~~~~~===~~~~~~",
       "~=======~~~~~~~",
       "~=====~=======~",
       "~~~~~~~=~~~===~",

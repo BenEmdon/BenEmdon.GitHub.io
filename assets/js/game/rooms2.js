@@ -590,7 +590,7 @@ export const LATER = {
 /* ---------- quiet places ---------- */
 
 export const QUIET2 = {
-  forest: { mood: "A ring of perfectly still water round old stones, light coming straight down, and four small pools along one side.", map: [
+  forest: { mood: "A ring of perfectly still water round old stones, light coming straight down.", map: [
     ".............",
     ".o.........o.",
     "....~~~~~....",
@@ -601,7 +601,7 @@ export const QUIET2 = {
     "...~~~=~~~...",
     "....~~=~~....",
     ".............",
-    "..~.~...~.~..",
+    ".............",
     ".o....:....o.",
     "......:......",
   ], put: [P("bench", 5, 4, 2, 1, { sit: true })], people: [["owl", 9, 9, "l"]] },
@@ -611,15 +611,15 @@ export const QUIET2 = {
     "...........,.",
     "..~~~........",
     ".~~~~~.......",
-    ".~~~~~.......",
-    ".~~~~~.......",
-    "..~~~........",
+    ".~~~~~~......",
+    ".~~~~~~......",
+    "..~~~~~......",
+    "...~~~.......",
     ".............",
-    ".~.~.~.~.....",
     ".............",
     ".o....:....o.",
     "......:......",
-  ], put: [P("statue", 9, 4, 1, 1, { coin: true }), P("steps", 8, 5, 3, 2, { sit: true })], people: [["owl", 7, 8, "r"]] },
+  ], put: [P("statue", 9, 4, 1, 1, { coin: true }), P("steps", 8, 5, 3, 2, { sit: true })], people: [["owl", 7, 9, "r"]] },
   halls: { mood: "A kitchen at midnight. One pan on, one cook, and a table with a chair pulled out for you.", map: [
     ".............",
     ".oo.......oo.",
@@ -643,7 +643,7 @@ export const QUIET2 = {
     "...~~~~~~~...",
     "....~~~~~....",
     ".............",
-    "..~..~..~..~.",
+    ".............",
     ".,.........,.",
     "......:......",
     "......:......",
@@ -656,7 +656,7 @@ export const QUIET2 = {
     "...~~~~~.....",
     "....~~~......",
     ".............",
-    "..~.~.~.~....",
+    ".............",
     ".,.........,.",
     "......:......",
     "......:......",

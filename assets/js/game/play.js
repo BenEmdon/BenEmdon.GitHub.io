@@ -934,7 +934,7 @@ export class Game {
     this.toStart();
     const at = [f.home[0], f.home[1]];
     const umber = { who: "umber", x: at[0], y: at[1], dir: "d", act: "sit" };
-    const her = { who: "becalyn", x: at[0] + 2, y: at[1] + 1, dir: "l" };
+    const her = { who: "becalyn", x: at[0] + 2, y: at[1] + 1, dir: "l", hold: true };
     p.people.push(umber, her);
     this.band("scene", "roof");
     this.goal = null;
@@ -1453,7 +1453,7 @@ export class Game {
       this.hold("bird", 200);
       if (again && old("queen")) this.ui.talk([[this.who("queen"), S.REMEMBER.queen[0][0]], [this.who("guard"), old("guard")[0]]]);
       else this.ui.talk(S.HOME.queen.map(([w, t]) => [this.who(w), t]));
-      this.frames(230).then(() => { const q = this.who("queen"); if (q) q.dir = "l"; }); // she looks at the hill
+      this.frames(230).then(() => { const q = this.who("queen"); if (q) { q.dir = "l"; q.hold = true; } }); // she looks at the hill
       return;
     }
     if (!f.smithed && by("smith", 2)) { f.smithed = true; this.speak(this.who("smith"), again ? old("smith") : S.HOME.smith.first); return; }
@@ -1601,7 +1601,7 @@ export class Game {
       case "lamp": return o.lit ? null : o.town === "wick" ? "look" : "the lamp";
       case "stall": return "buy something";
       case "shed": return f.bag ? "look" : "take something";
-      case "bench": case "steps": return o.sit ? (f[`sat${this.stop.id}`] ? null : "sit down") : o.palace ? "look" : null;
+      case "bench": case "steps": case "gatehouse": return o.sit ? (f[`sat${this.stop.id}`] ? null : "sit down") : o.palace ? "look" : null;
       case "house": case "bakery": case "bed": case "table": case "window": case "sign": case "well": case "eye": return "look";
       default: return null;
     }
@@ -1628,7 +1628,7 @@ export class Game {
       case "lamp": this.lamp(o); break;
       case "stall": this.shop(o); break;
       case "shed": this.shed(); break;
-      case "bench": case "steps": if (o.sit) this.sit(o); else if (o.palace) this.ui.toast(H.palace); break;
+      case "bench": case "steps": case "gatehouse": if (o.sit) this.sit(o); else if (o.palace) this.ui.toast(H.palace); break;
       case "house": this.ui.toast(this.stop.type === "home" ? (o.hers ? H.hers : o.mine ? "Home. You've only just left it." : H.house) : r.pick(S.HOUSE)); this.noise("knock"); break;
       case "window": if (o.view || o.yard) { const n = this.run.lamps.length; this.ui.toast(o.yard ? "The courtyard's got a round pond in it, with four small ones along one side." : n ? `The whole road, down there in the dark. ${n === 1 ? "One light on it." : `${n} lights on it.`}` : "The whole road, down there in the dark. All of it dark."); break; }
       // falls through

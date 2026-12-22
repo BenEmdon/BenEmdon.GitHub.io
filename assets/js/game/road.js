@@ -270,7 +270,71 @@ export function room(run, road, stop) {
   // Whatever the seed did, there's a way through. Anybody asleep across it
   // is woken up, and the goose stays at home.
   if (!through(main)) { for (const f of main.foes) if (f.state === "asleep") f.state = "round"; if (!main.animals || !main.animals.some((b) => b.key)) main.animals = main.type === "danger" ? undefined : main.animals; }
+  if (stop.type !== "lair") for (const [name, f] of Object.entries(floors)) slant(f, stream(seed, `edge/${stop.id}/${name}`));
   return { stop, floors, at: "main" };
+}
+
+// How many separate bits of ground there are.
+function pieces(p) {
+  const seen = new Set();
+  let n = 0;
+  const dry = (x, y) => p.t[y] && p.t[y][x] !== undefined && !["#", "o", "b", "X", "H", "~", "S"].includes(p.t[y][x]);
+  for (let y = 0; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) {
+    if (!dry(x, y) || seen.has(y * p.w + x)) continue;
+    n += 1;
+    const edge = [[x, y]];
+    seen.add(y * p.w + x);
+    while (edge.length) { const [a, b] = edge.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (b + dy) * p.w + a + dx; if (dry(a + dx, b + dy) && !seen.has(k)) { seen.add(k); edge.push([a + dx, b + dy]); } } }
+  }
+  return n;
+}
+
+// Out of doors nothing is square. The hedge or the cliff comes in and goes
+// out again a step at a time, so its edge runs on the diagonal, and it
+// closes in towards the way on. It never takes a square anybody needs.
+function slant(p, rng) {
+  if (p.under || !["wick", "desert", "seaside", "forest", "field"].includes(p.look)) return;
+  const kept = new Set();
+  const keep = (x, y, n = 1) => { for (let j = -n; j <= n; j += 1) for (let i = -n; i <= n; i += 1) kept.add(`${x + i},${y + j}`); };
+  for (const o of p.things) for (let j = 0; j < (o.h || 1); j += 1) for (let i = 0; i < (o.w || 1); i += 1) keep(o.x + i, o.y + j);
+  for (const o of [...p.people, ...(p.animals || []), ...p.foes]) { keep(o.x, o.y); for (const s of o.spots || []) keep(s[0], s[1]); }
+  for (const f of p.foes) for (let y = 0; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) if (onRound(f, x, y)) keep(x, y);
+  for (const e of [...p.exits, ...Object.values(p.links)]) keep(e.x, e.y, 2);
+  for (const b of p.boats) for (let i = 0; i < b.w; i += 1) keep(b.x + i, b.y, 2);
+  keep(p.start[0], p.start[1], 2);
+  for (let y = 0; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) if (p.t[y][x] === "=" || p.t[y][x] === "%") keep(x, y); // the foot and the head of every ladder and bridge
+  if (p.cart) return;
+  const can = (x, y) => (p.t[y][x] === "." || p.t[y][x] === ",") && !kept.has(`${x},${y}`);
+  const deep = Math.min(5, (p.w - 5) >> 1);
+  const wall = (x, y) => p.t[y] && p.t[y][x] === "#";
+  // A bit more wall, if nothing's lost by it.
+  const fill = (cells) => { const was = []; const before = pieces(p); for (const [x, y] of cells) if (y > OY && y < p.h - 1 && x > 0 && x < p.w - 1 && can(x, y)) { was.push([x, y, p.t[y][x]]); p.t[y][x] = "#"; } if (was.length && pieces(p) !== before) for (const [x, y, c] of was) p.t[y][x] = c; };
+  for (const side of [1, -1]) {
+    let d = rng.int(3);
+    let go = 1;
+    for (let y = OY; y < p.h - 1; y += 1) {
+      const from = side > 0 ? 1 : p.w - 2;
+      const want = Math.max(d, deep - 1 - (y - OY), 2 - (p.h - 2 - y));
+      const was = [];
+      const before = pieces(p);
+      for (let k = 0; k < want; k += 1) { const x = from + side * k; if (p.t[y][x] === "#") continue; if (!can(x, y) || p.t[y][x - side] !== "#") break; was.push([x, p.t[y][x]]); p.t[y][x] = "#"; }
+      if (was.length && pieces(p) !== before) for (const [x, c] of was) p.t[y][x] = c; // that would have cut something off
+      d += go;
+      if (d >= 3 || (d > 1 && rng() < 0.3)) go = -1; else if (d <= 0) go = rng() < 0.6 ? 1 : 0;
+      d = Math.max(0, d);
+    }
+  }
+  // Long level walls get a shoulder here and there, and corners are cut across.
+  for (let y = OY; y < p.h - 3; y += 1) for (let x = 2; x < p.w - 2; x += 1) {
+    if (!wall(x, y) || wall(x, y + 1) || !can(x, y + 1) || rng() > 0.2) continue;
+    const n = 1 + rng.int(3);
+    fill(Array.from({ length: n }, (_, i) => [x + i, y + 1]).filter(([a]) => wall(a, y)));
+  }
+  for (let go = 0; go < 2; go += 1) {
+    const cut = [];
+    for (let y = OY + 1; y < p.h - 1; y += 1) for (let x = 1; x < p.w - 1; x += 1) if (can(x, y) && (wall(x - 1, y) || wall(x + 1, y)) && (wall(x, y - 1) || wall(x, y + 1)) && rng() < (go ? 0.5 : 0.85)) cut.push([x, y]);
+    for (const c of cut) fill([c]);
+  }
 }
 
 // Can you walk from the way in to every way out, round everybody who won't

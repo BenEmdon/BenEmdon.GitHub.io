@@ -203,6 +203,10 @@ export class FightView {
     m.hy = h;
     m.tall = 56;
     if (m.lit) for (let n = 0; n < 22; n += 1) { const v = ((tick + n * 9) % 46) / 46; this.rect((n * 47) % w, h - v * 34, v < 0.5 ? 4 : 2, v < 0.5 ? 4 : 2, v < 0.3 ? "glow4" : v < 0.6 ? "ember4" : "ember2"); }
+    if (m.block) { // a low wall of light between you and them
+      const n = 8 + Math.min(12, m.block / 2);
+      for (let x = 0; x < w; x += 1) { const y = h - n * (1 - ((x / w) * 2 - 1) ** 2 * 0.55); for (let k = 0; k < 3; k += 1) if ((x + k + (tick >> 3)) % (k ? 4 : 9)) this.rect(x, y + k * 2, 1, k ? 1 : 2, k ? "ice3" : "ice4"); }
+    }
     const me = m.me || {};
     for (const [n, a, b, up] of [[me.burn, "ember4", "ember2", 1], [me.chill, "ice4", "ice3", 0], [me.shock, "gold4", "purple4", 1], [me.power, "red4", "red3", 1]]) {
       for (let i = 0; i < Math.min(14, (n || 0) * 2); i += 1) { const v = ((tick + i * 13) % 52) / 52; this.rect((i * 61 + (n || 0) * 7) % w, up ? h - v * 26 : h - 26 + v * 26, 2, 3, v < 0.5 ? a : b); }

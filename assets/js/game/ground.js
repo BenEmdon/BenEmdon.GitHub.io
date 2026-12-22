@@ -18,7 +18,7 @@ export class Px {
 const L = {
   wick: { floor: ['a4cc68', '8fbc5e', '7bb056'], mark: ['5da24e', 'bcd26c'], path: ['e3cf98', 'd2b57e', 'b8945e', '9a7446'], edge: ['1e4534', '2b5c46', '3e7f45', '5da24e', '8fbc5e', 'bcd26c'], leafy: 1, water: ['2e62a7', '3f7cbe', '5e9ed4', 'dfeef6', '7c6448'], hide: ['2b5c46', '3e7f45', '5da24e', '8fbc5e', 'bcd26c'], bloom: ['lkl', 'kJk', 'IGI', 'tAt'] },
   desert: { floor: ['f8dca4', 'f0cc8c', 'e6bb78'], mark: ['d29c5c', 'fff0c4'], path: ['dda868', 'cf9656', 'b87c48', '9c6440'], edge: ['5c2c38', '8c4840', 'b4644a', 'd8885a', 'eeb074', 'fcd498'], water: ['1f7c98', '2f9cae', '64c4c0', 'e4fcec', 'a87448'], hide: ['7c5c34', 'a88040', 'cca850', 'e8cc6c', 'fcecA0'], bloom: ['IGI'], kind: 'sand' },
-  seaside: { floor: ['fdeac0', 'f6dcaa', 'ebca92'], mark: ['d4ac78', 'fffbe4'], path: ['c08a58', 'a87048', '8c5840', '5c3438'], edge: ['4c2440', '84405c', 'b8646c', 'e08c7c', 'f8bc94', 'ffdcb0'], grassTop: ['3e7f45', '8fbc5e', 'bcd26c'], water: ['2470b4', '3490cc', '68c0dc', 'f0fcfc', 'c49c70'], damp: ['e8c896', 'd8b07c', 'c89c6c'], shore: 1, hide: ['2c6460', '4c8c68', '7cb478', 'b0d490', 'e0ecb0'], bloom: ['lkl', 'tAt'], kind: 'sand', planks: 1 },
+  seaside: { floor: ['fdeac0', 'f6dcaa', 'ebca92'], mark: ['d4ac78', 'fffbe4'], path: ['e6c08c', 'd6a870', 'c08e58', 'a87850'], edge: ['4c2440', '84405c', 'b8646c', 'e08c7c', 'f8bc94', 'ffdcb0'], grassTop: ['3e7f45', '8fbc5e', 'bcd26c'], water: ['2470b4', '3490cc', '68c0dc', 'f0fcfc', 'c49c70'], damp: ['e8c896', 'd8b07c', 'c89c6c'], shore: 1, hide: ['2c6460', '4c8c68', '7cb478', 'b0d490', 'e0ecb0'], bloom: ['lkl', 'tAt'], kind: 'sand' },
   cave: { floor: ['4c68a0', '405a92', '354c80'], mark: ['283c6c', '6c90c4'], path: ['5474ac', '486498', '3c5488', '24386c'], edge: ['0d1747', '1c2c60', '2c447c', '40609c', '6088bc', '9cc4e4'], water: ['145c90', '1f80ac', '48b4c8', 'c0f8f0', '1c2c60'], hide: ['1c3c6c', '2c5c90', '4488ac', '70b8c8', 'b4ece4'], bloom: [], kind: 'rock' },
   forest: { floor: ['70a45c', '5e9454', '4f844e'], mark: ['34644a', '94bc68'], path: ['b89466', 'a47e54', '8a6646', '5c4434'], edge: ['10282c', '1a3f3c', '28584a', '3e7452', '5c945a', '90b868'], leafy: 1, woods: 1, water: ['1f5c80', '2f7c94', '54a8a4', 'c8f0dc', '4c4c34'], hide: ['1a3f3c', '28584a', '3e7452', '6ca05c', 'a8c870'], bloom: ['lkl', 'tAt'] },
   field: { floor: ['dcd47c', 'ccc46c', 'b8b45c'], mark: ['98984c', 'f0e498'], path: ['e4c48c', 'd0a870', 'b48854', '94683f'], edge: ['3c2438', '64403c', '94683f', 'c49448', 'e4bc5c', 'f8e08c'], leafy: 1, water: ['3470ac', '4890c4', '78b8dc', 'e4f4f4', '7c6448'], hide: ['8c5c30', 'b8843c', 'dcac48', 'f4cc64', 'fff0a4'], bloom: ['IGI', 'lkl', 'kJk', 'tAt'] },
@@ -42,8 +42,6 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
   // How much of a kind a dot belongs to: smooth between the middles of the squares, so corners come out round.
   const field = (test, wob = 0.16, sc = 13) => { const c = []; for (let y = -1; y <= room.h; y++) { c.push([]); for (let x = -1; x <= room.w; x++) c[y + 1].push(test(kind(x, y), x, y) ? 1 : 0); }
     const f = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const gx = (x + 0.5) / T + 0.5, gy = (y + 0.5) / T + 0.5, i = Math.floor(gx), j = Math.floor(gy), u = gx - i, v = gy - j; const a = c[j][i], b = c[j][i + 1] ?? a, d = (c[j + 1] || c[j])[i], e = (c[j + 1] || c[j])[i + 1] ?? d; f[y * W + x] = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + e * u) * v + (wob ? (noise(x / sc, y / sc, S) - 0.5) * wob : 0); } return f; };
-  // Nothing out of doors runs dead straight: the same shape, leaning in and out a few dots.
-  const wander = (f, by, sd) => { const o = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) o[y * W + x] = at(f, x + (noise(x / 58, y / 34, S + sd) - 0.5) * by, y + (noise(x / 34, y / 58, S + sd + 1) - 0.5) * by); return o; };
   const square = (test) => { const f = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) f[y * W + x] = test(kind(Math.floor(x / T), Math.floor(y / T))) ? 1 : 0; return f; };
   const at = (f, x, y) => { x = Math.floor(x); y = Math.floor(y); return f[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))]; };
   const tone = (x, y, v, tones, k = 1) => tones[Math.max(0, Math.min(tones.length - 1, Math.floor(v * tones.length + dith(x, y) * k)))];
@@ -61,14 +59,12 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
     else if (laid === 'flags') { const r = Math.floor(y / 12), o = (r % 2) * 9, i = (x + o) % 18, j = y % 12, v = hash(Math.floor((x + o) / 18), r, S); c = tone(x, y, 0.5 + (v - 0.5) * 0.5 + (i / 18 + j / 12 - 1) * 0.22, F, 1); if (j === 11 || i === 17) c = mk; }
     p.set(x, y, c);
   }
-  const lane = field((k) => k === 'path' || k === 'pier', 0.1 * soft), path = brick || look.planks ? lane : new Float32Array(W * H); // it wanders a little between its squares
-  if (path !== lane) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) path[y * W + x] = at(lane, x + (noise(x / 60, y / 26, S + 21) - 0.5) * 17, y + (noise(x / 26, y / 60, S + 22) - 0.5) * 15) + (noise(x / 9, y / 9, S + 23) - 0.5) * 0.16;
-  const water = wander(field((k) => k === 'water', 0.14), 9, 41), solid = brick ? square((k) => SOLID[k]) : wander(field((k) => SOLID[k], look.leafy ? 0.22 : 0.14, look.leafy ? 9 : 14), 11, 31), hide = field((k) => k === 'hide', 0.2, 8), wet = field((k) => k === 'wet' || k === 'water', 0.12);
+  const path = field((k) => k === 'path' || k === 'pier', 0.14 * soft), water = field((k) => k === 'water', 0.14), solid = brick ? square((k) => SOLID[k]) : field((k) => SOLID[k], look.leafy ? 0.22 : 0.14, look.leafy ? 9 : 14), hide = field((k) => k === 'hide', 0.2, 8), wet = field((k) => k === 'wet' || k === 'water', 0.12);
   const pier = (x, y) => kind(Math.floor(x / T), Math.floor(y / T)) === 'pier';
   const edgy = [];
   const free = (x, y) => at(path, x, y) < 0.36 && at(water, x, y) < 0.3 && at(solid, x, y) < 0.34 && at(solid, x, y - 6) < 0.34 && at(hide, x, y) < 0.4 && at(wet, x, y) < 0.3;
   // grass and pebbles creeping over the edge of the path
-  if (laid === 'lawn') for (let y = 3; y < H - 3; y += 1) for (let x = 3; x < W - 3; x += 1) { const v = at(path, x, y); if (v > 0.44 && v < 0.5 && hash(x, y, S + 14) > 0.88) edgy.push([x, y]); }
+  if (laid === 'lawn') for (let y = 3; y < H - 3; y += 1) for (let x = 3; x < W - 3; x += 1) { const v = at(path, x, y); if (v > 0.44 && v < 0.5 && hash(x, y, S + 14) > 0.93) edgy.push([x, y]); }
   // little marks, one to a patch and never in rows
   if (laid === 'lawn') for (let k = 0; k < (W * H) / 1900; k++) { const x0 = R() * W, y0 = R() * H, e = Math.max(at(path, x0, y0), at(solid, x0, y0), at(water, x0, y0), at(solid, x0, y0 - 10)); if (e < 0.05 && R() < 0.7) continue; for (let q = 0; q < 1 + R() * 3; q++) { const m = MARKS.lawn[Math.floor(R() * 3)], x = Math.floor(x0 + (R() - 0.5) * 26), y = Math.floor(y0 + (R() - 0.5) * 14); if (free(x, y) && free(x + m[0].length, y + 4) && free(x + 4, y + 7)) stamp(m, x, y, mk, ml); } }
   const set = laid === 'lawn' ? [] : MARKS[laid]; if (set.length) { const gx = laid === 'sand' ? 40 : 34, gy = laid === 'sand' ? 24 : 26; for (let j = 0; j * gy < H; j++) for (let i = 0; i * gx < W; i++) if (R() < (laid === 'flags' ? 0.12 : 0.62)) { const m = set[Math.floor(R() * set.length)], x = Math.floor((i + 0.1 + R() * 0.7) * gx), y = Math.floor((j + 0.1 + R() * 0.7) * gy); if (free(x, y) && free(x + m[0].length, y + 2)) stamp(m, x, y, mk, ml); } }
@@ -94,13 +90,19 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
   for (let j = 0; j * 13 < H; j++) for (let i = 0; i * 26 < W; i++) { const x = Math.floor((i + R()) * 26), y = Math.floor((j + R()) * 13); if (at(water, x, y) > 0.75 && at(water, x + 7, y) > 0.75) { for (let k = 0; k < 5; k++) p.set(x + k, y, Q[2]); for (let k = 2; k < 8; k++) p.set(x + k, y + 1, Q[2]); } }
   for (const [x, y] of edgy) stamp(['2..2.', '.22.2', '.333.', '1.1.1'], x - 2, y - 2, mk, F[0]);
   // ---- what can't be walked on: a top, a lip, and a front you can see. Hedges and woods are heaps of leaves.
-  const FH = brick ? 14 : 17, woods = look.leafy ? heap(W, H, (x, y) => at(solid, x, y), { r: look.woods ? 18 : 12.5, seed: S % 97, calm: 1, lift: (x, y) => { let k = 1; while (k < 9 && at(solid, x, y + k) > 0.5) k++; let u = 1; while (u < 7 && at(solid, x, y - u) > 0.5) u++; return (k < 9 ? -0.3 + k * 0.03 : 0) + (u < 7 ? 0.16 : 0); } }) : null;
+  const FH = brick ? 14 : 17, woods = look.leafy ? heap(W, H, (x, y) => at(solid, x, y), { r: look.woods ? 13 : 9, seed: S % 97, calm: 1, lift: (x, y) => { let k = 1; while (k < 9 && at(solid, x, y + k) > 0.5) k++; let u = 1; while (u < 7 && at(solid, x, y - u) > 0.5) u++; return (k < 9 ? -0.3 + k * 0.03 : 0) + (u < 7 ? 0.16 : 0); } }) : null;
   const inS = woods ? (x, y) => y >= H || woods[Math.max(0, y) * W + Math.max(0, Math.min(W - 1, x))] >= 0 : (x, y) => y >= H ? true : at(solid, x, y) > 0.5;
+  // A strip of rock with ground above it and ground below it is a step up: all of it is the front, and the ground above ends at its lip.
+  const STEP = 44, riser = (x, y) => { let u = 1; while (u < STEP && inS(x, y - u)) u++; if (u >= STEP || y - u < 0) return 0; let d = 1; while (u + d <= STEP && inS(x, y + d)) d++; return u + d <= STEP && y + d < H ? [u, d] : 0; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!inS(x, y)) { let d = 0; for (let k = 1; k <= 6; k++) if (inS(x - (k >> 1), y - k)) { d = k; break; } if (d && dith(x, y) > (d - 4.5) / 4) p.set(x, y, at(path, x, y) > 0.5 ? P[2] : laid === 'lawn' ? mk : at(water, x, y) > 0.5 ? Q[0] : mk); continue; }
     if (woods) { p.set(x, y, E[woods[y * W + x]]); continue; }
     let f = 0; for (let k = 1; k <= FH; k++) if (!inS(x, y + k)) { f = k; break; }
-    const top = !inS(x, y - 1), side = !inS(x - 1, y) || !inS(x + 1, y); let c;
+    const up = brick ? 0 : riser(x, y); if (up) { // the lip is the colour of the ground up there
+      if (up[0] <= 3) { p.set(x, y, up[0] === 1 ? E[5] : up[0] === 2 ? F[0] : E[0]); continue; }
+      f = ((up[1] - 1) % 15) + 1; if (f > 12 && up[1] > 15) f = 12;
+    }
+    const top = !up && !inS(x, y - 1), side = !inS(x - 1, y) || !inS(x + 1, y); let c;
     if (f) { // a front: bricks, or bands of rock
       if (side || f === 1) c = E[0]; else if (f === FH) c = E[5]; else if (f === FH - 1) c = E[4];
       else if (brick) { const r = Math.floor(y / 5); c = y % 5 === 4 || (x + (r % 2) * 5) % 10 === 0 ? E[1] : tone(x, y, 1 - f / FH + (hash(Math.floor((x + (r % 2) * 5) / 10), r, S) - 0.5) * 0.4, [E[4], E[3], E[2]], 0.9); }
