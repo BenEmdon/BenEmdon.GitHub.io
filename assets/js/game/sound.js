@@ -36,7 +36,7 @@
   the rest is made ahead and waits.
 */
 
-import { TUNES } from "./tunes.js?v=n3";
+import { TUNES } from "./tunes.js?v=n5";
 
 const AUDIO = new URL("../../audio/", import.meta.url).href;
 const FILES = {
@@ -49,7 +49,7 @@ const FILES = {
 };
 const RATE = 32000;
 const KEEP = 6; // takes held in memory at once; a phone hasn't much
-const LOUD = [0.68, 0.84, 1, 0.82, 0.96]; // one or two, a few, everybody; a monster near, very near
+const LOUD = [0.68, 0.84, 1, 0.76, 0.86]; // one or two, a few, everybody; a monster near, very near
 const HOLD = 6; // seconds it has to have been quieter before anybody leaves
 const CALM = 0.6; // and how much of that before a monster's forgotten
 const FILL = [18, 50]; // when the rest join in, if the game never says
@@ -102,7 +102,7 @@ async function recordings() {
 async function hire() {
   const raw = await recordings();
   try {
-    const worker = new Worker(new URL("./band-worker.js?v=n3", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./band-worker.js?v=n5", import.meta.url), { type: "module" });
     await new Promise((yes, no) => {
       const late = setTimeout(() => no(new Error("no answer")), 8000);
       worker.onerror = (e) => { clearTimeout(late); no(e); };
@@ -115,7 +115,7 @@ async function hire() {
     worker.onerror = () => { for (const w of waiting.values()) w.no(new Error("the band stopped")); waiting.clear(); };
     return (id, take) => new Promise((yes, no) => { job += 1; waiting.set(job, { yes, no }); worker.postMessage({ job, id, take }); });
   } catch {
-    const { perform, tuneUp } = await import("./band.js?v=n3");
+    const { perform, tuneUp } = await import("./band.js?v=n5");
     const sets = tuneUp(raw);
     return async (id, take) => perform(TUNES[id].takes[take], sets);
   }

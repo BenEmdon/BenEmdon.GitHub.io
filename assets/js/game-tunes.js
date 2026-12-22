@@ -10,8 +10,8 @@
 */
 
 import { setUpPage, themeWatchers } from "./game/page.js?v=k1";
-import { Sound } from "./game/sound.js?v=n3";
-import { TUNES, tuneSteps } from "./game/tunes.js?v=n3";
+import { Sound } from "./game/sound.js?v=n5";
+import { TUNES, tuneSteps } from "./game/tunes.js?v=n5";
 
 const GROUPS = [
   ["the big field, two ways. All three moods", ["meadow", "field"]],
