@@ -81,8 +81,10 @@ export class UI {
     this.el.sheetin.querySelectorAll("canvas[data-look]").forEach((c) => {
       const x = c.getContext("2d");
       const big = c.dataset.look.startsWith("fight/");
-      [c.width, c.height] = big ? [78, 124] : [34, 38];
-      const put = () => Look.draw(x, c.dataset.look, c.width >> 1, c.height - 4, { dir: c.dataset.dir || "down", neck: c.dataset.neck, act: big ? "idle" : "stand", t: 0 });
+      // Head to toe where there's room. On a short phone, head to knee.
+      const room = Math.floor(this.el.sheetin.parentElement.clientHeight / (this.scale || 2)) - (c.closest(".kit.is-tall") ? 208 : 62);
+      [c.width, c.height] = big ? [78, Math.max(100, Math.min(158, room))] : [34, 38];
+      const put = () => Look.draw(x, c.dataset.look, c.width >> 1, big ? 155 : c.height - 4, { flip: "flip" in c.dataset, dir: c.dataset.dir || "down", neck: c.dataset.neck, act: big ? "idle" : "stand", t: 0 });
       if (big) Look.want([c.dataset.look]).then(put); else put();
       // One of its dots to one of everybody else's.
       c.style.width = `calc(var(--d) * ${c.width})`;
@@ -321,7 +323,7 @@ export class UI {
     const word = this.seedWord ?? seed;
     const draw = () => {
       this.sheet(`<h2>Who's getting up?</h2>
-        <div class="dw-pair" role="radiogroup" aria-label="Him or her">${["her", "him"].map((w, i) => `<button type="button" role="radio" aria-checked="${pick.who === w}" class="dw-who k-box k-${pick.who === w ? "sun" : "night"}" data-act="${i}"><canvas data-look="fight/hero-${w}" data-neck="${pick.neck}"></canvas><b>${w === "her" ? "Her" : "Him"}</b></button>`).join("")}</div>
+        <div class="dw-pair" role="radiogroup" aria-label="Him or her">${["her", "him"].map((w, i) => `<button type="button" role="radio" aria-checked="${pick.who === w}" class="dw-who k-box k-${pick.who === w ? "sun" : "night"}" data-act="${i}"><canvas data-look="fight/hero-${w}"${i ? "" : " data-flip"} data-neck="${pick.neck}"></canvas><b>${w === "her" ? "Her" : "Him"}</b></button>`).join("")}</div>
         <div class="dw-necks" role="radiogroup" aria-label="Neckerchief">${NECKS.map(([c, n], i) => `<button type="button" role="radio" aria-checked="${pick.neck === c}" aria-label="${n}" title="${n}" class="${pick.neck === c ? "is-on" : ""}" style="--c:${c}" data-act="${i + 2}"></button>`).join("")}</div>
         <div class="dw-pair" role="radiogroup" aria-label="How hard">${[["easy", "Easy", "Most people get there."], ["normal", "Normal", "You'll fall over a lot."]].map(([m, n, t], i) => `<button type="button" role="radio" aria-checked="${pick.mode === m}" class="dw-mode k-box k-${pick.mode === m ? "sun" : "night"}" data-act="${i + 8}"><b>${n}</b><span>${t}</span></button>`).join("")}</div>
         <label class="dw-seed"><span>Same road as a friend? Type their word.</span><input type="text" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="or leave it" value="${esc(this.seedWord ?? word)}" data-seed /></label>
