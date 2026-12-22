@@ -23,7 +23,7 @@ export const cartAt = (p, x, y) => !!p.cart && y === p.cart.y && x >= p.cart.x &
 // both. up: which one you are now. Says which you'd be, or null for neither.
 export function level(p, x, y, nx, ny, up) {
   const [a, b] = [(p.t[y] || [])[x], (p.t[ny] || [])[nx]];
-  if (b === "A") return a === "I" ? true : a === "A" ? !!up : false;
+  if (b === "A") return a === "I" ? true : a === "A" ? !!up : p.way === "treetops" ? false : null;
   if (b === "I") return a === "A" && !up ? null : false;
   return a === "A" && up ? null : false;
 }
@@ -198,7 +198,7 @@ export const dirTo = (f, [x, y]) => (x > f.x ? "r" : x < f.x ? "l" : y > f.y ? "
 export const STEP = 26; // frames for somebody on their rounds to cross a tile
 const LOOK = 34;
 
-const mayStand = (p, f, x, y, hero) => !solid(p, x, y) && !["D", "L", "I"].includes(tileAt(p, x, y)) && !boatAt(p, x, y) && !p.foes.some((o) => o !== f && !o.gone && !o.watcher && o.x === x && o.y === y) && !personAt(p, x, y) && !(hero && !hero[2] && hero[0] === x && hero[1] === y);
+const mayStand = (p, f, x, y, hero) => !solid(p, x, y) && !["D", "L", "I", ...(p.way === "treetops" ? [] : ["A"])].includes(tileAt(p, x, y)) && !boatAt(p, x, y) && !p.foes.some((o) => o !== f && !o.gone && !o.watcher && o.x === x && o.y === y) && !personAt(p, x, y) && !(hero && !hero[2] && hero[0] === x && hero[1] === y);
 
 // One frame of it. hero is the tile you're on.
 export function stepFoe(p, f, hero) {
@@ -384,7 +384,7 @@ export function kinds(p, flood = false) {
     if (c === "~") return "water";
     if (p.wet && (c === "1" || c === "2")) return tileAt(p, x, y) === "=" ? "pier" : "water";
     if (c === "w") return flood ? "water" : "wet";
-    if (c === "I" && p.way === "treetops") return "floor";
+    if (c === "I" && ["treetops", "arches"].includes(p.way)) return "floor";
     if (c === "%") return p.gone.includes(y * p.w + x) ? "hole" : "floor";
     if (c === "#" && (p.under || ["halls", "cellars", "dawnspire", "inside"].includes(p.look))) return "wall";
     return KINDS[c] || "floor";

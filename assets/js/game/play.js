@@ -26,7 +26,7 @@ const Fights = F.Fights || F.default || F;
 const { T, FACE } = C;
 const SAVE = "dawnspire-run";
 const PAST = "dawnspire-past";
-const VERSION = 2;
+const VERSION = 3;
 const WALK = 11; // frames to a tile
 const RUN = 7;
 const OIL = 35;
@@ -110,7 +110,7 @@ export class Game {
       const word = Math.random().toString(36).slice(2, 8);
       const s = this.seedOf(word);
       const { legs } = Road.plan({ seed: s, road: Run.dealRun(s, "normal") });
-      const score = legs.reduce((a, l) => a - (been[l.way] || 0) * 3 + (!been[l.way] && LOVELY[l.way] ? LOVELY[l.way] - l.step * 0.4 : 0), 0);
+      const score = legs.reduce((a, l) => (l.ways || [l.way]).reduce((q, w) => q - (been[w] || 0) + (!been[w] && LOVELY[w] ? LOVELY[w] - l.step * 0.4 : 0), a), 0);
       if (!best || score > best[0]) best = [score, word];
     }
     return best[1];
@@ -125,7 +125,7 @@ export class Game {
     this.run = Run.beginRun({ seed: s, mode, who, bag: "none", neck });
     this.run.w = { word, flags: {}, birds: 0, stats: { seen: 0, fights: 0, ticks: 0, sat: 0, lamps: 0 }, map: 0 };
     this.road = Road.plan(this.run);
-    for (const l of this.road.legs) { this.past.ways = this.past.ways || {}; this.past.ways[l.way] = (this.past.ways[l.way] || 0) + 1; }
+    for (const w of this.road.legs.flatMap((l) => l.ways || [l.way])) { this.past.ways = this.past.ways || {}; this.past.ways[w] = (this.past.ways[w] || 0) + 1; }
     this.keepPast();
     this.hero.off = false;
     this.busy = false;
@@ -327,9 +327,9 @@ export class Game {
     if (p.glim) this.soon(next.area === "dawnspire" ? "glim" : "candles");
     if (p.things.some((o) => o.name === "tray")) this.soon("tray");
     if (p.wet) this.soon("levers");
-    if (p.things.some((o) => o.name === "torch-stand")) this.soon("lamps");
+    if (p.t.some((r) => r.includes("G")) && p.things.some((o) => o.name === "torch-stand")) this.soon("lamps");
     if (next.way === "barley") this.soon("barley");
-    if (next.type === "danger" && ["caravan", "cliffs", "treetops", "river", "arches", "shore"].includes(next.way)) this.soon(next.way);
+    if (next.type === "danger" && !Road.SIMPLE && ["caravan", "cliffs", "treetops", "river", "arches", "shore"].includes(next.way)) this.soon(next.way);
     if (p.exits.length > 1 && !p.chimes) this.soon("fork");
   }
 

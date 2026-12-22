@@ -40,7 +40,7 @@ const SETS = {
   ],
 };
 
-export function shape(spec, rng, { exits = 1, road = true, edge = true, shift = true, tidy = false, area = "wick", dense = false } = {}) {
+export function shape(spec, rng, { exits = 1, road = true, edge = true, shift = true, tidy = false, area = "wick", dense = false, most: cap } = {}) {
   const g = spec.map.map((r) => [...r]);
   const [W, H] = [g[0].length, g.length];
   const mid = ((W + 1) >> 1) - 1;
@@ -252,7 +252,7 @@ export function shape(spec, rng, { exits = 1, road = true, edge = true, shift = 
   if (tidy) {
     const put = [];
     const gap = dense ? 3 : 4;
-    const most = Math.round((H / 12) * (dense ? 6 : 4));
+    const most = cap ?? Math.round((H / 12) * (dense ? 6 : 4));
     const sets = rng.shuffle((SETS[area] || SETS.wick).slice());
     for (const [x0, y0, k] of rng.shuffle(spots)) {
       if (put.length >= most) break;

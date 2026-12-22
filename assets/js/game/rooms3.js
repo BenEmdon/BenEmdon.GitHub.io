@@ -80,7 +80,7 @@ const CARAVAN = [
 
 /* ---------- the seaside: up the cliffs ---------- */
 
-const CLIFFS = [
+const HIGHCLIFFS = [
   { mood: "Pink cliffs in three steps, a ladder up each, and a great many gulls who all know each other.", map: [
     "3...........4",
     "..,.......,..",
@@ -144,6 +144,67 @@ const CLIFFS = [
     "I#####I#####I",
     ".............",
     ".,...6.6...,.",
+    "......:......",
+    "......:......",
+  ] },
+];
+
+const CLIFFS = [
+  { mood: "One step up in the pink rock, two ladders, and a gull who thinks it owns both.", map: [
+    "......,......",
+    "3...........3",
+    ".............",
+    "##I######I###",
+    "##I######I###",
+    ".............",
+    "....e....C...",
+    ".............",
+    "4.....,.....4",
+    ".............",
+    "......:......",
+    "......:......",
+  ] },
+  { mood: "The path comes out on top of the rock and you can smell the sea all at once.", map: [
+    ".............",
+    "....3...3....",
+    ".............",
+    "...e.........",
+    ".............",
+    "####I#####I##",
+    "####I#####I##",
+    ".............",
+    ".,.......C...",
+    "4...........4",
+    ".............",
+    "......:......",
+  ] },
+  { mood: "Two steps up, a ladder at each end. Whoever cut them wanted you to see the view on the way.", map: [
+    "...,.........",
+    "3...........3",
+    ".............",
+    "###I#########",
+    "###I#########",
+    ".............",
+    "4.....C.....4",
+    ".............",
+    "#########I###",
+    "#########I###",
+    "..........,..",
+    ".....e.......",
+    "......:......",
+    "......:......",
+  ] },
+  { mood: "A long pink wall with the wind going along it, and a ladder at either end.", map: [
+    ".............",
+    "..,.......,..",
+    "3.....e.....3",
+    ".............",
+    "#I#########I#",
+    "#I#########I#",
+    ".............",
+    "4...........4",
+    "....C........",
+    ".............",
     "......:......",
     "......:......",
   ] },
@@ -291,6 +352,22 @@ const ARCHES = [
     "......:......",
     "......:......",
   ] },
+  { mood: "Steps up to a bit of wall that's still standing. You can walk along the top and look down on everybody.", map: [
+    "......:......",
+    ".,....;....,.",
+    "3....;;..3...",
+    ".....;;..II..",
+    "..KKK;;KKAA..",
+    ".........AA..",
+    "4........AA4.",
+    "..o......AA..",
+    ".........AAC.",
+    "5.......5II..",
+    ".........;;..",
+    ".,...........",
+    "......:......",
+    "......:......",
+  ] },
 ];
 
 /* ---------- the seaside: the long beach ---------- */
@@ -434,4 +511,4 @@ const RIVER = [
   ], boats: [[2, 9, "uuu..uuuu...rrrrrrr...dddd..ddd...lllllll..."], [9, 2, "dddd..ddd...lllllll...uuu..uuuu...rrrrrrr..."]] },
 ];
 
-export const THIRD = { desert: { caravan: CARAVAN }, seaside: { cliffs: CLIFFS, shore: SHORE }, forest: { treetops: TREETOPS, arches: ARCHES }, field: { river: RIVER } };
+export const THIRD = { desert: { caravan: CARAVAN }, seaside: { cliffs: CLIFFS, highcliffs: HIGHCLIFFS, shore: SHORE }, forest: { treetops: TREETOPS, arches: ARCHES }, field: { river: RIVER } };
