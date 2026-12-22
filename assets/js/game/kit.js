@@ -20,7 +20,7 @@ const INK = "#1c1636";
 export const PAINT = {
   cobalt: ["#2843b8", "#5a78e6", "#182a7c"], night: ["#241d49", "#3d3472", "#171233"], deep: ["#161a4e", "#2c3a92", "#0f1138"],
   sun: ["#f6c54a", "#ffe9a8", "#c98a26"], cream: ["#fff2d2", "#fffdf2", "#dcc394"], coral: ["#ea6554", "#ffa08c", "#a63446"], mint: ["#4fae78", "#8fe0a6", "#2c7458"], grey: ["#8b84a8", "#b4aeca", "#5f5880"], glass: ["#191338", "#352b63", "#100c26"],
-  fire: ["#dd6637", "#ffa264", "#97362e"], frost: ["#4295cc", "#8fd3f2", "#29609a"], storm: ["#8460cc", "#b99bf2", "#523a94"], root: ["#4b9746", "#8bcc68", "#2c6440"], stone: ["#85796c", "#b3a792", "#574c50"], light: ["#d09a2c", "#ffd873", "#93622a"], shadow: ["#5a478e", "#8c78c4", "#362a62"], plain: ["#9c866a", "#c9b48f", "#6c5848"], bad: ["#8a2f5a", "#c45a88", "#561c42"],
+  fire: ["#dd6637", "#ffa264", "#97362e"], frost: ["#4295cc", "#8fd3f2", "#29609a"], storm: ["#8460cc", "#b99bf2", "#523a94"], root: ["#4b9746", "#8bcc68", "#2c6440"], stone: ["#85796c", "#b3a792", "#574c50"], light: ["#d09a2c", "#ffd873", "#93622a"], shadow: ["#5a478e", "#8c78c4", "#362a62"], crush: ["#96694a", "#c79a70", "#5f3f34"], pierce: ["#6c7f9c", "#a9bccf", "#43516e"], ice: ["#4295cc", "#8fd3f2", "#29609a"], lightning: ["#d09a2c", "#ffd873", "#93622a"], dark: ["#5a478e", "#8c78c4", "#362a62"], growth: ["#4b9746", "#8bcc68", "#2c6440"], plain: ["#9c866a", "#c9b48f", "#6c5848"], bad: ["#8a2f5a", "#c45a88", "#561c42"],
 };
 // Better cards get a second line round them.
 const LINES = { 2: ["#a9d4ff", "#4c84cc"], 3: ["#ffdf7a", "#c98a26"], 4: ["#ffae6a", "#8a3a9c"], 5: ["#9cecff", "#ff8fc0"] };
@@ -171,7 +171,7 @@ function sheet() {
   const rules = [`:root{${Object.entries({ ...t, frame: box("glass", 2) }).map(([k, v]) => `--k-${k}:${v}`).join(";")};${["sun", "night", "cobalt", "coral"].map((n) => `--o-${n}:${disc(n, 26)};--c-${n}:${disc(n, 13)}`).join(";")}}`];
   for (const n of ["cobalt", ...Object.keys(PAINT).filter((x) => x !== "cobalt")]) rules.push(`${{ cobalt: ".lf-btn,", sun: ".lf-btn--go,.lf-btn[aria-pressed='true'],.lf-tabs .is-on," }[n] || ""}.k-${n}{--b4:${box(n, 4)};--b3:${box(n, 3)};--b2:${box(n, 2)};--p3:${box(n, 3, { down: true })};--face:${PAINT[n][0]};--hi:${PAINT[n][1]};--lo:${PAINT[n][2]}}`);
   for (const n of ["cream", "night", "cobalt"]) rules.push(`.k-${n}.k-say{--tail:${tail(n)}}`);
-  for (const r of Object.keys(LINES)) for (const n of ["fire", "frost", "storm", "root", "stone", "light", "shadow", "plain", "bad"]) rules.push(`.k-${n}.k-ring${r}{--b3:${box(n, r > 3 ? 4 : 3, { ring: r })};--b4:${box(n, 4, { ring: r })}}`);
+  for (const r of Object.keys(LINES)) for (const n of ["crush", "pierce", "fire", "ice", "lightning", "dark", "growth", "plain", "bad"]) rules.push(`.k-${n}.k-ring${r}{--b3:${box(n, r > 3 ? 4 : 3, { ring: r })};--b4:${box(n, 4, { ring: r })}}`);
   const s = document.createElement("style");
   s.id = "kit-boxes";
   s.textContent = rules.join("\n");

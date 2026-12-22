@@ -72,7 +72,7 @@ export function hands({ run, mode, bot, rng, st, season, put, wild = 0 }) {
 
   const fight = (list, how, name) => {
     const h0 = run.hp;
-    for (const id of list) for (const t of R.typesOf(id, run.step, M)) if (t !== "plain" && !(t in met)) met[t] = shown[t] || 0;
+    for (const id of list) if (!(id in met)) met[id] = F.FOES[id].weak.reduce((n, t) => n + (shown[t] || 0), 0);
     const f = who.play(new Fight(list, run, st(name), how), { rng });
     const gone = f.lifted;
     run.deck = run.deck.filter((c) => !gone.includes(c.id));

@@ -48,7 +48,7 @@ function value(f, c) {
       const n = typeof o.n === "function" ? 0 : K.num(o.n, c);
       const m = o.all ? crowd.length : 1;
       if (o.do === "hit") {
-        const one = (t) => { const q = f.forecast(c, t); return q ? Math.min(t.hp + t.block, q.total) + (t.guard ? 3 : 0) : 0; };
+        const one = (t) => { const q = f.forecast(c, t); return q ? Math.min(t.hp + t.block, q.total) + (t.guard ? (K.CARDS[c.id].type === "crush" ? 6 : 3) : 0) : 0; };
         if (e.def.gentle && !f.hunt) continue;
         v += o.all ? crowd.reduce((s, t) => s + one(t), 0) : one(e);
         if (one(e) >= e.hp + e.block) v += 8 + (f.plan(e).hit || 0) + (e.eaten ? 6 : 0);
@@ -75,7 +75,7 @@ export function sensible(f, { slip = () => false } = {}) {
   while (!f.over && (g += 1) < 60) {
     if (f.rent && f.rent.charge > 14) f.payUp();
     if (f.towns && f.towns.length) f.town(!!f.hunt && f.run.hp > f.run.max * 0.5);
-    if (f.canRaise && f.alive().some((e) => (e.types.includes("shadow") && !f.isLit(e) && f.hand.some((c) => (K.CARDS[c.id].type || "plain") === "plain" && K.CARDS[c.id].ops.some((o) => o.do === "hit"))) || e.indoors)) f.raise();
+    if (f.canRaise && f.alive().some((e) => (e.def.type === "dark" && f.lit !== f.turn && f.hand.some((c) => K.CARDS[c.id].ops.some((o) => o.do === "hit"))) || e.indoors)) f.raise();
     for (let k = 0; k < 40 && !f.over && (f.towns || f.alive().length); k += 1) {
       let b = [0.8, -1, null];
       f.hand.forEach((c, i) => { if (!f.canPlay(c)) return; const [v, t] = value(f, c); if (v > b[0]) b = [v, i, t]; });
@@ -101,7 +101,7 @@ export function clone(f, shuffle = false) {
   g.allies = f.allies.map((a) => ({ ...a, def: { ...a.def } }));
   g.works = f.works.slice(); g.traps = f.traps.slice(); g.hexed = f.hexed.slice(); g.held = f.held.slice();
   if (f.towns) g.towns = f.towns.slice();
-  g.foes = f.foes.map((o) => ({ ...o, types: o.types.slice() }));
+  g.foes = f.foes.map((o) => ({ ...o }));
   g.hand = f.hand.map(card); g.pile = shuffle ? sim.shuffle(f.pile) : f.pile.slice(); g.gone = f.gone.slice(); g.out = f.out.slice();
   return g;
 }
@@ -136,7 +136,7 @@ export function strong(f) {
         for (const [s, path] of front) {
           const tried = new Set();
           const moves = [];
-          if (s.canRaise && s.alive().some((e) => (e.types.includes("shadow") && !s.isLit(e)) || e.indoors)) moves.push([-1, null]);
+          if (s.canRaise && s.alive().some((e) => (e.def.type === "dark" && s.lit !== s.turn) || e.indoors)) moves.push([-1, null]);
           s.hand.forEach((c, i) => {
             if (!s.canPlay(c)) return;
             const key = `${c.id}${c.up || 0}${c.grown || ""}`;

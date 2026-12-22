@@ -17,7 +17,7 @@
 */
 
 import { mulberry32, hash } from "./pixels.js?v=k3";
-import { TYPES, KINDS_OF_HURT, CARDS, BAGS, answers, matchup } from "./cards.js?v=k3";
+import { KINDS_OF_HURT, CARDS, BAGS, answers } from "./cards.js?v=k3";
 import { FOES, WALKERS, ENDS } from "./foes.js?v=k3";
 
 export const ROAD = ["desert", "seaside", "forest", "field"];
@@ -25,7 +25,6 @@ export const WAYS_IN = ["halls", "cellars"];
 export const LAST = 5;
 export const FIGHTS = [0, 2, 3, 3, 3, 1]; // ordinary ones at each stop
 export const TORCH_AT = 2; // always at the second stop, just before the big one
-export const LATE = 4; // second types from here on
 
 /*
   Easy is for the story. Normal is a roguelike: you're meant to lose, and
@@ -35,12 +34,9 @@ export const LATE = 4; // second types from here on
 // walkers and bosses: how hard each area bites, on top of the steady climb.
 // On Normal the first few fights are gentle and the second area isn't.
 export const MODES = {
-  easy: { name: "Easy", hp: 1, hit: 1, crowd: 0.5, most: 2, late: 5, tricks: 0.5, rest: 12, catch: "gentle", ambush: 0, hexes: false, ult: 0.7, heal: 0.45, startHp: 1.15, walkers: [1, 1, 1, 0.96, 0.94, 0.94], bosses: [1, 1, 1, 0.96, 0.95, 0.95] },
-  normal: { name: "Normal", hp: 1, hit: 1.05, crowd: 0.9, most: 3, late: LATE, tricks: 1, rest: 6, catch: "bargain", ambush: 0.25, hexes: true, ult: 1, heal: 0.25, startHp: 1, walkers: [1, 1, 1.23, 1.13, 1.05, 1], bosses: [1, 1.28, 1.48, 1.13, 1.05, 1.02] },
+  easy: { name: "Easy", hp: 1, hit: 1, crowd: 0.5, most: 2, tricks: 0.5, rest: 12, catch: "gentle", ambush: 0, hexes: false, ult: 0.7, heal: 0.45, startHp: 1.15, walkers: [1, 1, 1, 0.96, 0.94, 0.94], bosses: [1, 1, 1, 0.96, 0.95, 0.95] },
+  normal: { name: "Normal", hp: 1, hit: 1.05, crowd: 0.9, most: 3, tricks: 1, rest: 6, catch: "bargain", ambush: 0.25, hexes: true, ult: 1, heal: 0.25, startHp: 1, walkers: [1, 1, 1.23, 1.13, 1.05, 1], bosses: [1, 1.28, 1.48, 1.13, 1.05, 1.02] },
 };
-
-export const weaknesses = (t) => KINDS_OF_HURT.filter((a) => TYPES[a].strong.includes(t));
-export const typesOf = (id, step, mode) => { const f = FOES[id]; if (f.tide && step < TORCH_AT) return ["frost"]; return f.late && step >= mode.late ? [...f.types, f.late].filter((t) => t !== "plain") : f.types.slice(); };
 
 // Three bags on the wall at home, dealt by the seed: two you can lean on,
 // and one that needs care. That's what keeps a hard road beatable.
@@ -58,12 +54,13 @@ export function dealRun(word, modeName = "normal") {
   const steps = order.map((area, step) => {
     if (step === 0) return { step, area, foes: [], boss: null };
     // Three kinds for each area out of everybody who could live there.
-    // No shadows before the torch.
-    const at = step === LAST ? Object.keys(FOES).filter((id) => FOES[id].home && FOES[id].home.includes("dawnspire")) : WALKERS.filter((id) => FOES[id].home.includes(area) && (step > TORCH_AT || !FOES[id].types.includes("shadow")));
+    // No wolves before the torch, and always a skeleton at the first stop: the
+    // one everybody knows what to do with.
+    const at = step === LAST ? Object.keys(FOES).filter((id) => FOES[id].home && FOES[id].home.includes("dawnspire")) : WALKERS.filter((id) => FOES[id].home.includes(area) && (step > TORCH_AT || FOES[id].family !== "wolf"));
     const list = rng.shuffle(at);
-    const foes = [];
+    const foes = step === 1 ? ["skeleton"] : [];
     for (const id of list) if (foes.length < 3 && !foes.some((o) => FOES[o].family === FOES[id].family && list.length > 3)) foes.push(id);
-    for (const id of list) if (foes.length < Math.min(3, list.length) && !foes.includes(id)) foes.push(id);
+    for (const id of list) if (foes.length < 3 && !foes.includes(id)) foes.push(id);
     return { step, area, foes, boss: null };
   });
   // Nobody's at the end of two areas in one run.
@@ -75,52 +72,38 @@ export function dealRun(word, modeName = "normal") {
   deal(1, []);
   steps[LAST].boss = "umber";
 
-  // How much of each type is out there, counting big ones double.
+  // How many are out there that each sort of hurt is good against, counting big ones double.
   const force = {};
-  for (const s of steps) {
-    for (const id of s.foes) for (const t of typesOf(id, s.step, mode)) if (t !== "plain") force[t] = (force[t] || 0) + 1;
-    if (s.boss) for (const t of typesOf(s.boss, s.step, mode)) force[t] = (force[t] || 0) + 2;
-  }
-  // The season: four or five types of card, able to answer all of it.
+  const all = steps.flatMap((s) => [...s.foes, ...(s.boss ? [s.boss] : [])].map((id) => FOES[id]));
+  for (const f of all) for (const t of f.weak) force[t] = (force[t] || 0) + (f.boss ? 2 : 1);
+  // The season: four or five sorts of card, with something for everybody in it.
   const size = 4 + rng.int(2);
-  const all = [];
-  const pick = (from, had) => { if (had.length === size) { all.push(had); return; } from.forEach((t, i) => pick(from.slice(i + 1), [...had, t])); };
+  const sets = [];
+  const pick = (from, had) => { if (had.length === size) { sets.push(had); return; } from.forEach((t, i) => pick(from.slice(i + 1), [...had, t])); };
   pick(KINDS_OF_HURT, []);
-  const good = all.filter((set) => Object.keys(force).every((t) => weaknesses(t).some((a) => set.includes(a))));
-  const season = rng.pick(good);
+  const short = (set) => all.filter((f) => !f.weak.some((t) => set.includes(t))).length;
+  const least = Math.min(...sets.map(short));
+  const season = rng.pick(sets.filter((set) => short(set) === least));
   return { word, mode: modeName, steps, force, season };
 }
 
-// The types waiting in a stretch that this bag has nothing strong against.
+// What would help with somebody who's coming, and isn't in this bag yet.
 export function needs(run, step) {
   const near = [step, step + 1].flatMap((n) => waiting(run.road, n));
-  const have = (t) => run.deck.filter((c) => answers(c.id, t)).length;
-  return [...new Set(near)].filter((t) => have(t) < 2);
+  const have = (f) => run.deck.filter((c) => f.weak.some((t) => answers(c.id, t))).length;
+  return [...new Set(near.filter((f) => have(f) < 2).flatMap((f) => f.weak))].filter((t) => !run.road.season || run.road.season.includes(t));
 }
-
 export function waiting(road, step) {
   const s = road.steps[step];
-  if (!s) return [];
-  const mode = MODES[road.mode];
-  const there = new Set();
-  for (const id of s.foes) for (const t of typesOf(id, step, mode)) there.add(t);
-  if (s.boss) for (const t of typesOf(s.boss, step, mode)) there.add(t);
-  there.delete("plain");
-  return [...there];
+  return s ? [...s.foes, ...(s.boss ? [s.boss] : [])].map((id) => FOES[id]) : [];
 }
 
-// A bag has to be able to hurt anything it meets, since some types do
-// nothing at all to others. So your last three plain hits, or the last
-// thing you've got that works on somebody, can't be swapped or sent home.
+// A bag has to be able to hurt something, so your last three hits can't be swapped or sent home.
 const hits = (c) => CARDS[c.id].ops.some((o) => o.do === "hit") || CARDS[c.id].kind === "summon";
-export function canPost(deck, card) {
-  if (!hits(card)) return deck.length > 8;
-  const left = deck.filter((c) => c !== card && hits(c));
-  return deck.length > 8 && ["plain", ...KINDS_OF_HURT].every((t) => left.filter((c) => matchup(CARDS[c.id].type, [t]) > 0).length >= 3);
-}
+export const canPost = (deck, card) => deck.length > 8 && (!hits(card) || deck.filter((c) => c !== card && hits(c)).length >= 3);
 
 export const seasonOf = (run, bagTypes = []) => [...new Set([...run.road.season, ...bagTypes])];
-export const typesIn = (deck) => [...new Set(deck.map((id) => CARDS[id].type).filter((t) => t && t !== "plain"))];
+export const typesIn = (deck) => [...new Set(deck.map((id) => CARDS[id].type).filter(Boolean))];
 
 // Who turns up in one fight.
 export function party(rng, road, step) {
