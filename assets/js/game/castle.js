@@ -48,14 +48,14 @@ export function tileAt(p, x, y) {
 const SOLID = new Set(["#", "o", "b", "~", "X", "G", "H", "K"]);
 const BLIND = new Set(["#", "o", "D", "H", "G", "A", "I", "K"]);
 export const solid = (p, x, y) => SOLID.has(tileAt(p, x, y));
-export const linkAt = (p, x, y) => Object.values(p.links).find((l) => l.x === x && l.y === y);
+export const linkAt = (p, x, y) => Object.values(p.links).find((l) => l.x === x && y >= l.y && y < l.y + (l.h || 1));
 // Whoever's hiding doesn't count until they've jumped out.
 export const lurkAt = (p, x, y) => p.foes.find((f) => !f.gone && f.state === "lurk" && f.x === x && f.y === y);
 export const foeAt = (p, x, y) => p.foes.find((f) => !f.gone && f.state !== "lurk" && !f.watcher && ((f.x === x && f.y === y) || (f.go > 0 && f.fx === x && f.fy === y)));
 export const thingAt = (p, x, y) => p.things.find((o) => !o.off && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
 export const personAt = (p, x, y) => p.people.find((o) => !o.off && o.x === x && o.y === y);
 export const beastAt = (p, x, y) => (p.animals || []).find((o) => !o.off && ((o.x === x && o.y === y) || (o.go > 0 && o.fx === x && o.fy === y)));
-export const exitAt = (p, x, y) => p.exits.find((d) => d.x === x && d.y === y);
+export const exitAt = (p, x, y) => p.exits.find((d) => x >= d.x && x < d.x + (d.w || 1) && d.y === y);
 export const windy = (p) => !!p.gust && p.gust.state === "blow";
 
 // Where there's light to be seen by, in a room where that matters.

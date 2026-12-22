@@ -14,6 +14,7 @@ import { OX, OY } from "./castle.js?v=k3";
 import { shape } from "./shape.js?v=k3";
 import { party, FIGHTS, TORCH_AT } from "./run.js?v=k3";
 import { FOES } from "./foes.js?v=k3";
+import { footing, settle } from "./footing.js?v=k3";
 
 export const stream = (seed, name) => mulberry32(hash(`${seed}/${name}`));
 
@@ -193,7 +194,7 @@ export const SPOILS = { cards: { icon: "deck" }, coins: { icon: "coin" }, heart:
 function floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id, bend, spooky = false }) {
   const danger = !!NAMES[way] && !(spec.people || []).length;
   // Out of doors, the ruler comes out of it first.
-  if (bend && !spec.dark && OUT.has(spec.look || look) && !(way === "chimes" && spec.map[0].length === 15)) spec = shape(spec, bend, { exits: exits.length || 1, road: (spec.look || look) !== "seaside", shift: danger, tidy: danger && !["arches", "shore", "treetops", "barley", "chimes"].includes(way), area: spooky && SPOOKED.has(spec.look || look) ? `spooky-${spec.look || look}` : spec.look || look, dense: way === "beam", most: way === "cliffs" ? 2 : undefined, ...(spec.shape || {}) });
+  if (bend && !spec.dark && OUT.has(spec.look || look) && !(danger && way === "chimes" && spec.map[0].length === 15)) spec = shape(spec, bend, { exits: exits.length || 1, road: (spec.look || look) !== "seaside", shift: danger, tidy: danger && !["arches", "shore", "treetops", "barley", "chimes"].includes(way), area: spooky && SPOOKED.has(spec.look || look) ? `spooky-${spec.look || look}` : spec.look || look, dense: way === "beam", most: way === "cliffs" ? 2 : undefined, ...(spec.shape || {}) });
   const turn = { l: "r", r: "l", u: "u", d: "d", "/": "\\", "\\": "/" };
   const rows = spec.map.map((r) => (flip ? [...r].reverse().map((c) => (c === "/" || c === "\\" ? turn[c] : c)).join("") : r));
   const iw = rows[0].length;
@@ -244,11 +245,14 @@ function floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id,
   if (way === "candles" || way === "shadows") p.glim = p.things.some((o) => o.name === "candle");
   // The way out is at the top. Among the chimes there are four, and only
   // the ones that lead somewhere ring.
-  const chimes = way === "chimes" && spec.map[0].length === 15 && exits.length;
+  const chimes = danger && way === "chimes" && spec.map[0].length === 15 && exits.length;
   if (chimes) { const at = rng.shuffle([2, 6, 10, 14]); exits.forEach((to, i) => { p.exits.push({ x: at[i], y: 1, to, shut: false, rings: true }); }); at.slice(exits.length).forEach((x) => p.exits.push({ x, y: 1, to: { name: "Out?" }, shut: false, wrong: true })); p.exits.forEach((e) => { t[1][e.x] = "D"; }); p.chimes = true; p.X = X; return p; }
   const slots = exits.length === 1 ? [mid] : exits.length === 2 ? [3, w - 4] : [];
   exits.forEach((to, i) => { p.exits.push({ x: slots[i], y: 1, to, shut: false }); t[1][slots[i]] = "D"; });
   p.X = X;
+  // You can walk where it looks like you can.
+  footing(p, { road: !!bend && p.look !== "seaside" && OUT.has(p.look) && !p.dark });
+  if (p.tide) { const surf = p.tide.surf; p.tide = tideOf(p); p.tide.surf = surf; }
   return p;
 }
 
@@ -324,7 +328,7 @@ export function room(run, road, stop) {
     // One person passing through, never the same one twice in a run.
     const roam = stream(seed, "people/passing").shuffle(["witch", "peddler", "old-knight", "beekeeper", "osk"]);
     const at = rng.shuffle((spec.spots || []).slice());
-    [...roam, roam[0]].slice((stop.step - 1) * 2, stop.step * 2).slice(0, 1).forEach((who, i) => { if (at[i]) main.people.push({ who, x: main.X(at[i][0]), y: at[i][1] + OY, dir: "d", rest: "d" }); });
+    [...roam, roam[0]].slice((stop.step - 1) * 2, stop.step * 2).slice(0, 1).forEach((who, i) => { if (at[i]) { const [x, y] = settle(main, main.X(at[i][0]), at[i][1] + OY); main.people.push({ who, x, y, dir: "d", rest: "d" }); } });
     const [w, job] = { desert: ["hat-seller", "cat"], seaside: ["harbourmaster", "permit"], forest: ["carpenter", "plank"], field: ["innkeeper", "goose"] }[stop.area];
     const j = main.people.find((o) => o.who === w);
     if (j) j.job = job;
@@ -376,8 +380,10 @@ function goRound(floors, stop, rng, run, base) {
     while (p.t[y][x2] === "#" && dig.length < 4) { dig.push(x2); x2 += right ? -1 : 1; }
     if ([".", ":", ",", ";"].includes(p.t[y][x2]) && seen.has(`${x2},${y}`) && !p.foes.some((f) => onRound(f, x2, y)) && !p.things.some((o) => o.y === y && x2 >= o.x && x2 < o.x + o.w)) { good.push(y); digs.set(y, dig); }
   }
-  const low = good.filter((y) => y > p.h * 0.5);
-  const high = good.filter((y) => low.length && y < p.h * 0.5 && y < low[0] - 4);
+  // Two squares high, like every other way.
+  const two = good.filter((y) => good.includes(y + 1));
+  const low = two.filter((y) => y > p.h * 0.5);
+  const high = two.filter((y) => low.length && y < p.h * 0.5 && y < low[0] - 4);
   if (!low.length || !high.length) { delete stop.byway; return; }
   const f = floor(R.BYWAYS[stop.byway], { ...base, flip: right });
   Object.assign(f, { type: "side", name: R.BYWAYS[stop.byway].name });
@@ -387,8 +393,15 @@ function goRound(floors, stop, rng, run, base) {
     f.t[l.y][l.x] = ".";
     Object.assign(l, { x: right ? 0 : f.w - 1, name: "gap", to: "main" });
     f.t[l.y][l.x] = "L";
-    for (const i of digs.get(y)) p.t[y][i] = ".";
+    for (const j of [0, 1]) for (const i of digs.get(y + j)) p.t[y + j][i] = ".";
     link(p, k, x, y, "gap", "side");
+    p.links[k].h = 2; p.t[y + 1][x] = "L";
+    // And the same the other side of it.
+    const d = l.y > f.h - 3 ? -1 : 1;
+    f.t[l.y + d][l.x] = "L";
+    for (let i = l.x + (right ? 1 : -1), n = 0; n < 3 && f.t[l.y + d][i] !== undefined; i += right ? 1 : -1, n += 1) { if (["#", "o", "b"].includes(f.t[l.y + d][i])) f.t[l.y + d][i] = "."; else if (n) break; }
+    if (d < 0) l.y -= 1;
+    l.h = 2;
   }
   f.start = [f.links.m.x + (right ? 1 : -1), f.links.m.y];
   people(f, rng, run, stop, true);

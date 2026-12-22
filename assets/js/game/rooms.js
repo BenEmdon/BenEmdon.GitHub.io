@@ -473,7 +473,7 @@ export const TOWNS = {
       ".......:.......",
       "..:::::::::::..",
       ".......:.......",
-      "..c....:.......",
+      ".....c.:.......",
       ".......:....c..",
       ".......:.......",
       "..:::::::::::..",
@@ -483,7 +483,7 @@ export const TOWNS = {
       ".......:.......",
       ".......:.......",
     ],
-    put: [P("house", 1, 3, 3, 2, { tone: 2 }), P("house", 11, 3, 3, 2, { tone: 2 }), P("house", 1, 8, 3, 2, { tone: 2 }), P("stall", 10, 9, 2, 1), P("lamp", 8, 6, 1, 1, { town: "desert" }), P("pot", 5, 4), P("pot", 13, 9), P("well", 4, 12, 1, 1)],
+    put: [P("house", 1, 3, 3, 2, { tone: 2 }), P("house", 11, 3, 3, 2, { tone: 2 }), P("house", 1, 8, 3, 2, { tone: 2 }), P("stall", 10, 9, 2, 1), P("lamp", 8, 6, 1, 1, { town: "desert" }), P("pot", 4, 4), P("pot", 12, 9), P("well", 4, 12, 1, 1)],
     people: [["sand-merchant", 10, 10], ["hat-seller", 4, 10], ["sweeper", 4, 5]], spots: [[9, 14], [12, 5], [5, 13]],
   },
   seaside: {
@@ -497,8 +497,8 @@ export const TOWNS = {
       "~~~~~~====~~~~~",
       "~~~~~====~~~~~~",
       "~========~~~~~~",
-      "~~=======~~~~~~",
-      "~~~~~=====~~~~~",
+      "~========~~~~~~",
+      "~=========~~~~~",
       "~~~~~~=========",
       "~~=============",
       "~~=======~~~~~~",
@@ -506,7 +506,7 @@ export const TOWNS = {
       ".......::......",
       ".,....::.....,.",
     ],
-    put: [P("house", 1, 1, 3, 2, { tone: 1 }), P("house", 11, 1, 3, 2, { tone: 3 }), P("house", 1, 5, 3, 2, { tone: 0 }), P("house", 12, 8, 3, 2, { tone: 1 }), P("stall", 2, 11, 2, 1), P("lamp", 8, 10, 1, 1, { town: "seaside" }), P("boat", 9, 7, 2, 1, { tied: true })],
+    put: [P("house", 1, 1, 3, 2, { tone: 1 }), P("house", 11, 1, 3, 2, { tone: 3 }), P("house", 1, 6, 3, 2, { tone: 0 }), P("house", 12, 8, 3, 2, { tone: 1 }), P("stall", 2, 11, 2, 1), P("lamp", 8, 10, 1, 1, { town: "seaside" }), P("boat", 9, 7, 2, 1, { tied: true })],
     people: [["harbourmaster", 5, 3], ["fisher", 13, 4], ["bait-seller", 4, 11], ["net-mender", 9, 5]], spots: [[13, 11], [4, 8], [8, 9]], fish: [13, 4],
   },
 };
@@ -516,8 +516,8 @@ export const TOWNS = {
 export const CAVE = {
   look: "cave", dark: 1, mood: "A cave where everything is blue, still water and tall wet stones, with one warm light at the far end.",
   map: [
-    "######.######",
-    "######G######",
+    "######..#####",
+    "######GG#####",
     "#T....:....,#",
     "#.,...t...,.#",
     "~~~~~~==~~~~~",

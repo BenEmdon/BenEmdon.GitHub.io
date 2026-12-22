@@ -102,21 +102,21 @@ export class MapView {
     const grid = [];
     for (let y = -PY; y < p.h + PY; y += 1) { const row = []; for (let x = -PX; x < p.w + PX; x += 1) row.push(p.look === "inside" ? "floor" : k[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))].replace("house", p.type === "town" && p.look === "seaside" ? "pier" : "floor")); grid.push(p.look === "seaside" ? row.map((c) => (c === "path" ? "floor" : c)) : row); }
     // The way on, and the way you came, carry on out of the picture with clear ground either side.
-    if (!p.under && !["inside", "halls", "cellars", "dawnspire"].includes(p.look)) for (const [x, y, wide] of [...p.exits.map((e) => [e.x, e.y, 1]), ...(p.start && p.type !== "side" ? [[p.start[0], p.h - 1, 1]] : [])]) {
+    if (!p.under && !["inside", "halls", "cellars", "dawnspire"].includes(p.look)) for (const [x, y, wide] of [...p.exits.map((e) => [e.x, e.y, e.w || 1]), ...(p.start && p.type !== "side" ? [[p.start[0], p.h - 1, 1]] : [])]) {
       const [dx, dy] = y <= 1 ? [0, -1] : y >= p.h - 2 ? [0, 1] : x <= 1 ? [-1, 0] : x >= p.w - 2 ? [1, 0] : [0, 0];
       if (!dx && !dy) continue;
       const at = (a, b) => (grid[b + PY] && grid[b + PY][a + PX] !== undefined ? grid[b + PY][a + PX] : null), here = at(x, y), road = here === "pier" ? "pier" : p.look === "seaside" || p.look === "cave" ? "floor" : "path";
       // Two wide like the road it joins, and always overlapping the bit before, so it never comes apart.
       const beside = (o) => at(x - dx * 2 + (dy ? o : 0), y - dy * 2 + (dx ? o : 0)) === "path";
-      const s = beside(1) && !beside(-1) ? 1 : beside(-1) && !beside(1) ? -1 : x > p.w / 2 ? -1 : 1;
+      const s = wide > 1 ? 1 : beside(1) && !beside(-1) ? 1 : beside(-1) && !beside(1) ? -1 : x > p.w / 2 ? -1 : 1;
       for (let n = 0; n <= Math.max(PX, PY) + 1; n += 1) for (let q = -1; q <= 2; q += 1) {
-        const off = [0, 0, 1, 1, 1, 0, 0, -1, -1, 0][n % 10];
+        const off = [0, 0, 0, 0, 1, 1, 1, 0, 0, -1, -1, 0][n % 12];
         const c = (q + off) * s;
         const [a, b] = [x + dx * (n - 1) + (dy ? c : 0), y + dy * (n - 1) + (dx ? c : 0)];
         const was = at(a, b);
         if (was === null || ["water", "pier", "house"].includes(was)) continue;
         const on = q === 0 || q === 1;
-        if (on) grid[b + PY][a + PX] = road; else if (["edge", "wall"].includes(was) && n) grid[b + PY][a + PX] = "floor";
+        if (on) grid[b + PY][a + PX] = road; else if (["edge", "wall"].includes(was) && (b < 0 || b >= p.h)) grid[b + PY][a + PX] = "floor";
       }
     }
     const o = { id: p.id, seed: p.id, look: LOOKS[p.look] ? p.look : p.look === "inside" ? "halls" : p.look === "dawnspire" ? "spire" : "wick", hour: p.under || p.look === "inside" || p.glim ? "day" : p.way === "party" ? "sunset" : p.spooky && p.hour === "night" ? "gloom" : p.hour, dark: p.under ? 0.9 : p.glim ? 0.62 : p.spooky && !CASTLE[p.look] ? 0.12 : 0, w: p.w + PX * 2, h: p.h + PY * 2, kinds: grid, stamp, things: [] };
@@ -205,7 +205,7 @@ export class MapView {
     // Out past the edge, where nobody goes, something's still growing.
     for (const [name, x, y] of this.beyond(p)) thing(name, x, y, 1, 1, null, { gx: x + 40, gy: y + 40 });
     if (p.chimes) for (const e of p.exits) put("prop/chime", X(e.x), Y(e.y) - 2, { up: 6, act: e.rings ? "swinging" : "still", t: e.rings ? t : 0, frame: e.rings ? undefined : 0, flip: e.rings && Math.floor(tick / 14) % 2 === 0 }, 8);
-    for (const e of p.exits) if (e.shut) thing("gate", e.x, e.y, 1, 1, "shut");
+    for (const e of p.exits) if (e.shut) for (let i = 0; i < (e.w || 1); i += 1) thing("gate", e.x + i, e.y, 1, 1, "shut");
     for (const l of Object.values(p.links)) {
       if (l.shut) thing("sandheap", l.x, l.y, 1, 1, null, {}, -14);
       else if (LINK[l.name] && !(l.name === "door" && p.type === "home" && p.look !== "inside")) thing(LINK[l.name], l.x, l.y, 1, 1, null, {}, l.name === "well" ? 0 : -14);
@@ -347,9 +347,9 @@ export class MapView {
     for (let x = a + 5; x < c; x += 12) box(line, x, b - 8, 1, 8);
     ctx.fillStyle = "rgba(20,10,30,.3)"; ctx.fillRect(a, b, c - a, 4); ctx.fillRect(a, b, 2, d - b); ctx.fillRect(c - 2, b, 2, d - b);
     // Tall windows, with whatever's left of the moon in them.
-    const far = (x) => p.exits.every((e) => Math.abs((e.x + PX) * T + 8 - x) > 22);
+    const far = (x) => p.exits.every((e) => Math.abs((e.x + PX + (e.w || 1) / 2) * T - x) > 14 + 8 * (e.w || 1));
     for (let x = a + 24; x < c - 12; x += 48) if (far(x)) { box(line, x - 6, b - 37, 12, 22); box("#22305c", x - 5, b - 36, 10, 20); box("#3c5490", x - 5, b - 36, 10, 6); box("#cfe0ff", x - 3, b - 33, 1, 1); box("#cfe0ff", x + 2, b - 28, 1, 1); box(line, x, b - 36, 1, 20); }
-    for (const e of p.exits) { const x = (e.x + PX) * T; box(trim, x - 3, b - 32, 22, 32); box(line, x - 1, b - 30, 18, 30); box(e.shut ? wood : "#0b0a14", x, b - 28, 16, 28); if (!e.shut) for (let i = 0; i < 4; i += 1) box(["#2c2440", "#3c3458", "#544a74", "#6c6090"][i], x + 3 - i, b - 16 + i * 4, 10 + i * 2, 3); }
+    for (const e of p.exits) { const x = (e.x + PX) * T, w = T * (e.w || 1); box(trim, x - 3, b - 32, w + 6, 32); box(line, x - 1, b - 30, w + 2, 30); box(e.shut ? wood : "#0b0a14", x, b - 28, w, 28); if (!e.shut) for (let i = 0; i < 4; i += 1) box(["#2c2440", "#3c3458", "#544a74", "#6c6090"][i], x + 3 - i, b - 16 + i * 4, w - 6 + i * 2, 3); }
     // And the way you came in, at the bottom.
     const s = (p.start[0] + PX) * T;
     box(rail, s - 2, d, 20, 6); box(line, s, d, 16, 6);
@@ -485,11 +485,17 @@ export class MapView {
     // A way round, off the side of the road.
     for (const l of Object.values(g.place.links)) if (l.name === "gap") {
       const way = l.x === 0 ? -1 : 1;
-      const [x, y] = [(l.x + PX) * T + 8, (l.y + PY) * T + 8];
+      const [x, y] = [(l.x + PX) * T + 8, (l.y + PY) * T + 8 * (l.h || 1)];
       const n = (tick >> 4) % 3;
       for (let i = 0; i < 3; i += 1) for (let j = -3; j <= 3; j += 1) { const a = x + way * (i * 5 - 9 - Math.abs(j)); ctx.fillStyle = "rgba(20,14,28,.55)"; ctx.fillRect(a, y + j + 1, 2, 1); ctx.fillStyle = i === n ? "#fff6c8" : "rgba(255,246,200,.45)"; ctx.fillRect(a, y + j, 2, 1); }
     }
     if (g.path) g.path.slice(0, -1).forEach(([x, y]) => { const [a, b] = [(x + PX) * T, (y + PY) * T]; ctx.fillStyle = "rgba(20,14,28,.5)"; ctx.fillRect(a + 6, b + 7, 4, 4); ctx.fillStyle = "#fff6dc"; ctx.fillRect(a + 7, b + 8, 2, 2); });
+    // Not there: a little cross where you pointed, gone in half a second.
+    if (g.not && tick - g.not.at < 34) {
+      const [a, b] = [(g.not.x + PX) * T + 5, (g.not.y + PY) * T + 5];
+      const up = Math.min(2, (tick - g.not.at) >> 2);
+      for (const [c, d] of [["rgba(20,14,28,.6)", 1], ["#ff8a70", 0]]) { ctx.fillStyle = c; for (let i = 0; i < 6; i += 1) { ctx.fillRect(a + i, b + i + d - up, 2, 1); ctx.fillRect(a + 5 - i, b + i + d - up, 2, 1); } }
+    }
     if (!g.mark) return;
     const [x, y] = [(g.mark[0] + PX) * T, (g.mark[1] + PY) * T];
     const n = (tick >> 3) % 2;
@@ -543,7 +549,7 @@ export class MapView {
     const up = g.run && g.run.torch && g.run.torchUp;
     if (up) spot(hx / T, hy / T - 0.5, 62 + ((tick >> 4) % 2)); else if (eerie) spot(hx / T, hy / T - 0.3, 58, "rgba(150,170,230,A)"); else if (p.under || p.glim) spot(hx / T, hy / T, p.glim ? 24 : 34, "rgba(120,150,220,A)");
     if (p.spooky) { if (!p.caps) keep(p, "caps", p.t.flatMap((r, y) => r.map((k, x) => (k === "b" && nameAt(p, x, y) === "glowcap" ? [x, y] : null)).filter(Boolean))); for (const [x, y] of p.caps) spot(x, y, 20 + (((tick >> 5) + x) % 2), "rgba(140,255,200,A)"); }
-    if (eerie) for (const e of p.exits) spot(e.x, e.y, 40, "rgba(230,235,255,A)");
+    if (eerie) for (const e of p.exits) spot(e.x + (e.w || 1) / 2 - 0.5, e.y, 40, "rgba(230,235,255,A)");
     for (const o of p.things) {
       if (o.off) continue;
       if (o.name === "torch") spot(o.x, o.y, 48);
@@ -556,7 +562,7 @@ export class MapView {
     if (p.sun) for (const [x, y] of [[p.sun.x, p.sun.y], ...sunbeam(p).tiles]) spot(x, y, 22, "rgba(255,240,170,A)");
     if (p.under || p.glim) {
       for (const l of Object.values(p.links)) if (!l.shut) spot(l.x, l.y, 26, "rgba(220,230,255,A)");
-      for (const e of p.exits) if (!e.shut) spot(e.x, e.y, 34, "rgba(220,230,255,A)");
+      for (const e of p.exits) if (!e.shut) spot(e.x + (e.w || 1) / 2 - 0.5, e.y, 34, "rgba(220,230,255,A)");
       spot(p.start[0], p.start[1], 30, "rgba(220,230,255,A)");
       for (const f of p.foes) if (!f.gone && f.state !== "lurk") spot(f.x, f.y, f.lead === "torchbearer" ? 44 : 14, "rgba(255,120,120,A)");
     }

@@ -26,7 +26,7 @@ const Fights = F.Fights || F.default || F;
 const { T, FACE } = C;
 const SAVE = "dawnspire-run";
 const PAST = "dawnspire-past";
-const VERSION = 3;
+const VERSION = 4;
 const WALK = 11; // frames to a tile
 const RUN = 7;
 const OIL = 35;
@@ -488,6 +488,8 @@ export class Game {
     // Tall things are taller than their tile, so their heads count too.
     if (C.cartAt(p, x, y) || C.cartAt(p, x, y + 1)) { this.toCart(); return; }
     const what = (a, b) => C.foeAt(p, a, b) || C.personAt(p, a, b) || C.beastAt(p, a, b) || C.thingAt(p, a, b);
+    // Up past the top is still the way out.
+    if (y < 1 && C.exitAt(p, x, 1)) y = 1;
     if (!what(x, y) && what(x, y + 1) && !(what(x, y + 1).flat)) y += 1;
     this.goTo(x, y);
   }
@@ -514,15 +516,18 @@ export class Game {
     const near = !!foe || !!who || (!!thing && !thing.flat);
     let to = [x, y];
     if (boat && !C.boatAt(p, h.x, h.y)) { this.goal = { boat, to }; this.mark = to; this.noise("tap"); return; }
-    const poke = !near && C.solid(p, x, y) && TOUCH[nameAt(p, x, y)] ? [x, y] : null;
+    let poke = !near && C.solid(p, x, y) && TOUCH[nameAt(p, x, y)] ? [x, y] : null;
     if (poke) this.nudge(x, y); else if (near && thing) this.nudge(thing.x, thing.y, thing);
     if (!near && C.solid(p, x, y)) {
-      // Not a place to stand: the nearest place that is.
+      // Not a place to stand: the nearest place that is, with a small sign to say so.
       const can = C.reachable(p, [h.x, h.y], h.up);
       let best = null;
-      for (const k of can.keys()) { const [a, b] = [k % p.w, Math.floor(k / p.w)]; const d = Math.hypot(a - x, b - y); if (d < (poke ? 1.1 : 2.6) && (!best || d < best[0])) best = [d, a, b]; }
-      if (!best) { if (!poke) this.noise("no"); return; }
+      for (const [k, far] of can) { const [a, b] = [k % p.w, Math.floor(k / p.w)]; const d = Math.hypot(a - x, b - y) + far / 1000; if (!best || d < best[0]) best = [d, a, b]; }
+      if (!best) { this.noise("no"); return; }
+      if (poke && best[0] >= 1.2) poke = null;
+      if (!poke) this.not = { x, y, at: this.tick };
       to = [best[1], best[2]];
+      if (!poke && to[0] === h.x && to[1] === h.y) { h.dir = C.dirTo(h, [x, y]); this.halt(); this.noise("no"); return; }
     }
     if (poke && to[0] === h.x && to[1] === h.y) { h.dir = C.dirTo(h, poke); this.poke(x, y); return; }
     this.goal = { to, near, poke, foe: foe || null, who: who || null, thing: (near && thing) || null, slow: !!C.boatAt(p, h.x, h.y) };
