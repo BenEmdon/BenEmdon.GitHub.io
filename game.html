@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Lamplight Below · Ben Emdon</title>
+    <meta
+      name="description"
+      content="Lamplight Below, a small deck-building adventure. The lamp has gone out and its flame is somewhere under the meadow."
+    />
+    <!-- An experiment, kept unlisted while it is reviewed. -->
+    <meta name="robots" content="noindex" />
+
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" />
+
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#1f3fb5" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1747" />
+
+    <!-- The shared chrome (assets/js/chrome.js): one definition of
+         the pieces every page carries. The pre-paint theme read and
+         the GoatCounter config run from its head; the boot screen,
+         both nav rows, the scene controls, the footer, and the keys
+         panel are rendered from it below. A plain script, not a
+         module: it has to be loaded before the body parses. -->
+    <script src="assets/js/chrome.js?v=20261222-gamenav"></script>
+
+    <link rel="stylesheet" href="assets/css/fonts.css" />
+
+    <link rel="stylesheet" href="assets/css/tokens.css?v=20261216-pixel2" />
+    <link rel="stylesheet" href="assets/css/base.css?v=20261122h" />
+    <link rel="stylesheet" href="assets/css/layout.css?v=20261216-pixel2" />
+    <link rel="stylesheet" href="assets/css/components.css?v=20261216-pixel2" />
+    <link rel="stylesheet" href="assets/css/cobalt.css?v=mcolor3" />
+    <link rel="stylesheet" href="assets/css/game.css?v=g1" />
+    <!-- Visit counting: GoatCounter; the config lives in chrome.js. -->
+    <script
+      data-goatcounter="https://benemdon.goatcounter.com/count"
+      async
+      src="https://gc.zgo.at/count.js"
+    ></script>
+  </head>
+
+  <body>
+    <!-- The boot screen, rendered by the shared chrome. -->
+    <script>window.SiteChrome && SiteChrome.boot()</script>
+    <script type="module">
+      import { openBootEarly } from "./assets/js/boot.js?v=20261122s";
+      openBootEarly();
+    </script>
+
+    <main class="page">
+      <header>
+        <h1>
+          <span class="sr-only">Game</span>
+          <pre class="wordmark" aria-hidden="true">███████    █████    ███    ███   ███████
+██        ██   ██   ████  ████   ██
+██  ███   ███████   ██ ████ ██   █████
+██   ██   ██   ██   ██  ██  ██   ██
+███████   ██   ██   ██      ██   ███████</pre>
+        </h1>
+      </header>
+
+      <script>window.SiteChrome && SiteChrome.sceneControl(true)</script>
+      <script>window.SiteChrome && SiteChrome.nav("top")</script>
+
+      <pre class="divider" aria-hidden="true">░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
+
+      <section class="section">
+        <h2 class="section__title" id="lamplight-below"><span class="prompt" aria-hidden="true">$</span> lamplight-below<a class="anchor" href="#lamplight-below" aria-label="Link to this section">#</a></h2>
+
+        <div class="game" data-game tabindex="-1" role="group" aria-label="Lamplight Below, a small game">
+          <div class="game__stage" data-game-stage>
+            <canvas class="game__canvas" data-game-canvas width="192" height="144" aria-hidden="true"></canvas>
+
+            <div class="game__hud" data-game-hud hidden>
+              <span class="game__oil" title="Oil. At nothing, your lantern goes out."><span class="sr-only">oil </span><span class="game__bar"><i data-game-oil-fill></i></span><b data-game-oil>0</b></span>
+              <span class="game__wicks" title="Wicks, for the peddler"><b data-game-wicks>0</b> wicks</span>
+              <canvas class="game__key" data-game-key data-icon="key:key" width="16" height="6" role="img" aria-label="You have the big key" hidden></canvas>
+            </div>
+            <canvas class="game__map" data-game-map width="29" height="19" role="img" aria-label="Map of this floor" hidden></canvas>
+
+            <div class="game__shade" data-game-shade hidden>
+              <p class="game__plan" data-game-plan></p>
+              <p class="game__name"><b data-game-shade-name></b> <span class="game__bar game__bar--gloom"><i data-game-gloom-fill></i></span> <span data-game-gloom></span></p>
+              <p class="game__states" data-game-states></p>
+              <p class="game__wish" data-game-wish></p>
+            </div>
+
+            <p class="game__banner" data-game-banner hidden></p>
+            <p class="game__toast" data-game-toast hidden></p>
+            <p class="game__prompt" data-game-prompt hidden></p>
+            <div class="game__say" data-game-say hidden><p data-game-say-text></p><span class="game__more" aria-hidden="true"></span></div>
+          </div>
+
+          <div class="game__desk">
+            <div class="game__meet" data-game-meet hidden>
+              <p class="game__detail" data-game-detail></p>
+              <div class="game__hand" data-game-hand role="group" aria-label="Your hand"></div>
+              <div class="game__row">
+                <span class="game__sparks" data-game-sparks></span>
+                <span class="game__piles" data-game-piles></span>
+                <button class="gbtn gbtn--end" type="button" data-game-end>end turn</button>
+              </div>
+            </div>
+            <div class="game__walk" data-game-walk>
+              <div class="game__pad" data-game-pad aria-hidden="true"><i class="is-up"></i><i class="is-left"></i><i class="is-right"></i><i class="is-down"></i></div>
+              <div class="game__mid">
+                <div class="game__mine" data-game-mine></div>
+                <p class="game__help"><span><kbd>arrows</kbd> walk</span> <span><kbd>z</kbd> do</span> <span><kbd>x</kbd> run</span> <span><kbd>c</kbd> bag</span></p>
+              </div>
+              <div class="game__do" data-game-do aria-hidden="true"><button type="button" tabindex="-1" class="gbtn gbtn--round" data-game-b>run</button><button type="button" tabindex="-1" class="gbtn gbtn--round gbtn--go" data-game-a>do</button></div>
+            </div>
+          </div>
+
+          <div class="game__tray">
+            <button class="gbtn" type="button" data-game-bag disabled>bag</button>
+            <button class="gbtn" type="button" data-game-sound aria-pressed="true">sound on</button>
+            <button class="gbtn" type="button" data-game-big aria-pressed="false">full size</button>
+          </div>
+
+          <div class="game__sheet" data-game-sheet hidden><div class="game__sheet-in" data-game-sheet-in></div></div>
+          <p class="sr-only" data-game-live aria-live="polite"></p>
+        </div>
+
+        <p class="muted game-note">
+          A run is about half an hour and saves as you go, in this browser.
+          The meadow stays put, the temple under it never does. Your theme
+          is the time of day out there.
+        </p>
+      </section>
+
+      <pre class="divider" aria-hidden="true">░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
+
+      <section class="section">
+        <h2 class="section__title" id="who-lives-there"><span class="prompt" aria-hidden="true">$</span> who-lives-there<a class="anchor" href="#who-lives-there" aria-label="Link to this section">#</a></h2>
+        <p data-almanac-line>Nobody you've met yet.</p>
+        <ul class="almanac" data-almanac></ul>
+      </section>
+
+      <pre class="divider" aria-hidden="true">░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
+
+      <section class="section">
+        <h2 class="section__title" id="how-to-play"><span class="prompt" aria-hidden="true">$</span> how-to-play<a class="anchor" href="#how-to-play" aria-label="Link to this section">#</a></h2>
+        <p>
+          Put two of the meadow's three old floors right and the temple opens.
+          It has three storeys. On each, find the key, get past what's behind
+          the big door, and go down.
+        </p>
+        <p>
+          The things down there are shades. When you meet one you play cards:
+          three sparks a turn, a new hand each time. Light wears its gloom
+          away, shelter keeps its dark off your oil. Or read its wish and
+          grant that instead. It leaves quicker, and leaves you more.
+        </p>
+        <p>
+          Some cards are tools as well. They can hop a gap, shift rubble, or
+          light something you can't reach, and then sit out until the next
+          floor. Look in your bag.
+        </p>
+        <p class="muted">
+          Stuck on a puzzle? Ring its bell. To play the same temple as a
+          friend, pick today's, or send them the link at the end of a run.
+        </p>
+      </section>
+
+      <pre class="divider" aria-hidden="true">░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
+
+      <script>window.SiteChrome && SiteChrome.nav("bottom")</script>
+      <script>window.SiteChrome && SiteChrome.footer()</script>
+    </main>
+
+    <script>window.SiteChrome && SiteChrome.keys([["1","game"],["2","who lives there"],["3","how to play"]])</script>
+
+    <script type="module" src="assets/js/game.js?v=g1"></script>
+    <script type="module" src="assets/js/keycaps.js?v=mcolor3"></script>
+  </body>
+</html>

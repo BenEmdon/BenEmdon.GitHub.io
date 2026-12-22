@@ -1,0 +1,1076 @@
+/*
+  The game page. The picture is a canvas; everything made of words is
+  type over it, in the page's own face. Frames, notches and presses are
+  the site's: two CSS pixels to a UI pixel, whole steps, nothing fades.
+*/
+
+.game {
+  --panel: light-dark(#16309a, #0a1238);
+  --panel-lift: light-dark(#2747c2, #182562);
+  --panel-edge: light-dark(#4a66d0, #33448f);
+  --ink: #f5eedd;
+  --ink-soft: light-dark(#c3cbf0, #a9b3dc);
+  --gold: #ffd98a;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  background: var(--panel);
+  border: var(--px) solid var(--panel-edge);
+  font-size: var(--text-small);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  outline: none;
+}
+
+.game [hidden] {
+  display: none !important;
+}
+
+.game__stage {
+  position: relative;
+  height: 432px;
+  overflow: hidden;
+  background: #0d1747;
+  touch-action: manipulation;
+}
+
+.game__canvas {
+  position: absolute;
+  inset: 0 auto auto 0;
+  max-width: none;
+  image-rendering: pixelated;
+}
+
+/* ---------- over the picture ---------- */
+
+.game__hud,
+.game__shade,
+.game__toast,
+.game__prompt,
+.game__banner {
+  position: absolute;
+  z-index: 1;
+  background: rgb(10 18 56 / 0.86);
+  line-height: 1.25rem;
+  padding: 2px 8px;
+}
+
+.game__hud {
+  inset: 8px auto auto 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.game__bar {
+  display: inline-block;
+  width: 72px;
+  height: 10px;
+  margin-inline-end: 6px;
+  border: var(--px) solid #0b0f2e;
+  background: #28337a;
+  vertical-align: -1px;
+}
+
+.game__bar i {
+  display: block;
+  height: 100%;
+  background: #ff9e2c;
+  box-shadow: inset 0 2px 0 #ffd98a;
+}
+
+.game__bar--gloom {
+  width: 96px;
+}
+
+.game__bar--gloom i {
+  background: #5a6fd0;
+  box-shadow: inset 0 2px 0 #a9b9f2;
+}
+
+.game__hud.is-low .game__bar i {
+  background: #d9534a;
+  box-shadow: inset 0 2px 0 #f0a3a3;
+}
+
+.game__key {
+  width: 32px;
+  height: 12px;
+  image-rendering: pixelated;
+}
+
+.game__map {
+  position: absolute;
+  inset: 8px 8px auto auto;
+  width: 87px;
+  height: 57px;
+  padding: 0;
+  background: rgb(10 18 56 / 0.86);
+  outline: 4px solid rgb(10 18 56 / 0.86);
+  image-rendering: pixelated;
+}
+
+.game__prompt {
+  inset: auto auto 10px 50%;
+  translate: -50% 0;
+  color: var(--gold);
+  pointer-events: none;
+}
+
+.game__prompt::before {
+  content: "z ";
+  color: var(--ink-soft);
+}
+
+.game__toast {
+  inset: 44px auto auto 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  text-align: center;
+  z-index: 4;
+}
+
+.game__banner {
+  inset: 32% 0 auto;
+  padding-block: 10px;
+  text-align: center;
+  z-index: 3;
+}
+
+.game__banner strong {
+  display: block;
+  color: var(--gold);
+  font-size: var(--text-body);
+}
+
+.game__banner span {
+  color: var(--ink-soft);
+}
+
+.game__say {
+  position: absolute;
+  inset: auto 8px 8px;
+  z-index: 3;
+  min-height: 5.25rem;
+  padding: 10px 28px 10px 14px;
+  background: #0a1238;
+  border: var(--px) solid var(--gold);
+  clip-path: var(--pixel-notch);
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+
+.game__say.is-top {
+  inset: 8px 8px auto;
+}
+
+.game__unsaid {
+  visibility: hidden;
+}
+
+.game__more {
+  position: absolute;
+  inset: auto 12px 12px auto;
+  width: 10px;
+  height: 6px;
+  background: linear-gradient(var(--gold) 0 0) 0 0 / 10px 2px no-repeat, linear-gradient(var(--gold) 0 0) 2px 2px / 6px 2px no-repeat, linear-gradient(var(--gold) 0 0) 4px 4px / 2px 2px no-repeat;
+  visibility: hidden;
+}
+
+.game__say.is-done .game__more {
+  visibility: visible;
+  animation: game-nudge 900ms steps(2, jump-none) infinite;
+}
+
+@keyframes game-nudge {
+  to {
+    transform: translateY(2px);
+  }
+}
+
+/* ---------- a meeting ---------- */
+
+.game__shade {
+  inset: 36px 0 auto;
+  padding: 0 8px;
+  background: none;
+  text-align: center;
+  pointer-events: none;
+}
+
+.game__shade p {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 1px 8px;
+  background: rgb(10 18 56 / 0.86);
+}
+
+.game__shade .game__plan {
+  color: #0a1238;
+  background: var(--gold);
+  font-weight: 700;
+  margin-block-end: 2px;
+}
+
+.game__shade .game__states:empty {
+  display: none;
+}
+
+.game__wish {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1ch;
+}
+
+/* The wish sits at the foot of the picture, away from its face. */
+.is-meeting .game__stage .game__shade {
+  inset: 0;
+  z-index: 1;
+}
+
+.is-meeting .game__shade .game__plan {
+  position: absolute;
+  inset: 38px 0 auto;
+}
+
+.is-meeting .game__shade .game__name {
+  position: absolute;
+  inset: 8px 8px auto auto;
+}
+
+.is-meeting .game__shade .game__states {
+  position: absolute;
+  inset: 34px 8px auto auto;
+  background: none;
+  padding: 0;
+}
+
+.is-meeting .game__shade .game__wish {
+  position: absolute;
+  inset: auto 0 0;
+  max-width: none;
+  width: auto;
+  padding: 3px 8px;
+}
+
+.gwish__want {
+  color: var(--ink-soft);
+  width: 100%;
+}
+
+.gwish__rule {
+  color: #8fe3ff;
+}
+
+.gwish__pips i,
+.game__sparks i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: 3px;
+  border: var(--px) solid var(--panel-edge);
+  vertical-align: -1px;
+}
+
+.gwish__pips i.is-on {
+  background: #8fe3ff;
+  border-color: #8fe3ff;
+}
+
+.game__sparks i {
+  width: 14px;
+  height: 14px;
+}
+
+.game__sparks i.is-on {
+  background: #ff9e2c;
+  border-color: var(--gold);
+}
+
+.gstate {
+  display: inline-block;
+  padding: 0 6px;
+  margin-inline-start: 4px;
+  background: #28337a;
+}
+
+.gstate--ember {
+  background: #a8541c;
+}
+
+.gstate--shelter {
+  background: #3556cf;
+}
+
+.gstate--damp,
+.gstate--heavier {
+  background: #6d2a3a;
+}
+
+.game__desk {
+  height: 204px;
+  background: var(--panel);
+  border-block-start: var(--px) solid var(--panel-edge);
+}
+
+.game__meet {
+  display: grid;
+  grid-template-rows: 3rem 1fr 2.25rem;
+  gap: 6px;
+  height: 100%;
+  padding: 6px 8px;
+}
+
+.game__detail {
+  overflow: hidden;
+  line-height: 1.5rem;
+  max-height: 3rem;
+}
+
+.game .muted,
+.gnote {
+  color: var(--ink-soft);
+}
+
+.gdo {
+  color: var(--gold);
+}
+
+.game__hand {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 5), minmax(0, 104px));
+  justify-content: center;
+  gap: 4px;
+  align-items: end;
+}
+
+.ghand,
+.gcard {
+  --edge: #6f86e0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #15256e;
+  background: #f2ead8;
+  border: var(--px) solid var(--edge);
+  clip-path: var(--pixel-notch);
+  text-align: center;
+  touch-action: manipulation;
+}
+
+.ghand {
+  height: 92px;
+  padding: 6px 2px 2px;
+  line-height: 1rem;
+  font-size: var(--text-caption);
+  overflow: hidden;
+}
+
+.ghand canvas {
+  width: 42px;
+  height: 36px;
+  margin-block: 4px 4px;
+  image-rendering: pixelated;
+}
+
+.gcard--1 { --edge: #8296b1; }
+.gcard--2 { --edge: #3fa796; }
+.gcard--3 { --edge: #e8893a; }
+.gcard--0 { --edge: #c3cbf0; }
+
+.ghand.is-dear {
+  background: #a9b0c8;
+}
+
+.ghand.is-picked,
+.ghand:focus-visible {
+  outline: none;
+  height: 98px;
+  background: #fff6da;
+  border-color: #ff9e2c;
+  box-shadow: inset 0 0 0 var(--px) #ff9e2c;
+}
+
+.gcard__cost {
+  position: absolute;
+  inset: 0 auto auto 0;
+  min-width: 18px;
+  padding: 1px 4px;
+  color: #fff6da;
+  background: #15256e;
+  font-size: var(--text-caption);
+  line-height: 1rem;
+  font-weight: 700;
+}
+
+.gcard__name {
+  font-weight: 700;
+  line-height: 1rem;
+}
+
+.game__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.game__sparks {
+  white-space: nowrap;
+}
+
+.game__piles {
+  flex: 1;
+  color: var(--ink-soft);
+  font-size: var(--text-caption);
+  line-height: 1.125rem;
+}
+
+.gpile {
+  margin-inline-start: 6px;
+  white-space: nowrap;
+}
+
+/* ---------- buttons ---------- */
+
+.gbtn {
+  --shade: light-dark(#15256e, #060b26);
+  min-height: 2.25rem;
+  padding: 0 14px;
+  color: var(--ink);
+  background: var(--panel-lift);
+  border: var(--px) solid var(--panel-edge);
+  box-shadow: inset 0 calc(-1 * var(--px)) 0 var(--shade);
+  clip-path: var(--pixel-notch);
+  font-size: var(--text-small);
+  touch-action: manipulation;
+}
+
+.gbtn:focus-visible {
+  outline: none;
+  color: #15256e;
+  background: var(--gold);
+  border-color: #fff3cf;
+}
+
+@media (hover: hover) {
+  .gbtn:hover:not(:disabled) {
+    color: #15256e;
+    background: var(--gold);
+    border-color: #fff3cf;
+  }
+
+  .gbtn:hover small,
+  .gbtn:hover .muted {
+    color: inherit;
+  }
+}
+
+.gbtn:focus-visible small {
+  color: inherit;
+}
+
+.gbtn:active:not(:disabled),
+.gbtn.is-down {
+  box-shadow: inset 0 var(--px) 0 var(--shade);
+}
+
+.gbtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.gbtn[aria-pressed="true"].gkeep,
+.gbtn[aria-pressed="true"].gcloak {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 var(--px) var(--gold);
+}
+
+.gbtn--end.is-ready,
+.gbtn--go {
+  color: #15256e;
+  background: var(--gold);
+  border-color: #fff3cf;
+  font-weight: 700;
+}
+
+.gbtn--wide {
+  display: grid;
+  width: 100%;
+  min-height: 3rem;
+  padding: 5px 14px;
+  text-align: start;
+  line-height: 1.25rem;
+}
+
+.gbtn small {
+  color: var(--ink-soft);
+  font-size: var(--text-caption);
+}
+
+.game__tray {
+  display: flex;
+  gap: 8px;
+  padding: 6px 8px;
+  border-block-start: var(--px) solid var(--panel-edge);
+}
+
+.game__tray .gbtn:last-child {
+  margin-inline-start: auto;
+}
+
+/* ---------- walking about ---------- */
+
+.game__walk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 100%;
+  padding: 10px 14px;
+}
+
+.game__mid {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.game__mine {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.gmini canvas {
+  width: 28px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+
+.game__help {
+  color: var(--ink-soft);
+  margin-block-start: 6px;
+}
+
+.game__help span {
+  white-space: nowrap;
+  margin-inline: 6px;
+}
+
+.game__help kbd {
+  font: inherit;
+  color: var(--gold);
+}
+
+.game__pad,
+.game__do {
+  display: none;
+}
+
+.game__pad {
+  position: relative;
+  width: 156px;
+  height: 156px;
+  flex: none;
+  touch-action: none;
+}
+
+.game__pad i {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  background: var(--panel-lift);
+  border: var(--px) solid var(--panel-edge);
+  box-shadow: inset 0 calc(-1 * var(--px)) 0 #0c1650;
+}
+
+.game__pad i::after {
+  content: "";
+  position: absolute;
+  inset: 18px 15px;
+  background: var(--gold);
+  clip-path: polygon(50% 0, 60% 0, 60% 33%, 80% 33%, 80% 66%, 100% 66%, 100% 100%, 0 100%, 0 66%, 20% 66%, 20% 33%, 40% 33%, 40% 0);
+}
+
+.game__pad .is-up { inset: 0 auto auto 52px; }
+.game__pad .is-left { inset: 52px auto auto 0; }
+.game__pad .is-right { inset: 52px 0 auto auto; }
+.game__pad .is-down { inset: auto auto 0 52px; }
+.game__pad .is-left::after { rotate: -90deg; }
+.game__pad .is-right::after { rotate: 90deg; }
+.game__pad .is-down::after { rotate: 180deg; }
+.game__pad[data-way*="0,-1"] .is-up,
+.game__pad[data-way*="-1,-1"] :is(.is-up, .is-left),
+.game__pad[data-way="1,-1"] :is(.is-up, .is-right),
+.game__pad[data-way="0,1"] .is-down,
+.game__pad[data-way="1,1"] :is(.is-down, .is-right),
+.game__pad[data-way="-1,1"] :is(.is-down, .is-left),
+.game__pad[data-way="1,0"] .is-right,
+.game__pad[data-way="-1,0"] .is-left {
+  background: #3d5bd0;
+  box-shadow: inset 0 var(--px) 0 #0c1650;
+}
+
+.game__do {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  flex: none;
+}
+
+.gbtn--round {
+  position: absolute;
+  width: 68px;
+  height: 68px;
+  padding: 0;
+}
+
+.game__do [data-game-b] { inset: auto auto 0 0; }
+.game__do [data-game-a] { inset: 0 0 auto auto; }
+
+/* With a keyboard there is no pad to draw, so the picture gets the room. */
+@media (pointer: fine) {
+  .game:not(.is-meeting) .game__desk {
+    height: 44px;
+  }
+
+  .game:not(.is-meeting, .is-titled, .is-big) .game__stage {
+    height: 592px;
+  }
+
+  .game__walk {
+    padding: 0 8px;
+  }
+
+  .game__mid {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-direction: row-reverse;
+    gap: 12px;
+  }
+
+  .game__help {
+    margin: 0;
+  }
+
+  .game__mine {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+}
+
+@media (pointer: coarse) {
+  .game__pad,
+  .game__do {
+    display: block;
+  }
+
+  .game__help {
+    display: none;
+  }
+
+  .game__prompt::before {
+    content: none;
+  }
+}
+
+/* ---------- screens ---------- */
+
+.game__sheet {
+  position: absolute;
+  /* The tray stays in reach under any screen. */
+  inset: 0 0 50px;
+  z-index: 5;
+  display: flex;
+  background: rgb(10 18 56 / 0.94);
+}
+
+.game__sheet-in {
+  width: 100%;
+  max-width: 44rem;
+  margin: auto;
+  max-height: 100%;
+  padding: 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  user-select: none;
+}
+
+.game__sheet h3 {
+  color: var(--gold);
+  font-weight: 700;
+  font-size: var(--text-body);
+}
+
+.game__sheet h3 ~ h3,
+.game__sheet h4 {
+  margin-block-start: 18px;
+}
+
+.game__sheet h4 {
+  color: var(--ink);
+  font-weight: 700;
+  font-size: var(--text-small);
+}
+
+.game__sheet p {
+  margin-block-end: 8px;
+}
+
+.gask__list {
+  display: grid;
+  gap: 8px;
+  margin-block: 8px;
+}
+
+.gkeep {
+  grid-template-columns: 42px 1fr;
+  column-gap: 12px;
+  align-items: center;
+}
+
+.gkeep canvas {
+  grid-row: 1 / span 2;
+  width: 42px;
+  height: 36px;
+  image-rendering: pixelated;
+}
+
+.gkeep span {
+  align-self: end;
+}
+
+.gkeep small {
+  align-self: start;
+}
+
+.gcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+  margin-block: 8px;
+}
+
+.gcards--pick {
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+}
+
+.gcard {
+  min-height: 150px;
+  padding: 12px 6px 8px;
+  font-size: var(--text-caption);
+  line-height: 1.125rem;
+}
+
+.gcard canvas {
+  width: 56px;
+  height: 48px;
+  margin-block: 2px 4px;
+  image-rendering: pixelated;
+}
+
+.gcard__text {
+  text-wrap: balance;
+}
+
+.gcard__tool {
+  position: absolute;
+  inset: 0 0 auto auto;
+  padding: 1px 5px;
+  color: #15256e;
+  background: #ffd98a;
+  line-height: 1rem;
+}
+
+.gcard__use {
+  margin-block-start: 4px;
+  padding-block-start: 4px;
+  border-block-start: var(--px) solid #cdb27a;
+  color: #6e4a2c;
+}
+
+.gcard__price {
+  margin-block-start: auto;
+  padding-block-start: 4px;
+  font-weight: 700;
+  color: #a84e22;
+}
+
+button.gcard:focus-visible,
+.gcard.is-picked {
+  outline: none;
+  background: #fff6da;
+  border-color: #ff9e2c;
+  box-shadow: inset 0 0 0 var(--px) #ff9e2c;
+}
+
+@media (hover: hover) {
+  button.gcard:hover:not(:disabled) {
+    background: #fff6da;
+    border-color: #ff9e2c;
+  }
+}
+
+.gcard:disabled:not([data-plain]) {
+  background: #a9b0c8;
+  cursor: default;
+}
+
+.gcard[data-plain] {
+  cursor: default;
+}
+
+.gfoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+
+.gkeeps li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  column-gap: 10px;
+  margin-block: 6px;
+  line-height: 1.25rem;
+}
+
+.gkeeps canvas {
+  grid-row: 1 / span 2;
+  width: 28px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+
+.gkeeps small {
+  color: var(--ink-soft);
+  font-size: var(--text-caption);
+}
+
+.gcloaks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.gcloak {
+  display: grid;
+  justify-items: center;
+  padding: 8px 4px;
+}
+
+.gcloak canvas {
+  width: 48px;
+  height: 60px;
+  image-rendering: pixelated;
+}
+
+.gstats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin-block: 12px;
+}
+
+.gstats dt {
+  color: var(--ink-soft);
+  font-size: var(--text-caption);
+}
+
+.gstats dd {
+  margin: 0;
+  color: var(--gold);
+}
+
+/* The title leaves the meadow showing. */
+.game.is-titled .game__desk {
+  display: none;
+}
+
+.game.is-titled:not(.is-big) .game__stage {
+  height: 636px;
+}
+
+.game__sheet.is-title {
+  background: linear-gradient(90deg, rgb(10 18 56 / 0.9) 0 62%, rgb(10 18 56 / 0) 62%);
+}
+
+.is-title .game__sheet-in {
+  margin: auto 0;
+  width: 62%;
+  max-width: 24rem;
+  padding: 18px 20px;
+}
+
+.gtitle__name {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 2.25rem;
+  color: var(--gold);
+  text-shadow: 3px 3px 0 #15256e;
+  margin-block-end: 12px;
+}
+
+/* ---------- full size ---------- */
+
+.has-big-game,
+.has-big-game body {
+  overflow: hidden;
+}
+
+.game.is-big {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  border: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.game.is-big .game__stage {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.game.is-big .game__desk {
+  flex: none;
+}
+
+.game.is-big .game__sheet {
+  bottom: calc(50px + env(safe-area-inset-bottom));
+}
+
+.game-note {
+  margin-block-start: var(--step);
+}
+
+/* ---------- a phone ---------- */
+
+@media (max-width: 40rem) {
+  .game:not(.is-big) {
+    margin-inline: calc(-1 * var(--page-gutter));
+    border-inline: 0;
+  }
+
+  .game .game__stage,
+  .game:not(.is-meeting, .is-titled, .is-big) .game__stage {
+    height: 330px;
+  }
+
+  .game.is-big .game__stage {
+    height: auto;
+  }
+
+  .game.is-titled:not(.is-big) .game__stage {
+    height: 534px;
+  }
+
+  .game__shade,
+  .game__hud,
+  .game__piles {
+    font-size: var(--text-caption);
+  }
+
+  .game__bar {
+    width: 48px;
+    margin-inline-end: 4px;
+  }
+
+  .game__bar--gloom {
+    width: 56px;
+  }
+
+  .game__say {
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+  }
+
+  .game__detail {
+    font-size: 0.8125rem;
+    line-height: 1rem;
+    max-height: 3rem;
+  }
+
+  .ghand {
+    font-size: 0.6875rem;
+    line-height: 0.8125rem;
+  }
+
+  .ghand .gcard__name {
+    line-height: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+
+  .game__pad {
+    width: 144px;
+    height: 144px;
+  }
+
+  .game__pad i {
+    width: 48px;
+    height: 48px;
+  }
+
+  .game__pad i::after { inset: 16px 13px; }
+  .game__pad .is-up { inset: 0 auto auto 48px; }
+  .game__pad .is-left { inset: 48px auto auto 0; }
+  .game__pad .is-right { inset: 48px 0 auto auto; }
+  .game__pad .is-down { inset: auto auto 0 48px; }
+
+  .gcards,
+  .gcards--pick {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  }
+
+  .game__sheet.is-title {
+    background: linear-gradient(90deg, rgb(10 18 56 / 0.9) 0 74%, rgb(10 18 56 / 0) 74%);
+  }
+
+  .is-title .game__sheet-in {
+    width: 74%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game__say.is-done .game__more {
+    animation: none;
+  }
+}
+
+/* ---------- who lives there ---------- */
+
+.almanac {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--step);
+  margin-block-start: var(--step);
+}
+
+.almanac li {
+  display: flex;
+  flex-direction: column;
+}
+
+.almanac canvas {
+  width: 132px;
+  height: 120px;
+  image-rendering: pixelated;
+}
+
+.almanac span,
+.almanac small {
+  color: var(--muted-color);
+  font-size: var(--text-small);
+}
+
+.almanac small {
+  color: var(--accent-color);
+}
