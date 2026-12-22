@@ -12,3 +12,5 @@ const bags = {};
 for (const r of all) { const b = (bags[r.bag] ||= [0, 0]); b[0] += r.won; b[1] += 1; }
 console.log(`  bags: ${Object.entries(bags).map(([k, [w, n]]) => `${k} ${Math.round((100 * w) / n)}`).join(", ")}`);
 console.log(`  ends at stop: ${by((r) => (r.won ? null : r.stop))}\n  to: ${by((r) => (r.won ? null : r.foe))}`);
+const past = [1, 2, 3, 4, 5].map((s) => `${s} ${Math.round((100 * all.filter((r) => r.won || r.stop > s).length) / all.length)}`);
+console.log(`  gets past stop: ${past.join(", ")}`);
