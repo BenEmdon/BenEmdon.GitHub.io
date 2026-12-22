@@ -56,7 +56,7 @@ export function hands({ run, mode, bot, rng, st, season, put }) {
   const met = {};
   const look = (list) => { for (const t of K.KINDS_OF_HURT) if (list.some((c) => K.answers(c.id, t))) shown[t] = (shown[t] || 0) + 1; return list; };
   run.deck.forEach((c) => look([c]));
-  const offer = (r, n = 3, bonus = 0) => take(look(K.offerCards(r, n + (run.keeps.includes("mirror") ? 2 : 0), run.step * 0.55, null, bonus, { season, need: R.needs(run, run.step) })));
+  const offer = (r, n = 3, bonus = 0) => take(look(K.offerCards(r, n + (run.keeps.includes("mirror") ? 2 : 0), run.step * 0.55, null, bonus, { season, need: R.needs(run, run.step), known: run.step < 3 ? run.deck.flatMap(K.wordsOf) : null })));
   const better = () => { const l = run.deck.filter((c) => K.canBetter(c)).map((c) => [(who.thinks ? K.CARDS[c.id].rare + (THEMES[lead()].includes(c.id) ? 1.5 : 0) - (K.CARDS[c.id].rare ? 0 : 0.5) : 0) + rng() * 0.3, c]).sort((a, b) => b[0] - a[0])[0]; if (l) l[1].up = Number(l[1].up || 0) + 1; };
   const purge = () => {
     const can = run.deck.filter((c) => K.CARDS[c.id].kind === "curse" || R.canPost(run.deck, c));

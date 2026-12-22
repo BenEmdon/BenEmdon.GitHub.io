@@ -142,6 +142,7 @@ export class Fight {
     this.prisms = this.works.filter((w) => w.id === "prism").reduce((n, w) => n + w.n, 0);
     this.say("turn", { n: this.turn });
     for (const w of this.works) {
+      if (["armour", "beacon", "brazier"].includes(w.id)) this.stir(w.id);
       if (w.id === "armour") this.shield(w.n);
       if (w.id === "beacon" && this.alive().length) this.strike(this.rng.pick(this.alive()), w.n, { type: "light", flat: true });
       if (w.id === "brazier") for (const f of this.alive()) this.afflict(f, "burn", w.n);
@@ -184,6 +185,7 @@ export class Fight {
   reaches(f, type, all) { return !f.up || all || type === "storm" || type === "light"; }
 
   curses() { return this.run.deck.filter((c) => CARDS[c.id].kind === "curse").length; }
+  stir(id) { this.say("stir", { id }); }
   works_(id) { return this.works.some((w) => w.id === id); }
   get room() { return this.works_("everybody") ? 5 : FRONT; }
 
@@ -270,7 +272,7 @@ export class Fight {
     if (d.kind === "strike") this.struck = true;
     if (d.kind === "guard") this.guarded = true;
     this.pushed = false;
-    if (this.works_("oldstorm") && me.played % 2 === 0) me.power += 1;
+    if (this.works_("oldstorm") && me.played % 2 === 0) { me.power += 1; this.stir("oldstorm"); }
     if (d.kind === "curse" && (this.works_("badcompany") || this.has("veil"))) this.draw(1);
     for (let k = 0; k < times && !this.over; k += 1) this.resolve(c, d);
     if (d.kind === "artifact" && this.has("lantern")) this.draw(1);
@@ -278,8 +280,10 @@ export class Fight {
     else this.gone.push(c);
     if (this.has("settings") && me.kinds.length >= 3 && !this.laid) { this.laid = true; me.energy += 2; this.say("energy", { n: 2 }); }
     for (const w of this.works) {
-      if (w.id === "forge" && (d.type === "fire" || d.type === "stone") && w.card !== c) this.shield(w.n);
+      if (w.id === "forge" && (d.type === "fire" || d.type === "stone") && w.card !== c) { this.stir("forge"); this.shield(w.n); }
+      if (w.id === "vane" && me.played % 3 === 0 && this.alive().length) this.stir("vane");
       if (w.id === "vane" && me.played % 3 === 0 && this.alive().length) this.strike(this.rng.pick(this.alive()), w.n, { type: "storm", flat: true });
+      if (w.id === "cairn" && d.kind === "guard" && this.alive().length) this.stir("cairn");
       if (w.id === "cairn" && d.kind === "guard" && this.alive().length) this.strike(this.rng.pick(this.alive()), w.n, { type: "stone", flat: true });
     }
     if (!this.hand.length) this.emptied = (this.emptied || 0) + 1;
@@ -338,8 +342,9 @@ export class Fight {
     if (this.over) return;
     if (this.me.energy > 0) this.spare = (this.spare || 0) + 1;
     this.alliesStrike();
+    if (this.works_("keep") && this.me.block > 0) this.stir("keep");
     if (this.works_("keep") && this.me.block > 0) for (const f of this.alive()) this.strike(f, this.me.block, { type: "stone", flat: true, all: true });
-    for (const w of this.works) if (w.id === "hedge") { this.me.thorns += w.n; this.say("thorns", { n: w.n }); }
+    for (const w of this.works) if (w.id === "hedge") { this.stir("hedge"); this.me.thorns += w.n; this.say("thorns", { n: w.n }); }
     if (this.holding("heavyheart")) this.lose(3, "heavyheart");
     this.gone.push(...this.hand.splice(0));
     this.say("end");
@@ -513,7 +518,7 @@ export class Fight {
     this.lastFell = true;
     if (f.eaten) { this.me.energy += f.eaten; this.say("energy", { n: f.eaten }); f.eaten = 0; }
     this.say("fall", { uid: f.uid });
-    for (const w of this.works) if (w.id === "urn" && this.alive().length) { this.me.energy += 1; this.draw(w.n); }
+    for (const w of this.works) if (w.id === "urn" && this.alive().length) { this.stir("urn"); this.me.energy += 1; this.draw(w.n); }
   }
 
   // What the card in your hand would do to the enemy you're looking at.
@@ -597,7 +602,7 @@ export class Fight {
   spring(f, p) {
     const t = this.traps.shift();
     if (!t) return false;
-    if (this.works_("perfectplan") && !this.reset) { this.reset = true; this.traps.push({ ...t }); }
+    if (this.works_("perfectplan") && !this.reset) { this.stir("perfectplan"); this.reset = true; this.traps.push({ ...t }); }
     this.say("spring", { uid: f.uid, id: t.id });
     const on = (n, type) => this.strike(f, n, { type, flat: true, mine: false, trap: true });
     if (t.id === "bucket") { on(t.n, "frost"); this.afflict(f, "chill", 3); }
@@ -664,7 +669,7 @@ export class Fight {
     f.tripped = false;
     if (f.hp <= 0 || this.over) return;
     // It got through, and it left something behind.
-    if (p.hex && hurt > 0 && !f.hexed && this.mode.hexes) {
+    if (p.hex && hurt > 0 && !f.hexed && this.mode.hexes && this.step > 1) { // nobody curses you in the first place you come to
       f.hexed = true;
       this.hexed.push(p.hex);
       this.gone.push({ id: p.hex, uid: `h${(this.ids += 1)}` });
@@ -710,7 +715,7 @@ export class Fight {
     this.run.hp = Math.max(0, this.run.hp - through);
     this.say("ouch", { n: through, all: n, from: f && f.uid });
     const sharp = me.thorns * (this.has("bramblecape") && me.block <= 0 ? 2 : 1);
-    if (f && sharp && f.hp > 0) { if (this.works_("rosequeen")) for (const o of this.alive()) this.prick(o, sharp); else this.prick(f, sharp); }
+    if (f && sharp && f.hp > 0) { if (this.works_("rosequeen")) this.stir("rosequeen"); if (this.works_("rosequeen")) for (const o of this.alive()) this.prick(o, sharp); else this.prick(f, sharp); }
     if (through > 0 && this.has("rosethorn")) for (const o of this.alive()) this.strike(o, 6, { flat: true });
     this.fallen();
   }
@@ -782,7 +787,7 @@ export class Fight {
       icon = p.ult ? "ult" : "attack";
       short = `${v}${p.times ? ` x${p.times}` : ""}`;
       bits.push(`hits ${p.all ? "you and all your summons" : p.over ? "you, straight past your summons," : this.allies.length ? "whoever's in front" : "you"} for ${v}${p.times ? `, ${p.times} times` : ""}`);
-      if (p.hex && !f.hexed) bits.push("curses you if it gets through");
+      if (p.hex && !f.hexed && this.mode.hexes && this.step > 1) bits.push("curses you if it gets through");
       if (p.steal) bits.push(`takes ${p.steal} coins if it gets through`);
     }
     if (p.charge) { icon = "charge"; short = "gathers"; bits.push("starts gathering for something enormous"); }
