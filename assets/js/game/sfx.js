@@ -50,6 +50,12 @@ export class Sfx {
   /* what the audio layer does, it still does */
   scene(name) { this.s.scene(name); }
   heat(v) { this.s.heat(v); }
+  energy(v) { this.s.energy?.(v); }
+  danger(v) { this.s.danger?.(v); }
+  night(v) { this.s.night?.(v); }
+  bell(v) { this.s.bell?.(v); }
+  mood(...a) { this.s.mood?.(...a); }
+  jingle(id) { return this.s.jingle?.(id); }
   wake() { this.s.wake(); }
   mute(q) { this.s.mute(q); this.hush(); }
   get quiet() { return this.s.quiet; }
