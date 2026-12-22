@@ -279,7 +279,7 @@ export const beat = (rows, own = {}) => (room) => {
 
 // How long each sort of player's notes last, in seconds, if they don't last
 // as long as they're written.
-const FADES = { drum: 0.05, marimba: 0.12, pizz: 0.12, glass: 0.25, kettle: 0.2, tower: 0.7, lute: 0.4, oud: 0.3, cittern: 0.4, harp: 0.45, dulcimer: 0.4, bass: 0.45 };
+const FADES = { drum: 0.05, marimba: 0.12, pizz: 0.12, glass: 0.25, kettle: 0.2, tower: 0.7, lute: 0.4, oud: 0.3, cittern: 0.4, harp: 0.45, piano: 0.6, oldpiano: 0.6, dulcimer: 0.4, bass: 0.45 };
 const LEVEL = 1.45; // the whole band beside whoever has the tune, in power
 const push = (on, notes, tempo) => notes.reduce((e, n) => e + (n.vol / 10) ** 2 * Math.min((n.len * (n.short ? 0.45 : 1) * 15) / tempo, FADES[on] || 99), 0);
 
@@ -330,17 +330,56 @@ function take({ form, bar, mode, level, ...about }) {
 }
 
 // The least there can be: the tune, and the one part that holds it up.
-const HOLDS = ["harp", "lute", "dulcimer", "marimba", "oud", "cittern", "pizz", "cello", "strings", "bass"];
+const HOLDS = ["piano2", "harp", "lute", "dulcimer", "marimba", "oud", "cittern", "pizz", "cello", "strings", "bass"];
 const hush = (few) => few.map((sec) => {
   const [first, ...rest] = Object.keys(sec.band);
   const other = !sec.intro && HOLDS.find((h) => rest.includes(h));
   return { ...sec, band: Object.fromEntries([first, other].filter(Boolean).map((k) => [k, sec.band[k]])) };
 });
 
+// A few notes swapped for others wherever they turn up: { b: "bb" }. With a
+// list of bars, only in those. How a tune goes into the minor.
+export const bend = (text, map, bars = null) => text.split("|").map((bar, i) => (bars && !bars.includes(i + 1) ? bar : bar.replace(/(^|\s)([a-g][#b]?)(?=\d?\/)/g, (m, gap, n) => gap + (map[n] || n)))).join("|");
+
+// What a tune turns into with a monster about. Same tune, same players on
+// it, new chords, and nearly everybody else gone home: a slow bass, a held
+// note, and a bit of whatever the place usually sounds like. When it's very
+// near there's a pulse as well.
+//   dark: { intro: chords, parts: [[tune, chords, mode], ...], mode,
+//           step, creep, heart, colour: [who, how loud, what] }
+function shadow(few, { intro, parts, mode, step, creep, heart, colour }) {
+  let k = -1;
+  const make = (close) => {
+    k = -1;
+    return few.map((sec) => {
+      const { up, intro: opening } = sec;
+      const low = [close ? 8 : 8, bass(close ? creep : step)];
+      const pulse = close ? { drum: [3, beat(heart)] } : {};
+      if (opening) return { up, intro: true, chords: intro, mode, band: { bass: low, ghosts: [close ? 5 : 4, pad(57, 72, 2)], ...pulse } };
+      k += 1;
+      const [tune, chords, own] = parts[k];
+      const [who, [loud]] = Object.entries(sec.band)[0];
+      const [on, vol, what] = colour;
+      const name = on === who ? `${on}2` : on; // two of them, then
+      const inner = who === "cello" ? {} : { cello: [6, thread(48, 60)] };
+      const third = k % 2 ? { ghosts: [close ? 5 : 4, pad(55, 70, close ? 3 : 2)] } : { [name]: [vol, what] };
+      const more = close ? { ...inner, ...(k % 2 ? { [name]: [vol, what] } : { strings: [5, pad(55, 70)] }) } : {};
+      return { up, chords, mode: own || mode, band: { [who]: [loud, tune], bass: low, ...third, ...more, ...pulse } };
+    });
+  };
+  return { near: make(false), close: make(true) };
+}
+
+// Something short, played once over the top of everything.
+export const jingle = ({ form, ...about }) => { const t = take({ ...about, form, level: 1.2 }); return { ...t, once: true, takes: [t] }; };
+
 // A tune is its three takes, quietest first, and answers to its fullest.
 // With only a few playing, they sit a little further under the tune.
-export function song({ full, few, ...about }) {
+// Some have two more, for when a monster's about: near, and very near.
+export function song({ full, few, near, close, dark, ...about }) {
+  if (dark) ({ near, close } = shadow(few, dark));
   const takes = [take({ ...about, form: hush(few), level: 0.8 }), take({ ...about, form: few, level: 1.1 }), take({ ...about, form: full, level: LEVEL })];
+  if (near) takes.push(take({ ...about, form: near, level: 1 }), take({ ...about, form: close, level: 1.35 }));
   return { ...takes[2], takes };
 }
 

@@ -1,29 +1,31 @@
 /* The tunes page: what it needs beyond the list in game.css. */
 
-.tunes__energy {
+.tunes__moods {
   --ink: #f5eedd;
   --gold: #ffd98a;
+  --panel-lift: light-dark(#2747c2, #182562);
+  --panel-edge: light-dark(#4a66d0, #33448f);
   position: sticky;
   inset-block-start: 0;
   z-index: 2;
-  display: grid;
-  grid-template-columns: auto minmax(6rem, 14rem) 1fr;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--step-half);
+  gap: 0.5rem;
+  margin-block-start: var(--step);
   padding-block: var(--step-half);
   background: var(--page-background);
 }
 
-.tunes__energy input {
-  width: 100%;
-  height: 2.25rem;
-  margin: 0;
-  accent-color: var(--gold);
-  cursor: pointer;
+.tunes__moods .gbtn[aria-pressed="true"] {
+  color: #15256e;
+  background: var(--gold);
+  border-color: #fff3cf;
 }
 
-.tunes__energy output {
+.tunes__moods span {
   color: var(--gold);
+  font-size: var(--text-small);
 }
 
 .tunes__group {
@@ -81,13 +83,17 @@
 }
 
 @media (max-width: 40rem) {
-  .tunes__energy {
-    grid-template-columns: 1fr auto;
+  .tunes__moods .gbtn {
+    flex: 1 1 0;
+    padding-inline: 0.25rem;
   }
 
-  .tunes__energy input {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  .tunes__moods span {
+    flex-basis: 100%;
+  }
+
+  .tunes__moods span:empty {
+    display: none;
   }
 
   .tunes li {
