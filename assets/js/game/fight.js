@@ -584,7 +584,9 @@ export class Fight {
     let v = n;
     if (p.echo) v = Math.max(n, Math.min(18, Math.round(this.last * 0.6)));
     if (f.def.family === "gang") v += (this.mode.tricks < 1 ? 1 : 2) * (this.alive().length - 1);
-    v = Math.round((v + f.power) * f.soft * POWER.hit[this.step] * this.mode.hit * this.mode[f.def.boss ? "bosses" : "walkers"][this.step]);
+    // The big one is already big: the area's extra bite only goes so far on it.
+    const bite = this.mode[f.def.boss ? "bosses" : "walkers"][this.step];
+    v = Math.round((v + f.power) * f.soft * POWER.hit[this.step] * this.mode.hit * (p.ult ? Math.min(1.25, bite) : bite));
     if (p.ult) v = Math.round(v * this.mode.ult);
     if (f.def.coat && f.raging) v = Math.round(v * (f.step % 2 === 0 ? 0.85 : 1.2));
     if (p.ult && f.quarters) v = Math.round(v * (1 - f.quarters * 0.2));

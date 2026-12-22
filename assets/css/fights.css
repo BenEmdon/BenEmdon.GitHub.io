@@ -102,7 +102,7 @@
 .lf-works:empty { display: none; }
 .lf-end { flex: 0 0 auto; margin-left: auto; min-height: 46px; }
 .lf-end.is-ready { animation: lf-ready 0.9s ease-in-out infinite alternate; }
-.lf-note { min-height: 20px; margin-top: 4px; font-size: 13px; text-align: center; color: var(--cream-2); }
+.lf-note { min-height: 20px; margin-top: 8px; font-size: 13px; text-align: center; color: var(--cream-2); }
 .lf-note .is-warn { color: #ffb3a7; font-weight: 700; }
 
 .lf-hand { display: flex; justify-content: center; height: 176px; margin-top: 8px; padding: 6px 0 0; }
@@ -127,6 +127,8 @@
 .lf-card__line span + span { margin-left: 3px; padding-left: 4px; border-left: 1px solid rgba(255, 255, 255, 0.55); }
 .lf-card__line .lf-pic { --px: 1; margin-right: 3px; }
 .lf-card__text { flex: 1 1 auto; min-height: 0; padding: 4px 4px; border-radius: 6px; background: var(--cream); font-size: 11.5px; line-height: 1.22; overflow: hidden; display: grid; place-content: center; }
+.lf-card__text.is-long { font-size: 11.5px !important; line-height: 1.16; }
+.lf-hand .lf-card__text.is-long { font-size: 10px !important; }
 .lf-card__x { position: absolute; right: -7px; top: -9px; padding: 1px 6px; border-radius: 9px; border: 2px solid var(--ink); font-weight: 700; font-size: 13px; }
 .lf-card__x.is-good { background: var(--mint); color: #fff; }
 .lf-card__x.is-bad { background: #cfc8e2; }
@@ -202,11 +204,14 @@
 .lf-chart caption { padding-bottom: 8px; color: var(--cream-2); }
 .lf-chart td { width: 32px; height: 30px; border-radius: 6px; background: var(--night-2); font-weight: 700; text-align: center; }
 .lf-chart .is-good { background: var(--mint); color: #fff; } .lf-chart .is-bad { background: #6b5f8e; } .lf-chart .is-none { background: #120e26; color: #ff9d8f; }
-.lf-chart th { padding: 0; } .lf-chart tbody th { min-width: 98px; text-align: left; } .lf-chart tbody th .lf-type { width: 92px; }
+.lf-chart th { padding: 0; } .lf-chart tbody th { min-width: 106px; padding-right: 8px; text-align: left; vertical-align: middle; } .lf-chart tbody th .lf-type { width: 92px; }
 .lf-words { margin: 6px auto; max-width: 34em; text-align: left; font-size: 14px; }
 .lf-words div { padding: 3px 0; }
 
 .lf-host .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.lf-cursed .lf-card { width: 150px; height: 206px; } .lf-cursed .lf-card__text { font-size: 13px; }
+@media (min-width: 621px) { .lf--boss .lf-foe .lf-foe__types, .lf--boss .lf-foe .lf-marks { display: inline-flex; vertical-align: middle; margin: 3px 3px 0; } }
 
 /* ---------- small screens ---------- */
 @media (max-width: 620px) {
@@ -218,6 +223,8 @@
   .lf-hand .lf-card__name { font-size: 10px; padding-left: 12px; }
   .lf-hand .lf-card__text { font-size: 9.5px; padding: 2px; }
   .lf-hand .lf-card__line { font-size: 9px; line-height: 12px; }
+  .lf-hand .lf-card__text.is-long { font-size: 8.4px !important; }
+  .lf-pick .lf-card__text.is-long { font-size: 10px !important; }
   .lf-row { gap: 10px; }
   .lf-flip { width: 110px; }
   .lf-mini { width: 26px; height: 26px; border-radius: 7px; } .lf-mini .lf-pic { --px: 1.5; }

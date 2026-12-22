@@ -69,7 +69,7 @@ export function cardHtml(c, { tag = "button", attrs = "", cost = null, badge = "
     <span class="lf-card__cost">${shown}</span><span class="lf-card__name">${esc(K.nameOf(c))}</span>
     <span class="lf-card__art">${pic(`card:${c.id}`)}</span>
     <span class="lf-card__line">${d.type && !bad ? pic(`small:${d.type}`) : ""}${line.filter((x) => !d.type || bad || x !== K.TYPES[d.type].name).map((x) => `<span>${esc(x)}</span>`).join("")}</span>
-    <span class="lf-card__text">${esc(K.textOf(c))}</span>${badge}${foot}
+    <span class="lf-card__text${K.textOf(c).length > 54 ? " is-long" : ""}">${esc(K.textOf(c))}</span>${badge}${foot}
   </${tag}>`;
 }
 
@@ -381,7 +381,7 @@ class Screen {
     if (more && this.crowd) k = Math.min(k, this.k);
     this.k = k;
     this.crowd = this.m.foes.length;
-    this.m.under = Math.ceil(78 / k);
+    this.m.under = Math.ceil((this.m.boss && w > h * 0.95 ? 98 : 78) / k);
     this.view.size(Math.max(120, Math.ceil(w / k)), Math.max(120, Math.ceil(h / k)));
     for (const f of this.m.foes) f.shown = undefined;
     if (this.f) this.paint();
@@ -761,7 +761,7 @@ class Screen {
         this.plates.set(o.uid, p);
       }
       const [x, y] = at.foes[Math.min(i, at.foes.length - 1)];
-      const wide = Math.min(at.tall ? 128 : 164, at.gap * this.k - 4);
+      const wide = Math.min(at.tall ? 128 : m.boss ? 236 : 164, at.gap * this.k - 4);
       const tall = (o.tall || 100) * this.k;
       p.style.width = `${wide}px`;
       p.style.left = `${Math.max(wide / 2 + 3, Math.min(this.view.w * this.k - wide / 2 - 3, x * this.k))}px`;
