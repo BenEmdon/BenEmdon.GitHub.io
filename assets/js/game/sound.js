@@ -57,7 +57,7 @@ const AHEAD = 5; // pieces waiting their turn
 const NOTES = PHONE ? 2e6 : 4e6; // samples of single notes the band keeps by
 const LOUD = [0.68, 0.84, 1, 0.76, 0.86]; // one or two, a few, everybody; a monster near, very near
 const HOLD = 6; // seconds it has to have been quieter before anybody leaves
-const CALM = 0.6; // and how much of that before a monster's forgotten
+const CALM = 1.5; // and how much of that before a monster's forgotten: they pace, and the music shouldn't
 const FILL = [18, 50]; // when the rest join in, if the game never says
 const MUTED = "lamplight-quiet"; // where the sound button's last answer is kept
 
