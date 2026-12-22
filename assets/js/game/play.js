@@ -868,7 +868,9 @@ export class Game {
     await this.fadeTo(16);
     f.state = "round";
     [f.x, f.y] = f.home;
-    Object.assign(f, { fx: f.x, fy: f.y, go: 0, at: 0, wait: 30 });
+    // Never the same start twice, or the same walk gets bitten every time.
+    f.bites = (f.bites || 0) + 1;
+    Object.assign(f, { fx: f.x, fy: f.y, go: 0, at: 0, wait: 30 + ((f.bites * 83) % 170) });
     this.toStart();
     await this.fadeTo(0);
     this.busy = false;
