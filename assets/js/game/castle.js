@@ -263,6 +263,21 @@ export function weather(p) {
 }
 export const BOAT = BEAT;
 
+// Every tile a boat covers on its way round, and how long it stops there.
+export function berths(p, b) {
+  const out = new Map();
+  let [x, y] = [b.x, b.y];
+  const call = (n) => { for (let i = 0; i < b.w; i += 1) { const k = y * p.w + x + i; out.set(k, [x + i, y, Math.max(n, out.has(k) ? out.get(k)[2] : 0)]); } };
+  for (let i = 0; i < b.go.length * 2; i += 1) {
+    const c = b.go[(b.at + i) % b.go.length];
+    if (c === ".") { call(1); continue; }
+    x += FACE[c][0];
+    y += FACE[c][1];
+    call(0);
+  }
+  return [...out.values()];
+}
+
 // Where the sun goes once it's through the hole: straight on, round any
 // mirror, until it lands on something.
 export function sunbeam(p) {
@@ -285,11 +300,13 @@ export function sunbeam(p) {
 
 // What the art calls each tile.
 const KINDS = { "#": "edge", ".": "floor", ":": "path", ",": "hide", "~": "water", "=": "pier", w: "wet", D: "path", L: "floor", H: "house", o: "floor", b: "floor", X: "floor", "%": "floor", G: "floor", 1: "floor", 2: "floor" };
-export function kinds(p) {
+// flood: how it looks with the tide all the way in.
+export function kinds(p, flood = false) {
   return p.t.map((row, y) => [...row].map((c, x) => {
     if (c === "S") return "water";
+    if (c === "X" && p.tide && p.tide.far.has(y * p.w + x)) return flood ? "water" : "wet";
     if (c === "~") return "water";
-    if (c === "w") return underWater(p, x, y) ? "water" : "wet";
+    if (c === "w") return flood ? "water" : "wet";
     if (c === "%") return p.gone.includes(y * p.w + x) ? "hole" : "floor";
     if (c === "#" && (p.under || ["halls", "cellars", "dawnspire", "inside"].includes(p.look))) return "wall";
     return KINDS[c] || "floor";

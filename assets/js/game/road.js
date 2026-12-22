@@ -52,7 +52,6 @@ const WAY_IN = { desert: "well", seaside: "waterfall", forest: "stump", field: "
 // Rows of stops. Where a row has two, you choose at the fork.
 export function plan(run) {
   const { seed } = run;
-  const built = (a) => R.BUILT.includes(a);
   const legs = run.road.steps.filter((o) => o.step > 0 && built(o.area)).map((o) => ({
     area: o.area, step: o.step, hour: HOURS[o.step], boss: o.boss, way: stream(seed, `rooms/way/${o.area}`).pick(Object.keys(R.ROOMS[o.area])),
   }));
@@ -80,6 +79,7 @@ export function plan(run) {
   return { rows, legs, odd: stream(seed, "rooms/odd").pick(Object.keys(ODD)) };
 }
 
+export const built = (area) => R.BUILT.includes(area);
 export const following = (road, stop) => road.rows[stop.row + 1] || [];
 
 /* ---------- one room ---------- */
@@ -197,6 +197,14 @@ export function room(run, road, stop) {
   if (road.odd === "asleep") for (const f of Object.values(floors)) f.foes.forEach((o, i) => { if (!o.boss && !o.wolf && o.state === "round" && (i + stop.row) % 2 === 0) { o.state = "asleep"; } });
   if (stop.type === "danger" && road.odd === "washing") sheets(main, rng);
   if (stop.type === "danger" && road.odd === "goose") { const at = spotFor(main, rng, 1, 1); if (at) main.animals = [{ who: "goose", x: at[0], y: at[1], fx: at[0], fy: at[1], go: 0, dir: "d", wait: 40 }]; }
+  if (stop.type === "town") {
+    // One or two people passing through, never the same ones twice in a run.
+    const roam = stream(seed, "people/passing").shuffle(["witch", "peddler", "old-knight", "beekeeper", "osk"]);
+    const at = rng.shuffle((spec.spots || []).slice());
+    roam.slice((stop.step - 1) * 2, stop.step * 2).slice(0, 1 + rng.int(2)).forEach((who, i) => { if (at[i]) main.people.push({ who, x: main.X(at[i][0]), y: at[i][1] + OY, dir: at[i][2] }); });
+    const j = main.people.find((o) => o.who === (stop.area === "desert" ? "hat-seller" : "harbourmaster"));
+    if (j) j.job = stop.area === "desert" ? "cat" : "permit";
+  }
   if (stop.type === "town") main.animals = stop.area === "desert" ? [catIn(main, rng)] : [];
   return { stop, floors, at: "main" };
 }

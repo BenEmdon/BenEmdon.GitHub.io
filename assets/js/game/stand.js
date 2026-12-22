@@ -1,0 +1,120 @@
+/*
+  The Long Road to Dawnspire: stand-ins.
+
+  Whatever the art hasn't got to yet, drawn with the first build's
+  pictures and a few plain shapes. mapview.js only asks here when Look
+  has no drawing of a name, so this file empties itself as they arrive
+  and can go once nothing calls it.
+*/
+
+import { Surface, tables } from "./pixels.js?v=k2";
+import * as G from "./grounds.js?v=k2";
+import { draw as beast, drawPal, DRAW } from "./beasts.js?v=k2";
+
+const OLD = { wick: "kingdom", cave: "cellars", ruins: "cellars", inside: "halls", dawnspire: "tower", spire: "tower" };
+const lookOf = (id) => OLD[id] || id;
+
+const shelf = new Map();
+const kept = (key, fn) => { let s = shelf.get(key); if (!s) { s = fn(); shelf.set(key, s); if (shelf.size > 700) shelf.delete(shelf.keys().next().value); } return s; };
+
+// A surface of palette numbers into a canvas.
+function inked(s, look) {
+  const c = document.createElement("canvas");
+  c.width = s.w;
+  c.height = s.h;
+  const x = c.getContext("2d");
+  const img = x.createImageData(s.w, s.h);
+  const out = new Uint32Array(img.data.buffer);
+  const lit = kept(`table${look}`, () => tables({ look, cloak: "rust" })[2]);
+  for (let i = 0; i < s.px.length; i += 1) if (s.px[i]) out[i] = lit[s.px[i]];
+  x.putImageData(img, 0, 0);
+  return c;
+}
+
+let look = "kingdom";
+const sprite = (key, make) => kept(`${key}|${look}`, () => {
+  const s = make();
+  const c = inked(s, look);
+  return { c, ox: s.ox ?? s.w >> 1, oy: s.oy ?? s.h - 1 };
+});
+
+const BEASTS = { vulture: "vulture", ogre: "captain", "dune-ogre": "captain", crab: "crab", "teapot-crab": "crab", sandgolem: "bucketed", "sand-golem": "bucketed", jelly: "jelly", cavewolf: "hound", "cave-wolf": "hound", woodwolf: "hound", "wood-wolf": "hound", deadwood: "branch", toadstool: "toadstool", halberdier: "pike", crow: "gull", "storm-crow": "gull", torchbearer: "torchy", paperwork: "papers", snuffer: "snuffer", boiler: "bellows", "boiler-golem": "bellows", echo: "echo", landlord: "landlord", captain: "captain", undertow: "undertow", tangle: "tangle", umber: "umber", goose: "goose", gull: "gull" };
+
+/* ---------- plain shapes for what isn't drawn ---------- */
+
+const box = (w, h, fn) => { const s = new Surface(w, h); fn(s); return Object.assign(s, { ox: w >> 1, oy: h - 1 }); };
+const slab = (s, x, y, w, h, k, top) => { s.rect(x, y, w, h, "ink"); s.rect(x + 1, y + 1, w - 2, h - 2, `${k}2`); s.rect(x + 1, y + 1, w - 2, Math.max(2, Math.round(h * 0.4)), `${k}${top ?? 3}`); s.rect(x + 1, y + 1, w - 2, 1, `${k}4`); };
+const SHAPES = {
+  bed: () => box(30, 34, (s) => { slab(s, 0, 2, 30, 32, "bark"); s.rect(3, 6, 24, 25, "paper4"); s.rect(3, 15, 24, 16, "blue2"); s.rect(3, 15, 24, 2, "blue3"); s.rect(7, 7, 16, 6, "bone4"); }),
+  table: () => box(18, 16, (s) => { slab(s, 0, 2, 18, 12, "bark"); s.rect(5, 4, 8, 5, "bone4"); s.rect(7, 5, 4, 3, "orange3"); }),
+  window: () => box(14, 14, (s) => { slab(s, 0, 0, 14, 14, "trim"); s.rect(2, 2, 10, 10, "ice4"); s.rect(6, 2, 1, 10, "trim2"); }),
+  plate: () => box(12, 8, (s) => { s.oval(6, 4, 5, 3, "ink"); s.oval(6, 4, 4, 2, "bone4"); }),
+  roll: () => box(10, 8, (s) => { s.oval(5, 4, 4, 3, "ink"); s.oval(5, 4, 3, 2, "orange3"); s.set(4, 3, "gold4"); }),
+  bird: () => box(12, 10, (s) => { s.line(1, 5, 6, 2, "ink"); s.rect(2, 4, 8, 3, "bone4"); s.line(4, 3, 7, 0, "bone4"); s.line(5, 3, 8, 0, "bone3"); s.set(10, 5, "ember3"); }),
+  sign: () => box(16, 18, (s) => { s.rect(7, 8, 2, 10, "bark1"); slab(s, 0, 1, 16, 9, "bark"); s.rect(3, 4, 10, 1, "bark1"); s.rect(3, 6, 7, 1, "bark1"); }),
+  shed: () => box(34, 38, (s) => { slab(s, 0, 8, 34, 30, "bark"); slab(s, 0, 0, 34, 14, "red"); s.rect(12, 20, 10, 18, "ink"); }),
+  steps: () => box(48, 24, (s) => { for (let i = 0; i < 4; i += 1) slab(s, i * 2, 18 - i * 6, 48 - i * 4, 7, "stone", 3); }),
+  palace: () => box(80, 78, (s) => { slab(s, 6, 26, 68, 52, "orange"); for (const x of [6, 32, 58]) { s.oval(x + 8, 24, 9, 12, "ink"); s.oval(x + 8, 24, 8, 11, "orange3"); s.oval(x + 5, 20, 3, 4, "orange4"); } for (const x of [16, 36, 56]) { s.rect(x, 48, 9, 30, "ink"); s.rect(x + 1, 44, 7, 6, "ink"); } }),
+  bench: () => box(30, 16, (s) => { slab(s, 0, 2, 30, 5, "bark"); slab(s, 0, 8, 30, 4, "bark"); s.rect(3, 11, 2, 5, "ink"); s.rect(25, 11, 2, 5, "ink"); }),
+  stall: () => box(36, 36, (s) => { slab(s, 1, 20, 34, 16, "bark"); for (let i = 0; i < 6; i += 1) s.rect(i * 6, 2, 6, 11, i % 2 ? "bone4" : "red3"); s.rect(0, 13, 36, 1, "ink"); s.rect(2, 13, 2, 10, "ink"); s.rect(32, 13, 2, 10, "ink"); for (let i = 0; i < 4; i += 1) s.oval(8 + i * 7, 20, 2, 2, ["orange3", "leaf3", "red3", "gold3"][i]); }),
+  pot: () => box(14, 16, (s) => { s.oval(7, 9, 6, 6, "ink"); s.oval(7, 9, 5, 5, "orange2"); s.oval(5, 7, 2, 3, "orange3"); s.rect(3, 1, 8, 3, "ink"); s.rect(4, 2, 6, 1, "orange3"); }),
+  boat: () => box(32, 16, (s) => { s.oval(16, 8, 15, 7, "ink"); s.oval(16, 7, 14, 6, "bark3"); s.oval(16, 7, 11, 4, "bark1"); s.rect(10, 4, 2, 7, "bark4"); s.rect(20, 4, 2, 7, "bark4"); }),
+  wreck: () => box(82, 74, (s) => { for (let i = 0; i < 40; i += 1) s.rect(2 + Math.round(i * 0.4), 30 + i, 76 - i, 1, i % 7 === 0 ? "bark0" : i < 8 ? "bark3" : "bark2"); s.rect(34, 0, 4, 34, "bark1"); s.rect(38, 4, 26, 14, "bone3"); s.rect(38, 4, 26, 2, "bone4"); for (const x of [18, 40, 60]) { s.oval(x, 46, 5, 5, "ink"); s.oval(x, 46, 4, 4, "gold4"); s.rect(x - 4, 43, 3, 7, "red3"); } }),
+  "ladder-down": () => box(16, 14, (s) => { s.oval(8, 7, 7, 6, "ink"); s.rect(5, 2, 1, 10, "bark3"); s.rect(10, 2, 1, 10, "bark3"); for (let i = 0; i < 4; i += 1) s.rect(5, 3 + i * 2, 6, 1, "bark4"); }),
+  "buried-roof": () => box(44, 26, (s) => { s.oval(22, 18, 21, 16, "ink"); s.oval(22, 18, 20, 15, "wall3"); s.oval(16, 12, 9, 6, "wall4"); s.rect(14, 12, 16, 13, "ink"); s.rect(17, 14, 1, 11, "bark3"); s.rect(26, 14, 1, 11, "bark3"); for (let i = 0; i < 4; i += 1) s.rect(17, 15 + i * 3, 10, 1, "bark4"); }),
+  sandheap: () => box(30, 14, (s) => { s.oval(15, 10, 14, 7, "floor1"); s.oval(15, 10, 13, 6, "floor3"); s.oval(11, 7, 6, 3, "floor4"); }),
+  mirror: () => box(16, 22, (s) => { s.rect(6, 14, 4, 8, "bark1"); s.oval(8, 8, 7, 7, "ink"); s.oval(8, 8, 6, 6, "gold2"); s.oval(8, 8, 5, 5, "ice4"); }),
+  eye: () => box(16, 22, (s) => { slab(s, 1, 2, 14, 20, "stone"); s.oval(8, 10, 5, 4, "ink"); s.oval(8, 10, 2, 2, "red3"); }),
+  washing: () => box(50, 28, (s) => { s.rect(0, 2, 2, 26, "bark1"); s.rect(48, 2, 2, 26, "bark1"); s.rect(1, 4, 48, 1, "ink"); for (let i = 0; i < 3; i += 1) { s.rect(4 + i * 15, 5, 13, 17, "ink"); s.rect(5 + i * 15, 5, 11, 16, ["bone4", "blue4", "pink4"][i]); } }),
+  float: () => box(6, 8, (s) => { s.rect(1, 1, 4, 3, "red3"); s.rect(1, 4, 4, 3, "bone4"); }),
+  door: () => box(18, 22, (s) => { slab(s, 0, 0, 18, 22, "bark"); s.set(13, 12, "gold4"); }),
+  waterfall: () => box(34, 46, (s) => { for (let x = 0; x < 34; x += 1) for (let y = 0; y < 46; y += 1) s.set(x, y, (x * 7 + y * 2) % 11 < 3 ? "ice4" : "ice3"); }),
+  watcher: (act, f) => box(24, 26, (s) => { s.oval(12, 11, 11, 10, "ink"); s.oval(12, 11, 10, 9, "purple3"); s.oval(9, 7, 5, 3, "purple4"); if (act === "shut" || act === "sleep") s.rect(5, 11, 14, 2, "ink"); else { s.oval(12, 11, 7, act === "spot" ? 7 : 5, "bone4"); s.oval(12 + [0, 2, 0, -2][f % 4], 11, 3, 3, act === "spot" ? "red2" : "ink"); } for (let i = 0; i < 3; i += 1) s.rect(7 + i * 4, 20, 2, 3 + ((i + f) % 3), "purple2"); }),
+  fluff: (act, f) => box(11, 10, (s) => { s.oval(5, 5 - (f % 2), 5, 4, "ink"); s.oval(5, 5 - (f % 2), 4, 3, "bone4"); s.set(4, 4 - (f % 2), "ink"); s.set(7, 4 - (f % 2), "ink"); }),
+  "": () => box(14, 20, (s) => { s.oval(7, 12, 6, 8, "ink"); s.oval(7, 12, 5, 7, "purple2"); s.set(5, 9, "bone4"); s.set(9, 9, "bone4"); }),
+};
+const BOX = Object.fromEntries(Object.keys(SHAPES).map((k) => [k, true]));
+
+function propOf(name, act, f, more) {
+  const old = lookOf(more.look || "wick");
+  if (name === "chest") return G.chest(act === "open", false);
+  if (name === "hum-chest") return G.chest(act === "open", true);
+  if (name === "torch-stand") return G.torch(act === "lit", f);
+  if (name === "fire" || name === "torch") return name === "torch" ? G.torch(true, f) : G.fire(f);
+  if (name === "lamp") return G.lamp(act === "lit" || act === "catching", f);
+  if (name === "well") return G.way("well", false);
+  if (name === "cave") return G.way("cave", false);
+  if (name === "ladder") return G.way("ladder", true);
+  if (name === "lever") return G.lever(act === "on" ? 1 : 0);
+  if (name === "gate") return G.gate(old, act !== "open");
+  if (name === "house" || name === "bakery") return G.house((more.tone || 0) + (name === "bakery" ? 1 : 0));
+  if (["tree", "rock", "palm", "post", "stump", "bush", "crate", "lobster-pot", "tall"].includes(name)) return G.prop(old, "o", more.gx || 0, more.gy || 0);
+  if (name === "low") return G.prop(old, "b", more.gx || 0, more.gy || 0);
+  if (name === "exit") return G.door(old, act === "shut");
+  return null;
+}
+
+/* ---------- the one call ---------- */
+
+export function draw(ctx, name, x, y, { act = "stand", dir = "down", t = 0, flip = false, look: at = "wick", tone = 0, gx = 0, gy = 0, turn = "" } = {}) {
+  const [shelfName, id] = name.split("/");
+  look = lookOf(at);
+  let s;
+  if (shelfName !== "map") {
+    const f = Math.floor(t / 130) % 4;
+    const has = !!SHAPES[id] && BOX[id];
+    s = sprite(`prop${id}|${act}|${has ? 0 : f}|${tone}|${gx % 5},${gy % 5}`, () => (has ? SHAPES[id](act, f) : propOf(id, act, f, { look: at, tone, gx, gy }) || SHAPES[""](act, f)));
+  } else if (id === "cat" || SHAPES[id]) {
+    const f = Math.floor(t / 180) % 8;
+    s = sprite(`${id}|${act}|${f}`, () => (id === "cat" ? drawPal("cat", { t: f / 8 }, 0.36) : SHAPES[id](act, f)));
+  } else {
+    const f = Math.floor(t / 90) % 16;
+    const k = BEASTS[id];
+    s = sprite(`${id}|${act}|${f}`, () => (k && DRAW[k] ? beast(k, { t: f / 16, mad: act === "spot" ? 1 : 0, w: act === "spot" ? 0.5 : 0, type: "shadow" }, id === "landlord" ? 0.46 : 0.3) : SHAPES[""](act, f)));
+  }
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  if (flip || turn === "\\" || (dir === "right" && shelfName === "map")) ctx.scale(-1, 1);
+  ctx.drawImage(s.c, -s.ox, -s.oy);
+  ctx.restore();
+}
