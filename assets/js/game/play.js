@@ -14,7 +14,6 @@
 import { Look } from "./look.js?v=k2";
 import * as C from "./castle.js?v=k2";
 import * as Road from "./road.js?v=k2";
-import { BAGS } from "./cards.js?v=k2";
 import * as Run from "./run.js?v=k2";
 import * as F from "./fights.js?v=k2";
 import { MapView } from "./mapview.js?v=k2";
@@ -37,6 +36,7 @@ const write = (key, value) => { try { if (value === null) localStorage.removeIte
 const away = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
 export class Game {
+  // sound: { band, sfx }, the music and the noises.
   constructor(root, sound) {
     this.root = root;
     this.sound = sound;
@@ -61,8 +61,8 @@ export class Game {
 
   keepPast() { write(PAST, this.past); }
   // The band, if it knows the word.
-  band(name, ...args) { const f = this.sound && this.sound[name]; return typeof f === "function" ? f.apply(this.sound, args) : undefined; }
-  noise(name, n) { this.band("play", name, n); }
+  band(name, ...args) { const b = this.sound.band; return typeof b[name] === "function" ? b[name](...args) : undefined; }
+  noise(name, n) { try { this.sound.sfx.play(name, n); } catch { /* a quiet game is still a game */ } }
   get w() { return this.run.w; }
   get stream() { return (name) => Road.stream(this.run.seed, name); }
 
@@ -77,6 +77,7 @@ export class Game {
     this.ui.quietly();
     const run = Run.beginRun({ seed: "title", mode: "normal", who: "her", bag: "candle", neck: this.past.neck });
     const road = Road.plan(run);
+    road.odd = null;
     this.place = Road.room(run, road, road.rows[0][0]).floors.main;
     this.place.people = [];
     this.hero.off = true;
@@ -103,7 +104,7 @@ export class Game {
     const word = (seed || Math.random().toString(36).slice(2, 8)).trim().toLowerCase();
     const s = this.seedOf(word);
     this.run = Run.beginRun({ seed: s, mode, who, bag: "none", neck });
-    this.run.w = { word, flags: {}, pebbles: 0, torchUp: false, birds: 0, stats: { seen: 0, fights: 0, ticks: 0, sat: 0, lamps: 0 }, map: 0 };
+    this.run.w = { word, flags: {}, birds: 0, stats: { seen: 0, fights: 0, ticks: 0, sat: 0, lamps: 0 }, map: 0 };
     this.road = Road.plan(this.run);
     this.hero.off = false;
     this.busy = false;
@@ -407,8 +408,8 @@ export class Game {
     const avoid = this.watched();
     const tiles = [];
     if (goal.thing) for (let j = 0; j < h0; j += 1) for (let i = 0; i < w0; i += 1) tiles.push([goal.thing.x + i, goal.thing.y + j]); else tiles.push(goal.to);
-    for (const t of tiles) { const q = C.route(p, [h.x, h.y], t, { avoid, near: goal.near, ladders: true }); if (q && (!best || q.length < best.length)) best = q; }
-    this.path = best || C.route(p, [h.x, h.y], goal.to, { near: goal.near, foes: false, ladders: true });
+    for (const t of tiles) { const q = C.route(p, [h.x, h.y], t, { avoid, near: goal.near }); if (q && (!best || q.length < best.length)) best = q; }
+    this.path = best || C.route(p, [h.x, h.y], goal.to, { near: goal.near, foes: false });
     return !!this.path;
   }
 
@@ -705,7 +706,7 @@ export class Game {
     this.band("scene", f.boss ? "boss" : this.tuneName());
     if (!f.boss) this.band("heat", 1);
     this.ui.quietly(true);
-    const { result } = await Fights.start({ run, foes: all.flatMap((o) => o.party), how, boss: !!f.boss, gift: f.boss ? undefined : f.reward, name: `${stop.id}.${this.room.at}.${f.i}`, area: this.place.under ? this.place.look : stop.area });
+    const { result } = await (this.fightWith || Fights.start)({ run, foes: all.flatMap((o) => o.party), how, boss: !!f.boss, gift: f.boss ? undefined : f.reward, name: `${stop.id}.${this.room.at}.${f.i}`, area: this.place.under ? this.place.look : stop.area });
     this.ui.quietly(false);
     this.band("heat", 0);
     if (result === "lost") { this.busy = false; this.lost(); return; }
@@ -855,7 +856,7 @@ export class Game {
     if (this.busy || this.ui.open || this.ui.toasting) return;
     const f = p.foes.find((o) => !o.gone && o.state === "round" && !o.watcher && !o.wolf && away(o, h) <= 4);
     if (f && !this.past.tips.behind) this.tip("behind");
-    else if (this.past.tips.behind && !this.past.tips.pebble && f && this.w.pebbles) this.tip("pebble");
+    else if (this.past.tips.behind && !this.past.tips.pebble && f && this.run.pebbles) this.tip("pebble");
     else if (C.tileAt(p, h.x, h.y) === ",") this.tip("grass");
   }
 
@@ -907,7 +908,7 @@ export class Game {
 
   aimPebble() {
     if (this.mode !== "walk" || this.busy || this.ui.open || !this.run) return;
-    if (this.w.pebbles < 1) { this.noise("no"); this.ui.toast("No pebbles left."); return; }
+    if (this.run.pebbles < 1) { this.noise("no"); this.ui.toast("No pebbles left."); return; }
     this.throwing = !this.throwing;
     if (this.throwing) this.ui.toast(this.ui.touch ? "Tap where to throw it." : "Click where, or press V again to throw it ahead.");
     this.ui.refresh();
@@ -926,7 +927,7 @@ export class Game {
     this.throwing = false;
     this.ui.refresh();
     if (Math.hypot(x - h.x, y - h.y) > 7.5) { this.noise("no"); this.ui.toast("Too far."); return; }
-    this.w.pebbles -= 1;
+    this.run.pebbles -= 1;
     h.dir = Math.abs(x - h.x) > Math.abs(y - h.y) ? (x > h.x ? "r" : "l") : y > h.y ? "d" : "u";
     this.pebble = { x0: h.x * T + 7, y0: h.y * T, x1: x * T + 7, y1: y * T + 9, age: 0, for: 22, to: [x, y] };
     this.noise("toss");
@@ -1001,6 +1002,8 @@ export class Game {
 
   // A tap on somebody.
   meet(o) {
+    // They've only just started. Let them finish.
+    if (this.ui.talking && this.tick - this.ui.speech.from < 90) return;
     if (o.who === "cat" || o.who === "goose") { if (o.who === "cat") this.pet(o); return; }
     if (this.stop.type === "home") { this.homeTalk(o); return; }
     const area = this.stop.area;
@@ -1219,7 +1222,6 @@ export class Game {
     if (!bag) return;
     const fresh = Run.beginRun({ seed: old.seed, mode: old.mode, who: old.who, bag, neck: old.neck });
     fresh.w = old.w;
-    fresh.w.pebbles = (BAGS[bag] && BAGS[bag].pebbles) || 3;
     this.run = fresh;
     f.bag = bag;
     await this.away(() => Fights.offer(fresh, { name: "home" }));

@@ -99,7 +99,8 @@ function floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id 
   const t = Array.from({ length: h }, () => Array(w).fill("#"));
   rows.forEach((r, y) => [...r].forEach((c, x) => { t[y + OY][x + OX] = c; }));
   const wet = (c) => c === "~" || c === "S";
-  for (let y = OY; y < h - 1; y += 1) { if (wet(t[y][1])) t[y][0] = t[y][1]; if (wet(t[y][w - 2])) t[y][w - 1] = t[y][w - 2]; }
+  // Water runs on past the edge, except at home, where it's a pond.
+  if (area !== "wick") for (let y = OY; y < h - 1; y += 1) { if (wet(t[y][1])) t[y][0] = t[y][1]; if (wet(t[y][w - 2])) t[y][w - 1] = t[y][w - 2]; }
   for (let x = 0; x < w; x += 1) { if (wet(t[OY][x])) { t[1][x] = t[OY][x]; t[0][x] = t[OY][x]; } if (wet(t[h - 2][x])) t[h - 1][x] = t[h - 2][x]; }
   const X = (x, n = 1) => (flip ? iw - x - n : x) + OX;
   const mid = (w - 1) >> 1;
@@ -181,7 +182,7 @@ export function room(run, road, stop) {
     floors.house.t[floors.house.h - 2][floors.house.start[0]] = "L";
     floors.house.start = [floors.house.X(4), 1 + OY];
   }
-  for (const f of Object.values(floors)) { f.type = stop.type; f.road = road.odd; }
+  for (const f of Object.values(floors)) { f.type = stop.type; f.road = stop.type === "home" ? null : road.odd; }
   if (stop.type === "cave") main.from = stop.from;
   // The same letter on another floor is the other end of it.
   const all = Object.entries(floors);

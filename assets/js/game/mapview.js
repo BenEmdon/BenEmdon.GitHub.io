@@ -133,7 +133,7 @@ export class MapView {
     }
     if (g.bird) put("prop/bird", g.bird.x + PX * T, g.bird.y + PY * T, { flip: g.bird.vx > 0, frame: Math.floor(tick / 6) % 2 }, 60);
 
-    Look.scene(ctx, room, t, list, { floor: () => { this.water(p, t); this.sights(g, p, tick); this.beam(p, tick); this.going(g, tick); }, lights: this.lights(g, p, tick) });
+    Look.scene(ctx, room, t, list, { floor: () => { if (p.look === "inside") this.walls(p); this.water(p, t); this.sights(g, p, tick); this.beam(p, tick); this.going(g, tick); }, lights: this.lights(g, p, tick) });
 
     for (const [f, x, y] of marks) {
       if (f.state === "alert" || f.state === "hunt") this.mark("!", x, y - 34 - Math.min(4, tick % 7));
@@ -147,6 +147,26 @@ export class MapView {
     this.wind(p, tick);
     this.air(g, p, tick);
     this.fade(g.fade || 0);
+  }
+
+  // Indoors stops where the walls do. There's nothing outside it.
+  walls(p) {
+    const { ctx } = this;
+    const [a, b, c, d] = [(1 + PX) * T, (2 + PY) * T, (p.w - 1 + PX) * T, (p.h - 1 + PY) * T];
+    ctx.fillStyle = "#1b1530";
+    ctx.fillRect(0, 0, (p.w + PX * 2) * T, b);
+    ctx.fillRect(0, d, (p.w + PX * 2) * T, PY * T + T);
+    ctx.fillRect(0, 0, a, (p.h + PY * 2) * T);
+    ctx.fillRect(c, 0, PX * T + T, (p.h + PY * 2) * T);
+    // The back wall, plaster over boards, with a rail along it.
+    ctx.fillStyle = "#4a2c38"; ctx.fillRect(a - 3, b - 27, c - a + 6, d - b + 30);
+    ctx.drawImage(Look.ground(this.room(p)), a, b, c - a, d - b, a, b, c - a, d - b);
+    ctx.fillStyle = "#f2dcb4"; ctx.fillRect(a, b - 24, c - a, 15);
+    ctx.fillStyle = "#e2c496"; ctx.fillRect(a, b - 24, c - a, 2);
+    ctx.fillStyle = "#8c5a40"; ctx.fillRect(a, b - 9, c - a, 9);
+    ctx.fillStyle = "#b07a50"; ctx.fillRect(a, b - 9, c - a, 2);
+    ctx.fillStyle = "rgba(60,24,40,.25)"; ctx.fillRect(a, b, c - a, 3);
+    for (let x = a + 6; x < c; x += 11) { ctx.fillStyle = "#74462f"; ctx.fillRect(x, b - 7, 1, 7); }
   }
 
   // The sea when it's over the sand: the same beach painted flooded, let
@@ -286,7 +306,7 @@ export class MapView {
     const { ctx, w, h } = this;
     const drift = (i, vx, vy, wob) => [Math.floor((((grain(i, 1) * 999 + tick * vx - this.cx + Math.sin(tick / 40 + i) * wob) % w) + w) % w), Math.floor((((grain(i, 2) * 777 + tick * vy - this.cy) % h) + h) % h)];
     if (p.road === "rain") { ctx.fillStyle = "rgba(210,228,248,.55)"; for (let i = 0; i < 70; i += 1) { const [x, y] = drift(i, -1.2, 7, 0); ctx.fillRect(x, y, 1, 5); } }
-    if (p.road === "fog") for (let i = 0; i < 7; i += 1) { const [x, y] = drift(i, 0.25, 0.02, 10); ctx.fillStyle = "rgba(236,240,246,.15)"; ctx.fillRect(x - 60, y - 9, 120, 18); ctx.fillRect(x - 40, y - 15, 90, 30); }
+    if (p.road === "fog") for (let i = 0; i < 9; i += 1) { const x = Math.floor((((grain(i, 1) * 999 + tick * 0.22 - this.cx) % (w + 200)) + w + 200) % (w + 200)) - 100; const y = Math.floor((((grain(i, 2) * 777 - this.cy) % (h + 60)) + h + 60) % (h + 60)) - 30; const r = 44 + grain(i, 3) * 40; ctx.fillStyle = "rgba(240,244,248,.2)"; for (let j = -14; j <= 14; j += 1) { const q = Math.floor(r * Math.sqrt(1 - (j / 15) ** 2) + Math.sin(j * 1.3 + i) * 5); ctx.fillRect(x - q, y + j, q * 2, 1); } }
     if (p.look === "wick" || p.look === "field") for (let i = 0; i < 6; i += 1) { const [x, y] = drift(i, 0.35, 0.2, 14); ctx.fillStyle = "#fffbe8"; ctx.fillRect(x, y, 1, 1); }
     if (p.hour === "night" && p.look !== "seaside") for (let i = 0; i < 9; i += 1) { const [x, y] = drift(i, 0.05, 0.02, 18); if ((tick + i * 37) % 190 < 110) { ctx.fillStyle = "#ffe98a"; ctx.fillRect(x, y, 1, 1); } }
   }
