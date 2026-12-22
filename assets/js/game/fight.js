@@ -12,6 +12,7 @@ import { CARDS, KEEPS, ALLIES, CURSES, GROWS, matchup, bestAgainst, costOf, num,
 import { FOES, SHRINK, POWER } from "./foes.js?v=k3";
 import { MODES } from "./run.js?v=k3";
 
+const LATE = 16;
 export const HAND = 9;
 export const FRONT = 3;
 export const RENT = 60;
@@ -150,6 +151,7 @@ export class Fight {
       if (w.id === "brazier") for (const f of this.alive()) this.afflict(f, "burn", w.n);
     }
     for (const a of this.allies) if (a.def.guard) this.shield(a.def.guard);
+    if (this.turn > LATE) this.tire(this.turn - LATE);
     this.settle();
     if (this.over) return;
     let n = 5 + (first && this.has("wing") ? 2 : 0) + (first && this.has("mothcape") ? 2 : 0) + (first ? { ambush: 2, lurk: -2 }[this.how] || 0 : 0);
@@ -753,6 +755,14 @@ export class Fight {
     this.run.hp = Math.max(0, this.run.hp - n);
     this.say("ouch", { n, all: n, how });
     this.fallen();
+  }
+
+  // No fight goes on for ever. Past a dozen or so turns everybody tires, them twice as fast as you, and no shield helps.
+  tire(n) {
+    this.say("late", { n: n * 2, first: n === 1 });
+    for (const f of this.alive().slice()) { f.hp = Math.max(0, f.hp - n * 2); if (f.hp <= 0) this.felled(f); }
+    this.settle();
+    if (!this.over) this.lose(n, "late");
   }
 
   fallen() {
