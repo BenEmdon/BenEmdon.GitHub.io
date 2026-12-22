@@ -28,7 +28,7 @@
   score.js explains the shorthand.
 */
 
-import { song, shelf, play, pad, bass, under, same, thread, answer, beat, tuneSteps } from "./score.js?v=m9";
+import { song, shelf, play, pad, bass, under, same, thread, answer, beat, tuneSteps } from "./score.js?v=n1";
 
 export { tuneSteps };
 
@@ -79,7 +79,7 @@ const roof = () => {
   const CB = "Em7 D/F# Cmaj7 G/B | Am7 Em7/B Cadd9,Am7,Em7/G D7sus4,D7sus4,D7";
   const L = ["0/2 2/2 3/2 4/2 3/2 2/2", "0/2 1/2 3/2 5/2 3/2 1/2", "0/2 2/2 4/2 3/2 4/2 2/2"];
   return song({
-    name: "Becariel's Window", where: "The roof, when you find her", by: "New", tempo: 88, bar: 12, mode: "G A B C D E F#", hall: 1.15, start: 1, calm: true,
+    name: "Becalyn's Window", where: "The roof, when you find her", by: "New", tempo: 88, bar: 12, mode: "G A B C D E F#", hall: 1.15, start: 1, calm: true,
     full: [
       { up: -2, intro: true, chords: "Cmaj7 G/B Am7 D7sus4", band: { harp: [8, play(L)], glass: [5, play("-/8 5/2 6/2", { 4: "4/4 5/4 6/4" })], strings: [4, pad()] } },
       { up: -2, chords: C1, band: { ocarina: [10, `${HER_1} | ${HER_2}`], harp: [8, play(L)], cello: [6, thread(48, 62)], pizz: [5, bass("R/4 -/4 V/4", { 8: "R/4 V/4 w/4" })], glass: [4, answer(83, 93, { most: 3 })] } },
