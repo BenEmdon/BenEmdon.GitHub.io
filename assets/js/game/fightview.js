@@ -50,7 +50,11 @@ export function layout(w, h, foes, boss = false, under = 30, pals = 0) {
   const gap = b.length > 1 ? Math.min(...at.slice(1).map((p, i) => p[0] - at[i][0])) : 200;
   const floor = Math.round(tall ? Math.min(h * 0.44, y - 34) : Math.min(h * 0.54, y - 30));
   const hero = [Math.round(w / 2), h];
-  if (tall) return { tall, floor, gap, foes: at, hero, pals: [0.14, 0.33, 0.52, 0.71, 0.88].map((a, i) => [Math.round(w * a), h - 21 - (i % 2) * 6]) };
+  // Three on a narrow screen: the middle one stands further back.
+  const back = tall && b.length > 2;
+  if (back) at.forEach((p, i) => { p[1] = y - (i === 1 ? 34 : 0); });
+  const plates = tall && b.length > 1 ? at.map((_, i) => ((i + 0.5) * w) / b.length) : null;
+  if (tall) return { tall, floor, gap, foes: at, back, line: y, plates, hero, pals: [0.14, 0.33, 0.52, 0.71, 0.88].map((a, i) => [Math.round(w * a), h - 21 - (i % 2) * 6]) };
   return { tall, floor, gap, foes: at, hero, pals: [0.06, 0.13, 0.2, 0.27, 0.34].map((a, i) => [Math.round(w * a) + 8, h - 12 - (i % 2) * 7]) };
 }
 
@@ -103,7 +107,8 @@ export class FightView {
     if (m.gloom > 0.02) { ctx.fillStyle = `rgba(22,14,52,${m.gloom.toFixed(2)})`; ctx.fillRect(-8, -8, w + 16, h + 16); }
     if (m.water > 0) this.tide(m, tick, at);
 
-    m.foes.forEach((f, i) => this.foe(m, f, i, at, tick));
+    if (at.back) this.foe(m, m.foes[1], 1, at, tick);
+    m.foes.forEach((f, i) => { if (!at.back || i !== 1) this.foe(m, f, i, at, tick); });
     (m.traps || []).slice(0, 6).forEach((id, i) => { const c = picture(`mini:${(CARDS[id] && CARDS[id].icon) || "snare"}`); const x = 8 + i * 15; const y = h - 6 - c.height - ((tick >> 5) + i) % 2; ctx.drawImage(c, x, y); });
     m.pals.forEach((o, i) => this.pal(o, at.pals[i] || at.pals[4], tick, i));
     this.you(m, tick);
