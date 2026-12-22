@@ -709,8 +709,8 @@ export const TOWNS2 = {
       "......::.......",
       ".,....::.....,.",
     ],
-    put: [P("inn", 8, 4, 4, 3), P("cart", 2, 4, 2, 1), P("lamp", 5, 8, 1, 1, { town: "field" }), P("stall", 9, 9, 2, 1), P("barrel", 12, 6, 1, 1), P("barrel", 3, 9, 1, 1)],
-    people: [["innkeeper", 10, 8], ["gardener", 4, 6], ["old-lord", 9, 10]], spots: [[2, 6], [12, 8]],
+    put: [P("inn", 8, 4, 4, 3), P("cart", 2, 4, 2, 1), P("lamp", 5, 8, 1, 1, { town: "field" }), P("stall", 10, 9, 2, 1), P("barrel", 12, 6, 1, 1), P("barrel", 3, 9, 1, 1)],
+    people: [["innkeeper", 9, 8], ["gardener", 4, 6], ["old-lord", 5, 10]], spots: [[2, 6], [12, 8]],
   },
 };
 

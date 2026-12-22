@@ -148,7 +148,7 @@ export const SPOILS = { cards: { icon: "deck" }, coins: { icon: "coin" }, heart:
 function floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id, bend }) {
   const danger = !!NAMES[way] && !(spec.people || []).length;
   // Out of doors, the ruler comes out of it first.
-  if (bend && !spec.dark && OUT.has(spec.look || look) && !(way === "chimes" && spec.map[0].length === 15)) spec = shape(spec, bend, { exits: exits.length || 1, road: (spec.look || look) !== "seaside", shift: danger, ...(spec.shape || {}) });
+  if (bend && !spec.dark && OUT.has(spec.look || look) && !(way === "chimes" && spec.map[0].length === 15)) spec = shape(spec, bend, { exits: exits.length || 1, road: (spec.look || look) !== "seaside" && way !== "arches", shift: danger, ...(spec.shape || {}) });
   const turn = { l: "r", r: "l", u: "u", d: "d", "/": "\\", "\\": "/" };
   const rows = spec.map.map((r) => (flip ? [...r].reverse().map((c) => (c === "/" || c === "\\" ? turn[c] : c)).join("") : r));
   const iw = rows[0].length;

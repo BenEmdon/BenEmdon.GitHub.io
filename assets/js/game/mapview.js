@@ -11,7 +11,7 @@ import { Look } from "./look.js?v=k3";
 import { LOOKS } from "./ground.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
 import { nameAt, lean, pickOf, chance as grain } from "./touch.js?v=k3";
-import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds, underWater } from "./castle.js?v=k3";
+import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds } from "./castle.js?v=k3";
 
 // Ground painted past the edge of the map, for windows wider than a room.
 const PX = 6;
@@ -291,25 +291,57 @@ export class MapView {
   }
 
   // The sea when it's over the sand: the same beach painted flooded, let
-  // through a tile at a time, with foam where it stops.
+  // through up to a line that curves, with foam along it. Three pictures to
+  // every tile it comes in, made the first time each is wanted.
   water(p, t) {
-    if (!p.tide || p.tide.level <= 0) return;
+    if (!p.tide || (p.tide.level <= 0 && p.tide.state !== "in")) return;
+    const { tide } = p;
+    const pace = tide.surf ? { in: 7, out: 10 } : { in: 26, out: 26 };
+    const part = tide.state === "in" ? Math.min(1, tide.clock / pace.in) : tide.state === "out" ? 1 - Math.min(1, tide.clock / pace.out) : 0;
+    const at = Math.max(0, Math.round((tide.level + (tide.state === "in" ? part : tide.state === "out" ? part - 1 : 0)) * 3));
+    if (!at) return;
     const { ctx } = this;
-    const deep = Look.ground(this.room(p, true));
-    const wet = (x, y) => underWater(p, x, y) || ["S", "~"].includes((p.t[y] || [])[x]);
-    for (let y = 0; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) {
-      if (!underWater(p, x, y)) continue;
-      const [a, b] = [(x + PX) * T, (y + PY) * T];
-      ctx.drawImage(deep, a, b, T, T, a, b, T, T);
-      ctx.fillStyle = "#f4fbf4";
-      for (let i = 0; i < T; i += 1) {
-        const n = 1 + Math.round(1 + Math.sin((i + x * 16 + y * 16) / 4 + t / 300));
-        if (!wet(x, y - 1)) ctx.fillRect(a + i, b, 1, n);
-        if (!wet(x, y + 1)) ctx.fillRect(a + i, b + T - n, 1, n);
-        if (!wet(x - 1, y)) ctx.fillRect(a, b + i, n, 1);
-        if (!wet(x + 1, y)) ctx.fillRect(a + T - n, b + i, n, 1);
+    ctx.drawImage(this.flood(p, at), PX * T, PY * T);
+    void t;
+  }
+
+  flood(p, at) {
+    if (!p.floods) Object.defineProperty(p, "floods", { value: new Map(), enumerable: false });
+    if (p.floods.has(at)) return p.floods.get(at);
+    const [W, H] = [p.w * T, p.h * T];
+    if (!p.floods.far) {
+      // How far from the sea every dot is, smooth between the middles of the tiles.
+      const n = Array.from({ length: p.h }, (_, y) => Array.from({ length: p.w }, (_2, x) => p.tide.far.get(y * p.w + x) ?? (p.t[y][x] === "~" ? 0 : 99)));
+      const m = n.map((r, y) => r.map((v, x) => (v < 99 ? v : Math.min(p.tide.most + 2, 1 + Math.min(...[[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => (n[y + b] || [])[x + a] ?? 99))))));
+      const f = new Float32Array(W * H);
+      const get = (x, y) => m[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))];
+      for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
+        const [gx, gy] = [(x + 0.5) / T - 0.5, (y + 0.5) / T - 0.5];
+        const [i, j] = [Math.floor(gx), Math.floor(gy)];
+        const [u, v] = [gx - i, gy - j];
+        f[y * W + x] = (get(i, j) * (1 - u) + get(i + 1, j) * u) * (1 - v) + (get(i, j + 1) * (1 - u) + get(i + 1, j + 1) * u) * v + Math.sin(x / 9 + y / 13) * 0.16 + Math.sin(y / 7 - x / 17) * 0.12;
       }
+      p.floods.far = f;
+      p.floods.deep = Look.ground(this.room(p, true)).getContext("2d", { willReadFrequently: true }).getImageData(PX * T, PY * T, W, H).data;
     }
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const x2 = c.getContext("2d");
+    const img = x2.createImageData(W, H);
+    const { far, deep } = p.floods;
+    const line = at / 3 + 0.5;
+    for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
+      const k = y * W + x;
+      const d = line - far[k];
+      const tile = p.t[y >> 4][x >> 4];
+      if (d < 0 || d > line - 0.1 || tile === "S" || tile === "~" || tile === "#") continue;
+      const foam = d < 0.1 || (d > 0.24 && d < 0.3 && (x + (y >> 1)) % 11 < 7);
+      const [r, g, b] = foam ? [244, 252, 250] : d < 0.24 && (x + y) % 2 ? [150, 214, 228] : [deep[k * 4], deep[k * 4 + 1], deep[k * 4 + 2]];
+      img.data.set([r, g, b, 255], k * 4);
+    }
+    x2.putImageData(img, 0, 0);
+    p.floods.set(at, c);
+    return c;
   }
 
   // Everywhere somebody is looking, the floor says so.

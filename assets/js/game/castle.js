@@ -378,7 +378,15 @@ export function sunbeam(p) {
 const KINDS = { "#": "edge", ".": "floor", ":": "path", ",": "hide", "~": "water", "=": "pier", w: "wet", D: "path", L: "floor", H: "house", o: "floor", b: "floor", X: "floor", "%": "floor", G: "floor", 1: "floor", 2: "floor", I: "edge", A: "floor", K: "floor", ";": "floor" };
 // flood: how it looks with the tide all the way in.
 export function kinds(p, flood = false) {
+  // The road goes on past the way out, and comes from somewhere.
+  const road = new Set();
+  if (["wick", "desert", "seaside", "forest", "field"].includes(p.look) && !p.under && p.type !== "side") {
+    for (const e of p.exits) for (const i of [-1, 0, 1]) for (const y of [0, 1]) road.add(y * p.w + e.x + i);
+    if (p.type !== "home" && p.exits.length) for (const i of [-1, 0, 1]) if (p.t[p.h - 1][p.start[0] + i] === "#") road.add((p.h - 1) * p.w + p.start[0] + i);
+  }
+  const lay = p.look === "seaside" ? "floor" : "path";
   return p.t.map((row, y) => [...row].map((c, x) => {
+    if (road.has(y * p.w + x) && c !== "~") return lay;
     if (c === "S") return "water";
     if (c === "X" && p.tide && p.tide.far.has(y * p.w + x)) return flood ? "water" : "wet";
     if (c === "~") return "water";
