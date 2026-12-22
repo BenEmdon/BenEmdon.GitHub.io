@@ -57,6 +57,20 @@ const walker = (ctx, set, x, y, ms, fast = 1) => Look.draw(ctx, `scene/pond-${se
 const tall = (ctx, g, x, y, act, ms, more = {}) => Look.draw(ctx, `wee/hero-${g.run && g.run.who === "him" ? "him" : "her"}`, x, y, { act, t: ms, neck: g.run && g.run.neck, ...more });
 const ease = (u) => { const v = Math.max(0, Math.min(1, u)); return v * v * (3 - 2 * v); };
 
+// Her letter, folded into a bird. You, at last, from head to toe, and the tower with its light out.
+const PAPER = [".......k.........", "......kwk........", "......kwwk.......", ".....kwwwk....kk.", ".....kwwwlk..kwwk", "kk...kwwwlk.kwkk.", "kwkk.kwwllkkwk...", ".kwwkkwwllkwlk...", "..kwwwwlllwwlk...", "...klwwwwwwlk....", "....kkllllkk.....", "......kkkk......."];
+const INKS = { w: "#fffbf0", l: "#cdd2ea", k: "#2a2440" };
+function letter(view, cut, g) {
+  const { ctx, w, h } = view, t = cut.age, ms = (t * 1000) / 60, her = !(g.run && g.run.who === "him");
+  Look.title(ctx, ms, { w, h, logo: false });
+  // On a phone you stand clear of the words. Wide, there's room beside the road.
+  const x = Math.round(w < 260 ? w * 0.34 : w * 0.4), y = Math.round(h * (h > 250 ? 0.83 : 0.97));
+  for (let j = -4; j <= 4; j += 1) { const q = Math.round(33 * Math.sqrt(1 - (j / 4.6) ** 2)); ctx.fillStyle = "#2b5c46"; for (let i = -q; i < q; i += 1) if ((i + j) & 1 || Math.abs(j) < 2) ctx.fillRect(x + i, y - 3 + j, 1, 1); }
+  Look.draw(ctx, `fight/hero-${her ? "her" : "him"}`, x, y, { act: t < 70 ? "surprised" : t > cut.long * 0.6 ? "glad" : "idle", t: ms, flip: true, neck: g.run && g.run.neck });
+  const [a, b] = her ? [x + 28, y - 112] : [x - 14, y - 133], hop = t < 60 ? Math.round((1 - ease(t / 60)) * -46) : Math.floor(t / 30) % 5 === 0 ? -1 : 0, off = t < 60 ? Math.round((1 - ease(t / 60)) * 60) : 0;
+  PAPER.forEach((r, j) => [...r].forEach((c, i) => { if (INKS[c]) { ctx.fillStyle = INKS[c]; ctx.fillRect(a + i + off, b + j + hop, 1, 1); } }));
+}
+
 // Something picks you up. Slow, polite and much too big, going home past the hedges with you on his back.
 function carried(view, cut, g) {
   const { ctx, w, h } = view, t = cut.age, ms = (t * 1000) / 60, low = Math.round(h * 0.7);
@@ -203,4 +217,4 @@ export function TITLE(view, g) {
 
 // Words over a picture are ui.js's. Out of the dark and back into it is here.
 const framed = (fn) => (view, cut, g) => { view.ctx.setTransform(1, 0, 0, 1, 0, 0); view.ctx.imageSmoothingEnabled = false; fn(view, cut, g); view.fade(g.fade || 0); };
-export const CUTS = Object.fromEntries(Object.entries({ road, carried, torch, sundown, stands, asleep, driven }).map(([k, f]) => [k, framed(f)]));
+export const CUTS = Object.fromEntries(Object.entries({ road, letter, carried, torch, sundown, stands, asleep, driven }).map(([k, f]) => [k, framed(f)]));

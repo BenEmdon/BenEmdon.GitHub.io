@@ -1683,9 +1683,15 @@ export class Game {
     h.held = "bird";
     this.noise("rustle");
     await this.frames(20);
-    this.busy = false;
     f.bird = true;
-    this.ui.letter(S.LETTER, () => { h.held = null; this.save(); this.listen(); });
+    await this.fadeTo(16);
+    await this.show("letter", 420, { words: S.LETTER });
+    this.fade = 16;
+    h.held = null;
+    this.busy = false;
+    await this.fadeTo(0);
+    this.save();
+    this.listen();
   }
 
   flap() {
