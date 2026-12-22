@@ -52,6 +52,15 @@ const fit = () => {
 new ResizeObserver(fit).observe(stage);
 fit();
 
+// A pointer over anything that does something.
+let over = null;
+stage.addEventListener("pointermove", (e) => {
+  if (e.pointerType !== "mouse") return;
+  const r = canvas.getBoundingClientRect();
+  const hot = game.over((e.clientX - r.left) / game.ui.scale, (e.clientY - r.top) / game.ui.scale);
+  if (hot !== over) { over = hot; canvas.style.cursor = hot ? "pointer" : ""; }
+});
+
 /* ---------- sound ---------- */
 
 const button = q("sound");
@@ -90,7 +99,7 @@ document.addEventListener("keydown", (e) => {
   else if (key === "t") game.flipTorch();
   else if (key === "c") ui.showBag();
   else if (key === "p") ui.showMap();
-  else if (key === "Escape") { if (game.throwing) game.aimPebble(); } else return;
+  else if (key === "Escape") { if (game.throwing) game.aimPebble(); else ui.showMenu(flip, () => band.quiet); } else return;
   e.preventDefault();
 });
 document.addEventListener("keyup", (e) => { const key = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (WAY[key]) game.lift(WAY[key]); if (key === "x" || key === "Shift") game.running = false; });

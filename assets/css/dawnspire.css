@@ -110,6 +110,9 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-stats dt { font-size: 12px; color: #cfc6ee; }
 .dw-stats dd { margin: 2px 0 0; font-weight: 700; }
 
+/* Words the size of the picture they sit on, on a big window. */
+@media (min-width: 1400px) and (min-height: 760px) { .dw-hud, .dw-sound, .dw-bar, .dw-toast { zoom: 1.25; } }
+@media (min-width: 2200px) and (min-height: 1200px) { .dw-hud, .dw-sound, .dw-bar, .dw-toast { zoom: 1.7; } }
 @media (max-height: 460px) { .dw-bar { padding-block: 5px; } .dw-bar .lf-btn { min-height: 34px; } }
 @media (prefers-reduced-motion: reduce) { .dw *, .dw *::before, .dw *::after { animation: none !important; transition: none !important; } }
 

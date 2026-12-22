@@ -484,6 +484,17 @@ export class Game {
     this.goTo(x, y);
   }
 
+  // Is there anything under the mouse that you could use, talk to or knock?
+  over(px, py) {
+    const p = this.place;
+    if (!p || this.mode !== "walk" || this.busy || this.ui.open || this.cut) return false;
+    const x = Math.floor((px + this.cam.x) / T);
+    const y = Math.floor((py + this.cam.y) / T);
+    if (x < 0 || y < 0 || x >= p.w || y >= p.h) return false;
+    const on = (a, b) => C.foeAt(p, a, b) || C.personAt(p, a, b) || C.beastAt(p, a, b) || C.boatAt(p, a, b) || C.cartAt(p, a, b) || C.exitAt(p, a, b) || ((o) => o && !o.off && this.wordFor(o))(C.thingAt(p, a, b));
+    return !!(on(x, y) || (y + 1 < p.h && on(x, y + 1)));
+  }
+
   goTo(x, y) {
     const p = this.place;
     const h = this.hero;
