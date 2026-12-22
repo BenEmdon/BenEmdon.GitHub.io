@@ -250,13 +250,13 @@ export function shape(spec, rng, { exits = 1, road = true, edge = true, shift = 
         const [i, j] = [x + a, y + b];
         if (!can(i, j) && !(at(i, j) === ",")) continue;
         const tight = SIDES.filter(([e, f]) => !can(i + e, j + f)).length;
-        const n = c + cost[j][i] + tight * 1.6 + (home ? 0 : Math.abs(i - (mid + Math.sin(j / slow + from) * swing * Math.min(1, j / 3, (H - 1 - j) / 3))) * 1.5) + (at(i, j) === "," ? 7 : 0) + (at(i, j) === ":" ? (home ? 0.2 - cost[j][i] : -0.9) : 0) + (b > 0 && !home ? 3 : 0);
+        const n = c + cost[j][i] + tight * 1.6 + (home ? 0 : Math.abs(i - (mid + Math.sin(j / slow + from) * swing * Math.min(1, j / 3, (H - 1 - j) / 3))) * 3) + (at(i, j) === "," ? 7 : 0) + (at(i, j) === ":" ? (home ? 0.2 - cost[j][i] : -0.9) : 0) + (b > 0 && !home ? 3 : 0);
         if (n < (far.get(j * W + i) ?? 1e9)) { far.set(j * W + i, n); back.set(j * W + i, [x, y]); open.push([n, i, j]); }
       }
     }
     for (let q = end; q; q = back.get(q[1] * W + q[0])) way.push(q);
     const side = rng() < 0.5 ? 1 : -1;
-    for (const [x, y] of way) for (const [i, j] of home ? [[x, y], [x, y + 1]] : [[x, y], [x + side, y], [x, y - 1]]) if (at(i, j) === ".") g[j][i] = ":";
+    for (const [x, y] of way) for (const [i, j] of home ? [[x, y], [x, y + 1]] : [[x, y], [x + side, y], [x, y - 1]]) if (at(i, j) === "." || (at(i, j) === ";" && !held(i, j))) g[j][i] = ":";
   }
 
   // ---- and put a few things back, each one set out by hand
@@ -288,5 +288,7 @@ export function shape(spec, rng, { exits = 1, road = true, edge = true, shift = 
       if (!done && k === "," && at(x0, y0) === "." && !held(x0, y0)) { for (const [a, b] of [[0, 0], [1, 0], [0, 1]]) if (at(x0 + a, y0 + b) === "." && !held(x0 + a, y0 + b)) g[y0 + b][x0 + a] = ","; put.push([x0, y0]); }
     }
   }
+  // Nothing tall stands where you'd walk behind it: its top hangs over two squares.
+  if (road) for (let y = 1; y < H; y += 1) for (let x = 0; x < W; x += 1) if (g[y][x] === "o" && !held(x, y) && [[0, 0], [-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1], [0, -2]].some(([a, b]) => at(x + a, y + b) === ":")) { g[y][x] = "."; const n = as.findIndex(([a, b]) => a === x && b === y); if (n >= 0) as.splice(n, 1); }
   return { ...spec, as, map: g.map((r) => r.join("")) };
 }
