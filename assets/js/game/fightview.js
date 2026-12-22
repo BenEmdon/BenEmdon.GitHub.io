@@ -50,9 +50,26 @@ export function layout(w, h, foes, boss = false, under = 30, pals = 0) {
   const gap = b.length > 1 ? Math.min(...at.slice(1).map((p, i) => p[0] - at[i][0])) : 200;
   const floor = Math.round(tall ? Math.min(h * 0.44, y - 34) : Math.min(h * 0.54, y - 30));
   const hero = [Math.round(w / 2), h];
+  // Small enough for a column each: some near, some further off, each with its own plate at its feet.
+  const own = w / b.length;
+  const columns = tall && b.length > 1 && b.every((o) => o.l + o.r <= own - 2);
+  if (columns) {
+    const deep = b.length > 2 ? [0, 34, 10, 44] : [22, 0];
+    at.forEach((p, i) => { p[0] = Math.round(own * (i + 0.5) + (b[i].l - b[i].r) / 2); p[1] = y - deep[i % 4]; });
+    return { tall, floor, gap: own, foes: at, back: false, line: y, plates: at.map((_, i) => own * (i + 0.5)), hero, pals: [0.14, 0.33, 0.52, 0.71, 0.88].map((a, i) => [Math.round(w * a), h - 21 - (i % 2) * 6]) };
+  }
+  if (!tall && b.length > 1) at.forEach((p, i) => { p[1] = y - (i % 2 ? 0 : 12); });
   // Three on a narrow screen: the middle one stands further back.
+  // so its feet come down behind the other two's heads, if there's sky enough.
   const back = tall && b.length > 2;
-  if (back) at.forEach((p, i) => { p[1] = y - (i === 1 ? 34 : 0); });
+  if (back) {
+    const far = (i) => i > 0 && i < b.length - 1;
+    const head = Math.max(...b.map((o, i) => (far(i) ? 0 : o.tall)));
+    b.forEach((o, i) => {
+      if (far(i)) at[i] = [Math.round((w * (i + 0.5)) / b.length), Math.max(floor + 8, Math.min(y - 34, Math.max(o.tall + 21, y - head + 6)))];
+      else at[i] = [Math.round(i ? Math.min(w - 2 - o.r, Math.max(w * 0.5 + o.l, w - 2 - o.r)) : Math.max(2 + o.l, Math.min(w * 0.5 - o.r, 2 + o.l))), y];
+    });
+  }
   const plates = tall && b.length > 1 ? at.map((_, i) => ((i + 0.5) * w) / b.length) : null;
   if (tall) return { tall, floor, gap, foes: at, back, line: y, plates, hero, pals: [0.14, 0.33, 0.52, 0.71, 0.88].map((a, i) => [Math.round(w * a), h - 21 - (i % 2) * 6]) };
   return { tall, floor, gap, foes: at, hero, pals: [0.06, 0.13, 0.2, 0.27, 0.34].map((a, i) => [Math.round(w * a) + 8, h - 12 - (i % 2) * 7]) };
@@ -107,8 +124,9 @@ export class FightView {
     if (m.gloom > 0.02) { ctx.fillStyle = `rgba(22,14,52,${m.gloom.toFixed(2)})`; ctx.fillRect(-8, -8, w + 16, h + 16); }
     if (m.water > 0) this.tide(m, tick, at);
 
-    if (at.back) this.foe(m, m.foes[1], 1, at, tick);
-    m.foes.forEach((f, i) => { if (!at.back || i !== 1) this.foe(m, f, i, at, tick); });
+    const far = (i) => at.back && i > 0 && i < m.foes.length - 1;
+    m.foes.forEach((f, i) => { if (far(i)) this.foe(m, f, i, at, tick); });
+    m.foes.forEach((f, i) => { if (!far(i)) this.foe(m, f, i, at, tick); });
     (m.traps || []).slice(0, 6).forEach((id, i) => { const c = picture(`mini:${(CARDS[id] && CARDS[id].icon) || "snare"}`); const x = 8 + i * 15; const y = h - 6 - c.height - ((tick >> 5) + i) % 2; ctx.drawImage(c, x, y); });
     m.pals.forEach((o, i) => this.pal(o, at.pals[i] || at.pals[4], tick, i));
     this.you(m, tick);
@@ -128,7 +146,6 @@ export class FightView {
       this.octx.putImageData(this.img, 0, 0);
       ctx.drawImage(this.over, 0, 0);
     }
-    if (m.line) this.line(m.line, tick);
     for (const n of m.floats) this.number(n);
     if (m.hurt > 0) { ctx.fillStyle = `rgba(201,52,60,${Math.min(0.5, m.hurt / 30).toFixed(2)})`; const e = Math.round(8 + m.hurt / 2); ctx.fillRect(-8, -8, w + 16, e + 8); ctx.fillRect(-8, h - e, w + 16, e + 8); ctx.fillRect(-8, 0, e + 8, h); ctx.fillRect(w - e, 0, e + 8, h); }
     if (m.white > 0) { ctx.globalAlpha = Math.min(0.75, m.white / 12); ctx.fillStyle = col(m.whiteKey || "bone4"); ctx.fillRect(-8, -8, w + 16, h + 16); ctx.globalAlpha = 1; }
@@ -175,8 +192,19 @@ export class FightView {
     if (f.stun || f.solid) act = "idle";
     const still = f.stun || f.solid;
     const sway = still || a ? 0 : Math.round(Math.sin(tick / 26 + i * 1.7) * 0.8);
-    this.shade(x0, by, f.boss ? 46 : 26);
+    // With a card up: whoever it can hit has a thin edge, whoever it will hit has a thick one and hops, and the rest step back.
+    const will = !f.dying && (m.pick === "all" ? !f.gentle : m.pick === "one" && m.target === f.uid);
+    const can = !f.dying && m.pick === "one";
+    if (will && !m.calm) lift += Math.abs(Math.sin(tick / 10)) * 3;
+    const w0 = f.tall ? Math.max(12, Math.min(46, f.tall * 0.3)) : 26;
+    this.shade(x0, by, f.boss ? 46 : w0);
+    if (will || can) {
+      const n = will ? 2 : 1;
+      const o = { kind: "foe", id: f.id, act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.types && f.types[0], state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "bone4", alpha: will ? 1 : 0.75 };
+      for (const [dx, dy] of will ? [[n, 0], [-n, 0], [0, n], [0, -n], [1, 1], [-1, 1], [1, -1], [-1, -1]] : [[n, 0], [-n, 0], [0, n], [0, -n]]) one(ctx, o, x0 + push + sway + dx, by + lift + dy);
+    }
     const tall = one(ctx, { kind: "foe", id: f.id, act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.types && f.types[0], state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone }, x0 + push + sway, by + lift);
+    if (can && !will) one(ctx, { kind: "foe", id: f.id, act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, blink: (tick + i * 70) % 190 < 6, type: f.types && f.types[0], state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "ink", alpha: 0.35 }, x0 + push + sway, by + lift);
     if (a && a.act === "hurt" && a.age < 5) one(ctx, { kind: "foe", id: f.id, act, t: ms, mad: f.raging, type: f.types && f.types[0], tint: f.tint || "bone4" }, x0 + push + sway, by + lift);
     f.tall = f.tall || body("foe", f.id).tall || tall;
     f.top = by + lift - f.tall;
@@ -219,19 +247,6 @@ export class FightView {
   }
 
   // From the card you're holding to whoever's getting it.
-  line(l, tick) {
-    const { ctx } = this;
-    const [mx, my] = [(l.x0 + l.x1) / 2 + (l.x1 - l.x0) * 0.1, Math.min(l.y0, l.y1) - 26];
-    for (let n = 0; n <= 16; n += 1) {
-      const u = (n + (tick % 12) / 12) / 17;
-      const x = (1 - u) ** 2 * l.x0 + 2 * (1 - u) * u * mx + u * u * l.x1;
-      const y = (1 - u) ** 2 * l.y0 + 2 * (1 - u) * u * my + u * u * l.y1;
-      const z = 2 + Math.round(u * 3);
-      ctx.fillStyle = col("ink"); ctx.fillRect(Math.round(x) - z / 2 - 1, Math.round(y) - z / 2 - 1, z + 2, z + 2);
-      ctx.fillStyle = col(l.on ? l.k || "gold4" : "bone3"); ctx.fillRect(Math.round(x) - z / 2, Math.round(y) - z / 2, z, z);
-    }
-    if (l.on) for (let n = 0; n < 24; n += 1) { const z = (n / 24) * 6.283 + tick / 20; if (n % 3) this.rect(l.x1 + Math.cos(z) * 13, l.y1 + Math.sin(z) * 13, 2, 2, l.k || "gold4"); }
-  }
 
   pal(o, [x, y], tick, i) {
     if (o.gone >= 1) return;
@@ -261,7 +276,7 @@ export class FightView {
   // Damage, in figures you can read across a room.
   number(n) {
     const pop = n.age < 6 ? 1 + (6 - n.age) * 0.14 : 1;
-    const k = Math.max(1, Math.round((n.big ? 4 : n.small ? 2 : 3) * pop));
+    const k = Math.max(1, Math.round((n.big ? 4 : n.small ? 2 : 3) * (n.k2 || 1) * pop));
     const key = `${n.text}|${n.k}`;
     this.nums = this.nums || new Map();
     if (!this.nums.has(key)) { const t = new Surface(String(n.text).length * 4 + 3, 9); art.figureText(t, n.text, Math.floor((String(n.text).length * 4 - 1) / 2) + 1, 1, n.k, "ink"); if (this.nums.size > 200) this.nums.clear(); this.nums.set(key, surface(t)); }

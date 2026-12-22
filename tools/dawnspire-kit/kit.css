@@ -29,7 +29,22 @@
 .k-bar { position: relative; display: block; height: 11d; border: 2d solid transparent; border-image: var(--k-frame) 24 / 2d stretch; background: #100c26; background-clip: padding-box; }
 .k-bar i { position: absolute; left: 0; top: 0; bottom: 0; box-sizing: border-box; border: solid; border-width: 1d 0; border-color: var(--hi) transparent var(--lo); background: var(--face); transition: width 0.2s; }
 .k-bar em { position: absolute; top: 0; bottom: 0; width: 0; background: var(--k-bite) 0 0 / 4d 4d; image-rendering: pixelated; }
-.k-bar b { position: absolute; inset: 0; text-align: center; line-height: 8d; color: #fff; text-shadow: 1d 0 #100c26, -1d 0 #100c26, 0 1d #100c26, 0 -1d #100c26; }
+.k-bar b { position: absolute; inset: 0; text-align: center; line-height: 8d; color: #fff; }
+/* The number beside it, on plain ground: always the easier one to read. */
+.k-bar.is-out { margin-right: 20d; }
+.k-bar.is-out b { inset: auto; left: 100%; top: -2d; margin-left: 5d; font: 12d/12d "Dawnspire Big", ui-monospace, monospace; text-align: left; }
 
 .is-kick { animation: k-kick 0.22s; }
 @keyframes k-kick { 35% { transform: scale(1.45) rotate(-4deg); } }
+
+/* Somebody talking: <div class="k-box k-cream k-say">, with its tail under the left.
+   k-say--right puts it on the right, k-say--none takes it off. */
+.k-say { position: relative; padding: 3d 5d 4d; line-height: 11d; color: var(--ink); text-align: left; }
+.k-say.k-night, .k-say.k-cobalt { color: #fff2d2; }
+.k-say::after { content: ""; position: absolute; left: 12d; bottom: -11d; width: 10d; height: 8d; background: var(--tail) 0 0 / 10d 8d no-repeat; image-rendering: pixelated; }
+.k-say--right::after { left: auto; right: 12d; transform: scaleX(-1); } .k-say--none::after { content: none; }
+.k-say > b { display: block; font: 12d/13d "Dawnspire Big", ui-monospace, monospace; color: #a63446; }
+.k-say.k-night > b, .k-say.k-cobalt > b { color: #ffd98a; }
+
+/* What data-tip turns into (tips(root) in kit.js). */
+.k-tip { position: absolute; z-index: 60; display: block; max-width: 150d; padding: 2d 3d 3d; line-height: 10d; white-space: normal; text-align: left; pointer-events: none; }

@@ -16,7 +16,7 @@ import { MODES, canPost, needs, bagsFor } from "./run.js?v=k3";
 import { FOES } from "./foes.js?v=k3";
 import { FightView, layout, hue } from "./fightview.js?v=k3";
 import { loadLook, want, picture, long, portrait } from "./figures.js?v=k3";
-import { kit, count, kick, Lean } from "./kit.js?v=k3";
+import { kit, count, kick, Lean, tips } from "./kit.js?v=k3";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const el = (tag, cls = "", html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
@@ -54,6 +54,7 @@ export function mount(root, { sound: s = null } = {}) {
   sound = s;
   root.classList.add("lf-host");
   kit(root);
+  tips(root);
   return loadLook();
 }
 
@@ -79,6 +80,7 @@ function chips(c, q = null) {
     else if (o.do === "ally") { const a = K.friendOf(o.n, c.up); chip("attack", a.atk); chip("heal", a.hp); }
   }
   const two = out.slice(0, 2);
+  if (two.length > 1) return `<span class="lf-pair">${two.map(([icon, n, cls]) => `<span class="${cls}">${icon ? pic(`small:${icon}`) : ""}<b>${icon ? n : `${n}`.split(" ")[0]}</b>${icon ? "" : pic("small:card")}</span>`).join("")}</span>`;
   return two.map(([icon, n, cls]) => `<span class="lf-chip k-tag k-cream ${cls} ${two.length > 1 || `${n}`.length > 3 ? "" : "is-one"}">${icon ? pic(`small:${icon}`) : ""}<b>${n}</b></span>`).join("");
 }
 
@@ -90,9 +92,16 @@ export function cardHtml(c, { tag = "button", attrs = "", cost = null, badge = "
   return `<${tag} ${tag === "button" ? 'type="button"' : ""} class="lf-card k-${tone(c)}${ring(c)}${c.up ? " is-up" : ""}${q !== undefined && !K.littleOf(c) ? " is-bare" : ""}" ${attrs} aria-label="${esc(`${K.nameOf(c)}. ${line.join(", ")}. ${bad ? "" : `${RARE[d.rare] || "Basic"}. `}Costs ${shown}. ${K.textOf(c)}`)}">
     <span class="lf-card__cost">${shown}</span><span class="lf-card__name">${esc(q === undefined ? K.nameOf(c) : K.shortOf(c))}</span>
     <span class="lf-card__art">${pic(`card:${c.id}`)}</span>${q === undefined ? "" : `<span class="lf-card__chips">${chips(c, q)}</span>`}
-    ${q === undefined ? `<span class="lf-card__line">${d.type && !bad ? pic(`small:${d.type}`) : ""}${line.filter((x) => !d.type || bad || x !== K.TYPES[d.type].name).slice(0, 2).map((x) => `<span>${esc(x)}</span>`).join("")}</span>` : ""}
+    ${q === undefined ? `<span class="lf-card__line">${d.type && !bad ? pic(`small:${d.type}`) : ""}${line.filter((x) => !d.type || bad || x !== K.TYPES[d.type].name).filter((x, i, l) => i === 0 || (i === 1 && `${l[0]}${x}`.length < 11)).map((x) => `<span>${esc(x)}</span>`).join("")}</span>` : ""}
     ${q !== undefined && !K.littleOf(c) ? `<span class="lf-card__kind">${esc(line[0])}</span>` : `<span class="lf-card__text">${esc(q === undefined ? K.textOf(c) : K.littleOf(c))}</span>`}${badge}${foot}
   </${tag}>`;
+}
+
+// The one you've picked up: everything it does, in words you can read.
+function bigHtml(c, { q, cost, warn = "", word = "", badge = "" }) {
+  const text = K.textOf(c);
+  return `<div class="lf-card lf-big k-${tone(c)}${ring(c)}${c.up ? " is-up" : ""}"><span class="lf-card__cost">${K.CARDS[c.id].kind === "junk" ? "–" : cost}</span><span class="lf-card__name">${esc(K.nameOf(c))}</span><span class="lf-card__art">${pic(`card:${c.id}`)}</span><span class="lf-card__chips">${chips(c, q)}</span>
+    <span class="lf-card__text ${text.length < 30 && !warn && !word ? "k-big" : ""}"><span>${esc(text)}</span>${warn ? `<span class="is-warn">${esc(warn)}</span>` : word ? `<span class="is-word">${esc(word)}</span>` : ""}</span>${badge}</div>`;
 }
 
 /* ---------- a sheet over everything ---------- */
@@ -145,7 +154,7 @@ async function pickOne(run, cards, { title, line = "", skip = true, cls = "" }) 
   const need = needs(run, run.step);
   const good = (c) => need.filter((t) => K.answers(c.id, t));
   const s = sheet(`lf-pick ${cls}`, `<h2>${esc(title)}</h2>${line ? `<p>${esc(line)}</p>` : ""}
-    <div class="lf-row">${cards.map((c, i) => { const g = good(c); return `<div class="lf-flip" style="--i:${i}"><div class="lf-flip__back k-cobalt"></div>${cardHtml(c, { attrs: `data-take="${i}"`, foot: `<span class="lf-card__rare k-tag k-cream">${RARE[K.CARDS[c.id].rare]}</span>`, badge: g.length ? `<span class="lf-card__good k-tag k-mint">good against ${esc(K.TYPES[g[0]].name)}</span>` : "" })}</div>`; }).join("")}</div>
+    <div class="lf-row">${cards.map((c, i) => { const g = good(c); return `<div class="lf-flip" style="--i:${i}"><div class="lf-flip__back k-cobalt"></div>${cardHtml(c, { attrs: `data-take="${i}"`, foot: `<span class="lf-card__rare k-tag k-cream">${RARE[K.CARDS[c.id].rare]}</span>`, badge: g.length ? `<span class="lf-card__good k-tag k-mint" title="Good against ${esc(K.TYPES[g[0]].name)}, and there's some of that ahead">beats ${pic(`small:${g[0]}`)}</span>` : "" })}</div>`; }).join("")}</div>
     <div class="lf-foot">${skip ? `<button type="button" class="lf-btn" data-take="no" data-out>Leave them (+${L.PAY.skip} coins)</button>` : ""}<button type="button" class="lf-btn lf-btn--quiet" data-look>Your deck (${run.deck.length})</button></div>`);
   s.addEventListener("click", (e) => { if (e.target.closest("[data-look]")) bag(run); });
   await turnOver(s, cards);
@@ -349,26 +358,27 @@ class Screen {
         <div class="lf-tally" hidden aria-hidden="true"></div></div>
       <div class="lf-tools"><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="throw" hidden>Throw everything</button><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="holdup" hidden>Hold the roof</button><button type="button" class="lf-btn lf-btn--sm" data-do="pay" hidden>Pay him 60</button><button type="button" class="lf-btn lf-btn--sm" data-do="torch" hidden>${pic("small:light")}Torch</button><button type="button" class="lf-btn lf-btn--sm" data-do="bag">Bag</button><button type="button" class="lf-btn lf-btn--sm" data-do="run">Run</button></div>
       <div class="lf-desk">
-        <div class="lf-me"><span class="lf-energy" title="Energy. Cards cost it, and it comes back every turn."><b></b></span><span class="lf-hp"><span class="k-bar k-mint"><i></i><em></em><b></b></span><span class="lf-shield k-tag k-frost" hidden></span><span class="lf-marks"></span></span><span class="lf-works"></span><button type="button" class="lf-btn lf-btn--go lf-end" data-do="end">End turn</button></div>
+        <div class="lf-me"><span class="lf-energy" data-tip="Energy. Cards cost it, and it comes back every turn."><b></b></span><span class="lf-hp"><span class="k-bar is-out k-mint"><i></i><em></em><b></b></span><span class="lf-shield k-tag k-frost" hidden></span><span class="lf-marks"></span></span><span class="lf-works"></span><button type="button" class="lf-btn lf-btn--go lf-end" data-do="end">End turn</button></div>
         <div class="lf-note"></div>
-        <div class="lf-hand" role="group" aria-label="Your hand"></div>
+        <div class="lf-hand" role="group" aria-label="Your hand"></div><div class="lf-up" aria-hidden="true"></div>
       </div>
       <div class="lf-live sr-only" aria-live="polite"></div>`);
     host.append(this.root);
     const q = (c) => this.root.querySelector(c);
-    this.e = { stage: q(".lf-stage"), plates: q(".lf-plates"), pops: q(".lf-pops"), banner: q(".lf-banner"), mine: q(".lf-mine"), energy: q(".lf-energy b"), hp: q(".lf-hp"), marks: q(".lf-marks"), works: q(".lf-works"), tally: q(".lf-tally"), shield: q(".lf-shield"), hand: q(".lf-hand"), note: q(".lf-note"), live: q(".lf-live"), torch: q("[data-do=torch]"), end: q("[data-do=end]"), flee: q("[data-do=run]"), pay: q("[data-do=pay]"), towns: [q("[data-do=throw]"), q("[data-do=holdup]")] };
+    this.e = { stage: q(".lf-stage"), plates: q(".lf-plates"), pops: q(".lf-pops"), banner: q(".lf-banner"), mine: q(".lf-mine"), up: q(".lf-up"), energy: q(".lf-energy b"), hp: q(".lf-hp"), marks: q(".lf-marks"), works: q(".lf-works"), tally: q(".lf-tally"), shield: q(".lf-shield"), hand: q(".lf-hand"), note: q(".lf-note"), live: q(".lf-live"), torch: q("[data-do=torch]"), end: q("[data-do=end]"), flee: q("[data-do=run]"), pay: q("[data-do=pay]"), towns: [q("[data-do=throw]"), q("[data-do=holdup]")] };
     this.view = new FightView(q("canvas"));
     this.plates = new Map();
     this.queue = [];
     this.hold = 0;
     this.tick = 0;
     this.left = new Map();
+    this.away = new Map();
     this.pause = 0;
     this.picked = -1;
     this.later = [];
     this.m = { foes: [], pals: [], hp: run.hp, max: run.max, block: 0, me: { ...fight.me, energy: 0 }, target: fight.target, traps: [], fx: [], floats: [], beams: [], sparks: [], shake: 0, hurt: 0, white: 0, ult: null, anim: null, who: run.who, gear: run.wear, neck: run.neck, area, boss: !!boss, dark: 1, water: 0 };
     hang(this.root);
-    this.e.mine.innerHTML = run.keeps.map((id) => `<span class="lf-mini k-tag k-cream" title="${esc(`${K.KEEPS[id].name}: ${K.KEEPS[id].text}`)}">${pic(`mini:${K.KEEPS[id].icon}`)}</span>`).join("");
+    this.e.mine.innerHTML = run.keeps.map((id) => `<span class="lf-mini k-tag k-cream" data-tip="${esc(`${K.KEEPS[id].name}: ${K.KEEPS[id].text}`)}">${pic(`mini:${K.KEEPS[id].icon}`)}</span>`).join("");
     hang(this.e.mine);
     this.fit();
     this.see(fight.log[0] && fight.log[0].now);
@@ -442,24 +452,25 @@ class Screen {
       const dx = e.clientX - d.x;
       const dy = e.clientY - d.y;
       // Sliding along the hand looks through it. Pulling up plays.
-      if (!d.on && dy < -12 && Math.abs(dy) > Math.abs(dx) * 0.6) { d.on = true; this.pick(d.i); d.b.classList.add("is-held"); d.aims = K.aims(this.f.hand[d.i]); noise("draw", 1); }
+      if (!d.on && dy < -12 && Math.abs(dy) > Math.abs(dx) * 0.6) { d.on = true; this.pick(d.i); d.b.classList.add("is-held"); this.e.up.classList.add("is-held"); noise("draw", 1); }
       if (!d.on) return;
       const u = this.under(e.clientX, e.clientY);
       if (u && u !== "stage" && u !== this.f.target && this.f.foe(u)) { this.f.target = u; noise("tap"); this.casts(); }
       this.root.classList.toggle("is-aiming", !!u);
-      if (d.aims) { this.point(d.b, e.clientX, e.clientY, u); d.b.style.transform = `translateY(calc(var(--d) * -9)) rotate(${Math.max(-14, Math.min(14, dx / 9)).toFixed(1)}deg) scale(1.1)`; } else (d.lean = d.lean || new Lean(d.b)).to(dx, dy);
+      // The card comes with you, tucked under your finger so you can see who you're over.
+      if (!d.lean) { const h = this.e.up.getBoundingClientRect(); d.home = [h.left, h.bottom]; d.lean = new Lean(this.e.up, HELD); }
+      d.lean.to(e.clientX - d.home[0], e.clientY + this.k * (4 + 124 * HELD) - d.home[1]);
     });
     const drop = (e, play = true) => {
       const d = this.drag;
       this.drag = null;
-      this.m.line = null;
       if (!d) return;
       this.root.classList.remove("is-aiming");
       if (d.lean) d.lean.drop();
-      d.b.classList.remove("is-held");
-      d.b.style.transform = "";
+      d.b.classList.remove("is-held"); this.e.up.classList.remove("is-held");
+      this.e.up.style.transform = "";
       if (!play) return;
-      if (d.on) { const u = this.under(e.clientX, e.clientY); if (u) this.playCard(d.i, u === "stage" ? null : u); return; }
+      if (d.on) { const u = this.under(e.clientX, e.clientY); if (u) { const r = this.e.stage.getBoundingClientRect(); this.flung = [e.clientX - r.left, e.clientY - r.top]; this.playCard(d.i, u === "stage" ? null : u); this.flung = null; } return; }
       // A finger's first tap lifts it and shows what it'd do. The second plays it. A mouse has already lifted it.
       if (d.touch && !d.was) { this.pick(d.i); noise("tap"); return; }
       this.playCard(d.i);
@@ -469,14 +480,6 @@ class Screen {
     hand.addEventListener("focusin", (e) => { const b = over(e); if (b && !this.drag && this.keyed) this.pick(Number(b.dataset.hand)); });
   }
 
-  // The dotted line from the card to your finger, or to whoever it's found.
-  point(b, x, y, u) {
-    const r = this.e.stage.getBoundingClientRect();
-    const c = b.getBoundingClientRect();
-    const o = u && u !== "stage" ? this.m.foes.find((f) => f.uid === u) : null;
-    const d = K.CARDS[this.f.hand[this.drag.i].id];
-    this.m.line = { x0: (c.left + c.width / 2 - r.left) / this.k, y0: (r.height + 4) / this.k, x1: o ? o.x : (x - r.left) / this.k, y1: o ? o.mid : (y - r.top) / this.k, on: !!o, k: hue(d.type)[0] };
-  }
 
   // What's under a finger: somebody, the stage, or nothing that counts.
   under(x, y) {
@@ -548,8 +551,29 @@ class Screen {
     this.lifted = i >= 0;
     this.upId = i >= 0 && this.f.hand[i] ? this.f.hand[i].uid : null;
     this.e.hand.querySelectorAll("[data-hand]").forEach((b) => b.classList.toggle("is-picked", Number(b.dataset.hand) === i));
+    this.raise();
     this.casts();
     this.note();
+  }
+
+  // Up it comes, over the others, big enough to read.
+  raise(warn = "") {
+    const { f } = this;
+    const c = this.picked >= 0 ? f.hand[this.picked] : null;
+    if (!c) { if (this.e.up.firstChild) this.e.up.innerHTML = ""; return; }
+    const q = f.aim ? f.forecast(c, f.aim) : null;
+    const w = K.wordsOf(c).filter((x) => !(this.run.told || []).includes(x))[0];
+    const n = f.hand.length;
+    const step = this.slot || 48;
+    const x = Math.max(50, Math.min(this.view.w - 50, this.view.w / 2 + (this.picked - (n - 1) / 2) * step));
+    const x2 = q ? q.x : 1;
+    const badge = x2 === 1 ? "" : `<span class="lf-card__x k-tag ${x2 > 1 ? "k-mint" : "k-grey"}">${x2 > 1 ? `×${x2}` : x2 === 0 ? "×0" : "½"}</span>`;
+    const was = this.e.up.dataset.uid === `${c.uid}`;
+    this.e.up.dataset.uid = c.uid;
+    this.e.up.style.left = `${x * this.k}px`;
+    this.e.up.classList.toggle("is-same", was && !!this.e.up.firstChild);
+    this.e.up.innerHTML = bigHtml(c, { q, cost: f.costNow(c), badge, warn: warn || (f.canPlay(c) ? "" : f.why(c)), word: w ? K.WORDS[w] : "" });
+    hang();
   }
 
   playCard(i, uid = null) {
@@ -568,6 +592,7 @@ class Screen {
     // Once you've played it, the small print's had its turn.
     const w = K.wordsOf(c)[0];
     if (w && !(this.run.told || []).includes(w)) this.run.told = [...(this.run.told || []), w];
+    if (this.flung) this.away.set(c.uid, this.flung);
     this.mine = true;
     this.f.play(i, uid || undefined);
     this.drain();
@@ -638,6 +663,9 @@ class Screen {
   pop(o, text, cls = "") {
     const colour = (cls.match(/lf-t-(\w+)/) || [])[1] || Object.entries({ "is-super": "sun", "is-weak": "grey", "is-none": "grey", "is-bad": "bad", "is-good": "mint", "is-turn": "mint", "is-plan": "cobalt" }).filter(([k]) => cls.includes(k)).map(([, v]) => v)[0] || "cream";
     const p = el("span", `lf-pop k-tag k-${colour}`, esc(text));
+    // One thing at a time: a new one takes the place of any it would land on.
+    for (const was of [...this.e.pops.children]) if (Math.abs(was.at[1] - (o.top ?? 40)) < 34) was.remove();
+    p.at = [o.x || 60, o.top ?? 40];
     const half = Math.min(this.view.w / 2, 14 + text.length * 3.5);
     p.style.left = `${Math.max(half, Math.min(this.view.w - half, o.x || 60)) * this.k}px`;
     p.style.top = `${Math.max(12, o.top ?? 40) * this.k}px`;
@@ -664,8 +692,8 @@ class Screen {
     const me = { x: m.hx || this.view.w / 2, y: m.hy || 120, mid: (m.hy || 120) - (m.tall || 100) * 0.5, top: (m.hy || 120) - (m.tall || 100) };
     const act = (o, what, id, extra = {}) => { o.anim = { act: what, age: 0, long: long(id || o.id || "hero", what), ...extra }; };
     const mine = (what) => { m.anim = { act: what, age: 0, long: long("hero", what) }; };
-    const float = (o, text, k, { big = false, small = false } = {}) => m.floats.push({ text, x: Math.round(o.x + (((m.floats.length * 17) % 30) - 15)), y: Math.round((o.mid ?? 60) - 14), age: 0, for: big ? 60 : 48, k, big, small });
-    const boom = (o, type, { big = false, small = false, twice = false } = {}) => m.fx.push({ x: o.x, y: o.mid ?? o.y, type: type || "plain", big, small, twice, age: 0, for: big ? 34 : small ? 18 : 25, seed: (this.seed = (this.seed || 0) + 7), k: big ? 1.35 : small ? 0.6 : 1 });
+    const float = (o, text, k, { big = false, small = false } = {}) => m.floats.push({ text, x: Math.max(16, Math.min(this.view.w - 16, Math.round(o.x + (((m.floats.length * 17) % 30) - 15)))), y: Math.round((o.mid ?? 60) + 6), age: 0, for: big ? 60 : 48, k, big, small, k2: o.boss ? 1.3 : (o.tall || 90) < 62 ? 0.75 : 1 });
+    const boom = (o, type, { big = false, small = false, twice = false } = {}) => m.fx.push({ x: o.x, y: o.mid ?? o.y, type: type || "plain", big, small, twice, age: 0, for: big ? 34 : small ? 18 : 25, seed: (this.seed = (this.seed || 0) + 7), k: (big ? 1.35 : small ? 0.6 : 1) * bulk(o) });
     const flash = (n, key = "bone4") => { if (!still()) { m.white = Math.max(m.white, n); m.whiteKey = key; } };
     const pan = (o) => { try { if (sound && sound.from) sound.from((o.x / this.view.w) * 1.4 - 0.7); } catch { /* mono, then */ } };
     const shake = (n) => { if (!still()) m.shake = Math.max(m.shake, n); };
@@ -680,7 +708,8 @@ class Screen {
         noise("card", d.type ? TYPE_NO[d.type] : 0);
         noise(swing ? "swing" : d.kind === "guard" ? "shelter" : "cast", d.type ? TYPE_NO[d.type] : 0);
         mine(swing ? "swing" : d.kind === "guard" ? "guard" : "cast");
-        const from = this.left.get(e.card.uid) ?? (this.view.w * this.k) / 2;
+        this.thrown = this.away.get(e.card.uid) || null; this.away.delete(e.card.uid);
+        const from = this.thrown ? this.thrown[0] : this.left.get(e.card.uid) ?? (this.view.w * this.k) / 2;
         this.throwCard(e.card, from, K.aims(e.card) ? foe(f.target) : null);
         if (d.ops.some((o) => o.do === "hit") || K.aims(e.card)) {
           const all = d.ops.some((o) => o.all) ? m.foes.filter((o) => !o.gone && !(FOES[o.id].gentle)) : [foe(f.target)];
@@ -748,7 +777,7 @@ class Screen {
         mine("hurt");
         noise("ouch", Math.min(8, Math.floor(e.n / 4)));
         if (m.hp < m.max * 0.34) tell("energy", 2);
-        m.hurt = Math.min(20, 8 + e.n); shake(6 + Math.min(16, e.n)); this.pause = still() || e.n < 12 ? 0 : 6;
+        m.hurt = Math.min(20, 8 + e.n); shake(Math.round((6 + Math.min(16, e.n)) * (e.from ? bulk(foe(e.from)) : 1))); this.pause = still() || e.n < 12 ? 0 : 6;
         float(me, `${e.n}`, "red3", { big: e.n >= 14 });
         boom(me, "plain", { big: e.n >= 14 });
         this.jolt();
@@ -798,10 +827,10 @@ class Screen {
   tally(bump = false) {
     const { tally } = this.e;
     const { cards, dealt } = this.count;
-    tally.hidden = cards < 2 && dealt < 1;
-    if (!tally.firstChild) tally.innerHTML = "<b>0</b><span></span>";
+    // Only once it's worth cheering about.
+    tally.hidden = dealt < 20;
+    if (!tally.firstChild) tally.innerHTML = "<b>0</b><span>damage this turn</span>";
     if (bump) count(tally.firstChild, dealt); else tally.firstChild.textContent = dealt;
-    tally.lastChild.textContent = `${cards} ${cards === 1 ? "card" : "cards"}`;
     tally.style.setProperty("--big", Math.min(2, 1 + dealt / 70 + cards / 40).toFixed(2));
     tally.classList.toggle("is-hot", dealt >= 30 || cards >= 6);
   }
@@ -811,12 +840,12 @@ class Screen {
   swing(uid, foe) { if (!uid) return; const o = foe(uid); if (o.anim && o.anim.act === "ult") return; o.anim = { act: "attack", age: 0, long: long(o.id, "attack") }; }
 
   // The card you played goes up in the middle of the table and away.
-  throwCard(c, from, o) { const h = el("div", "lf-thrown"); h.style.left = `${from}px`; h.style.setProperty("--tx", `${o ? Math.round((o.x || 0) * this.k - from) : 0}px`); h.style.setProperty("--ty", `${o ? -Math.round((this.view.h - (o.mid || 60)) * this.k) : -110}px`); h.innerHTML = cardHtml(c, { tag: "div", q: null }); hang(h); this.e.stage.append(h); setTimeout(() => h.remove(), 340); }
+  throwCard(c, from, o) { const h = el("div", "lf-thrown"); const at = this.thrown; this.thrown = null; if (at) { [from] = at; h.style.bottom = "auto"; h.style.top = `${at[1]}px`; } h.style.left = `${from}px`; h.style.setProperty("--tx", `${o ? Math.round((o.x || 0) * this.k - from) : 0}px`); h.style.setProperty("--ty", `${o ? Math.round((o.mid || 60) * this.k - (at ? at[1] + 44 * this.k : this.view.h * this.k)) : -110}px`); h.innerHTML = cardHtml(c, { tag: "div", q: null }); hang(h); this.e.stage.append(h); setTimeout(() => h.remove(), 340); }
   curse(id) { const h = el("div", "lf-cursed"); h.innerHTML = `${cardHtml({ id }, { tag: "div" })}<b>Cursed</b>`; hang(h); this.e.stage.append(h); setTimeout(() => h.remove(), 1500); this.e.live.textContent = `Cursed: ${K.CARDS[id].name}`; }
 
   /* ---------- the words round the edge ---------- */
 
-  marks(o) { return [["block", o.block], ["burn", o.burn, "fire"], ["chill", o.chill, "frost"], ["shock", o.shock, "storm"], ["power", o.power], ["thorns", o.thorns]].filter(([, n]) => n > 0).map(([w, n, i]) => `<span class="lf-mark k-tag k-glass lf-mark--${w}" title="${esc(K.WORDS[w])}">${pic(`small:${i || w}`)}${n}</span>`).join(""); }
+  marks(o) { return [["block", o.block], ["burn", o.burn, "fire"], ["chill", o.chill, "frost"], ["shock", o.shock, "storm"], ["power", o.power], ["thorns", o.thorns]].filter(([, n]) => n > 0).map(([w, n, i]) => `<span class="lf-mark k-tag k-glass lf-mark--${w}" data-tip="${esc(K.WORDS[w])}">${pic(`small:${i || w}`)}${n}</span>`).join(""); }
   put(e, html) { if (e.dataset.was === html) return; e.dataset.was = html; e.innerHTML = html; hang(e); }
 
   paint() {
@@ -833,18 +862,18 @@ class Screen {
       if (o.gone) return;
       let p = this.plates.get(o.uid);
       if (!p) {
-        p = el("button", "lf-foe", '<span class="lf-plan k-tag"></span><span class="lf-cast k-tag"></span><span class="lf-feet k-night"><span class="lf-foe__name"></span><span class="k-bar k-coral"><i></i><em></em><b></b></span><span class="lf-foe__types"></span><span class="lf-marks"></span></span>');
+        p = el("button", "lf-foe", '<span class="lf-plan k-tag"></span><span class="lf-cast k-tag"></span><span class="lf-feet k-night"><span class="lf-foe__name"></span><span class="k-bar is-out k-coral"><i></i><em></em><b></b></span><span class="lf-foe__types"></span><span class="lf-marks"></span></span>');
         p.type = "button"; p.tabIndex = -1; p.dataset.foe = o.uid;
         this.e.plates.append(p);
         this.plates.set(o.uid, p);
       }
       const [x, y] = at.foes[Math.min(i, at.foes.length - 1)];
-      const wide = Math.min(m.boss ? 120 : 78, at.tall ? this.view.w / m.foes.length - 2 : Math.max(56, at.gap - 2)) * this.k;
+      const wide = Math.min(m.boss ? 120 : 78, at.tall ? this.view.w / m.foes.length - (m.foes.length > 1 ? 4 : 2) : Math.max(56, at.gap - 2)) * this.k;
       const tall = (o.tall || 100) * this.k;
       p.style.width = `${wide}px`;
       p.style.left = `${Math.max(wide / 2 + this.k, Math.min((this.view.w - 1) * this.k - wide / 2, (at.plates ? at.plates[i] : x) * this.k))}px`;
       p.style.top = `${Math.max(2 * this.k, (y - 21) * this.k - tall)}px`;
-      p.style.setProperty("--body", `${Math.min(tall + 21 * this.k, (y - 2) * this.k) - 15 * this.k}px`);
+      p.style.setProperty("--body", `${Math.min(tall + 21 * this.k, (y - 2) * this.k) - 15 * this.k + (at.back ? (at.line - y) * this.k : 0)}px`);
       p.classList.toggle("is-aim", m.many && m.target === o.uid);
       const real = f.foe(o.uid);
       const plan = calm && real ? f.planOf(real) : null;
@@ -853,17 +882,19 @@ class Screen {
       p.children[0].className = `lf-plan k-tag ${plan && ["charge", "ult"].includes(plan.icon) ? "k-coral" : "k-cream"} lf-plan--${plan ? plan.icon : "none"}`;
       const foot = p.children[2];
       foot.children[0].textContent = o.name;
+      p.children[0].dataset.tip = plan ? plan.text : "";
+      foot.dataset.tip = `${o.name}: ${(o.types || []).map((t) => K.TYPES[t].name).join(" and ")}, ${o.hp} of ${o.max} HP`;
       this.bar(foot.children[1], o.hp, o.max, o.charge ? null : null);
       const weak = K.weakTo(o.types);
       // Only what helps you pick a card: what does double to it.
-      this.put(foot.children[2], weak.length ? `<span>×2</span>${weak.slice(0, 3).map((t) => `<span class="lf-dot k-${t}" title="${K.TYPES[t].name}">${pic(`small:${t}`)}</span>`).join("")}` : "");
-      this.put(foot.children[3], this.marks(o) + (o.charge > 0 ? `<span class="lf-mark k-tag k-coral lf-mark--charge">break: ${o.charge}</span>` : "") + (o.coat ? `<span class="lf-mark k-tag k-glass" title="${o.coat === "lit" ? "He takes half as much again and hits softly" : "He takes a quarter less and hits hard"}">${o.coat === "lit" ? "lit side: hit him" : "dark side: block"}</span>` : "") + (o.wary ? `<span class="lf-mark k-tag k-glass" title="He takes half from this type until you hit him with another">ready for ${K.TYPES[o.wary].name}</span>` : "") + (o.holding ? `<span class="lf-mark k-tag k-glass" title="Hurt him enough and you get it back">has ${o.holding} ${o.holding === 1 ? "card" : "cards"}</span>` : ""));
+      this.put(foot.children[2], weak.length ? `<span>×2</span>${weak.slice(0, 3).map((t) => `<span class="lf-dot k-${t}" data-tip="${K.TYPES[t].name} hits it twice as hard">${pic(`small:${t}`)}</span>`).join("")}` : "");
+      this.put(foot.children[3], this.marks(o) + (o.charge > 0 ? `<span class="lf-mark k-tag k-coral lf-mark--charge">break: ${o.charge}</span>` : "") + (o.coat ? `<span class="lf-mark k-tag k-glass" data-tip="${o.coat === "lit" ? "He takes half as much again and hits softly" : "He takes a quarter less and hits hard"}">${o.coat === "lit" ? "lit side: hit him" : "dark side: block"}</span>` : "") + (o.wary ? `<span class="lf-mark k-tag k-glass" data-tip="He takes half from this type until you hit him with another">ready for ${K.TYPES[o.wary].name}</span>` : "") + (o.holding ? `<span class="lf-mark k-tag k-glass" data-tip="Hurt him enough and you get it back">has ${o.holding} ${o.holding === 1 ? "card" : "cards"}</span>` : ""));
       p.setAttribute("aria-label", `${o.name}, ${(o.types || []).map((t) => K.TYPES[t].name).join(" and ")}, ${o.hp} of ${o.max} HP. ${plan ? plan.text : ""} ${weak.length ? `Weak to ${weak.map((t) => K.TYPES[t].name).join(", ")}.` : ""}`);
     });
     m.pals.forEach((o, i) => {
       if (o.gone) return;
       let p = this.plates.get(o.uid);
-      if (!p) { p = el("div", "lf-friend", '<span class="k-bar k-mint"><i></i><b></b></span>'); this.e.plates.append(p); this.plates.set(o.uid, p); }
+      if (!p) { p = el("div", "lf-friend", '<span class="k-bar is-out k-mint"><i></i><b></b></span>'); this.e.plates.append(p); this.plates.set(o.uid, p); }
       const [x, y] = at.pals[i] || at.pals[4];
       p.style.left = `${x * this.k}px`;
       p.style.top = `${(y + 2) * this.k}px`;
@@ -873,7 +904,7 @@ class Screen {
     this.e.energy.parentElement.classList.toggle("is-out", m.me.energy <= 0);
     this.bar(this.e.hp.children[0], m.hp, m.max);
     this.put(this.e.marks, this.marks({ ...m.me, block: 0 }));
-    this.put(this.e.works, f.works.map((o) => `<span class="lf-mini k-tag k-cream" title="${esc(`${K.CARDS[o.id].name}: ${K.textOf(o.card)}`)}">${pic(`mini:${K.CARDS[o.id].icon}`)}</span>`).join(""));
+    this.put(this.e.works, f.works.map((o) => `<span class="lf-mini k-tag k-cream" data-tip="${esc(`${K.CARDS[o.id].name}: ${K.textOf(o.card)}`)}">${pic(`mini:${K.CARDS[o.id].icon}`)}</span>`).join(""));
     for (const b of this.e.towns) { b.hidden = !(f.towns && f.towns.length); b.disabled = !calm || f.sent === f.turn; }
     this.e.pay.hidden = !f.rent; this.e.pay.disabled = !calm;
     this.e.torch.hidden = !this.run.torch;
@@ -885,7 +916,7 @@ class Screen {
     this.casts();
   }
 
-  bar(e, hp, max) { e.children[0].style.width = `${Math.max(0, Math.round((hp / max) * 100))}%`; e.lastElementChild.textContent = `${Math.max(0, hp)}/${max}`; e.classList.toggle("is-low", hp <= max * 0.34); }
+  bar(e, hp, max) { e.children[0].style.width = `${Math.max(0, Math.round((hp / max) * 100))}%`; e.lastElementChild.textContent = Math.max(0, hp); e.title = `${Math.max(0, hp)} of ${max} HP`; e.classList.toggle("is-low", hp <= max * 0.34); }
 
   hand() {
     const { f } = this;
@@ -897,7 +928,11 @@ class Screen {
     const seen = this.seen || new Set();
     this.picked = -1;
     this.lifted = false;
-    this.e.hand.style.setProperty("--n", Math.max(1, n));
+    // Whole dots each, and they overlap when there are a lot.
+    this.slot = Math.min(48, Math.floor((this.view.w - 10) / Math.max(1, n)));
+    const wide = Math.max(44, Math.min(50, this.slot + 2));
+    this.e.hand.style.setProperty("--wide", `${wide * this.k}px`);
+    this.e.hand.style.setProperty("--lap", `${(this.slot - wide) * this.k}px`);
     this.e.hand.innerHTML = f.hand.map((c, i) => {
       const d = K.CARDS[c.id];
       const q = aim ? f.forecast(c, aim) : null;
@@ -912,6 +947,7 @@ class Screen {
     const again = up ? f.hand.findIndex((c) => c.uid === up) : -1;
     if (again >= 0) this.pick(again);
     else if (at >= 0 && this.keyed) this.focus(Math.min(at, n - 1));
+    if (this.picked < 0) this.raise();
     this.note();
   }
 
@@ -920,6 +956,11 @@ class Screen {
     const { f, m } = this;
     const c = this.picked >= 0 ? f.hand[this.picked] : null;
     m.target = f.aim ? f.aim.uid : null;
+    const d = c && f.canPlay(c) ? K.CARDS[c.id] : null;
+    m.pick = !d ? null : K.aims(c) ? "one" : d.ops.some((o) => o.do === "hit" && (o.all || o.random)) ? "all" : "self";
+    m.calm = still();
+    this.e.hp.classList.toggle("is-lit", m.pick === "self");
+    this.root.classList.toggle("is-choosing", m.pick === "one" && m.many);
     for (const o of m.foes) {
       const p = this.plates.get(o.uid);
       if (!p) continue;
@@ -969,9 +1010,7 @@ class Screen {
     const c = this.picked >= 0 ? f.hand[this.picked] : null;
     let html = "";
     if (c) {
-      const w = K.wordsOf(c).filter((x) => !this.run.told || !this.run.told.includes(x));
-      const no = warn || (f.canPlay(c) ? "" : f.why(c));
-      html = `<span class="lf-note__card"><b>${esc(K.nameOf(c))}</b> ${esc(K.textOf(c))}</span>${no ? `<span class="is-warn">${esc(no)}</span>` : w.length ? `<span class="lf-note__word">${esc(K.WORDS[w[0]])}</span>` : ""}`;
+      if (warn) this.raise(warn);
     } else if (warn) html = `<span class="is-warn">${esc(warn)}</span>`;
     else if (!f.over && this.coming && this.coming.last) html = '<span class="is-warn">As it stands, this turn finishes you.</span>';
     else if (!f.over && f.aim && ["charge", "ult"].includes(f.planOf(f.aim).icon)) html = `<span>${esc(f.planOf(f.aim).text)}</span>`;
@@ -980,6 +1019,11 @@ class Screen {
 
   end() { this.gone = true; cancelAnimationFrame(this.frame); window.removeEventListener("resize", this.onsize); window.removeEventListener("keydown", this.onkey); clearTimeout(this.bannerTimer); this.root.remove(); }
 }
+
+// How big a card is while you're holding it, next to the one you read.
+const HELD = 0.56;
+// How much somebody weighs: a jelly's knock is a small one, a boss's isn't.
+const bulk = (o) => (o.boss ? 1.3 : Math.max(0.65, Math.min(1.1, (o.tall || 90) / 90)));
 
 const MUSIC = { umber: "umber" };
 const TOWNS = { desert: "Nearly turns up, and it isn't late", seaside: "Low Damp is here, in boats", forest: "Underbough drops in from above", field: "Last Orders! Everybody up the stairs" };

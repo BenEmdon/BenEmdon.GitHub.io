@@ -75,6 +75,12 @@ export function disc(name, w) {
   }));
 }
 
+// The little tail under a speech box.
+function tail(name) {
+  const [face, , lo] = PAINT[name];
+  return draw(10, 8, (dot) => { for (let y = 0; y < 8; y += 1) { const w = 10 - y; const x = y >> 1; dot(x, y, INK, w > 2 ? w : 2, 1); if (y < 6) dot(x + 1, y, y ? face : lo, w - 2, 1); if (y < 2) dot(x + 1, y, face, w - 2, 1); } });
+}
+
 // Patterns that repeat.
 function tiles() {
   return {
@@ -92,6 +98,7 @@ function sheet() {
   const t = tiles();
   const rules = [`:root{${Object.entries({ ...t, frame: box("glass", 2) }).map(([k, v]) => `--k-${k}:${v}`).join(";")};${["sun", "night", "cobalt", "coral"].map((n) => `--o-${n}:${disc(n, 26)};--c-${n}:${disc(n, 13)}`).join(";")}}`];
   for (const n of ["cobalt", ...Object.keys(PAINT).filter((x) => x !== "cobalt")]) rules.push(`${{ cobalt: ".lf-btn,", sun: ".lf-btn--go,.lf-btn[aria-pressed='true'],.lf-tabs .is-on," }[n] || ""}.k-${n}{--b4:${box(n, 4)};--b3:${box(n, 3)};--b2:${box(n, 2)};--p3:${box(n, 3, { down: true })};--face:${PAINT[n][0]};--hi:${PAINT[n][1]};--lo:${PAINT[n][2]}}`);
+  for (const n of ["cream", "night", "cobalt"]) rules.push(`.k-${n}.k-say{--tail:${tail(n)}}`);
   for (const r of Object.keys(LINES)) for (const n of ["fire", "frost", "storm", "root", "stone", "light", "shadow", "plain", "bad"]) rules.push(`.k-${n}.k-ring${r}{--b3:${box(n, r > 3 ? 4 : 3, { ring: r })};--b4:${box(n, 4, { ring: r })}}`);
   const s = document.createElement("style");
   s.id = "kit-boxes";
@@ -104,7 +111,8 @@ function sheet() {
 export function dotFor(w, h) {
   const real = window.devicePixelRatio || 1;
   const k = w < h * 1.05 ? Math.floor((w * real) / 212) : Math.floor(Math.min((h * real) / 310, (w * real) / 460));
-  return { k: Math.max(1, k), dot: Math.max(1, k) / real };
+  const least = real < 1.5 && w >= 360 ? 2 : 1; // an old screen's own dots are too small to read one by one
+  return { k: Math.max(least, k), dot: Math.max(least, k) / real };
 }
 
 export function kit(root, { k } = {}) {
@@ -114,8 +122,46 @@ export function kit(root, { k } = {}) {
   const it = k ? { k, dot: k / real } : dotFor(r.width || 390, r.height || 780);
   root.classList.add("kit");
   root.style.setProperty("--d", `${it.dot}px`);
+  // Three things side by side, in whole dots.
+  root.style.setProperty("--third", `${Math.min(76, Math.floor(((r.width || 390) / it.dot - 18) / 3)) * it.dot}px`);
   root.classList.toggle("is-tall", (r.width || 390) < (r.height || 780) * 1.05);
   return it;
+}
+
+/* ---------- a few words about whatever you're looking at ---------- */
+
+// Anything with data-tip="..." inside root. A mouse resting on it, the keyboard
+// landing on it, or a finger on it if it isn't a button.
+export function tips(root) {
+  if (root.tipped) return;
+  root.tipped = true;
+  const box = document.createElement("span");
+  box.className = "k-tag k-night k-tip";
+  box.setAttribute("role", "tooltip");
+  box.hidden = true;
+  let on = null;
+  let timer = 0;
+  const hide = () => { on = null; box.hidden = true; clearTimeout(timer); };
+  const show = (e) => {
+    if (on === e) return;
+    on = e;
+    box.textContent = e.dataset.tip;
+    if (box.parentNode !== root) root.append(box);
+    box.hidden = false;
+    const d = parseFloat(window.getComputedStyle(root).getPropertyValue("--d")) || 2;
+    const [r, a, b] = [root, e, box].map((x) => x.getBoundingClientRect());
+    const snap = (v) => Math.round(v / d) * d;
+    const x = Math.max(2 * d, Math.min(r.width - b.width - 2 * d, a.left - r.left + (a.width - b.width) / 2));
+    const y = a.top - r.top - b.height - 3 * d;
+    box.style.left = `${snap(x)}px`;
+    box.style.top = `${snap(y < 2 * d ? a.bottom - r.top + 3 * d : y)}px`;
+  };
+  const at = (e) => { const t = e.target.closest && e.target.closest("[data-tip]"); return t && root.contains(t) && t.dataset.tip ? t : null; };
+  root.addEventListener("pointerover", (e) => { if (e.pointerType !== "mouse") return; const t = at(e); clearTimeout(timer); if (t) timer = setTimeout(() => { if (t.isConnected) show(t); }, on ? 0 : 180); else hide(); });
+  root.addEventListener("pointerleave", hide);
+  root.addEventListener("pointerdown", (e) => { hide(); if (e.pointerType === "mouse") return; const t = at(e); if (t && !e.target.closest("button")) { show(t); timer = setTimeout(hide, 2600); } });
+  root.addEventListener("focusin", (e) => { const t = at(e); if (t && t.matches(":focus-visible")) show(t); else hide(); });
+  root.addEventListener("focusout", hide);
 }
 
 /* ---------- things that move ---------- */
@@ -138,15 +184,20 @@ export function count(e, to, ms = 260) {
 }
 export function kick(e, name = "is-kick") { e.classList.remove(name); void e.offsetWidth; e.classList.add(name); }
 
-// Something held by a finger: it leans the way it's going and swings back.
+// Something held by a finger: it hurries after it, leans the way it's going and
+// swings back. to(x, y) is how far from home, s how big it is while it's held.
 export class Lean {
-  constructor(e) { this.e = e; this.x = 0; this.y = 0; this.v = 0; this.a = 0; this.on = false; }
-  to(x, y) { this.v += (x - this.x) * 0.5; this.x = x; this.y = y; if (!this.on) { this.on = true; requestAnimationFrame(() => this.step()); } }
+  constructor(e, s = 1.06) { Object.assign(this, { e, s, x: 0, y: 0, tx: 0, ty: 0, a: 0, z: 1, on: false }); }
+  to(x, y) { this.tx = x; this.ty = y; if (!this.on) { this.on = true; requestAnimationFrame(() => this.step()); } }
   step() {
     if (!this.on) return;
-    this.v *= 0.82;
-    this.a += (Math.max(-16, Math.min(16, this.v)) - this.a) * 0.25;
-    this.e.style.transform = `translate(${this.x}px, ${this.y}px) rotate(${still() ? 0 : this.a.toFixed(2)}deg) scale(1.06)`;
+    const go = still() ? 1 : 0.42;
+    const v = (this.tx - this.x) * go;
+    this.x += v;
+    this.y += (this.ty - this.y) * go;
+    this.z += (this.s - this.z) * go;
+    this.a += (Math.max(-16, Math.min(16, v * 1.1)) - this.a) * 0.3;
+    this.e.style.transform = `translate(${this.x.toFixed(1)}px, ${this.y.toFixed(1)}px) rotate(${still() ? 0 : this.a.toFixed(2)}deg) scale(${this.z.toFixed(3)})`;
     requestAnimationFrame(() => this.step());
   }
   drop() { this.on = false; this.e.style.transform = ""; }
