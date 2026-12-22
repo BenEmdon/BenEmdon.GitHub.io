@@ -195,7 +195,7 @@ export function room(run, road, stop) {
   }
   if (stop.type === "cave") { const [a, b] = main.marks[3]; const w = foe(main, a[0], a[1], ["cavewolf"], "cards", { round: "walk", sight: 3 }); w.round = roundOf(main, [a, b]); w.wolf = true; }
   if (stop.type === "lair") { const [x, y] = main.marks.B[0]; foe(main, x, y, [stop.boss], "boss", { boss: true, sight: 2, all: true }); main.exits.forEach((e) => { e.shut = true; }); main.start = [main.start[0], main.start[1]]; }
-  if (road.odd === "asleep") for (const f of Object.values(floors)) f.foes.forEach((o, i) => { if (!o.boss && !o.wolf && o.state === "round" && (i + stop.row) % 2 === 0) { o.state = "asleep"; } });
+  if (road.odd === "asleep") for (const f of Object.values(floors)) f.foes.forEach((o, i) => { if (!o.boss && !o.wolf && o.state === "round" && (i + stop.row) % 2 === 0 && !inTheWay(f, o)) { o.state = "asleep"; } });
   if (stop.type === "danger" && road.odd === "washing") sheets(main, rng);
   if (stop.type === "danger" && road.odd === "goose") { const at = spotFor(main, rng, 1, 1); if (at) main.animals = [{ who: "goose", x: at[0], y: at[1], fx: at[0], fy: at[1], go: 0, dir: "d", wait: 40 }]; }
   if (stop.type === "town") {
@@ -280,6 +280,16 @@ function room4(p) {
     edge = next;
   }
   return seen.size;
+}
+// Nobody nods off in a doorway, or anywhere you'd have to step over them.
+function inTheWay(p, f) {
+  if (p.exits.some((e) => Math.abs(e.x - f.x) + Math.abs(e.y - f.y) < 2)) return true;
+  const open = room4(p);
+  const was = p.t[f.y][f.x];
+  p.t[f.y][f.x] = "X";
+  const left = room4(p);
+  p.t[f.y][f.x] = was;
+  return left !== open - 1;
 }
 function onRound(f, x, y) {
   let [a, b] = f.home;

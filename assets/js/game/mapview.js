@@ -14,7 +14,7 @@ import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds, underWater 
 
 // Ground painted past the edge of the map, for windows wider than a room.
 const PX = 6;
-const PY = 4;
+const PY = 9;
 const DIR = { u: "up", d: "down", l: "left", r: "right" };
 const FOE = { ogre: "dune-ogre", crab: "teapot-crab", sandgolem: "sand-golem", cavewolf: "cave-wolf", woodwolf: "wood-wolf", crow: "storm-crow", boiler: "boiler-golem", longshadow: "long-shadow", nightwatch: "night-watch", lampmoths: "lamp-moths" };
 export const mapName = (id) => `map/${FOE[id] || id}`;
@@ -94,6 +94,8 @@ export class MapView {
       else if (k === "b") thing(pickOf(LOWS[p.look] || LOWS.wick, x, y), x, y, 1, 1, null, { gx: x, gy: y });
       else if (k === "G" || k === "1" || k === "2") thing("gate", x, y, 1, 1, tileAt(p, x, y) === "G" ? "shut" : "open");
     }
+    // Out past the edge, where nobody goes, something's still growing.
+    for (const [name, x, y] of this.beyond(p)) thing(name, x, y, 1, 1, null, { gx: x + 40, gy: y + 40 });
     for (const e of p.exits) if (e.shut) thing("gate", e.x, e.y, 1, 1, "shut");
     for (const l of Object.values(p.links)) {
       if (l.shut) thing("sandheap", l.x, l.y, 1, 1, null, {}, -14);
@@ -148,6 +150,21 @@ export class MapView {
     this.wind(p, tick);
     this.air(g, p, tick);
     this.fade(g.fade || 0);
+  }
+
+  beyond(p) {
+    if (p.past) return p.past;
+    const list = p.under || p.look === "inside" ? null : { desert: ["palm", "rock-pink", "bigrock", "palm"], seaside: ["tree", "bush", "bush2", "tree2"], forest: ["tree-deep"], field: ["tree-autumn", "bush"] }[p.look];
+    const out = [];
+    const solid = (x, y) => { const c = (p.t[Math.max(0, Math.min(p.h - 1, y))] || [])[Math.max(0, Math.min(p.w - 1, x))]; return c === "#"; };
+    if (list) for (let y = -PY + 1; y < p.h + PY; y += 1) for (let x = -PX; x < p.w + PX; x += 1) {
+      if (grain(x, y, 21) > 0.13) continue;
+      let ok = true;
+      for (let j = -1; j <= 3 && ok; j += 1) for (let i = -1; i <= 1; i += 1) if (!solid(x + i, y - j)) { ok = false; break; }
+      if (ok && !out.some(([, a, b]) => Math.abs(a - x) < 2 && Math.abs(b - y) < 2)) out.push([pickOf(list, x, y), x, y]);
+    }
+    Object.defineProperty(p, "past", { value: out, enumerable: false });
+    return out;
   }
 
   // Indoors stops where the walls do. There's nothing outside it.

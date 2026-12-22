@@ -69,6 +69,8 @@ const SHAPES = {
   float: () => box(6, 8, (s) => { s.rect(1, 1, 4, 3, "red3"); s.rect(1, 4, 4, 3, "bone4"); }),
   door: () => box(18, 22, (s) => { slab(s, 0, 0, 18, 22, "bark"); s.set(13, 12, "gold4"); }),
   waterfall: () => box(34, 46, (s) => { for (let x = 0; x < 34; x += 1) for (let y = 0; y < 46; y += 1) s.set(x, y, (x * 7 + y * 2) % 11 < 3 ? "ice4" : "ice3"); }),
+  pillar: () => box(16, 34, (s) => { s.rect(1, 28, 14, 6, "ink"); s.rect(2, 29, 12, 4, "wall3"); s.rect(3, 5, 10, 24, "ink"); s.rect(4, 5, 8, 23, "wall2"); s.rect(4, 5, 3, 23, "wall4"); s.rect(10, 5, 2, 23, "wall1"); s.rect(1, 0, 14, 6, "ink"); s.rect(2, 1, 12, 4, "wall3"); s.rect(2, 1, 12, 1, "wall4"); }),
+  bookcase: () => box(16, 28, (s) => { slab(s, 0, 0, 16, 28, "bark", 2); for (let j = 0; j < 3; j += 1) { s.rect(2, 3 + j * 8, 12, 6, "ink"); for (let i = 0; i < 5; i += 1) s.rect(2 + i * 2 + (i > 2 ? 1 : 0), 4 + j * 8 + ((i + j) % 2), 2, 5 - ((i + j) % 2), ["red3", "blue3", "leaf3", "gold3", "purple3"][(i + j * 2) % 5]); } }),
   watcher: (act, f) => box(24, 26, (s) => { s.oval(12, 11, 11, 10, "ink"); s.oval(12, 11, 10, 9, "purple3"); s.oval(9, 7, 5, 3, "purple4"); if (act === "shut" || act === "sleep") s.rect(5, 11, 14, 2, "ink"); else { s.oval(12, 11, 7, act === "spot" ? 7 : 5, "bone4"); s.oval(12 + [0, 2, 0, -2][f % 4], 11, 3, 3, act === "spot" ? "red2" : "ink"); } for (let i = 0; i < 3; i += 1) s.rect(7 + i * 4, 20, 2, 3 + ((i + f) % 3), "purple2"); }),
   fluff: (act, f) => box(11, 10, (s) => { s.oval(5, 5 - (f % 2), 5, 4, "ink"); s.oval(5, 5 - (f % 2), 4, 3, "bone4"); s.set(4, 4 - (f % 2), "ink"); s.set(7, 4 - (f % 2), "ink"); }),
   "": () => box(14, 20, (s) => { s.oval(7, 12, 6, 8, "ink"); s.oval(7, 12, 5, 7, "purple2"); s.set(5, 9, "bone4"); s.set(9, 9, "bone4"); }),
