@@ -856,6 +856,7 @@ class Screen {
       case "call": if (!e.id) { this.pop(foe(e.uid), "Nobody comes", "is-weak"); return 22; } noise("jump"); this.pop(foe(e.uid), FOES[e.id].name, ""); return 20;
       case "doubt": case "butter": noise("no"); this.pop(me, e.type === "doubt" ? "Second thoughts: 1 less energy" : `Dropped ${K.CARDS[e.id].name}`, "is-bad"); return 18;
       case "blessed": case "cleanse": noise("cleanse"); this.spray(me.x, me.mid, 40, ["glow4", "bone4"], { speed: 1.4, up: 1, g: -0.02, life: 44 }); return 18;
+      case "breath": noise("heal"); float(me, `+${e.n}`, "leaf3"); this.say("A deep breath first", `${e.n} HP back. You'll want it.`); return 50;
       case "caught": case "again": m.white = 16; m.whiteKey = "gold4"; noise("caught"); this.say(e.type === "caught" ? "Somebody catches you" : "The spare wick", e.type === "caught" ? "Up you get. Just the once, mind." : "Half your HP, and it's used up."); return 70;
       case "bargain": m.dark = 0.8; noise("bargain"); this.say("\"Not yet,\" says something", "15 HP, and two curses. You don't remember agreeing."); return 84;
       case "again-turn": noise("prize"); this.say("Second breakfast", "Go again."); return 34;

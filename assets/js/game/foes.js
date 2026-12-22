@@ -30,7 +30,7 @@ export const FOES = {
   deadwood: { name: "Deadwood", family: "rooted", types: ["root"], late: "shadow", hp: 34, turns: [hit(6), hit(3, { times: 2 })], home: ["forest", "field"] },
   toadstool: { name: "Toadstool", family: "rooted", types: ["root"], late: "shadow", hp: 30, turns: [{ burn: 3, name: "says hello" }, hit(8, { hex: "butter" }), hit(6)], home: ["forest", "field"] },
   woodwolf: { name: "Wood Wolf", family: "wolf", types: ["shadow"], late: "root", hp: 34, turns: [hit(9), hit(6, { times: 2 })], home: ["forest", "field"] },
-  halberdier: { name: "Halberdier", family: "shield", types: ["stone"], late: "light", hp: 34, turns: [hit(8, { block: 5 }), hit(14, { open: true })], home: ["field", "halls"], staff: true },
+  halberdier: { name: "Halberdier", family: "shield", types: ["stone"], late: "light", hp: 32, turns: [hit(7, { block: 4 }), hit(12, { open: true })], home: ["field", "halls"], staff: true },
   crow: { name: "Storm Crow", family: "flyer", types: ["storm"], late: "shadow", hp: 28, turns: [up({ shock: 2, name: "goes up" }), hit(6, { times: 2 })], home: ["desert", "seaside", "forest", "field"] },
   torchbearer: { name: "Torchbearer", family: "gang", types: ["fire"], late: "light", hp: 30, turns: [hit(6, { burn: 2 }), { burn: 4, name: "waves it about" }, hit(10)], home: ["halls", "cellars"], staff: true },
   paperwork: { name: "Paperwork", family: "flyer", types: ["light"], late: "frost", hp: 26, turns: [up({ junk: 1, name: "files something" }), hit(4, { times: 3, hex: "doubt" })], home: ["halls", "cellars"] },
@@ -40,29 +40,29 @@ export const FOES = {
 
   /* only in the tower */
   longshadow: { name: "Long Shadow", family: "wolf", types: ["shadow", "storm"], hp: 36, turns: [hit(11, { over: true }), hit(6, { shock: 2 }), hit(6, { times: 2, hex: "jinx" })], home: ["dawnspire"] },
-  nightwatch: { name: "Night Watch", family: "shield", types: ["stone", "light"], hp: 36, turns: [hit(8, { ward: 4 }), hit(15, { open: true })], home: ["dawnspire"], staff: true },
+  nightwatch: { name: "Night Watch", family: "shield", types: ["stone", "light"], hp: 34, turns: [hit(7, { ward: 4 }), hit(13, { open: true })], home: ["dawnspire"], staff: true },
   lampmoths: { name: "Lamp Moths", family: "flyer", types: ["fire", "light"], hp: 28, turns: [up({ burn: 4, name: "go up" }), hit(3, { times: 4 })], home: ["dawnspire"] },
 
   /* the big ones. HP is given whole; hits still scale. */
   landlord: {
-    name: "The Landlord", types: ["stone"], boss: true, hp: 112,
-    turns: [{ deposit: true, name: "takes a deposit" }, hit(10), { block: 12, indoors: true, name: "goes indoors" }, hit(4, { times: 3 }), hit(12)],
-    rage: [{ charge: 24, name: "draws up a final notice" }, hit(24, { all: true, ult: true, name: "Rent Day" }), hit(4, { times: 3 }), { power: 1, name: "puts the rent up" }, hit(12)],
+    name: "The Landlord", types: ["stone"], boss: true, hp: 128,
+    turns: [{ deposit: true, name: "takes a deposit" }, hit(12), { block: 12, indoors: true, name: "goes indoors" }, hit(5, { times: 3 }), hit(15)],
+    rage: [{ charge: 24, name: "draws up a final notice" }, hit(24, { all: true, ult: true, name: "Rent Day" }), hit(5, { times: 3 }), { power: 1, name: "puts the rent up" }, hit(14)],
   },
   tangle: {
-    name: "The Tangle", types: ["root"], boss: true, hp: 118, tie: true,
-    turns: [hit(9), { block: 9, thorns: 1, name: "tightens" }, hit(4, { times: 3 }), hit(12)],
-    rage: [{ charge: 28, quarters: true, name: "draws every root in" }, hit(26, { all: true, ult: true, name: "The Whole Wood" }), hit(4, { times: 3 }), { heal: 8, name: "grows over the hole" }, hit(12)],
+    name: "The Tangle", types: ["root"], boss: true, hp: 106, tie: true,
+    turns: [hit(9), { block: 9, thorns: 1, name: "tightens" }, hit(4, { times: 3 }), hit(11)],
+    rage: [{ charge: 26, quarters: true, name: "draws every root in" }, hit(26, { all: true, ult: true, name: "The Whole Wood" }), hit(4, { times: 3 }), { heal: 8, name: "grows over the hole" }, hit(12)],
   },
   captain: {
-    name: "The Captain", types: ["stone", "light"], boss: true, hp: 112, drill: true, staff: true,
-    turns: [hit(9, { block: 6 }), hit(13), { call: "halberdier", name: "shouts for a guard" }, hit(5, { times: 3 })],
+    name: "The Captain", types: ["stone", "light"], boss: true, hp: 100, drill: true, staff: true,
+    turns: [hit(9, { block: 6 }), hit(12), { call: "halberdier", name: "shouts for a guard" }, hit(5, { times: 3 })],
     rage: [{ count: 1, block: 6, name: "raises the great sword" }, hit(28, { over: true, ult: true, name: "Thirty Years of Service" }), hit(10, { block: 6 }), hit(5, { times: 3 })],
   },
   undertow: {
-    name: "The Undertow", types: ["frost", "shadow"], boss: true, hp: 112, tide: true,
-    turns: [hit(8, { all: true }), { chill: 2, block: 8, name: "goes quiet" }, hit(13), hit(4, { times: 3 })],
-    rage: [hit(9, { hex: "heavyheart" }), hit(5, { times: 3 }), { chill: 2, heal: 8, name: "goes quiet" }, hit(13)],
+    name: "The Undertow", types: ["frost", "shadow"], boss: true, hp: 120, tide: true,
+    turns: [hit(10, { all: true }), { chill: 2, block: 8, name: "goes quiet" }, hit(14), hit(5, { times: 3 })],
+    rage: [hit(10, { hex: "heavyheart" }), hit(5, { times: 3 }), { chill: 2, heal: 8, name: "goes quiet" }, hit(13)],
     flood: hit(11, { times: 2, all: true, ult: true, name: "High Tide" }),
   },
   umber: {

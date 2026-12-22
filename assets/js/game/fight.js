@@ -72,6 +72,9 @@ export class Fight {
     if (this.has("ledger")) me.power += Math.floor(run.coins / 60);
     if (this.has("bell")) this.join("cat");
     if (this.has("mapkit")) this.traps.push({ id: "vines", n: 7 });
+    // Nobody meets one of the big ones on their last legs. It should be him who gets you, not the walk there.
+    const rested = Math.ceil(run.max * 0.4) - run.hp;
+    if (rested > 0 && this.foes.some((f) => f.def.boss)) { run.hp += rested; this.say("breath", { n: rested }); }
     for (const c of run.deck) if (c.id === "penny") run.coins = Math.max(0, run.coins - 10);
     this.begin();
   }

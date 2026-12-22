@@ -27,7 +27,8 @@ export const BAGS = Object.keys(K.BAGS);
 
 // What a player does with a run: which card to take, what to make better,
 // what to post home, and the fight itself. The map's test uses this too.
-export function hands({ run, mode, bot, rng, st, season, put }) {
+// wild: somebody on their fourth go at a seed takes other cards than last time.
+export function hands({ run, mode, bot, rng, st, season, put, wild = 0 }) {
   const M = R.MODES[mode];
   const who = PLAYER[bot];
   const trail = [];
@@ -37,7 +38,7 @@ export function hands({ run, mode, bot, rng, st, season, put }) {
   const worth = (c) => {
     const d = K.CARDS[c.id];
     if (!who.thinks) return rng();
-    let v = [0, 1, 1.4, 2.1, 4, 4][d.rare] + (c.up ? 0.5 : 0) + rng() * (0.9 - who.thinks * 0.6);
+    let v = [0, 1, 1.4, 2.1, 4, 4][d.rare] + (c.up ? 0.5 : 0) + rng() * (0.9 - who.thinks * 0.6) + (wild ? rng() * wild : 0);
     if (THEMES[lead()].includes(c.id)) v += 1.4 * who.thinks;
     const need = R.needs(run, run.step);
     if (need.some((t) => K.answers(c.id, t))) v += 1.6 * who.thinks;
