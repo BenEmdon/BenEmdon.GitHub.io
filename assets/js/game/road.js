@@ -192,10 +192,11 @@ const OUT = new Set(["wick", "desert", "seaside", "forest", "field"]);
 export const SPOILS = { cards: { icon: "deck" }, coins: { icon: "coin" }, heart: { icon: "heart" }, anvil: { icon: "hammer" }, purge: { icon: "scissors" }, keep: { icon: "gift" } };
 
 // One floor, from letters to a place things can stand in.
-function floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id, bend, spooky = false }) {
+function* floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id, bend, spooky = false }) {
   const danger = !!NAMES[way] && !(spec.people || []).length;
   // Out of doors, the ruler comes out of it first.
   if (bend && !spec.dark && OUT.has(spec.look || look) && !(danger && way === "chimes" && spec.map[0].length === 15)) spec = shape(spec, bend, { exits: exits.length || 1, road: (spec.look || look) !== "seaside", shift: danger, tidy: danger && !["arches", "shore", "treetops", "barley", "chimes"].includes(way), area: spooky && SPOOKED.has(spec.look || look) ? `spooky-${spec.look || look}` : spec.look || look, dense: way === "beam", most: way === "cliffs" ? 2 : undefined, ...(spec.shape || {}) });
+  yield;
   const turn = { l: "r", r: "l", u: "u", d: "d", "/": "\\", "\\": "/" };
   const rows = spec.map.map((r) => (flip ? [...r].reverse().map((c) => (c === "/" || c === "\\" ? turn[c] : c)).join("") : r));
   const iw = rows[0].length;
@@ -252,7 +253,7 @@ function floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id,
   exits.forEach((to, i) => { p.exits.push({ x: slots[i], y: 1, to, shut: false }); t[1][slots[i]] = "D"; });
   p.X = X;
   // You can walk where it looks like you can.
-  footing(p, { road: !!bend && p.look !== "seaside" && OUT.has(p.look) && !p.dark });
+  yield* footing(p, { road: !!bend && p.look !== "seaside" && OUT.has(p.look) && !p.dark });
   if (p.tide) { const surf = p.tide.surf; p.tide = tideOf(p); p.tide.surf = surf; }
   return p;
 }
@@ -283,7 +284,10 @@ function tideOf(p) {
 const VISITS = { chest: "keep", crowd: "cards" };
 
 // Everything about one stop: its floors, and who's on them.
-export function room(run, road, stop) {
+// All at once if it's wanted now. roomSlowly hands it over in small pieces,
+// so the next room can be got ready while somebody's walking about in this one.
+export function room(run, road, stop) { const it = roomSlowly(run, road, stop); let o = it.next(); while (!o.done) o = it.next(); return o.value; }
+export function* roomSlowly(run, road, stop) {
   const { seed } = run;
   const rng = stream(seed, `rooms/one/${stop.id}`);
   const next = following(road, stop);
@@ -293,11 +297,11 @@ export function room(run, road, stop) {
     home: () => R.WICK, danger: () => { const m = R.ROOMS[stop.area][stop.way]; return plainer((stop.top !== undefined && tall(m[stop.map], m[stop.top])) || m[stop.map]); }, town: () => R.TOWNS[stop.area], quiet: () => R.QUIET[stop.area],
     cave: () => R.CAVE, lair: () => R.LAIRS[stop.boss] || R.LAIRS.any,
   }[stop.type]();
-  const floors = { main: floor(spec, { ...base, bend, flip: !!stop.flip, exits: next.length ? next : [{ end: true, type: "end", name: "The sun's gone down" }] }) };
+  const floors = { main: yield* floor(spec, { ...base, bend, flip: !!stop.flip, exits: next.length ? next : [{ end: true, type: "end", name: "The sun's gone down" }] }) };
   const main = floors.main;
-  for (const [name, f] of Object.entries(spec.floors || {})) floors[name] = floor(f, { ...base, flip: !!stop.flip });
+  for (const [name, f] of Object.entries(spec.floors || {})) floors[name] = yield* floor(f, { ...base, flip: !!stop.flip });
   if (stop.type === "home") {
-    floors.house = floor(R.HOME, { ...base });
+    floors.house = yield* floor(R.HOME, { ...base });
     main.start = [main.X(4), 30 + OY];
     link(main, "a", main.X(4), 29 + OY, "door", "house");
     floors.house.links.a = { x: floors.house.start[0], y: floors.house.h - 2, name: "door", to: "main", shut: false };
@@ -313,8 +317,8 @@ export function room(run, road, stop) {
   if (stop.type === "danger") {
     people(main, rng, run, stop);
     for (const [name, f] of all) if (name !== "main") people(f, rng, run, stop, true);
-    if (stop.secret) hideSecret(floors, stop, rng, run, base);
-    if (stop.byway !== undefined) goRound(floors, stop, stream(seed, `byways/${stop.id}`), run, base);
+    if (stop.secret) yield* hideSecret(floors, stop, rng, run, base);
+    if (stop.byway !== undefined) yield* goRound(floors, stop, stream(seed, `byways/${stop.id}`), run, base);
   }
   if (stop.type === "cave") { const [a, b] = main.marks[3]; const w = foe(main, a[0], a[1], ["cavewolf"], "cards", { round: "walk", sight: 3 }); w.round = roundOf(main, [a, b]); w.wolf = true; }
   if (stop.type === "lair") { const [x, y] = main.marks.B[0]; foe(main, x, y, [stop.boss], "boss", { boss: true, sight: 2, all: true }); main.exits.forEach((e) => { e.shut = true; }); main.start = [main.start[0], main.start[1]]; }
@@ -367,7 +371,7 @@ function reach(p) {
 
 // A gap in the side of the road, and another one further up that it comes
 // back out of.
-function goRound(floors, stop, rng, run, base) {
+function* goRound(floors, stop, rng, run, base) {
   const p = floors.main;
   const right = stop.side === "r";
   const [x, inner] = right ? [p.w - 1, p.w - 2] : [0, 1];
@@ -386,7 +390,7 @@ function goRound(floors, stop, rng, run, base) {
   const low = two.filter((y) => y > p.h * 0.5);
   const high = two.filter((y) => low.length && y < p.h * 0.5 && y < low[0] - 4);
   if (!low.length || !high.length) { delete stop.byway; return; }
-  const f = floor(R.BYWAYS[stop.byway], { ...base, flip: right });
+  const f = yield* floor(R.BYWAYS[stop.byway], { ...base, flip: right });
   Object.assign(f, { type: "side", name: R.BYWAYS[stop.byway].name });
   floors.side = f;
   for (const [k, y] of [["m", rng.pick(low)], ["n", rng.pick(high)]]) {
@@ -507,7 +511,7 @@ function onRound(f, x, y) {
   return false;
 }
 
-function hideSecret(floors, stop, rng, run, base) {
+function* hideSecret(floors, stop, rng, run, base) {
   const s = R.SECRETS[stop.secret];
   const p = floors.main;
   const big = s.in === "house-door";
@@ -516,7 +520,7 @@ function hideSecret(floors, stop, rng, run, base) {
   const [x, y] = at;
   if (big) { p.things.push({ name: "house", x, y, w: 3, h: 2, tone: 3, secret: true }); for (let j = 0; j < 2; j += 1) for (let i = 0; i < 3; i += 1) p.t[y + j][x + i] = "H"; }
   const [lx, ly] = big ? [x + 1, y + 2] : [x, y];
-  const f = floor({ ...s, map: s.map }, { ...base });
+  const f = yield* floor({ ...s, map: s.map }, { ...base });
   f.type = "side";
   f.name = s.name;
   f.secret = stop.secret;

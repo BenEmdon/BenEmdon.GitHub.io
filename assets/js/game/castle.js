@@ -119,8 +119,8 @@ export function seenBy(p, f, less = 0) {
 // Shortest way from a to b, going round what's in the way, and rather
 // not through anybody's view. Returns the tiles, without the first.
 // Nearest first: a small heap.
-function push(h, o) { let i = h.length; h.push(o); while (i) { const j = (i - 1) >> 1; if (h[j][0] <= o[0]) break; h[i] = h[j]; i = j; } h[i] = o; }
-function pull(h) { const out = h[0]; const o = h.pop(); const n = h.length; if (n) { let i = 0; for (;;) { let j = i * 2 + 1; if (j >= n) break; if (j + 1 < n && h[j + 1][0] < h[j][0]) j += 1; if (h[j][0] >= o[0]) break; h[i] = h[j]; i = j; } h[i] = o; } return out; }
+export function push(h, o) { let i = h.length; h.push(o); while (i) { const j = (i - 1) >> 1; if (h[j][0] <= o[0]) break; h[i] = h[j]; i = j; } h[i] = o; }
+export function pull(h) { const out = h[0]; const o = h.pop(); const n = h.length; if (n) { let i = 0; for (;;) { let j = i * 2 + 1; if (j >= n) break; if (j + 1 < n && h[j + 1][0] < h[j][0]) j += 1; if (h[j][0] >= o[0]) break; h[i] = h[j]; i = j; } h[i] = o; } return out; }
 const WAYS = Object.values(FACE);
 
 export function route(p, from, to, { avoid = null, near = false, foes = true, ladders = false, up = null } = {}) {

@@ -188,6 +188,7 @@ export class Game {
     this.room = (this.ahead && this.ahead.get(stop.id)) || Road.room(run, this.road, stop);
     if (this.view.forget) for (const r of [old, ...(this.ahead ? this.ahead.values() : [])]) if (r && r !== this.room) for (const p of Object.values(r.floors)) this.view.forget(p);
     this.ahead = new Map();
+    this.making = null;
     this.looked = this.tick;
     for (const [name, p] of Object.entries(this.room.floors)) { const d = saved && saved.floors && saved.floors[name]; if (d) this.putBack(p, d); }
     this.room.at = (saved && saved.floor) || (stop.type === "home" && !this.past.wokeOnce ? "house" : "main");
@@ -381,7 +382,19 @@ export class Game {
     const left = Object.values(this.room.floors).find((p) => !p.seen);
     if (left) { this.view.ready(left); return; }
     const next = Road.following(this.road, this.stop).find((s) => !s.end && !(this.ahead && this.ahead.has(s.id)));
-    if (next) this.view.ready(this.peek(next).floors.main);
+    // A piece of it a frame, or it'd hold your foot in the air.
+    if (next && !(this.making && this.making.id === next.id)) this.making = { id: next.id, it: Road.roomSlowly(this.run, this.road, next) };
+  }
+
+  make() {
+    const m = this.making;
+    if (this.ahead && this.ahead.has(m.id)) { this.making = null; return; }
+    const o = m.it.next();
+    if (!o.done) return;
+    this.making = null;
+    this.ahead = this.ahead || new Map();
+    this.ahead.set(m.id, o.value);
+    this.view.ready(o.value.floors.main);
   }
 
   // Loud Shoes wear out once you've crept past three of them.
@@ -1162,6 +1175,7 @@ export class Game {
     const p = this.place;
     this.idle = this.hero.go > 0 ? 0 : (this.idle || 0) + 1;
     if (this.tick - (this.looked || 0) >= 24) { this.looked = this.tick; this.lookAhead(); }
+    if (this.making) this.make();
     if (p.glim) p.torchAt = this.run.torchUp ? [this.hero.x, this.hero.y] : null;
     if (this.plank) this.holding();
     if (p.chimes && this.tick % 96 === 0) this.ring(p);
@@ -1698,9 +1712,15 @@ export class Game {
     h.held = "bird";
     this.noise("rustle");
     await this.frames(20);
-    this.busy = false;
     f.bird = true;
-    this.ui.letter(S.LETTER, () => { h.held = null; this.save(); this.listen(); });
+    await this.fadeTo(16);
+    await this.show("letter", 420, { words: S.LETTER });
+    this.fade = 16;
+    h.held = null;
+    this.busy = false;
+    await this.fadeTo(0);
+    this.save();
+    this.listen();
   }
 
   flap() {

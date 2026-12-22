@@ -357,14 +357,6 @@ function take({ form, bar, mode, level, cap = 9, ...about }) {
   return { ...about, bar, mode, loop, parts: [...parts.values()].map((p) => ({ ...p, steps: from })), sections };
 }
 
-// The least there can be: the tune, and the one part that holds it up.
-const HOLDS = ["felt2", "felt", "piano2", "harp2", "harp", "guitar2", "guitar", "lute", "dulcimer", "marimba", "oud", "cittern", "pizz", "cello", "strings", "bass"];
-const hush = (few) => few.map((sec) => {
-  const [first, ...rest] = Object.keys(sec.band);
-  const other = !sec.intro && HOLDS.find((h) => rest.includes(h));
-  return { ...sec, band: Object.fromEntries([first, other].filter(Boolean).map((k) => [k, sec.band[k]])) };
-});
-
 // A few notes swapped for others wherever they turn up: { b: "bb" }. With a
 // list of bars, only in those. How a tune goes into the minor.
 export const bend = (text, map, bars = null) => text.split("|").map((bar, i) => (bars && !bars.includes(i + 1) ? bar : bar.replace(/(^|\s)([a-g][#b]?)(?=\d?\/)/g, (m, gap, n) => gap + (map[n] || n)))).join("|");
@@ -375,11 +367,11 @@ export const bend = (text, map, bars = null) => text.split("|").map((bar, i) => 
 // near there's a pulse as well.
 //   dark: { intro: chords, parts: [[tune, chords, mode], ...], mode,
 //           step, creep, heart, colour: [who, how loud, what] }
-function shadow(few, { intro, parts, mode, step, creep, heart, colour }) {
+function shadow(simple, { intro, parts, mode, step, creep, heart, colour }) {
   let k = -1;
   const make = (close) => {
     k = -1;
-    return few.map((sec) => {
+    return simple.map((sec) => {
       const { up, intro: opening } = sec;
       const low = [8, bass(close ? creep : step, {}, { calm: true })];
       const pulse = close ? { drum: [3, beat(heart)] } : {};
@@ -401,15 +393,20 @@ function shadow(few, { intro, parts, mode, step, creep, heart, colour }) {
 // Something short, played once over the top of everything.
 export const jingle = ({ form, ...about }) => { const t = take({ ...about, form, level: 1.2 }); return { ...t, once: true, takes: [t] }; };
 
-// A tune is its three takes, quietest first, and answers to its fullest.
-// With only a few playing, they sit a little further under the tune.
-// Some have two more, for when a monster's about: near, and very near.
-export function song({ full, few, near, close, dark, ...about }) {
-  if (dark) ({ near, close } = shadow(few, dark));
-  const takes = [take({ ...about, form: hush(few), level: 0.8 }), take({ ...about, form: few, level: 1.1 }), take({ ...about, form: full, level: LEVEL })];
+// A place has its tune in the simple way, and two more for when a monster's
+// about: near, and very near. That's all, however busy it gets. A fight has
+// two, and grows from one into the other when it matters.
+export function song({ simple, few, full, near, close, dark, ...about }) {
+  if (!simple) return { ...about, ...both(about, few, full) };
+  if (dark) ({ near, close } = shadow(simple, dark));
+  const takes = [take({ ...about, form: simple, level: about.whole ? LEVEL : about.step ? 1 : 0.8 })];
   if (near) takes.push(take({ ...about, form: near, level: 1, cap: dark ? CAP : 9 }), take({ ...about, form: close, level: 1.35 }));
-  return { ...takes[2], takes };
+  return { ...takes[0], takes };
 }
+const both = (about, few, full) => {
+  const takes = [take({ ...about, form: few, level: 1.1 }), take({ ...about, form: full, level: LEVEL })];
+  return { ...takes[1], takes, grows: true };
+};
 
 // With the pedal down: every note of a strum or a roll goes on ringing until
 // the chord changes, or it's played again.
@@ -440,38 +437,25 @@ export const ease = (text) => {
 };
 
 /*
-  How a place sounds with nothing much the matter. A tune on something
-  soft, one instrument rolling its chords underneath with the pedal down,
-  and everybody else holding long notes. No drums. Four or five notes a
-  second between them, which is what the quiet songs on the music page
-  have, and nobody short.
+  How a place sounds. A tune on something soft, and one instrument rolling
+  its chords underneath with the pedal down. No drums, and nobody short.
 
-  Each verse says who has the tune (by) and who might keep them company
-  (and). roll is who rolls, and how. pad is who holds the chords.
+  Each verse says who has the tune (by). roll is who rolls, and how. On the
+  road there's a step as well: a bass, going somewhere. Towns, fires and
+  cellars don't have one. `whole` is for the ending, which has everybody:
+  the chords held, a low line, and whoever keeps the tune company (and).
 */
-export function calm({ intro, verses, roll: [who, bars, reach = {}], pad: [on, lo = 55, hi = 72] = ["strings"], low = ["R/16"], dark, ...about }) {
-  const rolls = (own) => held(play(own || bars, {}, reach));
+export function calm({ intro, verses, roll: [who, bars], step, whole, ...about }) {
+  const rolls = (own) => held(play(own || bars));
   const other = (name, taken) => (taken.includes(name) ? `${name}2` : name);
-  const few = []; const full = [];
-  if (intro) {
-    few.push({ ...intro, intro: true, band: { [who]: [8, rolls(intro.roll)] } });
-    full.push({ ...intro, intro: true, band: { [who]: [8, rolls(intro.roll)], [on]: [5, pad(lo, hi, 2)] } });
-  }
-  verses.forEach(({ tune, by, and, loud = 10, roll, ...sec }, k) => {
-    const me = other(who, [by]);
-    const deep = by === "cello" ? "viola" : "cello";
-    const last = k === verses.length - 1;
-    const back = { [me]: [7, rolls(roll)] };
-    few.push({ ...sec, band: k % 2
-      ? { [by]: [loud, tune], ...back, [other(on, [by])]: [6, pad(lo, hi, 2)], bass: [6, bass(low, {}, { calm: true })] }
-      : { [by]: [loud, tune], ...back, [deep]: [6, thread(48, 60)] } });
-    full.push({ ...sec, band: {
-      [by]: [loud, tune], ...(and ? { [other(and[0], [by])]: [6, and[1]] } : {}), ...back,
-      [other(on, [by])]: [6, pad(lo, hi, 3)], [deep]: [6, thread(48, 60)], bass: [7, bass(low, {}, { calm: true })],
-      ...(last && on !== "choir" ? { choir: [3, pad(55, 70, 2)] } : {}),
-    } });
-  });
-  return song({ ...about, ...(dark ? { dark: { ...dark, parts: dark.parts.map(([tune, ...rest]) => [ease(tune), ...rest]) } } : {}), calm: true, settled: true, full, few });
+  const simple = verses.map(({ tune, by, and, loud = 10, roll, ...sec }, k) => ({ ...sec, band: {
+    [by]: [loud, tune], ...(and ? { [other(and[0], [by])]: [6, and[1]] } : {}), [other(who, [by])]: [7, rolls(roll)],
+    ...(step ? { bass: [6, bass(step, {}, { calm: true })] } : {}),
+    ...(whole ? { strings: [6, pad(55, 72, 3)], cello: [6, thread(48, 60)], bass: [7, bass(["R/16", "R/12 w/4"], {}, { calm: true })], ...(k === verses.length - 1 ? { choir: [3, pad(55, 70, 2)] } : {}) } : {}),
+  } }));
+  if (intro) simple.unshift({ ...intro, intro: true, band: { [who]: [8, rolls(intro.roll)] } });
+  const { dark } = about;
+  return song({ ...about, step: !!step, whole, ...(dark ? { dark: { ...dark, parts: dark.parts.map(([tune, ...rest]) => [ease(tune), ...rest]) } } : {}), calm: true, settled: true, simple });
 }
 
 // A fight that doesn't shout. Same tune, same pulse, but the brass is a
