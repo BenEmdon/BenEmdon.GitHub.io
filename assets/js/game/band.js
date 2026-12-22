@@ -468,7 +468,7 @@ export function perform(tune, sets) {
       for (const at of n.step >= back && n.step < back + over ? [first, first + round] : [first]) {
         for (let i = 0; i < d.length; i += 1) {
           let j = at + i;
-          if (j >= frames) { if (over) break; j %= frames; } // what rings past the end belongs at the start
+          if (j >= frames) { if (over || tune.once) break; j %= frames; } // what rings past the end belongs at the start
           const v = d[i] * g;
           L[j] += v * gl;
           R[j] += v * gr;
@@ -477,14 +477,14 @@ export function perform(tune, sets) {
       }
     }
   }
-  const wet = hall(send, frames, tune.hall || 1, over > 0);
+  const wet = hall(send, frames, tune.hall || 1, over > 0 || tune.once);
   for (let i = 0; i < frames; i += 1) { L[i] += wet[0][i]; R[i] += wet[1][i]; }
   // A little air on top. The filter gets a run-up from the end of the loop,
   // so the join stays quiet.
   const air = biquad("shelf", 3000, 0.707, 3.5);
   for (const d of [L, R]) {
     const run = new Float32Array(frames + 512);
-    if (!over) run.set(d.subarray(frames - 512));
+    if (!over && !tune.once) run.set(d.subarray(frames - 512));
     run.set(d, 512);
     d.set(filter(run, air).subarray(512));
   }
