@@ -71,7 +71,7 @@ export function titlePlan(w, h) {
   const ground = h - Math.round(Math.max(46, Math.min(84, h * 0.2)));
   const tx = Math.round(w * (tall ? 0.73 : 0.78)); // the tower
   const logo = tall ? [Math.round(w / 2), Math.round(Math.max(20, h * 0.075))] : [Math.round(Math.max(98, w * 0.31)), Math.round(h * 0.1)];
-  const top = tall ? Math.max(logo[1] + 92, ground - 196) : Math.max(26, ground - 176); // its lamp room
+  const top = tall ? Math.min(ground - 84, Math.max(logo[1] + 158, ground - 196)) : Math.max(26, ground - 176); // its lamp room
   const man = { x: Math.round(w * (tall ? 0.24 : 0.27)), r: Math.round(Math.min(tall ? w * 0.27 : 58, 62)) };
   return { tall, ground, tx, logo, top, man, base: ground - 26 };
 }
