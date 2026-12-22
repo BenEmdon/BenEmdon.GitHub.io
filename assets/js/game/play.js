@@ -886,7 +886,7 @@ export class Game {
     this.band("scene", how === "home" ? "asleep" : "driven");
     await this.show(how === "home" ? "asleep" : "driven", how === "home" ? 780 : 640, { words: S.ENDS[how].words });
     if (how === "home") { this.band("scene", "ending"); this.band("energy", 2); }
-    this.ui.over(this.summary(how));
+    this.ui.over(this.summary(how === "home" && all && this.run.lamps.length ? "all" : how));
     this.busy = false;
   }
 
