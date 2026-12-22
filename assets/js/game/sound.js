@@ -28,7 +28,8 @@
   thins out to one or two players for a bar, and the new one starts from
   there and grows.
 
-  The notes are in tunes.js. The instruments and the mixing are in
+  The notes are in tunes.js, and about.js has what little of them the page
+  needs. The instruments and the mixing are in
   band.js, and run in a worker, a few seconds at a time and a few seconds
   ahead. The page's whole part in it is to hand each piece to the browser
   with the time it starts. No tune is ever held in full: a phone hasn't
@@ -38,8 +39,7 @@
   when the clock stops, because you've looked away, so does everything.
 */
 
-import { TUNES, JINGLES } from "./tunes.js?v=k3";
-import { tuneSteps, lap } from "./score.js?v=k3";
+import { TUNES, JINGLES } from "./about.js?v=k3";
 
 const AUDIO = new URL("../../audio/", import.meta.url).href;
 const FILES = {
@@ -52,9 +52,8 @@ const FILES = {
 };
 const RATE = 32000;
 const PHONE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-const PIECE = 96000; // samples in each piece: three seconds
-const FIRST = 48000; // and in the first, so it's quick
-const AHEAD = 3; // pieces waiting their turn
+const PIECE = 48000; // samples in each piece: a second and a half
+const AHEAD = 5; // pieces waiting their turn
 const NOTES = PHONE ? 2e6 : 4e6; // samples of single notes the band keeps by
 const LOUD = [0.68, 0.84, 1, 0.76, 0.86]; // one or two, a few, everybody; a monster near, very near
 const HOLD = 6; // seconds it has to have been quieter before anybody leaves
@@ -74,6 +73,20 @@ const PLACES = {
 // Somewhere to put a tune once it's played. Needs no clock, so it can be
 // ready before anybody's pressed anything.
 const sheet = (ctx, frames, rate) => (ctx ? ctx.createBuffer(2, frames, rate) : new AudioBuffer({ numberOfChannels: 2, length: frames, sampleRate: rate }));
+
+// Where a tune goes back to when it gets to the end, and the end, in
+// seconds. One with an opening is played a little past its end, on into the
+// repeat, so the join has the same thing on both sides. One that's only
+// played once has time to ring.
+const lap = ({ tempo, steps, loop = 0, once }) => {
+  const step = 15 / tempo;
+  const over = loop ? Math.min(steps - loop, Math.ceil(3 / step)) : 0;
+  const to = (steps + over) * step + (once ? 2.5 : 0);
+  return { from: over ? to - (steps - loop) * step : 0, to };
+};
+
+// The note at the bottom of whatever chord's there.
+const rootAt = (list, step) => { let n = list[1]; for (let i = 0; i < list.length && list[i] <= step; i += 2) n = list[i + 1]; return n; };
 
 // The take a fight comes in on.
 const first = (id) => Math.max(TUNES[id].least || 0, TUNES[id].start || 0);
@@ -147,11 +160,11 @@ async function hire() {
     return play;
   } catch {
     if (worker) worker.terminate();
-    const [{ stage, tuneUp }, { LEVELS }] = await Promise.all([import("./band.js?v=k3"), import("./levels.js?v=k3")]);
+    const [{ stage, tuneUp }, notes] = await Promise.all([import("./band.js?v=k3"), import("./tunes.js?v=k3")]);
     const kept = Object.values(raw).flat().every(([, d]) => d.length) ? raw : await recordings();
     const band = stage(tuneUp(kept), NOTES);
     let busy = Promise.resolve();
-    const play = (what) => { const { id, take } = what; busy = busy.catch(() => {}).then(() => new Promise((yes) => { setTimeout(yes, 0); })).then(() => band.piece({ tune: (TUNES[id] || JINGLES[id]).takes[take], key: `${id} ${take}`, gain: LEVELS[id][take], ...what })); return busy; };
+    const play = (what) => { const { id, take } = what; busy = busy.catch(() => {}).then(() => new Promise((yes) => { setTimeout(yes, 0); })).then(() => band.piece({ tune: (notes.TUNES[id] || notes.JINGLES[id]).takes[take], key: `${id} ${take}`, gain: (TUNES[id] || JINGLES[id]).gains[take], ...what })); return busy; };
     play.done = (line) => band.done(line);
     play.small = 16000;
     return play;
@@ -179,7 +192,7 @@ class Reel {
     const play = this.asked || await this.sound.hired(); // no wait once they've met
     this.asked = play;
     const at = this.from + this.had;
-    const n = play.small || (this.had ? PIECE : FIRST);
+    const n = play.small || PIECE;
     this.had += n;
     this.due.push(at);
     const { chans, rate } = await play({ id: this.id, take: this.take, at, n, line: this.line, opening: at === this.from });
@@ -440,7 +453,7 @@ export class Sound {
     if (!t) return 0;
     if (id !== this.want()) return first(id);
     const fear = this.hot ? 0 : this.fear;
-    if (fear && t.takes.length > 3) return 2 + fear;
+    if (fear && t.gains.length > 3) return 2 + fear;
     return Math.max(t.least || 0, this.late && !this.hot && !t.least ? Math.min(1, this.level) : this.level, fear ? 1 : 0);
   }
 
@@ -718,14 +731,12 @@ export class Sound {
     const b = this.short;
     const over = b && !b.off && b.till > ctx.currentTime ? b.id : null;
     if (over === "carried") return; // it has his bell in it already
-    let root = over ? JINGLES[over].sections[0].at(0).bass : 2; // a D, if nobody's playing
+    let root = over ? JINGLES[over].roots[1] : 2; // a D, if nobody's playing
     if (deck && deck.now) {
       const t = TUNES[deck.id];
       at = this.next(deck, (t.bar * 15) / t.tempo);
-      const { sections } = t.takes[deck.now.take];
-      const step = Math.round((this.where(at, deck) * t.tempo) / 15) % tuneSteps(t);
-      const s = sections.find((x) => step < x.from + x.bars * t.bar) || sections[0];
-      root = s.at(step - s.from).bass;
+      const step = Math.round((this.where(at, deck) * t.tempo) / 15) % t.steps;
+      root = rootAt(deck.now.take > 2 ? t.low : t.roots, step);
     }
     if (at < (this.rung || 0)) return; // it's already on its way
     this.rung = at + 0.5;

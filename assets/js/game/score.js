@@ -394,15 +394,3 @@ export function shelf(list) {
 }
 
 export const tuneSteps = (t) => Math.max(...t.parts.map((p) => p.steps));
-
-// Where a tune goes back to when it gets to the end, and the end, in
-// seconds. One with an opening is played a little past its end, on into the
-// repeat, so the join has the same thing on both sides. One that's only
-// played once has time to ring.
-export const lap = (t) => {
-  const step = 15 / t.tempo;
-  const steps = tuneSteps(t);
-  const over = t.loop ? Math.min(steps - t.loop, Math.ceil(3 / step)) : 0;
-  const to = (steps + over) * step + (t.once ? 2.5 : 0);
-  return { from: over ? to - (steps - t.loop) * step : 0, to };
-};
