@@ -2,8 +2,8 @@
   The Long Road to Dawnspire: who's on the road.
 
   Numbers here are for the first stretch of road. How far along you are
-  scales them (POWER), so any monster can turn up in any area the seed
-  puts it in. A turn is written over the enemy's head before it happens.
+  scales them (POWER), so an area can come at any point. `home` is where each
+  one lives, and it never turns up anywhere it'd look lost. A turn is written over the enemy's head before it happens.
 
   Every monster belongs to a family, and a family has one trick:
     gang     hits harder for every friend still standing
@@ -21,21 +21,21 @@ const hit = (n, more = {}) => ({ hit: n, ...more });
 const up = (more = {}) => ({ up: true, ...more });
 
 export const FOES = {
-  vulture: { name: "The Vulture", family: "flyer", types: ["plain"], late: "storm", hp: 26, turns: [up({ name: "circles" }), hit(13, { name: "stoops" })], home: ["desert", "seaside"] },
+  vulture: { name: "The Vulture", family: "flyer", types: ["plain"], late: "storm", hp: 26, turns: [up({ name: "circles" }), hit(13, { name: "stoops" })], home: ["desert"] },
   ogre: { name: "Dune Ogre", family: "gang", types: ["plain"], late: "fire", hp: 34, turns: [hit(8), { power: 1, name: "thumps his chest" }, hit(11)], home: ["desert"] },
   crab: { name: "Teapot Crab", family: "shield", types: ["plain"], late: "stone", hp: 27, turns: [hit(6, { block: 4 }), hit(12, { open: true, name: "pinches" })], home: ["seaside", "cellars"] },
   sandgolem: { name: "Sand Golem", family: "sleeper", types: ["stone"], late: "root", hp: 44, turns: [hit(14), hit(6, { block: 8 }), hit(12)], home: ["desert"] },
   jelly: { name: "Jelly", family: "splitter", types: ["frost"], late: "storm", hp: 36, turns: [hit(8, { name: "hugs you" }), hit(4, { times: 2 })], home: ["seaside", "cellars"] },
-  cavewolf: { name: "Cave Wolf", family: "wolf", types: ["shadow"], late: "frost", hp: 30, turns: [hit(8), hit(5, { times: 2 })], home: ["desert", "seaside", "cellars"] },
+  cavewolf: { name: "Cave Wolf", family: "wolf", types: ["shadow"], late: "frost", hp: 30, turns: [hit(8), hit(5, { times: 2 })], home: ["seaside", "cellars"] },
   deadwood: { name: "Deadwood", family: "rooted", types: ["root"], late: "shadow", hp: 34, turns: [hit(6), hit(3, { times: 2 })], home: ["forest", "field"] },
   toadstool: { name: "Toadstool", family: "rooted", types: ["root"], late: "shadow", hp: 30, turns: [{ burn: 3, name: "says hello" }, hit(8, { hex: "butter" }), hit(6)], home: ["forest", "cellars", "field"] },
   woodwolf: { name: "Wood Wolf", family: "wolf", types: ["shadow"], late: "root", hp: 34, turns: [hit(9), hit(6, { times: 2 })], home: ["forest", "field"] },
   halberdier: { name: "Halberdier", family: "shield", types: ["stone"], late: "light", hp: 34, turns: [hit(8, { block: 5 }), hit(14, { open: true })], home: ["field", "halls"], staff: true },
   crow: { name: "Storm Crow", family: "flyer", types: ["storm"], late: "shadow", hp: 28, turns: [up({ shock: 2, name: "goes up" }), hit(6, { times: 2 })], home: ["desert", "seaside", "forest", "field"] },
-  torchbearer: { name: "Torchbearer", family: "gang", types: ["fire"], late: "light", hp: 30, turns: [hit(6, { burn: 2 }), { burn: 4, name: "waves it about" }, hit(10)], home: ["desert", "halls", "field"], staff: true },
+  torchbearer: { name: "Torchbearer", family: "gang", types: ["fire"], late: "light", hp: 30, turns: [hit(6, { burn: 2 }), { burn: 4, name: "waves it about" }, hit(10)], home: ["halls", "field"], staff: true },
   paperwork: { name: "Paperwork", family: "flyer", types: ["light"], late: "frost", hp: 26, turns: [up({ junk: 1, name: "files something" }), hit(4, { times: 3, hex: "doubt" })], home: ["halls"] },
   snuffer: { name: "Snuffer", family: "wolf", types: ["shadow"], late: "frost", hp: 34, turns: [hit(8, { chill: 1 }), hit(13, { hex: "coldfeet" })], home: ["halls", "cellars"] },
-  boiler: { name: "Boiler Golem", family: "sleeper", types: ["stone"], late: "storm", hp: 48, turns: [hit(16), hit(7, { all: true, burn: 2 })], home: ["cellars", "halls"] },
+  boiler: { name: "Boiler Golem", family: "sleeper", types: ["stone"], late: "storm", hp: 48, turns: [hit(16), hit(7, { all: true, burn: 2 })], home: ["cellars"] },
   echo: { name: "Echo", family: "echo", types: ["shadow"], late: "light", hp: 27, turns: [hit(7, { echo: true }), hit(5, { echo: true, hex: "jinx" })], home: ["halls", "cellars"] },
 
   /* only in the tower */

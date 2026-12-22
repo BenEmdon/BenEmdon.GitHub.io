@@ -36,8 +36,12 @@ const fit = () => {
   was = painted();
   const [w, h] = [stage.clientWidth, stage.clientHeight];
   if (!w || !h) return;
+  game.ui.wide = w;
+  game.ui.tall = h;
   const dpr = window.devicePixelRatio || 1;
-  const n = Math.max(1, Math.floor(Math.min((w * dpr) / 176, (h * dpr) / 192)));
+  // A big window shows more of the place, not bigger dots: about a whole room.
+  const big = w > 900 && h > 600 && !was;
+  const n = Math.max(1, big ? Math.max(Math.ceil((w * dpr) / 584), Math.floor(Math.min((w * dpr) / 352, (h * dpr) / 256))) : Math.floor(Math.min((w * dpr) / 176, (h * dpr) / 192)));
   const [vw, vh] = [Math.ceil((w * dpr) / n), Math.ceil((h * dpr) / n)];
   const scale = n / dpr;
   if (game.view.w === vw && game.view.h === vh && game.ui.scale === scale) return;
@@ -46,9 +50,20 @@ const fit = () => {
   canvas.style.width = `${vw * scale}px`;
   canvas.style.height = `${vh * scale}px`;
   game.snapCam();
+  // A picture that's changed size has been wiped, so it's drawn again before anybody sees it empty.
+  if (game.view.ctx && game.mode && game.mode !== "fight") game.draw();
 };
 new ResizeObserver(fit).observe(stage);
 fit();
+
+// A pointer over anything that does something.
+let over = null;
+stage.addEventListener("pointermove", (e) => {
+  if (e.pointerType !== "mouse") return;
+  const r = canvas.getBoundingClientRect();
+  const hot = game.over((e.clientX - r.left) / game.ui.scale, (e.clientY - r.top) / game.ui.scale);
+  if (hot !== over) { over = hot; canvas.style.cursor = hot ? "pointer" : ""; }
+});
 
 /* ---------- sound ---------- */
 
@@ -88,7 +103,7 @@ document.addEventListener("keydown", (e) => {
   else if (key === "t") game.flipTorch();
   else if (key === "c") ui.showBag();
   else if (key === "p") ui.showMap();
-  else if (key === "Escape") { if (game.throwing) game.aimPebble(); } else return;
+  else if (key === "Escape") { if (game.throwing) game.aimPebble(); else ui.showMenu(flip, () => band.quiet); } else return;
   e.preventDefault();
 });
 document.addEventListener("keyup", (e) => { const key = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (WAY[key]) game.lift(WAY[key]); if (key === "x" || key === "Shift") game.running = false; });
@@ -108,7 +123,7 @@ const loop = (now) => {
   last = now;
   let moved = false;
   while (owed >= FRAME - 0.5) { game.update(); owed -= FRAME; moved = true; }
-  if (moved && game.mode !== "fight") { fit(); game.ui.step(); game.draw(); } else if (moved && game.fade > 0) game.draw();
+  if (moved && game.mode !== "fight") { game.ui.step(); game.draw(); } else if (moved && game.fade > 0) game.draw();
 };
 document.addEventListener("visibilitychange", () => { if (document.hidden) game.letGo(); });
 window.addEventListener("pagehide", () => game.save());

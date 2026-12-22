@@ -166,10 +166,10 @@ export class UI {
     const u = o.go > 0 ? o.go / (o.pace || 12) : 0;
     const x = ((o.x + ((o.fx ?? o.x) - o.x) * u) * T + 8 - g.cam.x) * this.scale;
     const y = ((o.y + ((o.fy ?? o.y) - o.y) * u) * T - (o.boss ? 44 : 20) - g.cam.y) * this.scale;
-    const W = this.el.stage.clientWidth;
+    const W = this.wide || this.el.stage.clientWidth;
     const [bw, bh] = [el.offsetWidth, el.offsetHeight];
     const left = Math.max(6, Math.min(W - bw - 6, x - bw / 2));
-    const top = Math.max(44, Math.min(this.el.stage.clientHeight - bh - 8, y - bh - 8));
+    const top = Math.max(44, Math.min((this.tall || this.el.stage.clientHeight) - bh - 8, y - bh - 8));
     el.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
     el.style.setProperty("--tail", `${Math.round(Math.max(12, Math.min(bw - 12, x - left)))}px`);
   }
@@ -201,7 +201,7 @@ export class UI {
       this.el.tags.innerHTML = show ? p.exits.map((e) => `<div class="dw-tag"><b>${esc(e.to.name)}</b>${e.to.prize === "chest" ? "<small>a chest, fewer cards</small>" : e.to.prize === "crowd" ? "<small>more of them, better cards</small>" : ""}</div>`).join("") : "";
     }
     if (!show) return;
-    const W = this.el.stage.clientWidth;
+    const W = this.wide || this.el.stage.clientWidth;
     [...this.el.tags.children].forEach((el, i) => {
       const e = p.exits[i];
       const x = (e.x * T + 8 - g.cam.x) * this.scale;
@@ -275,6 +275,16 @@ export class UI {
     this.sheet(`<div class="dw-map"><h2>Pip's map</h2><ol>${rows}</ol><p>${esc(HOUR_WORD[g.stop.hour] ? `It's ${HOUR_WORD[g.stop.hour]}. ` : "")}${esc(ODD[g.road.odd].name)}. ${esc(ODD[g.road.odd].line)}</p><button type="button" class="lf-btn lf-btn--sm" data-act="0" data-first>fold it up</button></div>`, () => this.shut(), "is-paper");
     this.acts = [() => this.shut()];
     g.noise("rustle");
+  }
+
+  // Escape, on a computer. The game waits while it's up.
+  showMenu(flip, quiet) {
+    const g = this.game;
+    if (this.open || g.mode !== "walk" || g.busy || this.talking || g.cut) return;
+    const f = g.w.flags;
+    const rows = [["Carry on", () => this.shut()], f.map && ["Map", () => { this.shut(); this.showMap(); }], f.bag && ["Deck", () => { this.shut(); this.showBag(); }], [quiet() ? "Sound on" : "Sound off", () => { flip(); this.shut(); }], ["Stop for today", () => { g.save(); g.title(); }]].filter(Boolean);
+    this.sheet(`<h2>A breather</h2><div class="dw-list">${rows.map(([l], i) => `<button type="button" class="lf-btn ${i ? "" : "lf-btn--go"}" data-act="${i}" ${i ? "" : "data-first"}>${l}</button>`).join("")}</div>`, () => this.shut());
+    this.acts = rows.map((r) => r[1]);
   }
 
   /* ---------- before a run ---------- */

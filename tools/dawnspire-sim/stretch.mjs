@@ -35,11 +35,12 @@ const L = await import(`${G}loot.js?v=${V}`);
 const [bot = "sensible", mode = "normal", runs = "40", first = "0"] = process.argv.slice(2);
 const all = [];
 let now = null;
+let salt = 0; // what you do differently about the same seed
 
 globalThis.ours = (g, out) => {
   const { seed } = g.run;
-  const rng = mulberry32(hash(`${seed}/choices/map`));
-  const bag = R.bagsFor(seed)[hash(`${seed}/bag`) % 3];
+  const rng = mulberry32(hash(`${seed}/choices/map${salt || ""}`));
+  const bag = R.bagsFor(seed)[(hash(`${seed}/bag`) + salt) % 3];
   const w = g.run.w;
   const run = R.beginRun({ seed, mode, who: "her", bag });
   run.w = w;
@@ -102,10 +103,33 @@ globalThis.ours = (g, out) => {
   };
 };
 
+// TRIES=21: can every seed be beaten on the real map? Go at each one until it's won.
+if (process.env.TRIES) {
+  const took = [];
+  const never = [];
+  for (let i = Number(first); i < Number(first) + Number(runs); i += 1) {
+    let won = false;
+    const ends = {};
+    for (salt = 0; salt < Number(process.env.TRIES) && !won; salt += 1) {
+      const o = await walk(`w${i}`, { mode });
+      const n = now;
+      const last = Math.max(0, ...Object.keys(n.after || {}).map(Number));
+      won = !!o.done && n.run.hp > 0 && last >= 2 && journey(n.seed, { bot, mode, bag: n.bag, salt, from: { run: n.run, stop: last + 1 } }).won;
+      if (!won) { const q = `${n.bag} ${n.by ? `${n.fights.at(-1).stop}:${n.by} after ${n.fights.length}` : `past ${last} ${o.stuck[0] || ""}`}`; ends[q] = (ends[q] || 0) + 1; }
+    }
+    if (won) took.push(salt); else never.push(`w${i}`);
+    if (process.env.WHY && !won) console.log(`w${i}`, Object.entries(ends).sort((x, y) => y[1] - x[1]).slice(0, 14).map(([k, n]) => `${k} x${n}`).join(", "));
+  }
+  took.sort((a, b) => a - b);
+  console.log(JSON.stringify({ beaten: took.length, first: took.filter((k) => k === 1).length, most: took.at(-1), over5: took.filter((k) => k > 5).length, never }));
+  process.exit(0);
+}
+
 for (let i = Number(first); i < Number(first) + Number(runs); i += 1) {
   const o = await walk(`w${i}`, { mode });
   const r = now;
   const last = Math.max(0, ...Object.keys(r.after || {}).map(Number));
+  r.last = last;
   r.through = !!o.done && r.run.hp > 0 && last >= 2;
   const alive = r.run.hp > 0;
   r.odd = o.err ? String(o.err.message).split("\n")[0] : !o.done && alive ? o.stuck[0] || "?" : alive && !r.through ? `stopped after ${last}` : "";
@@ -121,7 +145,7 @@ const pc = (f, l = all) => `${Math.round((100 * l.filter(f).length) / Math.max(1
 const av = (f, l = all) => (l.reduce((n, r) => n + f(r), 0) / Math.max(1, l.length)).toFixed(1);
 const ok = all.filter((r) => !r.odd);
 const end = ok.filter((r) => r.through);
-console.log(JSON.stringify({ bot, mode, runs: all.length, odd: all.length - ok.length, walked: { throughTheStretch: pc((r) => r.through, ok), wonItAll: pc((r) => r.won, ok), fights: av((r) => r.fights.length, end), seen: pc((f) => f.how === "seen", ok.flatMap((r) => r.fights)), chests: av((r) => r.chests, end), hpAtTheEnd: av((r) => 100 * r.left, end), deck: av((r) => r.size, end), swims: av((r) => r.water, end), caught: pc((r) => r.caught, ok) }, simulated: { throughTheStretch: pc((r) => r.simThrough, ok), wonItAll: pc((r) => r.simWon, ok), fights: av((r) => r.simFights, ok.filter((r) => r.simThrough)) } }));
+console.log(JSON.stringify({ bot, mode, runs: all.length, odd: all.length - ok.length, walked: { past: [1, 2, 3, 4, 5].map((n) => pc((r) => (r.after || {})[n] !== undefined, ok)).join(" "), lastStop: Math.max(...ok.map((r) => r.last)), throughTheStretch: pc((r) => r.through, ok), wonItAll: pc((r) => r.won, ok), fights: av((r) => r.fights.length, end), seen: pc((f) => f.how === "seen", ok.flatMap((r) => r.fights)), chests: av((r) => r.chests, end), hpAtTheEnd: av((r) => 100 * r.left, end), deck: av((r) => r.size, end), swims: av((r) => r.water, end), caught: pc((r) => r.caught, ok) }, simulated: { throughTheStretch: pc((r) => r.simThrough, ok), wonItAll: pc((r) => r.simWon, ok), fights: av((r) => r.simFights, ok.filter((r) => r.simThrough)) } }));
 if (process.env.OUT) fs.writeFileSync(process.env.OUT, JSON.stringify(all.map((r) => ({ seed: r.seed, bag: r.bag, through: r.through, won: r.won, odd: r.odd, by: r.by, simThrough: r.simThrough, simWon: r.simWon, fights: r.fights }))));
 const why = {}; all.filter((r) => r.odd).forEach((r) => { (why[r.odd] ||= []).push(r.seed); }); for (const [k, v] of Object.entries(why)) console.log(`  ${k} [${v.slice(0, 4)}]${v.length}`);
 process.exit(0);

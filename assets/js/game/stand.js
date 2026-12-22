@@ -82,6 +82,19 @@ const SHAPES = {
   peek: (act) => box(9, 5, (s) => { s.rect(0, 0, 9, 5, "ink"); if (act !== "shut") { s.rect(2, 1, 2, 2, "white"); s.rect(6, 1, 2, 2, "white"); } }),
   bramble: () => box(20, 22, (s) => { s.oval(10, 13, 10, 9, "ink"); s.oval(10, 13, 9, 8, "leaf1"); for (let i = 0; i < 6; i += 1) { s.line(2 + i * 3, 21, 16 - i * 2, 4 + (i % 3) * 3, "leaf2"); s.set(4 + i * 2, 7 + ((i * 5) % 11), "leaf4"); } s.set(6, 9, "pink3"); s.set(13, 13, "pink3"); s.set(9, 16, "pink4"); }),
   thorns: () => box(16, 12, (s) => { for (const [a, b, c, d] of [[0, 9, 8, 3], [15, 10, 7, 5], [2, 11, 13, 7], [1, 5, 6, 10]]) { s.line(a, b + 1, c, d + 1, "ink"); s.line(a, b, c, d, "leaf2"); } for (const [x, y] of [[4, 5], [11, 6], [8, 9]]) { s.rect(x - 1, y - 1, 3, 3, "ink"); s.rect(x - 1, y - 1, 2, 2, "pink3"); } }),
+  // A crooked tree with a face you can only see if you're already worried.
+  "tree-dead": () => box(38, 44, (s) => {
+    const limb = (x, y, a, b, w) => { for (let i = 0; i < w; i += 1) s.line(x + i, y, a + (i >> 1), b, i === 0 ? "bark2" : i === w - 1 ? "bark4" : "bark3"); };
+    s.oval(19, 41, 9, 2, "ink");
+    const edge = (x, y, a, b, w) => { s.line(x - 1, y, a - 1, b, "ink"); s.line(x + w, y, a + (w >> 1) + 1, b, "ink"); };
+    for (const f of [edge, limb]) { f(15, 41, 17, 24, 8); f(17, 25, 13, 13, 5); f(13, 14, 5, 9, 3); f(14, 14, 15, 3, 3); f(20, 24, 27, 14, 4); f(27, 15, 35, 11, 2); f(27, 15, 28, 5, 2); f(6, 9, 2, 14, 2); f(34, 11, 35, 17, 2); }
+    s.rect(17, 29, 2, 3, "ink"); s.rect(22, 29, 2, 3, "ink"); s.rect(18, 35, 5, 2, "ink"); s.set(19, 34, "ink"); s.set(22, 34, "ink");
+    s.rect(33, 7, 4, 3, "ink"); s.rect(35, 5, 3, 3, "ink"); s.set(36, 6, "gold4");
+  }),
+  headstone: () => box(14, 17, (s) => { s.oval(7, 7, 6, 6, "ink"); s.rect(1, 7, 13, 9, "ink"); s.oval(7, 7, 5, 5, "wall3"); s.rect(2, 7, 11, 8, "wall3"); s.oval(6, 6, 3, 3, "wall4"); s.rect(4, 7, 6, 1, "wall1"); s.rect(4, 9, 5, 1, "wall1"); s.rect(4, 11, 3, 1, "wall1"); s.rect(1, 13, 4, 3, "leaf2"); s.rect(10, 14, 4, 2, "leaf3"); }),
+  glowcap: () => box(16, 14, (s) => { for (const [x, y, r] of [[5, 6, 4], [11, 9, 3]]) { s.rect(x - 1, y, 3, 13 - y, "ink"); s.rect(x, y, 1, 12 - y, "bone4"); s.oval(x, y - 1, r + 1, r - 1, "ink"); s.oval(x, y - 1, r, r - 2, "ice3"); s.set(x - 1, y - 2, "white"); s.set(x + 1, y - 1, "ice4"); } s.set(4, 9, "ink"); s.set(6, 9, "ink"); }),
+  shell: () => box(9, 8, (s) => { s.oval(4, 4, 4, 3, "ink"); s.oval(4, 4, 3, 2, "pink4"); s.set(3, 3, "bone4"); s.set(5, 5, "pink3"); }),
+  bottle: () => box(14, 8, (s) => { s.rect(0, 2, 10, 5, "ink"); s.rect(1, 3, 8, 3, "leaf4"); s.rect(3, 3, 4, 2, "bone4"); s.rect(10, 3, 4, 3, "ink"); s.rect(10, 4, 2, 1, "leaf3"); s.rect(12, 4, 1, 1, "orange3"); }),
   tray: () => box(18, 12, (s) => { s.oval(9, 9, 8, 3, "ink"); s.oval(9, 8, 7, 2, "bone3"); for (const x of [5, 9, 13]) { s.rect(x - 1, 2, 3, 5, "ink"); s.rect(x, 3, 1, 3, "gold4"); } }),
   bucket: () => box(12, 12, (s) => slab(s, 0, 1, 12, 11, "bark")),
   chime: (act) => box(12, 16, (s) => { s.rect(1, 0, 10, 2, "bark2"); for (let i = 0; i < 3; i += 1) s.rect(2 + i * 3 + (act === "swinging" && i === 1 ? 1 : 0), 2, 1, 7 + i * 2, "gold4"); }),
@@ -111,6 +124,148 @@ function propOf(name, act, f, more) {
   if (name === "low") return G.prop(old, "b", more.gx || 0, more.gy || 0);
   if (name === "exit") return G.door(old, act === "shut");
   return null;
+}
+
+/* ---------- bigger than one picture ---------- */
+
+const grain = (x, y, s = 1) => { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const WOOD = ["#4c331e", "#9a6d3f", "#c79a5b", "#e3bc7c"];
+const LIFT = 12;
+
+// One tile of a bridge up in the trees, with legs wherever there's nothing
+// in front of it, and a rope along each side.
+export function deck(ctx, a, b, p, x, y) {
+  const on = (i, j) => (p.t[y + j] || [])[x + i] === "A";
+  const box = (c, i, j, w, h) => { ctx.fillStyle = c; ctx.fillRect(a + i, b + j - LIFT, w, h); };
+  const [u, r, d, l] = [on(0, -1), on(1, 0), on(0, 1), on(-1, 0)];
+  const across = (on(1, 0) && on(2, 0)) || (on(-1, 0) && on(-2, 0));
+  box(WOOD[0], 0, 0, 16, 16);
+  if (across) for (let i = 0; i < 16; i += 4) { const c = grain(x * 4 + (i >> 2), y >> 1, 3); box(c > 0.6 ? WOOD[3] : c > 0.2 ? WOOD[2] : WOOD[1], i, 0, 3, 16); } else for (let j = 0; j < 16; j += 4) { const c = grain(x >> 1, y * 4 + (j >> 2), 3); box(c > 0.6 ? WOOD[3] : c > 0.2 ? WOOD[2] : WOOD[1], 0, j, 16, 3); }
+  const foot = (p.t[y + 1] || [])[x] === "I";
+  if (!d) { box(WOOD[1], 0, 16, 16, 3); box(WOOD[0], 0, 19, 16, 1); if (!foot) { ctx.fillStyle = "rgba(14,30,34,.4)"; ctx.fillRect(a, b + 8, 16, 7); for (const i of l && r ? [6] : [2, 11]) { box(WOOD[0], i, 20, 4, LIFT - 5); box(WOOD[1], i + 1, 20, 2, LIFT - 6); } } }
+  const post = (i, j) => { box("#2c1c18", i - 1, j - 7, 4, 9); box(WOOD[2], i, j - 6, 2, 7); box(WOOD[3], i, j - 6, 1, 2); };
+  const rope = "#f0dcb0";
+  if (!u && (p.t[y - 1] || [])[x] !== "I") { box("#2c1c18", 0, -4, 16, 1); box(rope, 0, -5, 16, 1); post(l ? 7 : 0, 1); if (!r) post(14, 1); }
+  if (!l) { box("#2c1c18", 1, -5, 1, 16); box(rope, 0, -6, 1, 16); post(0, 2); post(0, 13); }
+  if (!r) { box("#2c1c18", 14, -5, 1, 16); box(rope, 15, -6, 1, 16); post(14, 2); post(14, 13); }
+}
+
+// The ladder at the end of one. Two tiles share a wide one.
+export function climb(ctx, a, b, p, x, y) {
+  const left = (p.t[y] || [])[x - 1] !== "I";
+  const right = (p.t[y] || [])[x + 1] !== "I";
+  const behind = (p.t[y + 1] || [])[x] === "A";
+  const box = (c, i, j, w, h) => { ctx.fillStyle = c; ctx.fillRect(a + i, b + j, w, h); };
+  const [top, end] = behind ? [-4, 8] : [-LIFT + 2, 15];
+  if (!behind) { ctx.fillStyle = "rgba(14,30,34,.3)"; ctx.fillRect(a + 3, b + 12, 13, 4); }
+  for (let j = top + 2; j < end - 1; j += 4) { box("#2c1c18", left ? 3 : 0, j + 1, left || right ? 13 : 16, 2); box(WOOD[3], left ? 3 : 0, j, left || right ? 13 : 16, 2); }
+  if (left) { box("#2c1c18", 1, top, 4, end - top); box(WOOD[2], 2, top, 2, end - top - 1); }
+  if (right) { box("#2c1c18", 11, top, 4, end - top); box(WOOD[2], 12, top, 2, end - top - 1); }
+}
+
+const STONE = ["#22302f", "#465650", "#66766c", "#869684", "#aebaa0"];
+const MOSS = ["#2f5a44", "#4f8450", "#8cb45c"];
+
+// The top of an old wall you can walk along: worn slabs, a broken kerb
+// either side with moss on it, and the front of it where it ends.
+export function walk(ctx, a, b, p, x, y) {
+  const on = (i, j) => { const k = (p.t[y + j] || [])[x + i]; return k === "A"; };
+  const [u, r, d, l] = [on(0, -1), on(1, 0), on(0, 1), on(-1, 0)];
+  const box = (c, i, j, w, h) => { ctx.fillStyle = c; ctx.fillRect(a + i, b + j - LIFT, w, h); };
+  box(STONE[2], 0, 0, 16, 16);
+  // big slabs, two tiles across, staggered
+  for (let j = 0; j < 16; j += 8) {
+    const row = y * 2 + (j >> 3);
+    for (let i = -16; i < 16; i += 1) {
+      const wx = x * 16 + i + (row % 2) * 7;
+      if (wx % 14 !== 0) continue;
+      const v = grain(wx / 14, row, 21);
+      const w = 13;
+      const c = v > 0.66 ? STONE[4] : v > 0.25 ? "#9cab96" : STONE[3];
+      const s0 = Math.max(0, i); const e = Math.min(16, i + w);
+      if (e > s0) { box(c, s0, j, e - s0, 7); box("#c6d0b6", s0, j, e - s0, 1); if (v > 0.85) box(MOSS[2], s0 + 1, j + 4, Math.min(4, e - s0 - 1), 3); }
+    }
+  }
+  const foot = (p.t[y + 1] || [])[x] === "I";
+  const head = (p.t[y - 1] || [])[x] === "I";
+  if (!d && !foot) { for (let j = 0; j < LIFT; j += 1) { const row = Math.floor(j / 4); for (let i = 0; i < 16; i += 1) box(j % 4 === 3 || (i + (row % 2) * 4) % 8 === 0 ? STONE[1] : STONE[2], i, 16 + j, 1, 1); } box(STONE[0], 0, 16 + LIFT, 16, 1); }
+  // the kerb: a lump here, a gap there
+  const kerb = (i, j, w, n) => { const h = 3 + Math.floor(grain(x * 2 + n, y * 2, 23) * 4); if (grain(x + n, y, 24) < 0.16) return; box(STONE[0], i - 1, j - h - 1, w + 2, h + 6); box(STONE[3], i, j - h, w, 3); box(MOSS[grain(x, y + n, 25) > 0.5 ? 2 : 1], i, j - h, w, 2); box(STONE[2], i, j - h + 3, w, h + 1); };
+  if (!u && !head) { kerb(1, 2, 6, 1); kerb(9, 2, 6, 2); }
+  if (!l) { box(STONE[0], 0, 0, 1, 16); kerb(0, 5, 3, 3); kerb(0, 13, 3, 4); }
+  if (!r) { box(STONE[0], 15, 0, 1, 16); kerb(13, 5, 3, 5); kerb(13, 13, 3, 6); }
+  // its side, down to the grass
+  if (!l && !d) box(STONE[0], 0, 16, 1, LIFT);
+  if (!r && !d) box(STONE[0], 15, 16, 1, LIFT);
+}
+
+// Wide steps, with the light on the front of every tread. `rock` is the
+// colour of whatever they were cut out of.
+const CUT = { stone: ["#2c3a38", "#5c6c62", "#94a28c", "#c6d0b6"], pink: ["#5a2430", "#a8545a", "#eab084", "#ffe0b0"] };
+export function steps(ctx, a, b, p, x, y, rock = "stone") {
+  const at = (i, j) => (p.t[y + j] || [])[x + i];
+  const c = CUT[rock];
+  const [left, right] = [at(-1, 0) !== "I", at(1, 0) !== "I"];
+  const box = (k, i, j, w, h) => { ctx.fillStyle = k; ctx.fillRect(a + i, b + j, w, h); };
+  const behind = at(0, 1) === "A";
+  const [top, end] = rock === "pink" ? [at(0, -1) === "I" ? 0 : -8, 16] : behind ? [-2, 6] : [-LIFT + 4, 16];
+  const [i, w] = [left ? 1 : 0, 16 - (left ? 1 : 0) - (right ? 1 : 0)];
+  box(c[0], left ? 0 : 0, top, 16, end - top);
+  for (let j = top; j < end; j += 4) { box(c[2], i, j, w, 2); box(c[3], i, j, w, 1); box(c[1], i, j + 2, w, 1); }
+}
+// A tile of an old wall: never the same height twice, moss on top, and it
+// tails off where it ends.
+export function wall(ctx, a, b, p, x, y) {
+  const on = (i, j) => (p.t[y + j] || [])[x + i] === "K" || (p.t[y + j] || [])[x + i] === "G";
+  const [r, d, l] = [on(1, 0), on(0, 1), on(-1, 0)];
+  const box = (c, i, j, w, h) => { ctx.fillStyle = c; ctx.fillRect(a + i, b + j, w, h); };
+  for (let i = 0; i < 16; i += 1) {
+    const e = Math.min(l ? 16 : i, r ? 16 : 15 - i);
+    const n = grain(x * 3 + Math.floor(i / 5.4), y, 7);
+    const h = Math.round((d ? 12 : 9) + n * 6 - (e < 3 ? (3 - e) * 2 : 0));
+    // the top of it, then the front of it down to the ground
+    const back = on(0, -1) ? 0 : 3;
+    box(STONE[0], i, back - h - 1, 1, 17 + h - back);
+    for (let j = back - h; j < 16 - (d ? 0 : h); j += 1) { const m = grain(Math.floor((i + x * 16) / 3), Math.floor((j + y * 16) / 2), 5); box(m > 0.62 ? MOSS[2] : m > 0.3 ? MOSS[1] : STONE[4], i, j, 1, 1); }
+    if (!d) for (let j = 16 - h; j < 15; j += 1) {
+      const row = Math.floor((j + 40) / 5);
+      const seam = (j + 40) % 5 === 4 || (i + x * 16 + (row % 2) * 4) % 9 === 0;
+      const v = grain(Math.floor((i + x * 16 + (row % 2) * 4) / 9), row + y * 4, 8);
+      box(seam ? STONE[1] : j === 16 - h ? STONE[4] : v > 0.7 ? STONE[3] : v > 0.16 ? STONE[2] : MOSS[0], i, j, 1, 1);
+    }
+    if ((!l && i === 0) || (!r && i === 15)) box(STONE[0], i, back - h, 1, 16 + h - back);
+  }
+  if (!d) { ctx.fillStyle = "rgba(14,30,34,.35)"; ctx.fillRect(a, b + 15, 16, 3); }
+  // What's left of an arch, reaching for the other side.
+  for (const s of [1, -1]) {
+    let gap = 1;
+    while (gap < 5 && p.t[y][x + s * gap] === ";") gap += 1;
+    if (gap < 2 || gap > 4 || p.t[y][x + s * gap] !== "K" || on(0, 1) === on(0, 9) && d) continue;
+    const reach = grain(Math.min(x, x + s * gap), y, 11) > 0.45 ? (gap - 1) * 8 + 1 : 7;
+    for (let i = 0; i < reach; i += 1) { const px = s > 0 ? 16 + i : -1 - i; const u = 1 - i / ((gap - 1) * 8); const up = Math.round(-20 - Math.sqrt(1 - u * u) * 9); box(STONE[0], px, up - 1, 1, 9); box(i % 5 === 4 ? STONE[1] : STONE[3], px, up, 1, 6); box(grain(i, x, 2) > 0.5 ? MOSS[1] : MOSS[2], px, up, 1, 2); }
+    box(STONE[0], s > 0 ? 9 : 0, -24, 7, 20); box(STONE[3], s > 0 ? 10 : 1, -23, 5, 19); box(MOSS[1], s > 0 ? 10 : 1, -23, 5, 2);
+  }
+}
+
+// Flagstones, with grass coming up through most of them.
+export function paving(p) {
+  const c = document.createElement("canvas");
+  c.width = p.w * 16; c.height = p.h * 16;
+  const ctx = c.getContext("2d");
+  const on = (x, y) => (p.t[y] || [])[x] === ";" || (p.t[y] || [])[x] === "K" || (p.t[y] || [])[x] === "G";
+  for (let y = 0; y < p.h * 2; y += 1) for (let x = -1; x < p.w * 2; x += 1) {
+    const [w, h] = [11 + Math.floor(grain(x, y, 1) * 4), 7];
+    const [a, b] = [x * 12 + (y % 2) * 6, y * 8];
+    if (!on(Math.floor((a + w / 2) / 16), Math.floor((b + 4) / 16))) continue;
+    const n = grain(x, y, 2);
+    if (n < 0.16) continue; // gone
+    const tone = n > 0.7 ? "#a8b49c" : n > 0.4 ? "#94a28c" : "#84947e";
+    ctx.fillStyle = "#4a6450"; ctx.fillRect(a, b, w, h + 1);
+    ctx.fillStyle = tone; ctx.fillRect(a, b, w - 1, h);
+    ctx.fillStyle = "#c0c8ac"; ctx.fillRect(a + 1, b, w - 3, 1);
+    ctx.fillStyle = "#5e9454"; const k = Math.floor(grain(x, y, 4) * 4); if (k < 2) ctx.fillRect(a, b + 4, 2 + k, 3); if (n > 0.85) { ctx.fillStyle = "#64745f"; ctx.fillRect(a + 4, b + 2, 1, 3); ctx.fillRect(a + 5, b + 4, 2, 1); }
+  }
+  return c;
 }
 
 /* ---------- the one call ---------- */

@@ -129,3 +129,13 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
   const blades = []; for (let gy = 0; gy < room.h; gy++) for (let gx = 0; gx < room.w; gx++) if (kind(gx, gy) === 'hide') for (let r = 0; r < 3; r++) for (let q = 0; q < 2; q++) { const v = hash(gx * 2 + q, gy * 3 + r, S), bx = gx * T + q * 8 + 4 + (r % 2) * 4 + Math.round((v - 0.5) * 3), by = gy * T + 8 + r * 5; if (at(hide, bx, by - 3) > 0.52 + v * 0.1) blades.push([bx, by, Math.floor(v * 3)]); }
   return { px: p, water: wmask, bloom, blades, look, S, W, H };
 }
+
+// All of a room's ground that can be got ready ahead: the dots, the tall
+// grass in rows, and where the water catches the light. Plain things only,
+// so it can be made in another thread and sent across.
+export function painted(room) {
+  const p = paintGround(room), { W, H, water } = p, rows = {}, glints = [], G = rnd('glint' + room.seed);
+  for (const b of p.blades) (rows[b[1]] ||= []).push(b);
+  for (let i = 0; i < W * H; i++) if (water[i] && G() < 0.02) { const x = i % W, y = (i / W) | 0; let ok = 1; for (let k = -5; k <= 6 && ok; k++) if (!water[y * W + x + k] || !water[Math.max(0, y - 5) * W + x + k] || !water[Math.min(H - 1, y + 1) * W + x + k]) ok = 0; if (ok) glints.push([x, y, noise(x / 3, y / 3, 7) * 6.3]); }
+  return { d: p.px.d, W, H, rows, glints, still: p.bloom };
+}

@@ -1,0 +1,35 @@
+/*
+  The kit (see kit.js). One dot is var(--d), and everything's counted in dots.
+  A box: class="k-box k-cobalt". Colours: cobalt night deep sun cream coral
+  mint grey glass, and a card's fire frost storm root stone light shadow plain bad.
+*/
+@font-face { font-family: "Dawnspire Small"; src: url("../fonts/dawnspire-small.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Dawnspire Big"; src: url("../fonts/dawnspire-big.woff2") format("woff2"); font-display: block; }
+
+.kit { --d: 2px; --ink: #1c1636; --cream: #fff2d2; font: calc(10d)/calc(10d) "Dawnspire Small", ui-monospace, monospace; letter-spacing: 0; font-synthesis: none; font-variant-ligatures: none; -webkit-font-smoothing: none; -webkit-tap-highlight-color: transparent; }
+.kit *, .kit *::before, .kit *::after { box-sizing: border-box; font-weight: 400; }
+.kit [hidden] { display: none !important; }
+.kit canvas { image-rendering: pixelated; }
+.kit button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.kit button:disabled { cursor: default; }
+.k-big, .kit h2 { font: calc(12d)/calc(13d) "Dawnspire Big", ui-monospace, monospace; }
+.k-small { font: calc(10d)/calc(9d) "Dawnspire Small", ui-monospace, monospace; }
+
+/* Boxes: 4 dots of edge for a panel, 3 for a button, 2 for a tag. */
+.k-box, .k-btn, .lf-btn, .k-tag { border: 0 solid transparent; background-color: var(--face); background-clip: padding-box; image-rendering: pixelated; color: var(--cream); }
+.k-box { border-width: 4d; border-image: var(--b4) 48 / 4d stretch; }
+.k-btn, .lf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 3d; min-height: 22d; padding: 0 5d 1d; border-width: 3d; border-image: var(--b3) 36 / 3d stretch; font: calc(12d)/calc(13d) "Dawnspire Big", ui-monospace, monospace; }
+.k-btn:active:not(:disabled), .lf-btn:active:not(:disabled) { border-image-source: var(--p3); padding: 1d 5d 0; }
+.k-btn:disabled, .lf-btn:disabled { filter: saturate(0.4) brightness(0.7); }
+.k-tag { display: inline-flex; align-items: center; justify-content: center; gap: 2d; min-height: 11d; padding: 0 2d; border-width: 2d; border-image: var(--b2) 24 / 2d stretch; line-height: 7d; white-space: nowrap; }
+.k-sun, .k-cream, .lf-btn--go, .lf-tabs .is-on { --cream: #1c1636; }
+.kit :focus-visible { outline: 1d solid #ffd98a; outline-offset: 1d; }
+
+/* A bar: <span class="k-bar k-mint"><i style="width: 60%"></i><em></em><b>12/20</b></span> */
+.k-bar { position: relative; display: block; height: 11d; border: 2d solid transparent; border-image: var(--k-frame) 24 / 2d stretch; background: #100c26; background-clip: padding-box; }
+.k-bar i { position: absolute; left: 0; top: 0; bottom: 0; box-sizing: border-box; border: solid; border-width: 1d 0; border-color: var(--hi) transparent var(--lo); background: var(--face); transition: width 0.2s; }
+.k-bar em { position: absolute; top: 0; bottom: 0; width: 0; background: var(--k-bite) 0 0 / 4d 4d; image-rendering: pixelated; }
+.k-bar b { position: absolute; inset: 0; text-align: center; line-height: 8d; color: #fff; text-shadow: 1d 0 #100c26, -1d 0 #100c26, 0 1d #100c26, 0 -1d #100c26; }
+
+.is-kick { animation: k-kick 0.22s; }
+@keyframes k-kick { 35% { transform: scale(1.45) rotate(-4deg); } }

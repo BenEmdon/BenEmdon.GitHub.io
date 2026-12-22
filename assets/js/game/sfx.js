@@ -12,6 +12,8 @@
 */
 
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
+// The small sounds of things on the map (see `brush` and after it).
+export const SMALL = new Set("brush leaves knock woodbreak plop wade wings pot potbreak ding scuff stonetap boards boing page shells cloth".split(" "));
 const any = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -42,6 +44,7 @@ export class Sfx {
   constructor(sound) {
     this.s = sound;
     this.last = {};
+    this.worn = {};
     this.look = "kingdom";
     this.log = [];
     this.pan = 0;
@@ -107,9 +110,14 @@ export class Sfx {
     this.log.push(name);
     if (this.log.length > 200) this.log.shift();
     if (!make) { this.pan = 0; this.s.play(name, n); return; }
-    if (t - (this.last[name] ?? -1) < (name === "talk" ? 0.045 : 0.025)) { this.pan = 0; return; }
+    const small = SMALL.has(name);
+    const ago = t - (this.last[name] ?? -9);
+    if (ago < (small ? 0.09 : name === "talk" ? 0.045 : 0.025)) { this.pan = 0; return; }
     this.last[name] = t;
     this.to = this.bus();
+    // The same bush for the fifth time is quieter than the first.
+    this.worn[name] = small ? Math.max(0, (this.worn[name] || 0) - ago / 2) + 1 : 0;
+    if (this.worn[name] > 2) { const g = this.ctx.createGain(); g.gain.value = Math.max(0.35, 1 - (this.worn[name] - 2) * 0.13); g.connect(this.to); this.to = g; }
     this.pan = 0;
     make(this, t + 0.003, n, more);
   }
@@ -360,6 +368,26 @@ const NOISES = {
   bargain: (s, t) => { s.duck(0.03, 2.4); s.tone(t, 98, 1.8, 0.2, { to: 92, w: "reed", wob: 4, rate: 5, slow: 0.3 }); s.tone(t, 139, 1.8, 0.14, { to: 131, w: "reed", wob: 5, rate: 6, slow: 0.4 }); s.tune(t, [83, 82, 77, 76], 0.24, 0.6, 0.05, "sine", 0.3); s.thump(t, 0.7, 90, 0.6, 1.2); },
 
   /* the air, now and then */
+  // Things on the map you brush past, knock or poke. Small, soft, and a bit
+  // different every time. Do one over and over and it gets quieter still.
+  brush: (s, t) => s.bits(t, 4, 0.13, (at) => s.puff(at, any(2600, 5200), 0.05, 0.05, { q: 1 })),
+  leaves: (s, t) => { s.bits(t, 9, any(0.26, 0.38), (at) => s.puff(at, any(1900, 4800), 0.07, 0.075, { q: 1.2 })); s.puff(t, any(300, 420), 0.09, 0.09, { q: 3 }); },
+  knock: (s, t) => { const f = any(190, 290); for (const [at, v] of Math.random() < 0.4 ? [[0, 1], [any(0.1, 0.14), 0.5]] : [[0, 1]]) { s.tone(t, f, 0.09, 0.15 * v, { to: f * 0.7, at, w: "triangle" }); s.puff(t, f * 4.2, 0.035, 0.2 * v, { q: 5, at }); } },
+  woodbreak: (s, t) => { s.puff(t, 1300, 0.07, 0.26, { to: 500, q: 1.4 }); s.bits(t, 6, 0.26, (at) => { const f = any(240, 620); s.tone(at, f, 0.06, 0.06, { to: f * 0.7, w: "triangle" }); s.puff(at, f * 4, 0.04, 0.12, { q: 5 }); }); },
+  plop: (s, t) => { const f = any(260, 420); s.tone(t, f, 0.09, 0.13, { to: f * 2.4 }); s.puff(t, 1500, 0.14, 0.06, { to: 2800, at: 0.03 }); s.tone(t, f * 1.7, 0.06, 0.04, { to: f * 3, at: any(0.1, 0.16) }); },
+  wade: (s, t) => { s.puff(t, any(700, 1000), 0.2, 0.09, { to: any(1700, 2400), slow: 0.05 }); s.bits(t, 2, 0.16, (at) => { const f = any(500, 1000); s.tone(at, f, 0.05, 0.03, { to: f * 1.7 }); }); },
+  wings: (s, t) => { const n = Math.round(any(6, 9)); for (let i = 0; i < n; i += 1) s.puff(t, 1100 - i * 40, 0.05, 0.13 * (1 - i / (n + 2)), { to: 600, q: 1, at: i * any(0.052, 0.062), slow: 0.02 }); if (Math.random() < 0.5) s.tone(t, any(2300, 3000), 0.06, 0.03, { to: 3500 }); },
+  pot: (s, t) => { const f = any(520, 700); s.tone(t, f, 0.16, 0.1, { to: f * 0.96, w: "triangle" }); s.tone(t, f * 2.6, 0.07, 0.035); s.puff(t, 2300, 0.02, 0.1, { q: 4 }); s.tone(t, f * 1.03, 0.1, 0.045, { w: "triangle", at: 0.12 }); },
+  potbreak: (s, t) => { s.puff(t, 2600, 0.08, 0.24, { to: 900 }); s.bits(t, 7, 0.24, (at) => { const f = any(900, 2300); s.tone(at, f, 0.07, 0.045, { w: "triangle" }); s.puff(at, f * 1.6, 0.03, 0.08, { q: 5 }); }); },
+  ding: (s, t) => { const f = hz([84, 86, 88, 91][Math.floor(Math.random() * 4)]); s.tone(t, f, 0.8, 0.055); s.tone(t, f * 2.76, 0.3, 0.018); s.tone(t, f, 0.5, 0.02, { at: any(0.16, 0.22) }); },
+  scuff: (s, t) => s.puff(t, any(1700, 2500), any(0.08, 0.13), 0.075, { to: any(900, 1300), q: 0.8, slow: 0.02 }),
+  stonetap: (s, t) => { const f = any(700, 950); s.puff(t, f * 2, 0.03, 0.18, { q: 6 }); s.tone(t, f, 0.045, 0.05, { to: f * 0.8, w: "triangle" }); s.puff(t, f * 1.6, 0.025, 0.07, { q: 6, at: any(0.07, 0.11) }); },
+  boards: (s, t) => { const f = any(120, 170); s.tone(t, f, 0.07, 0.11, { to: f * 0.75, w: "triangle" }); s.puff(t, f * 5, 0.03, 0.08, { q: 4 }); if (Math.random() < 0.2) s.bits(t + 0.05, 5, 0.14, (at, i) => s.puff(at, 520 + i * 20, 0.02, 0.05, { q: 8 })); },
+  boing: (s, t) => { const f = any(150, 200); s.tone(t, f, 0.26, 0.12, { to: f * 2.1, w: "sine", wob: 16, rate: 15 }); s.puff(t, 480, 0.05, 0.07, { type: "lowpass" }); },
+  page: (s, t) => { s.puff(t, 2100, 0.12, 0.085, { to: 4700, q: 1, slow: 0.05 }); s.puff(t, 4200, 0.05, 0.05, { at: 0.11 }); },
+  shells: (s, t) => s.bits(t, 4, 0.18, (at) => { const f = any(1900, 3100); s.tone(at, f, 0.09, 0.03, { w: "triangle" }); s.puff(at, f, 0.02, 0.05, { q: 6 }); }),
+  cloth: (s, t) => { s.puff(t, 700, 0.16, 0.1, { to: 1500, q: 0.9, slow: 0.06 }); s.puff(t, 1100, 0.1, 0.05, { to: 600, at: 0.14, slow: 0.03 }); },
+
   chirp: (s, t) => { for (let i = 0; i < 3; i += 1) s.tone(t, 2900 + (i % 2) * 500, 0.06, 0.018, { to: 3600, at: i * 0.1 }); },
   hammer: (s, t) => { for (const at of [0, 0.5, 1]) s.clang(t, 1400, 0.3, 0.025, { at }); },
   grit: (s, t) => s.puff(t, 2600, 1.6, 0.05, { to: 4000, slow: 0.8 }),

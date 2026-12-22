@@ -1,6 +1,6 @@
 /* Walks every room every seed can deal, in every state its water, sand,
    boats, gates and mirrors can be in, and says where you could get stuck.
-   node tools/dawnspire-rooms/check.mjs [seeds] */
+   node tools/dawnspire-rooms/check.mjs [seeds] [from] */
 import * as Road from "../../assets/js/game/road.js?v=k3";
 import * as C from "../../assets/js/game/castle.js?v=k3";
 import * as R from "../../assets/js/game/rooms.js?v=k3";
@@ -37,7 +37,7 @@ export function walk(room, { torch = true } = {}) {
       for (const [dx, dy] of Object.values(C.FACE)) {
         const [nx, ny] = [x + dx, y + dy];
         const c = p.t[ny]?.[nx] ?? "#";
-        const ok = [".", ":", ",", "=", "%", "w", "L", "D", "p", "q", "y", "z", "I", "A"].includes(c) || (c === "~" && boats[f].has(`${nx},${ny}`)) || (c === "G" && open) || ["1", "2"].includes(c);
+        const ok = [".", ":", ",", "=", "%", "w", "L", "D", "p", "q", "y", "z", "I", "A", ";"].includes(c) || (c === "~" && boats[f].has(`${nx},${ny}`)) || (c === "G" && open) || ["1", "2"].includes(c);
         if (!ok || !C.joins(p, x, y, nx, ny) || C.personAt(p, nx, ny) || asleep(p, nx, ny)) continue;
         const n = [f, nx, ny].join();
         if (!seen.has(n)) { seen.set(n, [f, x, y].join()); if (c !== "D") edge.push([f, nx, ny]); }
@@ -97,18 +97,35 @@ export function walk(room, { torch = true } = {}) {
   }
   for (const [n, p] of Object.entries(floors)) {
     for (const o of p.things) if (["chest", "hum-chest", "lamp", "bench", "well"].includes(o.name) && !by(n, o)) say(`${room.stop.area} ${room.stop.way} map ${room.stop.map} ${room.stop.type}/${n}: can't reach the ${o.name}`, "thing");
-    for (const o of p.people) if (!by(n, { ...o, w: 1, h: 1 }) || !["."," :", ":", ","].includes(p.t[o.y][o.x]) && p.t[o.y][o.x] !== "=") say(`${room.stop.type} ${room.stop.area}: ${o.who} is standing on ${p.t[o.y][o.x]} or can't be reached`, "person");
-    for (const f of p.foes) if (["#", "o", "b", "~", "X", "H"].includes(p.t[f.y][f.x])) say(`${room.stop.area} ${room.stop.way} map ${room.stop.map}: ${f.lead} is standing in ${p.t[f.y][f.x]}`, "foe");
+    for (const o of p.people) if (!by(n, { ...o, w: 1, h: 1 }) || !["."," :", ":", ",", ";"].includes(p.t[o.y][o.x]) && p.t[o.y][o.x] !== "=") say(`${room.stop.type} ${room.stop.area}: ${o.who} is standing on ${p.t[o.y][o.x]} or can't be reached`, "person");
+    for (const f of p.foes) if (["#", "o", "b", "~", "X", "H", "K"].includes(p.t[f.y][f.x])) say(`${room.stop.area} ${room.stop.way} map ${room.stop.map}: ${f.lead} is standing in ${p.t[f.y][f.x]}`, "foe");
     for (const l of Object.values(p.links)) if (!seen.has([n, l.x, l.y].join())) say(`${room.stop.area} ${room.stop.way} map ${room.stop.map}/${n}: can't reach the ${l.name}`, "link");
   }
   return seen;
+}
+
+// How much there is to look at in one screenful. The calm is the point.
+const MOST = { people: 3, foes: 4, things: 14 };
+const SHELVES = new Set(["halls", "cellars", "dawnspire"]);
+function crowd({ floors, stop }) {
+  if (!Road.SIMPLE) return;
+  for (const [n, p] of Object.entries(floors)) {
+    const all = [...p.people.map((o) => [o.x, o.y, "people"]), ...p.foes.map((o) => [o.x, o.y, "foes"]), ...p.things.map((o) => [o.x, o.y, "things"])];
+    if (!SHELVES.has(p.look) && p.look !== "inside") p.t.forEach((r, y) => r.forEach((k, x) => { if (k === "o" || k === "b") all.push([x, y, "things"]); }));
+    for (let y = 0; y <= Math.max(0, p.h - 14); y += 1) for (let x = 0; x <= Math.max(0, p.w - 11); x += 1) {
+      const c = { people: 0, foes: 0, things: 0 };
+      for (const [a, b, k] of all) if (a >= x && a < x + 11 && b >= y && b < y + 14) c[k] += 1;
+      for (const k of Object.keys(MOST)) if (c[k] > MOST[k]) say(`${stop.area} ${stop.way || stop.type} map ${stop.map}/${n}: ${c[k]} ${k} in one screenful`, "crowd");
+    }
+  }
 }
 
 const many = Number(process.argv[2]) || 300;
 let rooms = 0;
 let secrets = 0;
 const shapes = new Set();
-for (let i = 0; i < many; i += 1) {
+const from = Number(process.argv[3]) || 0;
+for (let i = from; i < from + many; i += 1) {
   const seed = `check${i}`;
   const run = { seed, road: dealRun(seed, "normal") };
   const road = Road.plan(run);
@@ -119,6 +136,7 @@ for (let i = 0; i < many; i += 1) {
     if (stop.secret) secrets += 1;
     shapes.add(`${stop.type}${stop.area}${stop.way}${stop.map}${stop.top ?? ""}${stop.flip}${stop.byway ?? ""}`);
     walk(r);
+    crowd(r);
   }
 }
 console.log(`${many} roads, ${rooms} rooms, ${shapes.size} different ones, ${secrets} side trips`);
