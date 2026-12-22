@@ -6,18 +6,18 @@
   nothing here changes when it does.
 */
 
-import { Surface, paint, tables, IDX, bayer } from "./pixels.js?v=k3";
-import { draw, drawPal, PALS } from "./beasts.js?v=k3";
-import { drawSmall, setHero } from "./people.js?v=k3";
-import { thing, panel } from "./pictures.js?v=k3";
-import { small } from "./icons.js?v=k3";
+import { Surface, paint, tables, IDX, bayer } from "./pixels.js?v=k2";
+import { draw, drawPal, PALS } from "./beasts.js?v=k2";
+import { drawSmall, setHero } from "./people.js?v=k2";
+import { thing, panel } from "./pictures.js?v=k2";
+import { small } from "./icons.js?v=k2";
 
 let Look = null;
 let backdrop = null; // the old painted places, until the new ones land
 export async function loadLook() {
   if (Look !== null) return;
-  try { ({ backdrop } = await import("./scenes.js?v=k3")); } catch { backdrop = null; }
-  try { const m = await import("./look.js?v=k3"); Look = m.Look || m; if (Look.load) await Look.load(); } catch { Look = false; }
+  try { ({ backdrop } = await import("./scenes.js?v=k2")); } catch { backdrop = null; }
+  try { const m = await import("./look.js?v=k2"); Look = m.Look || m; if (Look.load) await Look.load(); } catch { Look = false; }
 }
 const has = (name) => !!Look && (Look.has ? Look.has(name) : true);
 
