@@ -65,7 +65,7 @@ export class MapView {
       const [dx, dy] = y <= 1 ? [0, -1] : y >= p.h - 2 ? [0, 1] : x <= 1 ? [-1, 0] : x >= p.w - 2 ? [1, 0] : [0, 0];
       if (!dx && !dy) continue;
       const at = (a, b) => (grid[b + PY] && grid[b + PY][a + PX] !== undefined ? grid[b + PY][a + PX] : null), here = at(x, y), road = here === "pier" ? "pier" : p.look === "seaside" || p.look === "cave" ? "floor" : "path";
-      for (let n = 0; n <= Math.max(PX, PY); n += 1) for (let q = -1; q <= 1; q += 1) { const [a, b] = [x + dx * n + (dy ? q : 0), y + dy * n + (dx ? q : 0)]; const was = at(a, b); if (was === null || ["water", "pier"].includes(was)) continue; if (n === 0 && !q && !["edge", "wall"].includes(was)) continue; if (["edge", "wall"].includes(was) || !q) grid[b + PY][a + PX] = q ? "floor" : road; }
+      for (let n = 0; n <= Math.max(PX, PY); n += 1) for (let q = -1; q <= 1; q += 1) { const off = n ? [0, 1, 1, 1, 0, 0, 0, 1][(n - 1) % 8] * (x > p.w / 2 ? -1 : 1) : 0; const [a, b] = [x + dx * n + (dy ? q + off : 0), y + dy * n + (dx ? q + off : 0)]; const was = at(a, b); if (was === null || ["water", "pier"].includes(was)) continue; if (n === 0 && !q && !["edge", "wall"].includes(was)) continue; if (["edge", "wall"].includes(was) || !q) grid[b + PY][a + PX] = q ? "floor" : road; }
     }
     // A road leans one way and then the other, two squares wide, so its sides run on the diagonal.
     if (!p.under && !["inside", "halls", "cellars", "dawnspire", "cave"].includes(p.look)) {

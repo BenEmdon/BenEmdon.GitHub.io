@@ -92,11 +92,17 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
   // ---- what can't be walked on: a top, a lip, and a front you can see. Hedges and woods are heaps of leaves.
   const FH = brick ? 14 : 17, woods = look.leafy ? heap(W, H, (x, y) => at(solid, x, y), { r: look.woods ? 13 : 9, seed: S % 97, calm: 1, lift: (x, y) => { let k = 1; while (k < 9 && at(solid, x, y + k) > 0.5) k++; let u = 1; while (u < 7 && at(solid, x, y - u) > 0.5) u++; return (k < 9 ? -0.3 + k * 0.03 : 0) + (u < 7 ? 0.16 : 0); } }) : null;
   const inS = woods ? (x, y) => y >= H || woods[Math.max(0, y) * W + Math.max(0, Math.min(W - 1, x))] >= 0 : (x, y) => y >= H ? true : at(solid, x, y) > 0.5;
+  // A strip of rock with ground above it and ground below it is a step up: all of it is the front, and the ground above ends at its lip.
+  const STEP = 44, riser = (x, y) => { let u = 1; while (u < STEP && inS(x, y - u)) u++; if (u >= STEP || y - u < 0) return 0; let d = 1; while (u + d <= STEP && inS(x, y + d)) d++; return u + d <= STEP && y + d < H ? [u, d] : 0; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!inS(x, y)) { let d = 0; for (let k = 1; k <= 6; k++) if (inS(x - (k >> 1), y - k)) { d = k; break; } if (d && dith(x, y) > (d - 4.5) / 4) p.set(x, y, at(path, x, y) > 0.5 ? P[2] : laid === 'lawn' ? mk : at(water, x, y) > 0.5 ? Q[0] : mk); continue; }
     if (woods) { p.set(x, y, E[woods[y * W + x]]); continue; }
     let f = 0; for (let k = 1; k <= FH; k++) if (!inS(x, y + k)) { f = k; break; }
-    const top = !inS(x, y - 1), side = !inS(x - 1, y) || !inS(x + 1, y); let c;
+    const up = brick ? 0 : riser(x, y); if (up) { // the lip is the colour of the ground up there
+      if (up[0] <= 3) { p.set(x, y, up[0] === 1 ? E[5] : up[0] === 2 ? F[0] : E[0]); continue; }
+      f = ((up[1] - 1) % 15) + 1; if (f > 12 && up[1] > 15) f = 12;
+    }
+    const top = !up && !inS(x, y - 1), side = !inS(x - 1, y) || !inS(x + 1, y); let c;
     if (f) { // a front: bricks, or bands of rock
       if (side || f === 1) c = E[0]; else if (f === FH) c = E[5]; else if (f === FH - 1) c = E[4];
       else if (brick) { const r = Math.floor(y / 5); c = y % 5 === 4 || (x + (r % 2) * 5) % 10 === 0 ? E[1] : tone(x, y, 1 - f / FH + (hash(Math.floor((x + (r % 2) * 5) / 10), r, S) - 0.5) * 0.4, [E[4], E[3], E[2]], 0.9); }
