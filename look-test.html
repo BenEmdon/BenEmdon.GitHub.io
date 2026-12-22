@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Look test</title>
+<style>body{margin:0;background:#221a30;color:#eee;font:14px sans-serif}canvas{image-rendering:pixelated;display:block}</style>
+<canvas id="c"></canvas><pre id="e"></pre>
+<script type="module">
+import { Look } from "./assets/js/game/look.js";
+const q = new URLSearchParams(location.search), c = document.getElementById("c"), x = c.getContext("2d");
+const K = { ".": "floor", ",": "path", "#": "edge", "~": "water", '"': "hide", "=": "pier", "%": "wet", o: "hole" };
+const M = ['##################','####....####...###','##........#.....##','#....,,,,......."#','.....,..,,.....""#','.,,,,,...,,.....""','.........,,......"','..~~~.....,,......','.~~~~~.....,,,,,,,','.~~~~~~......,,...','..~~~~.........."#','#...~.....""...""#','##.......""""..###','########""########'];
+try { await Look.load(); } catch (e) { document.getElementById("e").textContent = e.stack; }
+const area = q.get("area") || "wick", tree = { desert: "palm", seaside: "palm", forest: "tree-deep", field: "tree-autumn" }[area] || "tree";
+const room = { id: "t" + area, look: area, hour: q.get("hour") || "day", dark: +q.get("dark") || 0, w: 18, h: 14, kinds: M.map((r) => [...r].map((k) => K[k])), things: [["prop/" + tree, 12, 2], ["prop/" + tree, 2, 3], ["prop/bigrock", 6, 8, 2], ["prop/lamp", 10, 3, 1, "lit"], ["prop/bush", 8, 5], ["prop/chest", 15, 10], ["prop/fire", 4, 11], ["prop/house", 13, 5, 3]].map(([name, x, y, w = 1, act]) => ({ name, x, y, w, h: 1, act })) };
+c.width = 288; c.height = 224; const z = +q.get("z") || 3; c.style.width = 288 * z + "px";
+let t0 = performance.now(); const go = (t) => { x.clearRect(0, 0, 288, 224); const u = (t / 25) % 288; Look.scene(x, room, t, [{ name: "map/hero-her", x: u, y: 140, act: "walk", dir: "right", t, gear: q.get("gear")?.split(","), neck: q.get("neck") ? "#" + q.get("neck") : null }, { name: "map/baker", x: 190, y: 60, act: "stand" }, { name: "map/pip", x: 210, y: 120, act: "cheer", t }, { name: "map/" + (q.get("who") || "vulture"), x: 130, y: 200, act: "walk", dir: "left", t }], { lights: [{ x: u, y: 125, r: 50 }] }); requestAnimationFrame(go); }; requestAnimationFrame(go);
+window.ok = 1;
+</script>
