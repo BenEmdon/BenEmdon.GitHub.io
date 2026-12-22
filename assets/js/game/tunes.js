@@ -28,7 +28,7 @@
   score.js explains the shorthand.
 */
 
-import { song, shelf, play, pad, bass, under, same, thread, answer, beat, bend, jingle, tuneSteps } from "./score.js?v=n8";
+import { song, shelf, play, pad, bass, under, same, thread, answer, beat, bend, jingle, tuneSteps } from "./score.js?v=n9";
 
 export { tuneSteps };
 
@@ -594,7 +594,7 @@ const cellars = () => {
   const DA = [bend(A, M, [2]), "Am Fmaj7 Bb/D,Bb/D,Bb/D,F/A E7sus4,E7 | Am7 C/G Am E7sus4,E7"];
   const DZ = [bend(Z, M, [2]), "Am Fmaj7/A Bb/D,Bb/D,Bb/D,F/A E7sus4,E7/G# | Am7/G C/G Am7,E7sus4 Am"];
   return song({
-    name: "What the Drain Said", where: "The cellars, and the buried ruins", by: "New", tempo: 84, bar: 16, mode: "A B C D E F G", hall: 1.5, fight: "duel", calm: true,
+    name: "What the Drain Said", where: "The cellars", by: "New", tempo: 84, bar: 16, mode: "A B C D E F G", hall: 1.5, fight: "duel", calm: true,
     full: [
       { intro: true, chords: "Amadd9 Fmaj7/A", band: { dulcimer: [8, play(WET)], glass: [5, play("-/10 6/2 5/4", { 2: "-/6 7/2 6/8" })], drum: [2, beat("b---------w---w-")] } },
       { chords: CA, band: { pan: [10, A], dulcimer: [8, play(WET)], cello: [7, thread(46, 60)], glass: [5, play(["-/10 6/2 5/4", "-/14 7/2", "-/6 5/2 6/8", "-/16"])], drum: [2, beat(["b---------w---w-", "b-----w-------w-"])] } },

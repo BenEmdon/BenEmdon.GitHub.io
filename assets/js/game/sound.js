@@ -35,7 +35,7 @@
   the rest is made ahead and waits.
 */
 
-import { TUNES, JINGLES, tuneSteps } from "./tunes.js?v=n8";
+import { TUNES, JINGLES, tuneSteps } from "./tunes.js?v=n9";
 
 const AUDIO = new URL("../../audio/", import.meta.url).href;
 const FILES = {
@@ -59,7 +59,7 @@ const MUTED = "lamplight-quiet"; // where the sound button's last answer is kept
 // or in tunes.js keeps whatever's on.
 const PLACES = {
   home: "kingdom", wick: "kingdom", nearly: "town", lowdamp: "town", underbough: "town", lastorders: "town",
-  dunes: "desert", ruins: "cellars", beach: "seaside", field: "meadow", bigfield: "meadow", raft: "field", river: "field",
+  dunes: "desert", ruins: "desert", tide: "seaside", water: "seaside", beach: "seaside", field: "meadow", bigfield: "meadow", raft: "field", river: "field",
   quiet: "camp", rest: "camp", shrine: "camp", side: "cave", gardens: "grounds", castle: "halls", spire: "tower", dawnspire: "tower",
   landlord: "boss", captain: "boss", tangle: "boss", undertow: "boss", pond: "pondman", asleep: "rest", driven: "gone", ending: "won",
 };
@@ -112,7 +112,7 @@ async function recordings() {
 async function hire() {
   const raw = await recordings();
   try {
-    const worker = new Worker(new URL("./band-worker.js?v=n8", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./band-worker.js?v=n9", import.meta.url), { type: "module" });
     await new Promise((yes, no) => {
       const late = setTimeout(() => no(new Error("no answer")), 8000);
       worker.onerror = (e) => { clearTimeout(late); no(e); };
@@ -125,7 +125,7 @@ async function hire() {
     worker.onerror = () => { for (const w of waiting.values()) w.no(new Error("the band stopped")); waiting.clear(); };
     return (id, take) => new Promise((yes, no) => { job += 1; waiting.set(job, { yes, no }); worker.postMessage({ job, id, take }); });
   } catch {
-    const { perform, tuneUp } = await import("./band.js?v=n8");
+    const { perform, tuneUp } = await import("./band.js?v=n9");
     const sets = tuneUp(raw);
     return async (id, take) => perform((TUNES[id] || JINGLES[id]).takes[take], sets);
   }
@@ -218,8 +218,11 @@ export class Sound {
     else this.ctx.resume().catch(() => {});
   }
 
-  // Where we are: anything in PLACES, or a tune's own name.
-  scene(place) {
+  // Where we are: anything in PLACES, or a tune's own name. Or a whole
+  // room, and it works out which: a town has the towns' tune wherever it
+  // is, and so has somewhere quiet, and everywhere else has its area's.
+  scene(where) {
+    const place = where && typeof where === "object" ? { town: "town", quiet: "quiet", cave: "cave", side: "side", home: "home" }[where.type] || where.area : where;
     let name = place;
     if (place) {
       const key = String(place).toLowerCase().replace(/[^a-z]/g, "");
