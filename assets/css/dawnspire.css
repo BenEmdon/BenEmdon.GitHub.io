@@ -47,7 +47,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw:has(.lf) .dw-sound { display: none; }
 
 /* ---------- the row underneath ---------- */
-.dw-bar { flex: none; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; min-height: 40px; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); background: var(--night); border-top: 2px solid var(--night-3); }
+.dw-bar { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px; box-sizing: border-box; height: calc(66px + env(safe-area-inset-bottom)); overflow: hidden; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); background: var(--night); border-top: 2px solid var(--night-3); }
 .dw-bar .lf-btn { min-height: 40px; font-size: 15px !important; }
 .dw-bar .lf-btn--sm { background: var(--night-2); color: var(--cream) !important; border-color: var(--night-3); }
 .dw-bar .lf-btn[aria-pressed="true"] { background: var(--sun); color: var(--ink) !important; }

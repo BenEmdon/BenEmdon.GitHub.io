@@ -275,16 +275,18 @@ export function room(run, road, stop) {
 }
 
 // How many separate bits of ground there are.
+const SHUT = new Set(["#", "o", "b", "X", "H", "~", "S"]);
+const pile = new Int32Array(8192);
 function pieces(p) {
-  const seen = new Set();
+  const { w, h } = p, W = w + 2, open = new Uint8Array(W * (h + 2));
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) if (!SHUT.has(p.t[y][x])) open[(y + 1) * W + x + 1] = 1;
   let n = 0;
-  const dry = (x, y) => p.t[y] && p.t[y][x] !== undefined && !["#", "o", "b", "X", "H", "~", "S"].includes(p.t[y][x]);
-  for (let y = 0; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) {
-    if (!dry(x, y) || seen.has(y * p.w + x)) continue;
+  for (let i = W; i < open.length - W; i += 1) {
+    if (!open[i]) continue;
     n += 1;
-    const edge = [[x, y]];
-    seen.add(y * p.w + x);
-    while (edge.length) { const [a, b] = edge.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (b + dy) * p.w + a + dx; if (dry(a + dx, b + dy) && !seen.has(k)) { seen.add(k); edge.push([a + dx, b + dy]); } } }
+    let top = 0;
+    pile[top++] = i; open[i] = 0;
+    while (top) { const k = pile[--top]; for (const d of [1, -1, W, -W]) if (open[k + d]) { open[k + d] = 0; pile[top++] = k + d; } }
   }
   return n;
 }
@@ -308,7 +310,8 @@ function slant(p, rng) {
   const deep = Math.min(5, (p.w - 5) >> 1);
   const wall = (x, y) => p.t[y] && p.t[y][x] === "#";
   // A bit more wall, if nothing's lost by it.
-  const fill = (cells) => { const was = []; const before = pieces(p); for (const [x, y] of cells) if (y > OY && y < p.h - 1 && x > 0 && x < p.w - 1 && can(x, y)) { was.push([x, y, p.t[y][x]]); p.t[y][x] = "#"; } if (was.length && pieces(p) !== before) for (const [x, y, c] of was) p.t[y][x] = c; };
+  const before = pieces(p); // and it stays that many, whatever's filled in
+  const fill = (cells) => { const was = []; for (const [x, y] of cells) if (y > OY && y < p.h - 1 && x > 0 && x < p.w - 1 && can(x, y)) { was.push([x, y, p.t[y][x]]); p.t[y][x] = "#"; } if (was.length && pieces(p) !== before) for (const [x, y, c] of was) p.t[y][x] = c; };
   for (const side of [1, -1]) {
     let d = rng.int(3);
     let go = 1;
@@ -316,7 +319,6 @@ function slant(p, rng) {
       const from = side > 0 ? 1 : p.w - 2;
       const want = Math.max(d, deep - 1 - (y - OY), 2 - (p.h - 2 - y));
       const was = [];
-      const before = pieces(p);
       for (let k = 0; k < want; k += 1) { const x = from + side * k; if (p.t[y][x] === "#") continue; if (!can(x, y) || p.t[y][x - side] !== "#") break; was.push([x, p.t[y][x]]); p.t[y][x] = "#"; }
       if (was.length && pieces(p) !== before) for (const [x, c] of was) p.t[y][x] = c; // that would have cut something off
       d += go;

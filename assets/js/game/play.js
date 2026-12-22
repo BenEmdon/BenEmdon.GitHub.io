@@ -111,9 +111,9 @@ export class Game {
     this.busy = false;
     this.mode = "walk";
     this.ui.shut();
-    this.fade = 16;
+    this.fade = this.fadeGoal = 16;
     this.enter(this.road.rows[0][0], true);
-    this.fadeTo(0);
+    this.dry().then(() => this.fadeTo(0));
     this.wake();
   }
 
@@ -127,9 +127,9 @@ export class Game {
     this.busy = false;
     this.mode = "walk";
     this.ui.shut();
-    this.fade = 16;
+    this.fade = this.fadeGoal = 16;
     this.enter(stop, false, d);
-    this.fadeTo(0);
+    this.dry().then(() => this.fadeTo(0));
   }
 
   // Saved on the way in, and after everything that matters.
@@ -152,8 +152,11 @@ export class Game {
     const { run } = this;
     this.stop = stop;
     run.step = stop.step;
+    const old = this.room;
     this.room = (this.ahead && this.ahead.get(stop.id)) || Road.room(run, this.road, stop);
+    if (this.view.forget) for (const r of [old, ...(this.ahead ? this.ahead.values() : [])]) if (r && r !== this.room) for (const p of Object.values(r.floors)) this.view.forget(p);
     this.ahead = new Map();
+    this.looked = this.tick;
     for (const [name, p] of Object.entries(this.room.floors)) { const d = saved && saved.floors && saved.floors[name]; if (d) this.putBack(p, d); }
     this.room.at = (saved && saved.floor) || (stop.type === "home" && !this.past.wokeOnce ? "house" : "main");
     this.place = this.room.floors[this.room.at];
@@ -200,7 +203,7 @@ export class Game {
       for (let k = 0; k < 3 && sees(); k += 1) { f.face = C.TURN[f.face]; f.dir = f.face; f.wait = Math.max(f.wait, 80); }
       if (Math.abs(f.x - h.x) + Math.abs(f.y - h.y) < 3) f.wait = Math.max(f.wait, 110);
     }
-    this.view.ready(this.place);
+    this.view.ready(this.place, true);
     this.snapCam();
     this.tune();
     this.ui.refresh();
@@ -218,9 +221,14 @@ export class Game {
   }
 
   tune() {
-    this.band("night", ["night", "deep"].includes(this.place.hour) ? 1 : 0);
-    this.band("scene", this.tuneName());
-    this.listen();
+    // A moment after the picture, so the two don't both want the same frame.
+    clearTimeout(this.tuning);
+    this.tuning = setTimeout(() => {
+      if (!this.place || this.mode === "title") return;
+      this.band("night", ["night", "deep"].includes(this.place.hour) ? 1 : 0);
+      this.band("scene", this.tuneName());
+      this.listen();
+    }, 40);
   }
 
   // How the music feels: what's near, and whether it's seen you.
@@ -243,8 +251,8 @@ export class Game {
     const key = Object.keys(this.place.links).find((k) => this.place.links[k] === l);
     this.halt();
     this.noise(l.name === "gap" ? "rustle" : l.name === "door" || l.name === "house-door" ? "door" : "climb");
-    await this.fadeTo(16);
     const other = this.room.floors[l.to];
+    await Promise.all([this.fadeTo(16), this.view.ready(other, true)]);
     const end = other.links[key];
     this.room.at = l.to;
     this.place = other;
@@ -273,6 +281,8 @@ export class Game {
     this.noise("door");
     const from = this.stop;
     this.past3(this.place);
+    // Whatever's next is nearly always painted by now. If not, you wait at the edge with the picture still on.
+    await this.view.ready(this.peek(next).floors.main, true);
     const inside = (s) => ["halls", "cellars", "dawnspire"].includes(s.area) || s.type === "cave";
     if (from.type !== "home" && from.type !== "cave" && next.type !== "cave" && inside(from) === inside(next) && !this.ui.reduced && this.view.snap) await this.slideTo(next);
     else {
@@ -319,14 +329,22 @@ export class Game {
     this.cam.y = goal;
   }
 
-  // While you're standing about, the next room gets painted.
+  // The floor you're on, painted and ready to be looked at.
+  dry() { return this.view.ready(this.place, true); }
+
+  peek(next) {
+    this.ahead = this.ahead || new Map();
+    if (!this.ahead.has(next.id)) this.ahead.set(next.id, Road.room(this.run, this.road, next));
+    return this.ahead.get(next.id);
+  }
+
+  // Soon after you come in, what's next starts being painted: this room's other floors, then the rooms after.
   lookAhead() {
-    if (!this.view.snap || this.busy || this.goal || this.keys.length) return;
-    const next = Road.following(this.road, this.stop).find((s) => !(this.ahead = this.ahead || new Map()).has(s.id));
-    if (!next) return;
-    const room = Road.room(this.run, this.road, next);
-    this.ahead.set(next.id, room);
-    this.view.ready(room.floors.main);
+    if (!this.view.snap || this.busy) return;
+    const left = Object.values(this.room.floors).find((p) => !p.seen);
+    if (left) { this.view.ready(left); return; }
+    const next = Road.following(this.road, this.stop).find((s) => !s.end && !(this.ahead && this.ahead.has(s.id)));
+    if (next) this.view.ready(this.peek(next).floors.main);
   }
 
   // Loud Shoes wear out once you've crept past three of them.
@@ -1060,7 +1078,7 @@ export class Game {
     this.w.stats.ticks += 1;
     const p = this.place;
     this.idle = this.hero.go > 0 ? 0 : (this.idle || 0) + 1;
-    if (this.idle === 40 || this.idle === 90) this.lookAhead();
+    if (this.tick - (this.looked || 0) >= 24) { this.looked = this.tick; this.lookAhead(); }
     if (p.glim) p.torchAt = this.run.torchUp ? [this.hero.x, this.hero.y] : null;
     if (this.plank) this.holding();
     if (p.chimes && this.tick % 96 === 0) this.ring(p);

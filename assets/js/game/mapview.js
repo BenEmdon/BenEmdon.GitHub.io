@@ -37,6 +37,10 @@ const STANDS = { sweeper: "gardener", "net-mender": "maid" }; // till they're dr
 const houseOf = (p, o) => (p.type === "home" ? (o.mine ? "house-red" : o.hers ? "house-rose" : "house-blue") : p.look === "seaside" ? (p.type === "town" ? "house-stilt" : "house-teal") : p.look === "desert" ? "house-sand" : `house-${["straw", "teal", "blue", "rose"][o.tone % 4 || 0]}`);
 const LINK = { ladder: "ladder", roof: "buried-roof", door: "door", well: "well", hatch: "ladder-down", "cave-mouth": "cave" };
 
+const keep = (p, key, value) => Object.defineProperty(p, key, { value, enumerable: false, configurable: true, writable: true });
+
+const dusk = []; // the dark coming in, a dot at a time
+
 export class MapView {
   constructor(canvas) {
     this.canvas = canvas;
@@ -56,7 +60,24 @@ export class MapView {
   room(p, flood = false) {
     const key = flood ? "seen2" : "seen";
     const stamp = `${p.gone.length}.${p.wet ? p.lever : 0}`;
-    if (p[key] && p[key].stamp === stamp) return p[key];
+    const now = p[key];
+    if (now && now.stamp === stamp) return now;
+    // Something's changed in a room you're looking at: the old ground stays till the new one's dry.
+    if (now && now._look) {
+      const next = p[`${key}Next`];
+      if (!next || next.stamp !== stamp) {
+        const o = this.lay(p, flood, stamp);
+        keep(p, `${key}Next`, o);
+        Look.prepare(o, true).then(() => { if (p[`${key}Next`] === o) { keep(p, `${key}Next`, null); keep(p, key, o); Look.forget(now); } });
+      }
+      return now;
+    }
+    const o = this.lay(p, flood, stamp);
+    keep(p, key, o);
+    return o;
+  }
+
+  lay(p, flood, stamp) {
     const k = kinds(p, flood);
     const grid = [];
     for (let y = -PY; y < p.h + PY; y += 1) { const row = []; for (let x = -PX; x < p.w + PX; x += 1) row.push(p.look === "inside" ? "floor" : k[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))].replace("house", p.type === "town" && p.look === "seaside" ? "pier" : "floor")); grid.push(p.look === "seaside" ? row.map((c) => (c === "path" ? "floor" : c)) : row); }
@@ -78,12 +99,14 @@ export class MapView {
       }
     }
     const o = { id: p.id, seed: p.id, look: LOOKS[p.look] ? p.look : p.look === "inside" ? "halls" : p.look === "dawnspire" ? "spire" : "wick", hour: p.under || p.look === "inside" || p.glim ? "day" : p.way === "party" ? "sunset" : p.hour, dark: p.under ? 0.9 : p.glim ? 0.62 : 0, w: p.w + PX * 2, h: p.h + PY * 2, kinds: grid, stamp, things: [] };
-    Object.defineProperty(p, key, { value: o, enumerable: false, configurable: true, writable: true });
     return o;
   }
 
   // Paint it before anybody's looking, so walking in doesn't stutter.
-  ready(p) { Look.ground(this.room(p)); if (p.tide) Look.ground(this.room(p, true)); }
+  ready(p, now = false) { return Promise.all([Look.prepare(this.room(p), now), p.tide ? Look.prepare(this.room(p, true), now) : null]); }
+
+  // A room you've left: its paint can go.
+  forget(p) { for (const key of ["seen", "seen2", "seenNext", "seen2Next"]) if (p[key]) { Look.forget(p[key]); keep(p, key, null); } }
 
   // What's on the screen, kept, for sliding away.
   snap() { const c = document.createElement("canvas"); c.width = this.w; c.height = this.h; c.getContext("2d").drawImage(this.canvas, 0, 0); return c; }
@@ -119,6 +142,7 @@ export class MapView {
     const shake = g.shake > 0 ? ((tick >> 1) % 2 ? 1 : -1) * Math.ceil(g.shake / 6) : 0;
     const cx = (this.cx = Math.round(g.cam.x) + shake);
     const cy = (this.cy = Math.round(g.cam.y));
+    if (g.fade >= 16 && !g.slide) return; // it's black anyway
     const t = (tick * 1000) / 60;
     const room = this.room(p);
     ctx.translate(PX * -T - cx, PY * -T - cy);
@@ -480,9 +504,11 @@ export class MapView {
   fade(n) {
     if (n <= 0) return;
     const { ctx, w, h } = this;
-    const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
     ctx.fillStyle = "#0b0a14";
-    if (n >= 16) { ctx.fillRect(0, 0, w, h); return; }
-    for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) if (B[(((y >> 2) & 3) << 2) | ((x >> 2) & 3)] < n) ctx.fillRect(x, y, 4, 4);
+    if (n < 16) {
+      if (!dusk[n]) { const c = document.createElement("canvas"); c.width = c.height = 16; const x = c.getContext("2d"); x.fillStyle = "#0b0a14"; [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].forEach((v, i) => { if (v < n) x.fillRect((i & 3) * 4, (i >> 2) * 4, 4, 4); }); dusk[n] = c; }
+      ctx.fillStyle = ctx.createPattern(dusk[n], "repeat");
+    }
+    ctx.fillRect(0, 0, w, h);
   }
 }
