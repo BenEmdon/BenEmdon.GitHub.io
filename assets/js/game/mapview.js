@@ -23,6 +23,7 @@ const TALLS = { wick: ["tree", "fruit", "tree"], desert: ["palm", "rock-pink", "
 const LOWS = { wick: ["crate", "barrel"], desert: ["pot", "crate"], seaside: ["lobster-pot", "barrel", "crate"], forest: ["stump", "bush"], field: ["crate", "bush2"], cave: ["rock"], ruins: ["pot"], inside: ["crate"], halls: ["crate"], cellars: ["crate"], spire: ["crate"] };
 const grain = (x, y, s = 1) => { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const pickOf = (list, x, y) => list[Math.floor(grain(x, y, 9) * list.length)];
+const STANDS = { sweeper: "gardener", "net-mender": "maid" }; // till they're drawn
 const LINK = { ladder: "ladder", roof: "buried-roof", door: "door", well: "well", hatch: "ladder-down", "cave-mouth": "cave" };
 
 export class MapView {
@@ -47,7 +48,7 @@ export class MapView {
     if (p[key] && p[key].stamp === stamp) return p[key];
     const k = kinds(p, flood);
     const grid = [];
-    for (let y = -PY; y < p.h + PY; y += 1) { const row = []; for (let x = -PX; x < p.w + PX; x += 1) row.push(k[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))].replace("house", "floor")); grid.push(row); }
+    for (let y = -PY; y < p.h + PY; y += 1) { const row = []; for (let x = -PX; x < p.w + PX; x += 1) row.push(k[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))].replace("house", p.type === "town" && p.look === "seaside" ? "pier" : "floor")); grid.push(row); }
     const o = { id: p.id, seed: p.id, look: LOOKS[p.look] ? p.look : p.look === "inside" ? "halls" : p.look === "dawnspire" ? "spire" : "wick", hour: p.under || p.look === "inside" ? "day" : p.hour, dark: p.under ? 0.9 : 0, w: p.w + PX * 2, h: p.h + PY * 2, kinds: grid, stamp, things: [] };
     Object.defineProperty(p, key, { value: o, enumerable: false, configurable: true, writable: true });
     return o;
@@ -109,7 +110,7 @@ export class MapView {
       const [bx, by] = [b.x + (b.fx - b.x) * u, b.y + (b.fy - b.y) * u];
       thing("boat", bx, by + (Math.sin(tick / 26 + b.x) > 0.5 ? 1 / T : 0), b.w, 1, null, {}, -15);
     }
-    for (const o of p.people) if (!o.off) put(`map/${o.who}`, X(o.x), Y(o.y), { act: o.act || "stand", dir: DIR[o.dir || "d"], t: o.since ? t - o.since : t + o.x * 170 });
+    for (const o of p.people) if (!o.off) put(`map/${Look.has(`map/${o.who}`) ? o.who : STANDS[o.who] || o.who}`, X(o.x), Y(o.y), { act: o.act || "stand", dir: DIR[o.dir || "d"], t: o.since ? t - o.since : t + o.x * 170 });
     for (const o of p.animals || []) if (!o.off) { const u = o.go > 0 ? o.go / (o.pace || 12) : 0; put(`map/${o.who}`, X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u), { act: o.go > 0 ? "walk" : o.act || "stand", dir: DIR[o.dir], t: t + o.x * 170 }); }
     const marks = [];
     for (const f of p.foes) if (!f.gone && f.state !== "lurk") {
