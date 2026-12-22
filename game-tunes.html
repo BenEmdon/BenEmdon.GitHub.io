@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Tunes from Lamplight Keep · Ben Emdon</title>
+    <meta
+      name="description"
+      content="Every tune in Lamplight Keep, a small game, and where each one plays."
+    />
+    <!-- An experiment, kept unlisted while it is reviewed. -->
+    <meta name="robots" content="noindex" />
+
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" />
+
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#1f3fb5" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1747" />
+
+    <!-- The shared chrome (assets/js/chrome.js): one definition of
+         the pieces every page carries. The pre-paint theme read and
+         the GoatCounter config run from its head; the boot screen,
+         both nav rows, the scene controls, the footer, and the keys
+         panel are rendered from it below. A plain script, not a
+         module: it has to be loaded before the body parses. -->
+    <script src="assets/js/chrome.js?v=20261222-gamenav"></script>
+
+    <link rel="stylesheet" href="assets/css/fonts.css" />
+
+    <link rel="stylesheet" href="assets/css/tokens.css?v=20261216-pixel2" />
+    <link rel="stylesheet" href="assets/css/base.css?v=20261122h" />
+    <link rel="stylesheet" href="assets/css/layout.css?v=20261216-pixel2" />
+    <link rel="stylesheet" href="assets/css/components.css?v=20261216-pixel2" />
+    <link rel="stylesheet" href="assets/css/cobalt.css?v=mcolor3" />
+    <link rel="stylesheet" href="assets/css/game.css?v=k1" />
+    <!-- Visit counting: GoatCounter; the config lives in chrome.js. -->
+    <script
+      data-goatcounter="https://benemdon.goatcounter.com/count"
+      async
+      src="https://gc.zgo.at/count.js"
+    ></script>
+  </head>
+
+  <body>
+    <!-- The boot screen, rendered by the shared chrome. -->
+    <script>window.SiteChrome && SiteChrome.boot()</script>
+    <script type="module">
+      import { openBootEarly } from "./assets/js/boot.js?v=20261122s";
+      openBootEarly();
+    </script>
+
+    <main class="page">
+      <header>
+        <h1>
+          <span class="sr-only">Tunes from the game</span>
+          <pre class="wordmark" aria-hidden="true">███████    █████    ███    ███   ███████
+██        ██   ██   ████  ████   ██
+██  ███   ███████   ██ ████ ██   █████
+██   ██   ██   ██   ██  ██  ██   ██
+███████   ██   ██   ██      ██   ███████</pre>
+        </h1>
+      </header>
+
+      <script>window.SiteChrome && SiteChrome.sceneControl(true)</script>
+      <script>window.SiteChrome && SiteChrome.nav("top")</script>
+
+      <pre class="divider" aria-hidden="true">░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
+
+      <section class="section">
+        <h2 class="section__title" id="tunes"><span class="prompt" aria-hidden="true">$</span> tunes<a class="anchor" href="#tunes" aria-label="Link to this section">#</a></h2>
+        <p>
+          The music in <a href="game.html">Lamplight Keep</a>. The four areas
+          have a second layer for when somebody's seen you, and it comes in
+          over whatever's playing.
+        </p>
+        <ul class="tunes" data-tunes></ul>
+      </section>
+
+      <pre class="divider" aria-hidden="true">░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
+
+      <script>window.SiteChrome && SiteChrome.nav("bottom")</script>
+      <script>window.SiteChrome && SiteChrome.footer()</script>
+    </main>
+
+    <script>window.SiteChrome && SiteChrome.keys([["1","tunes"]])</script>
+
+    <script type="module" src="assets/js/game-tunes.js?v=k1"></script>
+    <script type="module" src="assets/js/keycaps.js?v=mcolor3"></script>
+  </body>
+</html>

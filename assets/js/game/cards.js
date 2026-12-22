@@ -1,450 +1,285 @@
 /*
-  Lamplight Below: the cards, the shades, and the rules between them.
+  Lamplight Keep: what's in the bag, and what you can pick up.
 
-  No drawing and no DOM in here, so the whole game of cards can be run
-  from a script, which is how the numbers were tuned.
-
-  A meeting with a shade ends one of two ways. Light takes its gloom to
-  nothing, or its wish is granted and it goes on its own. Neither one is
-  a fight: nothing down there is trying to win.
+  Five damage types in a ring, each one good against the next. Cards are
+  written as data: a list of things they do, with a plain and an upgraded
+  number for each, so the words on a card, the preview over an enemy and
+  the rules can't disagree. Nothing in here touches the page.
 */
+
+export const TYPES = {
+  fire: { name: "Fire", verb: "burns" },
+  root: { name: "Root", verb: "grounds" },
+  storm: { name: "Storm", verb: "shocks" },
+  steel: { name: "Steel", verb: "shatters" },
+  frost: { name: "Frost", verb: "douses" },
+};
+export const RING = ["fire", "root", "storm", "steel", "frost"];
+export const beats = (t) => RING[(RING.indexOf(t) + 1) % 5];
+export const beatenBy = (t) => RING[(RING.indexOf(t) + 4) % 5];
+
+// How much an attack of one type does to a body of another.
+export function matchup(attack, body) {
+  if (!attack || !body) return 1;
+  if (beats(attack) === body) return 2;
+  if (beats(body) === attack) return 0.5;
+  return 1;
+}
+
+// The words that need explaining, explained once, the same everywhere.
+export const WORDS = {
+  block: "Block soaks up damage until your next turn.",
+  burn: "Burn: loses that much HP at the start of its turn, then the burn drops by 1.",
+  chill: "Chill: its hits do that much less. Drops by 1 a turn.",
+  shock: "Shock: every hit on it does that much more. Drops by 1 a turn.",
+  thorns: "Thorns: whoever hits you takes that much back.",
+  power: "Power: all your hits do that much more, for the whole fight.",
+  ally: "An ally stands in front of you, takes hits first, and attacks at the end of your turn.",
+  artifact: "An artifact stays on the table for the whole fight.",
+  once: "Once per fight.",
+};
+
+/* ---------- allies ---------- */
+
+export const ALLIES = {
+  cat: { name: "Stray Cat", hp: 4, atk: 3, type: null },
+  hedgehog: { name: "Hedgehog", hp: 8, atk: 2, type: "root", thorns: 3 },
+  imp: { name: "Candle Imp", hp: 5, atk: 4, type: "fire", burn: 1 },
+  snowman: { name: "Snowman", hp: 14, atk: 3, type: "frost", chill: 1 },
+  cloud: { name: "Small Cloud", hp: 6, atk: 5, type: "storm", all: true },
+  squire: { name: "Squire", hp: 10, atk: 5, type: "steel", guard: 3 },
+  bear: { name: "Bear", hp: 24, atk: 10, type: "root" },
+};
 
 /* ---------- cards ---------- */
 
-// v is the card's numbers, up the same numbers once trimmed. In text,
-// L() is light after everything that changes it, so a card in the hand
-// always says what it will actually do. tool names what the card can do
-// out in the temple, where using it lays it aside until the next floor.
+// n is [plain, upgraded]. `once` cards leave the deck for the fight.
+const hit = (n, more = {}) => ({ do: "hit", n, ...more });
+const give = (what, n, more = {}) => ({ do: what, n, ...more });
+
 export const CARDS = {
-  match: { name: "Match", cost: 1, icon: "match", v: [6], up: [9], text: (v, L) => `Light ${L(v[0])}.`, play: (e, v) => e.light(v[0]) },
-  hands: { name: "Cupped Hands", cost: 1, icon: "hands", v: [5], up: [8], text: (v) => `Shelter ${v[0]}.`, play: (e, v) => e.shield(v[0]) },
+  // what everybody starts with
+  shove: { name: "Shove", kind: "attack", cost: 1, rare: 0, icon: "shove", ops: [hit([6, 9])] },
+  duck: { name: "Duck", kind: "guard", cost: 1, rare: 0, icon: "duck", ops: [give("block", [5, 8])] },
+  bruise: { name: "Bruise", kind: "junk", cost: 0, rare: 0, icon: "bruise", ops: [], text: () => "Can't be played. It's just in the way, and gone after the fight." },
 
-  /* common */
-  longmatch: { name: "Long Match", rare: 1, cost: 1, icon: "match", v: [9], up: [12], text: (v, L) => `Light ${L(v[0])}.`, play: (e, v) => e.light(v[0]) },
-  twin: { name: "Twin Wicks", rare: 1, cost: 1, icon: "twin", v: [4], up: [6], text: (v, L) => `Light ${L(v[0])}, twice.`, play: (e, v) => { e.light(v[0]); e.light(v[0]); } },
-  toss: { name: "Cinder Toss", rare: 1, cost: 1, icon: "toss", v: [5, 3], up: [7, 4], tool: "toss", text: (v, L) => `Light ${L(v[0])}. Ember ${v[1]}.`, play: (e, v) => { e.light(v[0]); e.burn(v[1]); } },
-  coals: { name: "Banked Coals", rare: 1, cost: 1, icon: "coals", v: [5], up: [7], text: (v) => `Ember ${v[0]}.`, play: (e, v) => e.burn(v[0]) },
-  flint: { name: "Flint", rare: 1, cost: 0, icon: "flint", v: [3], up: [6], text: (v, L) => `Light ${L(v[0])}.`, play: (e, v) => e.light(v[0]) },
-  hood: { name: "Hood Up", rare: 1, cost: 1, icon: "hood", v: [8], up: [11], text: (v) => `Shelter ${v[0]}.`, play: (e, v) => e.shield(v[0]) },
-  hum: { name: "Hum", rare: 1, cost: 1, icon: "hum", v: [5, 1], up: [8, 1], text: (v) => `Shelter ${v[0]}. Draw ${v[1]}.`, play: (e, v) => { e.shield(v[0]); e.draw(v[1]); } },
-  step: { name: "Long Step", rare: 1, cost: 1, icon: "step", v: [6, 1], up: [9, 1], tool: "step", text: (v) => `Shelter ${v[0]}. ${v[1]} more spark next turn.`, play: (e, v) => { e.shield(v[0]); e.me.nextSpark += v[1]; } },
-  heave: { name: "Heave", rare: 1, cost: 2, icon: "heave", v: [15], up: [20], tool: "heave", text: (v, L) => `Light ${L(v[0])}.`, play: (e, v) => e.light(v[0]) },
-  shutter: { name: "Shutter", rare: 1, cost: 1, icon: "shutter", v: [5, 5], up: [7, 7], text: (v, L) => `Light ${L(v[0])}. Shelter ${v[1]}.`, play: (e, v) => { e.light(v[0]); e.shield(v[1]); } },
-  breath: { name: "Deep Breath", rare: 1, cost: 1, icon: "breath", v: [2], up: [3], text: (v) => `Draw ${v[0]}. The next card this turn is free.`, play: (e, v) => { e.draw(v[0]); e.me.free += 1; } },
-  glance: { name: "Sidelong Glance", rare: 1, cost: 1, icon: "glance", v: [2, 4], up: [3, 6], text: (v) => `Dazzle ${v[0]}. Shelter ${v[1]}.`, play: (e, v) => { e.dazzle(v[0]); e.shield(v[1]); } },
+  // fire
+  match: { name: "Struck Match", type: "fire", kind: "attack", cost: 1, rare: 1, icon: "match", ops: [hit([7, 10])] },
+  torch: { name: "Torch Swing", type: "fire", kind: "attack", cost: 2, rare: 1, icon: "swing", ops: [hit([12, 16]), give("burn", [2, 3])] },
+  coals: { name: "Hot Coals", type: "fire", kind: "attack", cost: 1, rare: 1, icon: "coals", ops: [give("burn", [5, 7])] },
+  flare: { name: "Flare", type: "fire", kind: "attack", cost: 1, rare: 1, icon: "allatonce", ops: [hit([5, 7], { all: true })] },
+  kindling: { name: "Kindling", type: "fire", kind: "attack", cost: 0, rare: 2, icon: "kindling", ops: [hit([4, 6]), { do: "fx", text: () => "If the enemy is burning, draw a card.", go: (f, c, t) => { if (t && t.burn > 0) f.draw(1); } }] },
+  stoke: { name: "Stoke", type: "fire", kind: "attack", cost: 1, rare: 2, icon: "bellows", ops: [{ do: "fx", text: (c) => (c.up ? "Triple the enemy's burn." : "Double the enemy's burn."), go: (f, c, t) => { if (t && t.burn) f.afflict(t, "burn", t.burn * (c.up ? 2 : 1), true); } }] },
+  brazier: { name: "Brazier", type: "fire", kind: "artifact", cost: 1, rare: 2, icon: "brazier", ops: [{ do: "place", n: [2, 3], text: (n) => `At the start of your turn, every enemy gets burn ${n}.` }] },
+  forge: { name: "Forge", type: "fire", kind: "artifact", cost: 2, rare: 3, icon: "forge", ops: [{ do: "place", n: [3, 5], text: (n) => `Whenever you play a Fire or Steel card, gain ${n} block.` }] },
+  bonfire: { name: "Bonfire", type: "fire", kind: "attack", cost: 3, rare: 3, icon: "bonfire", ops: [hit([15, 20], { all: true }), give("burn", [3, 5], { all: true })] },
 
-  /* uncommon */
-  kindling: { name: "Kindling", rare: 2, cost: 1, rite: true, icon: "kindling", v: [2], up: [3], text: (v) => `Kindle ${v[0]}: every light is ${v[0]} brighter from now on.`, play: (e, v) => { e.me.kindle += v[0]; } },
-  smoke: { name: "Smoke Veil", rare: 2, cost: 1, once: true, icon: "smoke", v: [13], up: [18], tool: "slip", text: (v) => `Shelter ${v[0]}. Burns up.`, play: (e, v) => e.shield(v[0]) },
-  bellows: { name: "Bellows", rare: 2, cost: 1, cost2: 0, icon: "bellows", v: [], up: [], text: () => "Its ember flares now, and stays.", play: (e) => e.flare() },
-  swing: { name: "Lantern Swing", rare: 2, cost: 2, icon: "swing", v: [5, 3], up: [6, 3], text: (v, L) => `Light ${L(v[0])}, three times.`, play: (e, v) => { for (let i = 0; i < v[1]; i += 1) e.light(v[0]); } },
-  song: { name: "Old Song", rare: 2, cost: 1, icon: "song", v: [3], up: [4], text: (v) => `Shelter ${v[0]} for each card played this turn, this one too.`, play: (e, v) => e.shield(v[0] * e.me.played) },
-  flask: { name: "Oil Flask", rare: 2, cost: 1, once: true, icon: "flask", v: [6], up: [9], tool: "oil", text: (v) => `Oil ${v[0]}. Burns up.`, play: (e, v) => e.heal(v[0]) },
-  wind: { name: "Second Wind", rare: 2, cost: 0, once: true, icon: "wind", v: [2], up: [3], text: (v) => `${v[0]} sparks. Burns up.`, play: (e, v) => { e.me.spark += v[0]; } },
-  steady: { name: "Steady Hands", rare: 2, cost: 1, rite: true, icon: "steady", v: [3], up: [4], text: (v) => `Shelter ${v[0]} at the start of every turn.`, play: (e, v) => { e.me.steady += v[0]; } },
-  pilot: { name: "Pilot Light", rare: 2, cost: 1, rite: true, icon: "pilot", v: [2], up: [3], text: (v) => `Ember ${v[0]} at the start of every turn.`, play: (e, v) => { e.me.pilot += v[0]; } },
-  back: { name: "Backdraft", rare: 2, cost: 1, cost2: 0, icon: "back", v: [], up: [], text: (v, L, e) => `Light equal to your shelter${e ? ` (${L(e.me.shelter)})` : ""}.`, play: (e) => e.light(e.me.shelter) },
-  candles: { name: "One for Each", rare: 2, cost: 1, icon: "candles", v: [3], up: [4], text: (v, L, e) => `Light ${v[0]} for each other card in hand${e ? ` (${L(v[0] * Math.max(0, e.hand.length - 1))})` : ""}.`, play: (e, v) => e.light(v[0] * e.hand.length) },
-  shard: { name: "Mirror Shard", rare: 2, cost: 1, icon: "shard", v: [6, 5], up: [8, 8], text: (v) => `Shelter ${v[0]}. This turn, any dark thrown at you gives back light ${v[1]}.`, play: (e, v) => { e.shield(v[0]); e.me.mirror += v[1]; } },
-  snuff: { name: "Clear the Air", rare: 2, cost: 1, icon: "snuff", v: [8], up: [12], text: (v, L) => `Blow its murk away, then light ${L(v[0])}.`, play: (e, v) => { e.it.murk = 0; e.light(v[0]); } },
-  borrow: { name: "Borrowed Light", rare: 2, cost: 1, icon: "borrow", v: [14], up: [19], text: (v, L) => `Light ${L(v[0])}. Leaves a Soot in your discards.`, play: (e, v) => { e.light(v[0]); e.soot(1); } },
-  wishbone: { name: "Wishbone", rare: 2, cost: 1, cost2: 0, once: true, icon: "wishbone", v: [], up: [], text: () => "Its wish comes one step closer. Burns up.", play: (e) => e.wishStep("bone") },
+  // root
+  whip: { name: "Thorn Whip", type: "root", kind: "attack", cost: 1, rare: 1, icon: "whip", ops: [hit([6, 8]), give("thorns", [1, 2])] },
+  bramble: { name: "Bramble Wall", type: "root", kind: "guard", cost: 1, rare: 1, icon: "bramble", ops: [give("block", [6, 8]), give("thorns", [2, 3])] },
+  herbs: { name: "Garden Herbs", type: "root", kind: "guard", cost: 1, rare: 1, icon: "herbs", once: true, ops: [give("heal", [6, 9])] },
+  overgrow: { name: "Overgrow", type: "root", kind: "attack", cost: 2, rare: 1, icon: "leafy", ops: [hit([8, 11], { all: true }), give("block", [4, 6])] },
+  acorn: { name: "Acorn", type: "root", kind: "attack", cost: 0, rare: 2, icon: "acorn", ops: [hit([3, 4]), { do: "fx", text: (c) => `This card does ${c.up ? 4 : 3} more damage each time you play it, all fight.`, go: (f, c) => { c.grown = (c.grown || 0) + (c.up ? 4 : 3); } }] },
+  hedge: { name: "Hedge Maze", type: "root", kind: "artifact", cost: 1, rare: 2, icon: "hedge", ops: [{ do: "place", n: [2, 3], text: (n) => `At the end of your turn, gain ${n} thorns.` }] },
+  greatoak: { name: "Great Oak", type: "root", kind: "attack", cost: 3, rare: 3, icon: "oak", ops: [hit([18, 24]), { do: "fx", text: () => "Heal half the damage it does.", go: (f) => f.heal(Math.floor((f.lastDealt || 0) / 2)) }] },
 
-  /* rare */
-  bonfire: { name: "Bonfire", rare: 3, cost: 3, icon: "bonfire", v: [30], up: [40], text: (v, L) => `Light ${L(v[0])}.`, play: (e, v) => e.light(v[0]) },
-  night: { name: "The Long Night", rare: 3, cost: 2, cost2: 1, rite: true, icon: "night", v: [], up: [], text: () => "Your shelter no longer falls away between turns.", play: (e) => { e.me.keep = true; } },
-  allatonce: { name: "All at Once", rare: 3, cost: 0, icon: "allatonce", v: [8], up: [11], text: (v, L) => `Spend every spark you have left. Light ${L(v[0])} for each.`, play: (e, v) => { const n = e.me.spark; e.me.spark = 0; for (let i = 0; i < n; i += 1) e.light(v[0]); } },
-  listener: { name: "Good Listener", rare: 3, cost: 1, cost2: 0, rite: true, icon: "listener", v: [6], up: [6], text: (v) => `Whenever its wish moves, shelter ${v[0]} and draw 1.`, play: (e, v) => { e.me.listen += v[0]; } },
-  echo: { name: "Say It Again", rare: 3, cost: 1, cost2: 0, icon: "echo", v: [], up: [], text: (v, L, e) => `Do whatever your last card did${e && e.me.last ? ` (${CARDS[e.me.last.id].name})` : ""}.`, play: (e) => { const c = e.me.last; if (c) CARDS[c.id].play(e, c.up ? CARDS[c.id].up : CARDS[c.id].v); } },
-  daybreak: { name: "Daybreak", rare: 3, cost: 2, icon: "daybreak", v: [8, 2, 1], up: [11, 3, 1], text: (v) => `Ember ${v[0]}. Dazzle ${v[1]}. Draw ${v[2]}.`, play: (e, v) => { e.burn(v[0]); e.dazzle(v[1]); e.draw(v[2]); } },
-  hoard: { name: "Hoard of Flints", rare: 3, cost: 1, once: true, icon: "hoard", v: [3], up: [3], text: (v, L, e, up) => `${v[0]} ${up ? "trimmed " : ""}Flints to your hand. Burns up.`, play: (e, v, up) => { for (let i = 0; i < v[0]; i += 1) e.toHand({ id: "flint", up, brief: true }); } },
+  // storm
+  spark: { name: "Spark", type: "storm", kind: "attack", cost: 1, rare: 1, icon: "bolt", ops: [hit([4, 5], { times: 2 })] },
+  static: { name: "Static", type: "storm", kind: "attack", cost: 1, rare: 1, icon: "static", ops: [hit([4, 6]), give("shock", [3, 4])] },
+  forked: { name: "Forked Bolt", type: "storm", kind: "attack", cost: 2, rare: 1, icon: "forked", ops: [hit([9, 12], { all: true })] },
+  quick: { name: "Quick Bolt", type: "storm", kind: "attack", cost: 0, rare: 2, icon: "quick", ops: [hit([3, 5]), give("draw", 1)] },
+  clap: { name: "Thunderclap", type: "storm", kind: "attack", cost: 1, rare: 2, icon: "clap", ops: [hit([4, 5], { times: (f) => Math.max(1, f.me.played), timesText: "once for every card you've played this turn, this one included" })] },
+  vane: { name: "Weathervane", type: "storm", kind: "artifact", cost: 1, rare: 2, icon: "vane", ops: [{ do: "place", n: [8, 11], text: (n) => `Every third card you play in a turn sends ${n} Storm damage at a random enemy.` }] },
+  jar: { name: "Storm in a Jar", type: "storm", kind: "skill", cost: 1, rare: 3, icon: "jar", once: true, ops: [give("energy", [3, 4]), give("draw", [1, 2])] },
 
-  /* in the way */
-  soot: { name: "Soot", rare: 0, cost: 1, once: true, icon: "soot", v: [], up: [], text: () => "Only in the way. Burns up.", play: () => {} },
+  // steel
+  sword: { name: "Borrowed Sword", type: "steel", kind: "attack", cost: 1, rare: 1, icon: "sword", ops: [hit([8, 11])] },
+  buckler: { name: "Buckler", type: "steel", kind: "guard", cost: 1, rare: 1, icon: "buckler", ops: [give("block", [8, 11])] },
+  parry: { name: "Parry", type: "steel", kind: "attack", cost: 1, rare: 1, icon: "parry", ops: [hit([5, 7]), give("block", [5, 7])] },
+  heavy: { name: "Heavy Swing", type: "steel", kind: "attack", cost: 2, rare: 1, icon: "axe", ops: [hit([17, 23])] },
+  bash: { name: "Shield Bash", type: "steel", kind: "attack", cost: [1, 0], rare: 2, icon: "bash", ops: [hit((f) => (f ? f.me.block : 0), { nText: "as much Steel damage as you have block" })] },
+  whetstone: { name: "Whetstone", type: "steel", kind: "artifact", cost: 1, rare: 2, icon: "whetstone", ops: [{ do: "place", n: [2, 3], text: (n) => `Gain ${n} power right away.` }] },
+  plate: { name: "Full Plate", type: "steel", kind: "guard", cost: 2, rare: 2, icon: "plate", ops: [give("block", [16, 21])] },
+  armour: { name: "Suit of Armour", type: "steel", kind: "artifact", cost: 2, rare: 3, icon: "suit", ops: [{ do: "place", n: [6, 8], text: (n) => `At the start of your turn, gain ${n} block.` }] },
+  flurry: { name: "Every Knife in the Kitchen", type: "steel", kind: "attack", cost: 2, rare: 3, icon: "knives", ops: [hit([4, 5], { times: 5, random: true })] },
+
+  // frost
+  icicle: { name: "Icicle", type: "frost", kind: "attack", cost: 1, rare: 1, icon: "icicle", ops: [hit([6, 8]), give("chill", [1, 2])] },
+  snap: { name: "Cold Snap", type: "frost", kind: "guard", cost: 1, rare: 1, icon: "flake", ops: [give("chill", [3, 4], { all: true }), give("block", [3, 5])] },
+  rink: { name: "Ice Shield", type: "frost", kind: "guard", cost: 2, rare: 1, icon: "iceshield", ops: [give("block", [12, 16]), give("chill", [2, 3])] },
+  snowball: { name: "Snowball", type: "frost", kind: "attack", cost: 0, rare: 2, icon: "snowball", ops: [hit([4, 6]), { do: "fx", text: () => "Put a copy of it in your discard pile.", go: (f, c) => f.discardNew({ id: "snowball", up: c.up }) }] },
+  freeze: { name: "Deep Freeze", type: "frost", kind: "attack", cost: 2, rare: 2, icon: "shard", ops: [hit((f, c, t) => (c.up ? 13 : 10) * (t && t.chill > 0 ? 2 : 1), { nText: (c) => `${c.up ? 13 : 10} Frost damage, or ${c.up ? 26 : 20} if the enemy is chilled` })] },
+  window: { name: "Frosted Window", type: "frost", kind: "artifact", cost: 1, rare: 2, icon: "window", ops: [{ do: "place", n: [8, 14], text: (n) => `Keep up to ${n} of your block between turns.` }] },
+  blizzard: { name: "Blizzard", type: "frost", kind: "attack", cost: 2, rare: 3, icon: "wind", ops: [hit([5, 7], { all: true, times: 2 }), give("chill", [2, 3], { all: true })] },
+
+  // company
+  cat: { name: "Stray Cat", kind: "ally", cost: 0, rare: 1, icon: "ally:cat", once: true, ops: [give("ally", "cat")] },
+  hedgehog: { name: "Hedgehog", type: "root", kind: "ally", cost: 1, rare: 1, icon: "ally:hedgehog", once: true, ops: [give("ally", "hedgehog")] },
+  imp: { name: "Candle Imp", type: "fire", kind: "ally", cost: 1, rare: 1, icon: "ally:imp", once: true, ops: [give("ally", "imp")] },
+  snowman: { name: "Snowman", type: "frost", kind: "ally", cost: 2, rare: 2, icon: "ally:snowman", once: true, ops: [give("ally", "snowman")] },
+  cloud: { name: "Small Cloud", type: "storm", kind: "ally", cost: 2, rare: 2, icon: "ally:cloud", once: true, ops: [give("ally", "cloud")] },
+  squire: { name: "Squire", type: "steel", kind: "ally", cost: 2, rare: 2, icon: "ally:squire", once: true, ops: [give("ally", "squire")] },
+  bear: { name: "Bear", type: "root", kind: "ally", cost: 3, rare: 3, icon: "ally:bear", once: true, ops: [give("ally", "bear")] },
+  whistle: { name: "Whistle", kind: "skill", cost: [1, 0], rare: 1, icon: "whistle", ops: [{ do: "fx", text: () => "All your allies attack right now.", go: (f) => f.alliesStrike() }, give("draw", 1)] },
+  banner: { name: "Banner", kind: "artifact", cost: 1, rare: 2, icon: "banner", ops: [{ do: "place", n: [2, 4], text: (n) => `Your allies do ${n} more damage.` }] },
+
+  // everything else
+  breath: { name: "Deep Breath", kind: "skill", cost: 1, rare: 1, icon: "breath", ops: [give("draw", [3, 4])] },
+  second: { name: "Second Wind", kind: "skill", cost: 0, rare: 1, icon: "flask", once: true, ops: [give("energy", [1, 2]), give("block", [3, 5])] },
+  tiptoe: { name: "Tiptoe", kind: "guard", cost: 0, rare: 1, icon: "step", ops: [give("block", [3, 5])] },
+  smoke: { name: "Smoke Bomb", kind: "skill", cost: 1, rare: 2, icon: "smoke", once: true, ops: [{ do: "fx", text: (c) => (c.up ? "Every enemy skips its next turn." : "The enemy skips its next turn. Not bosses."), go: (f, c, t) => { for (const o of c.up ? f.alive() : [t]) if (o) f.stun(o); } }] },
+  plan: { name: "Plan Ahead", kind: "skill", cost: 1, rare: 2, icon: "glance", ops: [give("draw", [2, 3]), { do: "fx", text: () => "Next turn, have 1 more energy.", go: (f) => { f.me.nextEnergy += 1; } }] },
+  prism: { name: "Prism", kind: "artifact", cost: 1, rare: 3, icon: "prism", ops: [{ do: "place", n: [1, 2], text: (n) => `Your first ${n === 1 ? "attack" : "two attacks"} each turn always hit${n === 1 ? "s" : ""} the weak spot.` }] },
+  encore: { name: "Encore", kind: "skill", cost: [1, 0], rare: 3, icon: "echo", ops: [{ do: "fx", text: () => "The next card you play this turn happens twice.", go: (f) => { f.me.encore += 1; } }] },
 };
 
-export const costOf = (c) => (c.up && CARDS[c.id].cost2 !== undefined ? CARDS[c.id].cost2 : CARDS[c.id].cost);
-export const numbersOf = (c) => (c.up ? CARDS[c.id].up : CARDS[c.id].v);
+const TYPED = (d) => (d.type ? `${TYPES[d.type].name} ` : "");
+export const costOf = (c) => { const d = CARDS[c.id].cost; return Array.isArray(d) ? d[c.up ? 1 : 0] : d; };
 export const nameOf = (c) => CARDS[c.id].name + (c.up ? "+" : "");
-export const canTrim = (c) => !c.up && c.id !== "soot";
-export function textOf(c, e = null) {
-  return CARDS[c.id].text(numbersOf(c), e ? (n) => e.brightness(n) : (n) => n, e, c.up);
+export const num = (n, c) => (Array.isArray(n) ? n[c.up ? 1 : 0] : n);
+export const canBetter = (c) => !c.up && CARDS[c.id].kind !== "junk" && CARDS[c.id].kind !== "none";
+
+// What an ally card says. An upgraded ally is a bigger one.
+export function allyStats(id, up) {
+  const a = ALLIES[id];
+  return up ? { ...a, hp: Math.round(a.hp * 1.5), atk: a.atk + 2 } : a;
 }
 
-export const TOOLS = {
-  toss: { name: "Light something far off", text: "Lights a cold brazier across the room." },
-  step: { name: "Step across a gap", text: "Carries you over a gap, in the direction you face." },
-  heave: { name: "Shift rubble", text: "Clears the rubble in front of you." },
-  slip: { name: "Slip past a shade", text: "The shade in this room dozes off. The doors open." },
-  oil: { name: "Top up the lantern", text: "Oil 8, here and now." },
-};
+function allyText(id, up) {
+  const a = allyStats(id, up);
+  const more = [
+    a.thorns && `Whoever hits it takes ${a.thorns} back.`,
+    a.burn && `Its hits add burn ${a.burn}.`,
+    a.chill && `Its hits add chill ${a.chill}.`,
+    a.guard && `Gives you ${a.guard} block each turn.`,
+  ].filter(Boolean).join(" ");
+  return `Ally with ${a.hp} HP. Hits ${a.all ? "every enemy " : ""}for ${a.atk}${a.type ? ` ${TYPES[a.type].name}` : ""} each turn.${more ? ` ${more}` : ""}`;
+}
+
+// The full sentence version of a card.
+export function textOf(c) {
+  const d = CARDS[c.id];
+  if (d.text) return d.text(c);
+  const parts = d.ops.map((o) => {
+    const n = typeof o.n === "function" ? null : num(o.n, c);
+    const every = o.all ? " to every enemy" : o.random ? " at random enemies" : "";
+    switch (o.do) {
+      case "hit": {
+        if (o.nText) { const t = typeof o.nText === "function" ? o.nText(c) : o.nText; return `Deal ${t}.`; }
+        const times = o.timesText ? `, ${o.timesText}` : o.times ? `, ${o.times === 2 ? "twice" : `${o.times} times`}` : "";
+        return `Deal ${n + (c.grown || 0)} ${TYPED(d)}damage${every}${times}.`;
+      }
+      case "block": return `Gain ${n} block.`;
+      case "heal": return `Heal ${n} HP.`;
+      case "draw": return `Draw ${n} ${n === 1 ? "card" : "cards"}.`;
+      case "energy": return `Gain ${n} energy.`;
+      case "burn": case "chill": case "shock": return `Give ${o.all ? "every enemy" : "the enemy"} ${o.do} ${n}.`;
+      case "thorns": case "power": return `Gain ${n} ${o.do}.`;
+      case "ally": return allyText(o.n, c.up);
+      case "place": return o.text(n);
+      case "fx": return o.text(c);
+      default: return "";
+    }
+  });
+  if (d.once && d.kind !== "ally") parts.push("Once per fight.");
+  return parts.join(" ");
+}
+
+// The two or three words that fit on a small card.
+export function shortOf(c) {
+  const d = CARDS[c.id];
+  if (d.kind === "junk") return "in the way";
+  if (d.kind === "artifact") return "stays";
+  const out = [];
+  for (const o of d.ops) {
+    const n = typeof o.n === "function" ? null : num(o.n, c);
+    if (o.do === "hit") out.push(o.nText ? (c.id === "bash" ? "damage = block" : `${c.up ? 13 : 10} damage`) : `${n + (c.grown || 0)}${o.timesText ? " x cards" : o.times ? ` x${o.times}` : ""} damage${o.all ? " all" : ""}`);
+    else if (o.do === "ally") { const a = allyStats(o.n, c.up); out.push(`${a.atk} damage, ${a.hp} HP`); }
+    else if (o.do === "energy") out.push(`+${n} energy`);
+    else if (o.do === "draw") out.push(`draw ${n}`);
+    else if (["block", "heal", "burn", "chill", "shock", "thorns"].includes(o.do)) out.push(`${n} ${o.do}`);
+  }
+  if (!out.length) return { stoke: "more burn", smoke: "skip a turn", encore: "x2 next", whistle: "allies attack" }[c.id] || "";
+  if (c.id === "whistle") return "allies attack";
+  return out.slice(0, 2).join(", ");
+}
+
+// The keywords a card leans on, for the small print.
+export function wordsOf(c) {
+  const d = CARDS[c.id];
+  const text = textOf(c);
+  const out = [];
+  if (d.kind === "ally") out.push("ally");
+  if (d.kind === "artifact") out.push("artifact");
+  for (const w of ["burn", "chill", "shock", "thorns", "power"]) if (new RegExp(`\\b${w}\\b`).test(text)) out.push(w);
+  return out;
+}
+
+/* ---------- the three bags ---------- */
 
 export const SATCHELS = {
-  bold: { name: "The warm one", line: "Matches, and plenty of them.", icon: "match", deck: ["match", "match", "match", "match", "hands", "hands", "hands", "hands", "twin", "toss"] },
-  calm: { name: "The heavy one", line: "Wool, wax, and patience.", icon: "hood", deck: ["match", "match", "match", "match", "hands", "hands", "hands", "hood", "shutter", "step"] },
-  odd: { name: "The one that rattles", line: "Nobody remembers packing it.", icon: "flint", deck: ["match", "match", "match", "hands", "hands", "hands", "flint", "flint", "coals", "breath", "heave"] },
+  warm: { name: "The warm one", icon: "match", line: "Fire, and a friend who is mostly wax.", deck: ["shove", "shove", "shove", "duck", "duck", "duck", "duck", "match", "coals", "imp"] },
+  heavy: { name: "The heavy one", icon: "buckler", line: "Steel. It clanks, so walk softly.", deck: ["shove", "shove", "duck", "duck", "duck", "sword", "sword", "parry", "buckler", "bash"] },
+  rattling: { name: "The one that's moving", icon: "ally:cat", line: "Something's asleep in it. Two somethings.", deck: ["shove", "shove", "shove", "duck", "duck", "duck", "cat", "hedgehog", "whistle", "icicle"] },
+  humming: { name: "The one that hums", icon: "static", line: "Storm. Small hits, and plenty of them.", deck: ["shove", "shove", "shove", "duck", "duck", "duck", "duck", "spark", "static", "quick"] },
 };
 
 /* ---------- keepsakes ---------- */
 
+// tier 1: a nudge. tier 2: changes how you play. Bosses leave tier 2.
 export const KEEPS = {
-  thimble: { name: "Brass thimble", icon: "thimble", text: "Begin every meeting with shelter 6." },
-  spareflint: { name: "Spare flint", icon: "flint", text: "Begin every meeting with a trimmed Flint in hand." },
-  wing: { name: "Moth's wing", icon: "wing", text: "Draw 2 more cards on the first turn of a meeting." },
-  whistle: { name: "Tin whistle", icon: "whistle", text: "The first time a wish moves in a meeting, it moves twice." },
-  lens: { name: "Cracked lens", icon: "lens", text: "Your first light each turn is 4 brighter." },
-  warmstone: { name: "Warm stone", icon: "stone", text: "Oil 4 after every meeting." },
-  thread: { name: "Red thread", icon: "thread", text: "The fourth card you play each turn gives back a spark." },
-  coin: { name: "Old coin", icon: "coin", text: "Shades leave half as many wicks again." },
-  shell: { name: "Snail shell", icon: "shell", text: "Sparks you don't spend become shelter 3 each." },
-  acorn: { name: "Glass acorn", icon: "acorn", text: "Your lantern holds 12 more oil." },
-  copperbell: { name: "Copper bell", icon: "copper", text: "Ember you set burns 2 hotter." },
-  boat: { name: "Paper boat", icon: "boat", text: "Soot floats away when you draw it, and you draw again." },
-  smallmoon: { name: "Small moon", icon: "moon", text: "Cards used as tools come back after one meeting." },
-  spoon: { name: "Long spoon", icon: "spoon", text: "One more spark on the first turn of a meeting." },
-  mug: { name: "Chipped mug", icon: "mug", text: "Resting by a fire gives 12 more oil." },
+  mug: { name: "Warm Mug", tier: 1, icon: "mug", text: "Heal 5 HP after every fight." },
+  thimble: { name: "Thimble", tier: 1, icon: "thimble", text: "Start every fight with 7 block." },
+  bell: { name: "Cat Bell", tier: 1, icon: "copper", text: "Start every fight with a Stray Cat." },
+  coin: { name: "Lucky Coin", tier: 1, icon: "coin", text: "Half as many coins again from everything." },
+  lens: { name: "Magnifying Glass", tier: 1, icon: "lens", text: "The first super effective hit each turn draws a card." },
+  slippers: { name: "Felt Slippers", tier: 1, icon: "slippers", text: "Everybody sees one tile less far." },
+  shell: { name: "Snail Shell", tier: 1, icon: "shell", text: "20 more max HP." },
+  matchbox: { name: "Matchbox", tier: 1, icon: "matchbox", text: "Any burn you give is 2 bigger." },
+  tray: { name: "Ice Cube", tier: 1, icon: "cube", text: "Any chill you give is 1 bigger." },
+  rod: { name: "Copper Wire", tier: 1, icon: "thread", text: "Any shock you give is 2 bigger." },
+  thistle: { name: "Thistle", tier: 1, icon: "thistle", text: "Start every fight with 3 thorns." },
+  candle: { name: "Candle Stub", tier: 1, icon: "candle", text: "1 more energy on the first turn." },
+  spoon: { name: "Good Spoon", tier: 1, icon: "spoon", text: "Resting at a fire heals twice as much." },
+  treats: { name: "Bag of Treats", tier: 1, icon: "treats", text: "Your allies have 5 more HP." },
+  wing: { name: "Moth Wing", tier: 1, icon: "wing", text: "Draw 2 more cards on the first turn." },
+
+  hourglass: { name: "Cracked Hourglass", tier: 2, icon: "hourglass", text: "The first card you play each turn happens twice. Draw 1 fewer card." },
+  bells: { name: "Jester's Bells", tier: 2, icon: "jester", text: "Every fourth card you play costs nothing." },
+  glass: { name: "Stained Glass", tier: 2, icon: "stained", text: "Super effective hits do triple instead of double. Resisted hits do nothing." },
+  crown: { name: "Paper Crown", tier: 2, icon: "crown", text: "Your allies attack twice. Your own hits do 2 less." },
+  cloak: { name: "Heavy Cloak", tier: 2, icon: "hood", text: "You keep all your block between turns. Draw 1 fewer card." },
+  pocket: { name: "Hole in the Pocket", tier: 2, icon: "pocket", text: "While your deck is 12 cards or fewer, have 1 more energy every turn." },
+  heart: { name: "Glass Heart", tier: 2, icon: "glassheart", text: "All your damage goes up by half. You have a third less max HP." },
+  key: { name: "Skeleton Key", tier: 2, icon: "skeleton", text: "Attacks with no type count as whatever the enemy is weak to." },
+  lantern: { name: "Second Lantern", tier: 2, icon: "pilot", text: "Artifacts cost 1 less, and you draw a card when you play one." },
+  rosethorn: { name: "Angry Rose", tier: 2, icon: "rose", text: "Whenever you lose HP to a hit, every enemy takes 6." },
+  wick: { name: "Spare Wick", tier: 2, icon: "candles", text: "The first time you'd fall, get back up with half your HP. Then it's used up." },
+  drum: { name: "Tin Drum", tier: 2, icon: "drum", text: "If you play 5 cards in a turn, every enemy takes 12." },
+  ledger: { name: "Ledger", tier: 2, icon: "ledger", text: "Start every fight with 1 power for every 60 coins you're carrying." },
+  mirror: { name: "Hand Mirror", tier: 2, icon: "handmirror", text: "Card rewards show 2 more cards." },
 };
 
-/* ---------- shades ---------- */
+/* ---------- offers ---------- */
 
-// A wish has a kind (what the rules check), how many times it has to
-// happen, the shade's own words for it, and the plain version.
-const WISH = {
-  sheltered: (n) => ({ kind: "sheltered", need: n, rule: "Let none of its dark reach you on its turn." }),
-  pair: (n) => ({ kind: "pair", need: n, rule: "Play the same card twice in one turn." }),
-  empty: (n) => ({ kind: "empty", need: n, rule: "End a turn with no cards in hand." }),
-  quiet: (n) => ({ kind: "quiet", need: n, rule: "End a turn without lighting it." }),
-  busy: (n) => ({ kind: "busy", need: n, rule: "Play four cards in one turn." }),
-  tall: (n) => ({ kind: "tall", need: n, rule: "End a turn with shelter 12 or more." }),
-  gentle: (n) => ({ kind: "gentle", need: n, rule: "Give it a light of 6 or less." }),
-  spare: (n) => ({ kind: "spare", need: n, rule: "End a turn with a spark to spare." }),
-};
+const POOL = Object.keys(CARDS).filter((id) => CARDS[id].rare > 0);
 
-const dark = (n, times = 1) => ({ do: "dark", n, times });
-const gather = (n) => ({ do: "gather", n });
-const sootI = (n) => ({ do: "soot", n });
-const damp = (n) => ({ do: "damp", n });
-const murk = (n, also) => ({ do: "murk", n, also });
-
-export const SHADES = {
-  /* the roots */
-  mudlump: { name: "Mudlump", floor: 0, gloom: 38, turns: [dark(8), dark(9), gather(2)], wish: WISH.sheltered(3), want: "It would like to be wrong about you.", note: "Heavy, slow, and convinced you're about to step on its flower." },
-  branch: { name: "Stale Branch", floor: 0, gloom: 42, turns: [gather(2), dark(7), dark(9)], wish: WISH.pair(3), want: "It misses the other one.", note: "Grew out of something years ago. Everyone meant to come back for it." },
-  looseend: { name: "Loose End", floor: 0, gloom: 34, turns: [dark(4, 2), sootI(1), dark(5, 2)], wish: WISH.empty(3), want: "It wants something, anything, finished.", note: "Pull it and see. Go on." },
-  moths: { name: "Moth Parliament", floor: 0, gloom: 36, turns: [dark(3, 3), damp(2), dark(3, 3)], wish: WISH.quiet(3), want: "Order! Order! Would the light please be seated.", note: "Has met every night since the lamp went out. Agrees on nothing but lamps." },
-  tangle: { name: "The Tangle", boss: true, floor: 0, gloom: 100, turns: [dark(10), sootI(1), murk(10, dark(6)), dark(5, 3), gather(2)], wish: WISH.busy(5), want: "Every root of it believes it is the main one.", note: "It was tidy once. Then everybody helped." },
-
-  /* the cistern */
-  draft: { name: "Cold Draft", floor: 1, gloom: 60, turns: [dark(12), damp(2), dark(7, 2)], wish: WISH.tall(3), want: "It wants to be let in, and shut up somewhere warm.", note: "Four thousand words long and still no ending." },
-  eel: { name: "Ink Eel", floor: 1, gloom: 66, turns: [dark(6, 2), sootI(2), dark(16)], wish: WISH.gentle(4), want: "Not so bright, it says. Its eyes are new.", note: "Lives in the inkwell. Is most of the inkwell." },
-  drownedbell: { name: "Drowned Bell", floor: 1, gloom: 74, turns: [gather(3), dark(9), dark(9), dark(17)], wish: WISH.spare(4), want: "It rang and rang. It would like you to stop when you could go on.", note: "Rang for help until the water got into it. Still rings, mostly bubbles." },
-  undertow: { name: "The Undertow", boss: true, floor: 1, gloom: 158, turns: [murk(12, dark(7)), dark(13), sootI(2), dark(5, 3), dark(20)], wish: WISH.sheltered(5), want: "It wants to be stood up to, kindly.", note: "Doesn't pull. Just makes everywhere else slightly uphill." },
-
-  /* the quiet */
-  echo: { name: "Orphan Echo", floor: 2, gloom: 86, turns: [dark(9, 2), gather(2), dark(16)], wish: WISH.pair(4), want: "It wants to hear something said twice.", note: "Nothing points to it any more. It would be gone by now if anyone had swept." },
-  blankpage: { name: "Blank Page", floor: 2, gloom: 92, turns: [sootI(2), dark(18), murk(14, dark(9))], wish: WISH.busy(3), want: "It wants you to just start.", note: "Has ended more evenings than the dark ever did." },
-  snuffer: { name: "The Snuffer", floor: 2, gloom: 94, turns: [damp(2), dark(18), dark(8, 2)], wish: WISH.empty(4), want: "It wants everything put away before bed.", note: "Only doing its job. Nobody ever told it the job was over." },
-  longshadow: { name: "Long Shadow", floor: 2, gloom: 104, turns: [gather(3), dark(12), dark(12), dark(5, 3)], wish: WISH.quiet(4), want: "Lower the lamp. It gets longer when you stare.", note: "Whose is it? It has started asking that too." },
-  quiet: { name: "The Quiet", boss: true, floor: 2, gloom: 262, turns: [dark(15), murk(16, damp(2)), dark(7, 3), sootI(2), gather(3), dark(24)], wishes: ["busy", "sheltered", "pair", "spare", "empty", "quiet"], want: "It has six small wishes. Nobody ever stayed for the second one.", note: "Not wicked. Just what was left when everybody went home." },
-};
-SHADES.quiet.wish = { kind: "busy", need: 6, rule: WISH.busy(1).rule };
-
-/* ---------- a meeting ---------- */
-
-export const HAND_LIMIT = 9;
-
-export class Meeting {
-  // run: { oil, maxOil, deck, keeps, night }. rng: a seeded stream.
-  constructor(id, run, rng, aside = []) {
-    const def = SHADES[id];
-    const night = run.night || 1;
-    this.id = id;
-    this.def = def;
-    this.run = run;
-    this.rng = rng;
-    this.log = [];
-    this.turn = 0;
-    this.over = null; // "lit" | "granted" | "out"
-    const gloom = Math.round(def.gloom * (1 + 0.1 * (night - 1)));
-    this.it = { gloom, max: gloom, murk: 0, gather: Math.floor((night - 1) / 2), dazzle: 0, ember: 0, step: 0 };
-    this.wish = { ...def.wish, done: 0, doubled: false };
-    this.me = { spark: 3, shelter: 0, kindle: 0, steady: 0, pilot: 0, listen: 0, mirror: 0, damp: 0, keep: false, nextSpark: 0, free: 0, played: 0, last: null };
-    this.pile = rng.shuffle(run.deck.filter((c) => !aside.includes(c.uid)).map((c) => ({ ...c })));
-    this.hand = [];
-    this.gone = [];
-    this.burnt = [];
-    if (this.has("thimble")) this.me.shelter = 6;
-    this.begin();
-  }
-
-  has(id) { return this.run.keeps.includes(id); }
-
-  // Every event carries the numbers as they stood, so the screen can be a
-  // beat behind the rules and still never be wrong.
-  say(type, data = {}) {
-    const now = { gloom: this.it.gloom, murk: this.it.murk, ember: this.it.ember, oil: this.run.oil, shelter: this.me.shelter, spark: this.me.spark, wish: this.wish.done };
-    this.log.push({ type, ...data, now });
-  }
-
-  get intent() { return this.def.turns[this.it.step % this.def.turns.length]; }
-
-  // What its dark will do as things stand.
-  force(n) {
-    const v = Math.round((n + this.it.gather) * (1 + 0.05 * ((this.run.night || 1) - 1)));
-    return this.it.dazzle > 0 ? Math.floor((v * 2) / 3) : v;
-  }
-
-  brightness(n) {
-    let v = n + this.me.kindle;
-    if (this.has("lens") && !this.litThisTurn) v += 4;
-    if (this.me.damp > 0) v = Math.floor(v * 0.75);
-    return Math.max(0, v);
-  }
-
-  begin() {
-    this.turn += 1;
-    const me = this.me;
-    me.spark = 3 + me.nextSpark + (this.turn === 1 && this.has("spoon") ? 1 : 0);
-    me.nextSpark = 0;
-    me.played = 0;
-    me.free = 0;
-    me.mirror = 0;
-    me.last = null;
-    this.litThisTurn = false;
-    this.names = new Map();
-    this.moved = false;
-    if (this.turn > 1 && !me.keep) me.shelter = 0;
-    if (me.steady) this.shield(me.steady);
-    if (me.pilot) this.burn(me.pilot);
-    this.say("turn", { n: this.turn });
-    this.draw(5 + (this.turn === 1 && this.has("wing") ? 2 : 0));
-    if (this.turn === 1 && this.has("spareflint")) this.toHand({ id: "flint", up: true, brief: true });
-  }
-
-  draw(n) {
-    for (let i = 0; i < n; i += 1) {
-      if (this.hand.length >= HAND_LIMIT) return;
-      if (!this.pile.length) {
-        if (!this.gone.length) return;
-        this.pile = this.rng.shuffle(this.gone);
-        this.gone = [];
-        this.say("shuffle");
-      }
-      const c = this.pile.pop();
-      if (c.id === "soot" && this.has("boat")) {
-        this.burnt.push(c);
-        this.say("float");
-        i -= 1;
-        continue;
-      }
-      this.hand.push(c);
-      this.say("draw", { card: c });
-    }
-  }
-
-  toHand(c) {
-    if (this.hand.length < HAND_LIMIT) {
-      c.uid = c.uid || `brief${(this.briefs = (this.briefs || 0) + 1)}`;
-      this.hand.push(c);
-      this.say("draw", { card: c });
-    }
-  }
-
-  light(n) {
-    if (this.over) return;
-    let v = this.brightness(n);
-    this.litThisTurn = true;
-    const small = v > 0 && v <= 6;
-    const through = Math.max(0, v - this.it.murk);
-    this.it.murk = Math.max(0, this.it.murk - v);
-    this.it.gloom = Math.max(0, this.it.gloom - through);
-    this.say("light", { n: v, through });
-    if (this.it.gloom === 0) { this.end("lit"); return; }
-    if (small) this.wishStep("gentle");
-  }
-
-  // Ember goes straight through murk: it is already inside.
-  burn(n) { this.it.ember += n + (this.has("copperbell") ? 2 : 0); this.say("ember", { n }); }
-
-  flare() {
-    if (!this.it.ember) return;
-    this.it.gloom = Math.max(0, this.it.gloom - this.it.ember);
-    this.say("light", { n: this.it.ember, through: this.it.ember, ember: true });
-    if (this.it.gloom === 0) this.end("lit");
-  }
-
-  shield(n) { this.me.shelter += n; this.say("shelter", { n }); }
-  dazzle(n) { this.it.dazzle += n; this.say("dazzle", { n }); }
-  heal(n) {
-    const was = this.run.oil;
-    this.run.oil = Math.min(this.run.maxOil, this.run.oil + n);
-    this.say("oil", { n: this.run.oil - was });
-  }
-  soot(n) {
-    for (let i = 0; i < n; i += 1) this.gone.push({ id: "soot", up: false, brief: true, uid: `soot${(this.briefs = (this.briefs || 0) + 1)}` });
-    this.say("soot", { n });
-  }
-
-  costNow(c) { return this.me.free > 0 ? 0 : costOf(c); }
-  canPlay(c) { return !this.over && this.costNow(c) <= this.me.spark; }
-
-  play(index) {
-    const c = this.hand[index];
-    if (!c || !this.canPlay(c)) return false;
-    const def = CARDS[c.id];
-    const cost = this.costNow(c);
-    if (this.me.free > 0) this.me.free -= 1;
-    this.me.spark -= cost;
-    this.hand.splice(index, 1);
-    this.me.played += 1;
-    this.say("play", { card: c });
-    def.play(this, numbersOf(c), c.up);
-    if (c.id !== "echo") this.me.last = c;
-    if (def.rite || def.once || c.brief) this.burnt.push(c);
-    else this.gone.push(c);
-    const count = (this.names.get(c.id) || 0) + 1;
-    this.names.set(c.id, count);
-    if (this.has("thread") && this.me.played === 4) { this.me.spark += 1; this.say("spark", { n: 1 }); }
-    if (!this.over && count === 2) this.wishStep("pair");
-    if (!this.over && this.me.played === 4) this.wishStep("busy");
-    return true;
-  }
-
-  // A wish moves at most once a turn on its own. A wishbone always works.
-  wishStep(kind) {
-    if (this.over) return;
-    const w = this.wish;
-    if (kind !== "bone") {
-      if (w.kind !== kind || this.moved) return;
-      this.moved = true;
-    }
-    let by = 1;
-    if (this.has("whistle") && !w.doubled) { by = 2; w.doubled = true; }
-    w.done = Math.min(w.need, w.done + by);
-    if (this.def.wishes && w.done < w.need) {
-      w.kind = this.def.wishes[w.done];
-      w.rule = WISH[w.kind](1).rule;
-    }
-    this.say("wish", { done: w.done, need: w.need });
-    if (w.done >= w.need) { this.end("granted"); return; }
-    if (this.me.listen) { this.shield(this.me.listen); this.draw(1); }
-  }
-
-  end(how) {
-    if (this.over) return;
-    this.over = how;
-    this.say(how);
-  }
-
-  // The rest of the round: your hand goes down, it takes its turn.
-  finish() {
-    if (this.over) return;
-    if (this.has("shell") && this.me.spark > 0) this.shield(this.me.spark * 3);
-    const checks = {
-      empty: this.hand.length === 0,
-      quiet: !this.litThisTurn,
-      tall: this.me.shelter >= 12,
-      spare: this.me.spark > 0,
-    };
-    if (checks[this.wish.kind]) this.wishStep(this.wish.kind);
-    if (this.over) return;
-    for (const c of this.hand) (c.brief && c.id !== "soot" ? this.burnt : this.gone).push(c);
-    this.hand = [];
-    this.say("rest");
-
-    if (this.it.ember > 0) {
-      this.it.gloom = Math.max(0, this.it.gloom - this.it.ember);
-      this.say("light", { n: this.it.ember, through: this.it.ember, ember: true });
-      this.it.ember -= 1;
-      if (this.it.gloom === 0) { this.end("lit"); return; }
-    }
-
-    this.it.murk = 0;
-    this.hurt = 0;
-    this.act(this.intent);
-    if (this.over) return;
-    if (this.hurt === 0) this.wishStep("sheltered");
-    if (this.over) return;
-    this.it.step += 1;
-    if (this.it.dazzle > 0) this.it.dazzle -= 1;
-    if (this.me.damp > 0 && !this.dampNew) this.me.damp -= 1;
-    this.dampNew = false;
-    this.begin();
-  }
-
-  act(i) {
-    if (i.do === "dark") {
-      for (let k = 0; k < i.times; k += 1) {
-        const v = this.force(i.n);
-        const stopped = Math.min(this.me.shelter, v);
-        this.me.shelter -= stopped;
-        const through = v - stopped;
-        this.run.oil = Math.max(0, this.run.oil - through);
-        this.hurt += through;
-        this.say("dark", { n: v, through });
-        if (this.run.oil === 0) { this.end("out"); return; }
-        if (this.me.mirror) {
-          this.it.gloom = Math.max(0, this.it.gloom - this.me.mirror);
-          this.say("light", { n: this.me.mirror, through: this.me.mirror });
-          if (this.it.gloom === 0) { this.end("lit"); return; }
-        }
-      }
-    } else if (i.do === "gather") {
-      this.it.gather += i.n;
-      this.say("gather", { n: i.n });
-    } else if (i.do === "soot") {
-      this.soot(i.n);
-    } else if (i.do === "damp") {
-      this.me.damp += i.n;
-      this.dampNew = true;
-      this.say("damp", { n: i.n });
-    } else if (i.do === "murk") {
-      this.it.murk += i.n;
-      this.say("murk", { n: i.n });
-      if (i.also) this.act(i.also);
-    }
-  }
-
-  // Its plan for the turn, in words short enough to sit over its head.
-  plan() {
-    const words = (i) => {
-      if (i.do === "dark") return `dark ${this.force(i.n)}${i.times > 1 ? ` ×${i.times}` : ""}`;
-      if (i.do === "gather") return "gathers itself";
-      if (i.do === "soot") return `soot ×${i.n}`;
-      if (i.do === "damp") return "damp";
-      return `murk ${i.n}${i.also ? `, ${words(i.also)}` : ""}`;
-    };
-    return words(this.intent);
-  }
-
-  planNote() {
-    const i = this.intent;
-    const note = {
-      dark: "takes that much oil, less your shelter",
-      gather: "its dark gets heavier for good",
-      soot: "slips Soot into your discards",
-      damp: "your light is a quarter weaker for a while",
-      murk: "murk soaks up light until its next turn",
-    };
-    return note[i.do];
-  }
-}
-
-/* ---------- rewards ---------- */
-
-export function offerCards(rng, count, floor = 0) {
-  const pool = (r) => Object.keys(CARDS).filter((id) => CARDS[id].rare === r);
+// Some cards to choose between. `lean` makes a type likelier.
+export function offerCards(rng, n, area = 0, lean = null, bonus = 0) {
   const out = [];
-  while (out.length < count) {
-    const roll = rng();
-    const r = roll < 0.05 + floor * 0.04 ? 3 : roll < 0.38 + floor * 0.08 ? 2 : 1;
-    const id = rng.pick(pool(r));
-    if (out.some((c) => c.id === id)) continue;
-    out.push({ id, up: floor > 0 && rng() < 0.1 * floor });
+  let guard = 0;
+  while (out.length < n && (guard += 1) < 200) {
+    const roll = rng() + bonus;
+    const rare = roll > 0.94 - area * 0.03 ? 3 : roll > 0.62 - area * 0.04 ? 2 : 1;
+    const list = POOL.filter((id) => CARDS[id].rare === rare && !out.some((c) => c.id === id));
+    const want = lean && rng() < 0.45 ? list.filter((id) => CARDS[id].type === lean) : list;
+    const id = rng.pick(want.length ? want : list);
+    out.push({ id, up: rng() < 0.06 + area * 0.07 });
   }
   return out;
 }
 
-export function offerKeeps(rng, count, owned) {
-  return rng.shuffle(Object.keys(KEEPS).filter((id) => !owned.includes(id))).slice(0, count);
+export function offerKeeps(rng, n, have, tier) {
+  const list = rng.shuffle(Object.keys(KEEPS).filter((id) => !have.includes(id) && (!tier || KEEPS[id].tier === tier)));
+  return list.slice(0, n);
 }

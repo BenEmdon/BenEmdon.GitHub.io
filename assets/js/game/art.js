@@ -1,5 +1,5 @@
 /*
-  Lamplight Below: everything with a shape of its own.
+  Lamplight Keep: everything with a shape of its own.
 
   Small things are typed out as rows of palette keys (pixels.js has the
   key). Big round things, the trees and the shades, are built the way
@@ -8,7 +8,7 @@
   left. All of it is drawn once, when the page loads.
 */
 
-import { Surface, sprite, bayer, grain, mulberry32 } from "./pixels.js?v=g2";
+import { Surface, sprite, bayer, grain, mulberry32 } from "./pixels.js?v=k1";
 
 /* ---------- the traveller ---------- */
 
@@ -777,7 +777,7 @@ const SH = 80;
 
 // A body out of ovals: deepest shade, a middle, a rim of cold light on
 // the upper left, and a hem that comes apart into dither.
-function body(parts, { hem = 14, rim = true } = {}) {
+export function body(parts, { hem = 14, rim = true } = {}) {
   const s = new Surface(SW, SH);
   const mask = new Uint8Array(SW * SH);
   for (const [cx, cy, rx, ry] of parts) {
@@ -813,7 +813,7 @@ function body(parts, { hem = 14, rim = true } = {}) {
   return s;
 }
 
-const eye = (s, x, y, w = 4, h = 6, k = "E") => {
+export const eye = (s, x, y, w = 4, h = 6, k = "E") => {
   s.rect(x, y, w, h, k);
   s.set(x, y, "W");
   s.set(x + w - 1, y + h - 1, "W");

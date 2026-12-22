@@ -8,7 +8,8 @@ with no build step, dependencies, or framework.
 ```
 index.html                 home page copy
 music.html                 the music maker
-game.html                  Lamplight Below, the game
+game.html                  Lamplight Keep, the game
+game-tunes.html            every tune in it, and where each plays
 og-card.html               source for the social card image (noindex)
 assets/css/tokens.css      design tokens (colour, type, spacing)
 assets/css/base.css        reset and element defaults
@@ -30,7 +31,8 @@ assets/js/music.js         the music maker
 assets/js/music-demo.js    the home page's one-song demo
 assets/js/render-cache.js  cached song renders, shared by the two above
 assets/js/game.js          game page: input, sizing, theme, the list of who's been met
-assets/js/game/            the game: pixels, art, cards, puzzles, world, view, ui, sound, story, play
+assets/js/game-tunes.js     the tunes page
+assets/js/game/            the game: pixels, art, icons, folk, grounds, view (picture); cards, foes, fight (rules); castle (rooms); story; tunes, sound (audio); ui; play
 assets/audio/              instrument samples
 assets/fonts/              font files and their licences
 ```

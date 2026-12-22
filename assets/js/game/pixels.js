@@ -1,5 +1,5 @@
 /*
-  Lamplight Below: the pixel layer.
+  Lamplight Keep: the pixel layer.
 
   The game never asks the canvas to draw anything. Every frame is a
   buffer of palette indices, one byte per cell, and the last step turns
@@ -103,9 +103,10 @@ export const CLOAKS = {
 };
 
 export const RAMPS = {
-  roots: ["#171c2c", "#29343a", "#3f5146", "#5b7153", "#839565", "#b6bd86"],
-  cistern: ["#0d1734", "#182d57", "#26497a", "#3f709f", "#6fa1c4", "#b0d2e2"],
-  quiet: ["#120e2a", "#221a47", "#392c6b", "#58468f", "#8570b8", "#bba9de"],
+  grounds: ["#1c2433", "#2f3b3f", "#475a4e", "#64795c", "#8a9b6e", "#b9bf8a"],
+  halls: ["#2a1c30", "#46303f", "#6b4b4c", "#8e6a5a", "#b8946f", "#e0c795"],
+  cellars: ["#0d1734", "#182d57", "#26497a", "#3f709f", "#6fa1c4", "#b0d2e2"],
+  tower: ["#120e2a", "#221a47", "#392c6b", "#58468f", "#8570b8", "#bba9de"],
 };
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -114,7 +115,7 @@ const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
 const scale = (c, m, add = [0, 0, 0]) => c.map((v, i) => clamp(v * m[i] + add[i]));
 
 // The three tables a scene is lit with: dark, dim, lit.
-export function tables({ ramp = "roots", cloak = "cobalt", night = false, below = false }) {
+export function tables({ ramp = "grounds", cloak = "cobalt", night = false, below = false }) {
   const lit = new Uint32Array(COUNT);
   const dim = new Uint32Array(COUNT);
   const dark = new Uint32Array(COUNT);

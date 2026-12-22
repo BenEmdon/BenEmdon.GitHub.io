@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Lamplight Below · Ben Emdon</title>
+    <title>Lamplight Keep · Ben Emdon</title>
     <meta
       name="description"
-      content="Lamplight Below, a small deck-building adventure. The lamp has gone out and its flame is somewhere under the meadow."
+      content="Lamplight Keep, a small deck-building adventure. There's a castle, a tower with no light in it, and somebody at the top."
     />
     <!-- An experiment, kept unlisted while it is reviewed. -->
     <meta name="robots" content="noindex" />
@@ -35,7 +35,7 @@
     <link rel="stylesheet" href="assets/css/layout.css?v=20261216-pixel2" />
     <link rel="stylesheet" href="assets/css/components.css?v=20261216-pixel2" />
     <link rel="stylesheet" href="assets/css/cobalt.css?v=mcolor3" />
-    <link rel="stylesheet" href="assets/css/game.css?v=g2" />
+    <link rel="stylesheet" href="assets/css/game.css?v=k1" />
     <!-- Visit counting: GoatCounter; the config lives in chrome.js. -->
     <script
       data-goatcounter="https://benemdon.goatcounter.com/count"
@@ -70,54 +70,50 @@
       <pre class="divider" aria-hidden="true">░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
 
       <section class="section">
-        <h2 class="section__title" id="lamplight-below"><span class="prompt" aria-hidden="true">$</span> lamplight-below<a class="anchor" href="#lamplight-below" aria-label="Link to this section">#</a></h2>
+        <h2 class="section__title" id="lamplight-keep"><span class="prompt" aria-hidden="true">$</span> lamplight-keep<a class="anchor" href="#lamplight-keep" aria-label="Link to this section">#</a></h2>
 
-        <div class="game" data-game tabindex="-1" role="group" aria-label="Lamplight Below, a small game">
+        <div class="game" data-game tabindex="-1" role="group" aria-label="Lamplight Keep, a small game">
           <div class="game__stage" data-game-stage>
             <canvas class="game__canvas" data-game-canvas width="192" height="144" aria-hidden="true"></canvas>
 
             <div class="game__hud" data-game-hud hidden>
-              <span class="game__oil" title="Oil. At nothing, your lantern goes out."><span class="sr-only">oil </span><span class="game__bar"><i data-game-oil-fill></i></span><b data-game-oil>0</b></span>
-              <span class="game__wicks" title="Wicks, for the peddler"><b data-game-wicks>0</b> wicks</span>
-              <canvas class="game__key" data-game-key data-icon="key:key" width="16" height="6" role="img" aria-label="You have the big key" hidden></canvas>
+              <span class="game__hp" title="Hit points. At nothing, the run is over."><span class="sr-only">hit points </span><span class="gbar"><i data-game-hp-fill></i><b data-game-hp>0</b></span></span>
+              <span class="game__coins" title="Coins, for the peddler"><b data-game-coins>0</b> coins</span>
+              <span class="game__where" data-game-where></span>
             </div>
-            <canvas class="game__map" data-game-map width="29" height="19" role="img" aria-label="Map of this floor" hidden></canvas>
 
-            <div class="game__shade" data-game-shade hidden>
-              <p class="game__plan" data-game-plan></p>
-              <p class="game__name"><b data-game-shade-name></b> <span class="game__bar game__bar--gloom"><i data-game-gloom-fill></i></span> <span data-game-gloom></span></p>
-              <p class="game__states" data-game-states></p>
-              <p class="game__wish" data-game-wish></p>
-            </div>
+            <div class="game__foes" data-game-foes hidden></div>
+            <div class="game__pals" data-game-pals hidden></div>
 
             <p class="game__banner" data-game-banner hidden></p>
             <p class="game__toast" data-game-toast hidden></p>
             <p class="game__prompt" data-game-prompt hidden></p>
-            <div class="game__say" data-game-say hidden><p data-game-say-text></p><span class="game__more" aria-hidden="true"></span></div>
+            <div class="game__say" data-game-say hidden><b data-game-say-who hidden></b><p data-game-say-text></p><span class="game__more" aria-hidden="true"></span></div>
           </div>
 
           <div class="game__desk">
-            <div class="game__meet" data-game-meet hidden>
-              <p class="game__detail" data-game-detail></p>
-              <div class="game__hand" data-game-hand role="group" aria-label="Your hand"></div>
+            <div class="game__fight" data-game-fight hidden>
               <div class="game__row">
-                <span class="game__sparks" data-game-sparks></span>
+                <span class="game__energy" data-game-energy></span>
+                <span class="game__mystate" data-game-mystate></span>
+                <span class="game__works" data-game-works></span>
                 <span class="game__piles" data-game-piles></span>
                 <button class="gbtn gbtn--end" type="button" data-game-end>end turn</button>
               </div>
+              <div class="game__hand" data-game-hand role="group" aria-label="Your hand"></div>
+              <p class="game__detail" data-game-detail></p>
             </div>
             <div class="game__walk" data-game-walk>
-              <div class="game__pad" data-game-pad aria-hidden="true"><i class="is-up"></i><i class="is-left"></i><i class="is-right"></i><i class="is-down"></i></div>
-              <div class="game__mid">
-                <div class="game__mine" data-game-mine></div>
-                <p class="game__help"><span><kbd>arrows</kbd> walk</span> <span><kbd>z</kbd> do</span> <span><kbd>x</kbd> run</span> <span><kbd>c</kbd> bag</span></p>
-              </div>
-              <div class="game__do" data-game-do aria-hidden="true"><button type="button" tabindex="-1" class="gbtn gbtn--round" data-game-b>run</button><button type="button" tabindex="-1" class="gbtn gbtn--round gbtn--go" data-game-a>do</button></div>
+              <div class="game__pad" data-game-pad aria-hidden="true" hidden><i class="is-up"></i><i class="is-left"></i><i class="is-right"></i><i class="is-down"></i></div>
+              <div class="game__mine" data-game-mine></div>
+              <button class="gbtn game__pebble" type="button" data-game-pebble title="Throw a pebble. They'll go and look.">pebble</button>
             </div>
           </div>
 
           <div class="game__tray">
-            <button class="gbtn" type="button" data-game-bag disabled>bag</button>
+            <button class="gbtn" type="button" data-game-bag disabled>deck</button>
+            <button class="gbtn" type="button" data-game-types>types</button>
+            <button class="gbtn" type="button" data-game-arrows aria-pressed="false">arrows</button>
             <button class="gbtn" type="button" data-game-sound aria-pressed="true">sound on</button>
             <button class="gbtn" type="button" data-game-big aria-pressed="false">full size</button>
           </div>
@@ -128,8 +124,8 @@
 
         <p class="muted game-note">
           A run is about half an hour and saves as you go, in this browser.
-          The meadow stays put, the temple under it never does. Your theme
-          is the time of day out there.
+          The castle is different every time. Your theme is the time of day
+          in the grounds.
         </p>
       </section>
 
@@ -146,24 +142,34 @@
       <section class="section">
         <h2 class="section__title" id="how-to-play"><span class="prompt" aria-hidden="true">$</span> how-to-play<a class="anchor" href="#how-to-play" aria-label="Link to this section">#</a></h2>
         <p>
-          Put two of the meadow's three old floors right and the temple opens.
-          It has three storeys. On each, find the key, get past what's behind
-          the big door, and go down.
+          Tap a tile and you'll walk there. Tap another and you'll turn
+          round. Arrow keys work too. Every room has doors out, and the sign
+          over each one says what's behind it.
         </p>
         <p>
-          The things down there are shades. When you meet one you play cards:
-          three sparks a turn, a new hand each time. Light wears its gloom
-          away, shelter keeps its dark off your oil. Or read its wish and
-          grant that instead. It leaves quicker, and leaves you more.
+          The lit tiles are where somebody's looking. Step on one and it's a
+          fight. Stay off them, hide in long grass, or throw a pebble to turn
+          a head, and you can walk straight past. You keep your hit points
+          and miss what's in the bubble over its head. Come up behind it and
+          you get the first go.
         </p>
         <p>
-          Some cards are tools as well. They can hop a gap, shift rubble, or
-          light something you can't reach, and then sit out until the next
-          floor. Look in your bag.
+          Fights are cards: three energy a turn, a new hand each time. You
+          can always see what they're about to do. Most cards and all
+          monsters have a type, and the right one does double.
+        </p>
+        <ul class="gchart gchart--page" data-chart></ul>
+        <p>
+          Friends stand in front and take the hits. Artifacts stay out and
+          work every turn. Keepsakes last the whole run, and the odd ones
+          change how you play it.
         </p>
         <p class="muted">
-          Stuck on a puzzle? Ring its bell. To play the same temple as a
-          friend, pick today's, or send them the link at the end of a run.
+          Keys: <kbd>z</kbd> do, <kbd>x</kbd> run, <kbd>v</kbd> pebble,
+          <kbd>e</kbd> end turn, <kbd>c</kbd> deck, <kbd>m</kbd> sound. To
+          play the same castle as a friend, pick today's, or send them the
+          link at the end of a run. The <a href="game-tunes.html">tunes</a>
+          have a page of their own.
         </p>
       </section>
 
@@ -175,7 +181,7 @@
 
     <script>window.SiteChrome && SiteChrome.keys([["1","game"],["2","who lives there"],["3","how to play"]])</script>
 
-    <script type="module" src="assets/js/game.js?v=g2"></script>
+    <script type="module" src="assets/js/game.js?v=k1"></script>
     <script type="module" src="assets/js/keycaps.js?v=mcolor3"></script>
   </body>
 </html>
