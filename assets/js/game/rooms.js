@@ -24,7 +24,8 @@
   links:  what the letters above look like
 */
 
-import { LATER, QUIET2, TOWNS2, LAIRS2 } from "./rooms2.js?v=k2";
+import { LATER, QUIET2, TOWNS2, LAIRS2 } from "./rooms2.js?v=k3";
+import { THIRD } from "./rooms3.js?v=k3";
 
 const P = (name, x, y, w = 1, h = 1, more = {}) => ({ name, x, y, w, h, ...more });
 
@@ -562,6 +563,72 @@ export const LAIRS = {
 /* ---------- down there: side trips ---------- */
 
 // A paper bird on the ground says there's one of these.
+// Little ways round, off the side of the road. In low, out higher up, so
+// you've always got further on. Drawn as if they're off to the left.
+//   m the way in (bottom)   n the way out (top)
+export const BYWAYS = [
+  { name: "The Long Way Round", mood: "Somebody's asleep across a chest, with one arm round it.", nap: "3", map: [
+    "o...,...n",
+    "...o.....",
+    "..,...o..",
+    ".....3...",
+    ".o...C.,.",
+    "..,......",
+    "o.....o..",
+    "...o,....",
+    ".,......m",
+    "o...,....",
+  ] },
+  { name: "A Bad Idea", mood: "A hollow with a chest in it that's humming to itself.", map: [
+    "..o....,n",
+    ".........",
+    ".,.o.o...",
+    "...U.....",
+    "...o.o.,.",
+    ".3.....3.",
+    "..,......",
+    "o....o...",
+    "...,....m",
+    ".o...,...",
+  ] },
+  { name: "Somebody's Pitch", mood: "A stall set up where nobody walks, by somebody who's thought about that and disagrees.", put: [P("stall", 2, 3, 2, 1)], people: [["peddler", 3, 5, "r"]], map: [
+    "o..o....n",
+    ".........",
+    ".,.......",
+    ".........",
+    ".........",
+    ".......,.",
+    ".,.......",
+    "o....,...",
+    "........m",
+    ".o...,...",
+  ] },
+  { name: "The Quiet Bit", mood: "Long grass on both sides, and it isn't the wind.", map: [
+    ".C.,,...n",
+    "...,9....",
+    "o..,,..o.",
+    ".........",
+    ",,.....,,",
+    ",9..o..9,",
+    ",,.....,,",
+    ".........",
+    "o..,,...m",
+    "...,,....",
+  ] },
+  { name: "Somewhere to Sit", mood: "A bench facing nothing much, and it's lovely.", put: [P("bench", 2, 4, 2, 1, { sit: true })], map: [
+    "o..,....n",
+    "......o..",
+    ".,.......",
+    ".........",
+    ".........",
+    "......,..",
+    ".........",
+    ".o...,...",
+    "........m",
+    "..,......",
+  ] },
+];
+
 export const SECRETS = {
   soup: { name: "Somebody's House", mood: "One warm room with nobody in it, soup on the table, and a chair pulled out.", look: "inside", in: "house-door", map: [
     "ooo..bb",
@@ -608,7 +675,9 @@ export const SECRETS = {
 
 export const ROOMS = {
   ...LATER,
-  desert: { dunes: DUNES, ruins: RUINS },
-  seaside: { tide: TIDE, water: WATER },
+  desert: { dunes: DUNES, ruins: RUINS, ...THIRD.desert },
+  seaside: { tide: TIDE, water: WATER, ...THIRD.seaside },
+  forest: { ...LATER.forest, ...THIRD.forest },
+  field: { ...LATER.field, ...THIRD.field },
 };
 export const BUILT = Object.keys(ROOMS);

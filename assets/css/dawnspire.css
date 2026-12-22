@@ -42,8 +42,8 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-name--road { position: absolute; z-index: 5; left: 0; right: 0; top: 14%; pointer-events: none; }
 
 .dw-sound { position: absolute; z-index: 6; right: 8px; top: calc(8px + env(safe-area-inset-top)); height: 26px; padding: 0 9px; border: 0; border-radius: 8px; background: rgba(29, 24, 56, 0.78); color: #d5cdf0 !important; font-size: 12px !important; }
-.dw-home { position: absolute; left: 8px; top: calc(8px + env(safe-area-inset-top)); padding: 5px 10px; border-radius: 8px; background: rgba(29, 24, 56, 0.6); color: #d5cdf0; font-size: 12px; text-decoration: none; }
-.dw-home:hover, .dw-home:focus-visible { background: rgba(29, 24, 56, 0.95); color: #fff; }
+.dw-home { display: inline-block; margin-top: 10px; padding: 2px 4px; color: #fff6da; font-size: 13px; text-decoration: none; text-shadow: 1px 1px 0 #15256e; }
+.dw-home:hover, .dw-home:focus-visible { color: #ffd98a; text-decoration: underline; }
 .dw:has(.lf) .dw-sound { display: none; }
 
 /* ---------- the row underneath ---------- */
@@ -62,10 +62,12 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-sheet__in { width: min(100%, 460px); text-align: center; }
 .dw-sheet h2 { font-size: 24px; margin-bottom: 12px; }
 .dw-sheet p + p { margin-top: 8px; }
-.dw-sheet.is-title { background: none; place-items: end center; padding-bottom: max(2vh, 14px); }
-.dw-sheet.is-title .dw-list { margin-top: 0; }
-.is-title .lf-btn { font-size: 19px !important; min-width: 220px; min-height: 48px; }
-.is-title .lf-btn small { display: block; font-size: 13px; opacity: 0.85; }
+.dw-sheet.is-title { background: none; display: block; overflow: visible; padding: 0; }
+.dw-sheet.is-title .dw-sheet__in { position: absolute; left: var(--tx, 50%); top: var(--ty, 40%); width: min(300px, calc(100vw - 32px)); transform: translateX(-50%); }
+.dw-sheet.is-title .dw-list { margin-top: 0; align-items: stretch; }
+.is-title .lf-btn { min-height: 48px; padding: 8px 18px; border: 2px solid #4a66d0; border-bottom: 4px solid #15256e; border-radius: 0; background: #2843b8; box-shadow: none; color: #fff6da !important; font-size: 19px !important; text-align: left; }
+.is-title .lf-btn:hover, .is-title .lf-btn:focus-visible { background: #3556cf; border-color: #ffd98a #ffd98a #15256e; }
+.is-title .lf-btn small { display: block; font-size: 13px; color: #c3d0f6; }
 .dw-hint { margin-top: 14px !important; color: #e4dcf8; }
 .is-title .dw-hint { margin: 0 0 12px !important; display: inline-block; padding: 3px 12px; border-radius: 8px; background: rgba(29, 24, 56, 0.72); }
 .dw-list { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 14px; }
@@ -110,3 +112,11 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 
 @media (max-height: 460px) { .dw-bar { padding-block: 5px; } .dw-bar .lf-btn { min-height: 34px; } }
 @media (prefers-reduced-motion: reduce) { .dw *, .dw *::before, .dw *::after { animation: none !important; transition: none !important; } }
+
+/* The road, in dots, with the tower at the end of it. */
+.dw-road { display: flex; justify-content: center; align-items: flex-end; gap: 3px; margin-top: 8px; height: 22px; }
+.dw-road b { width: 5px; height: 5px; background: #55497e; }
+.dw-road b.is-new { margin-left: 6px; }
+.dw-road b.is-done { background: #c79a3c; }
+.dw-road b.is-here { width: 9px; height: 9px; background: var(--sun); }
+.dw-road em { width: 8px; height: 18px; margin-left: 6px; background: #8c80ac; border-top: 4px solid #a04858; box-shadow: inset 0 3px 0 #1c1830; }

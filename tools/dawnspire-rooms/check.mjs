@@ -7,11 +7,12 @@ import * as R from "../../assets/js/game/rooms.js?v=k3";
 import { dealRun } from "../../assets/js/game/run.js?v=k3";
 
 const bad = new Map();
+const sailed = new Set();
 const say = (key, word) => { if (!bad.has(key)) bad.set(key, word); };
 
 // The maps themselves: every row as long as the first.
 const each = (o, path = "") => { if (!o || typeof o !== "object") return; if (Array.isArray(o.map)) { o.map.forEach((r, i) => { if (typeof r !== "string" || r.length !== o.map[0].length) say(`${path} row ${i} is ${r.length}, not ${o.map[0].length}`, "map"); }); } for (const [k, v] of Object.entries(o)) if (typeof v === "object") each(v, `${path}/${k}`); };
-each({ HOME: R.HOME, WICK: R.WICK, ROOMS: R.ROOMS, QUIET: R.QUIET, TOWNS: R.TOWNS, CAVE: R.CAVE, LAIRS: R.LAIRS, SECRETS: R.SECRETS });
+each({ HOME: R.HOME, WICK: R.WICK, ROOMS: R.ROOMS, QUIET: R.QUIET, TOWNS: R.TOWNS, CAVE: R.CAVE, LAIRS: R.LAIRS, SECRETS: R.SECRETS, BYWAYS: R.BYWAYS });
 
 export function walk(room, { torch = true } = {}) {
   const { floors } = room;
@@ -36,8 +37,8 @@ export function walk(room, { torch = true } = {}) {
       for (const [dx, dy] of Object.values(C.FACE)) {
         const [nx, ny] = [x + dx, y + dy];
         const c = p.t[ny]?.[nx] ?? "#";
-        const ok = [".", ":", ",", "=", "%", "w", "L", "D", "p", "q", "y", "z"].includes(c) || (c === "~" && boats[f].has(`${nx},${ny}`)) || (c === "G" && open) || ["1", "2"].includes(c);
-        if (!ok || C.personAt(p, nx, ny) || asleep(p, nx, ny)) continue;
+        const ok = [".", ":", ",", "=", "%", "w", "L", "D", "p", "q", "y", "z", "I", "A"].includes(c) || (c === "~" && boats[f].has(`${nx},${ny}`)) || (c === "G" && open) || ["1", "2"].includes(c);
+        if (!ok || !C.joins(p, x, y, nx, ny) || C.personAt(p, nx, ny) || asleep(p, nx, ny)) continue;
         const n = [f, nx, ny].join();
         if (!seen.has(n)) { seen.set(n, [f, x, y].join()); if (c !== "D") edge.push([f, nx, ny]); }
       }
@@ -59,6 +60,20 @@ export function walk(room, { torch = true } = {}) {
   if (open) go();
   for (const e of floors.main.exits) if (!seen.has(["main", e.x, e.y].join())) say(`${room.stop.area} ${room.stop.way} map ${room.stop.map} ${room.stop.type}: can't get out at ${e.x}`, "exit");
   if (!Road.through(floors.main)) say(`${room.stop.area} ${room.stop.way} map ${room.stop.map} ${room.stop.type}: no way through`, "through");
+  // The boats for real, held up now and then by somebody getting on: do any
+  // two of them ever end up nose to nose for good?
+  for (const [n, p] of Object.entries(floors)) {
+    const key = `${room.stop.area} ${room.stop.way} map ${room.stop.map}/${n}`;
+    if (p.boats.length < 2 || sailed.has(key)) continue;
+    sailed.add(key);
+    const last = p.boats.map(() => 0);
+    let k = 7;
+    for (let t = 1; t < 40000; t += 1) {
+      C.weather(p);
+      p.boats.forEach((b, i) => { if (b.move > 0) last[i] = t; else if (t - last[i] > 900) say(`${key}: a boat's stuck behind another`, "boats"); });
+      if (t % 97 === 0) { k = (k * 73 + 11) % 1009; p.boats[k % p.boats.length].wait += k % 60; }
+    }
+  }
   // The water for real: where you can stand with it up, with it down, and
   // which levers you can get at from there. From anywhere you can get to,
   // you can still get out.
@@ -102,7 +117,7 @@ for (let i = 0; i < many; i += 1) {
     try { r = Road.room(run, road, stop); } catch (e) { say(`${stop.type} ${stop.area} ${stop.way} ${stop.map}: ${e.stack.split("\n").slice(0, 3).join(" ")}`, "crash"); continue; }
     rooms += 1;
     if (stop.secret) secrets += 1;
-    shapes.add(`${stop.type}${stop.area}${stop.way}${stop.map}${stop.flip}`);
+    shapes.add(`${stop.type}${stop.area}${stop.way}${stop.map}${stop.top ?? ""}${stop.flip}${stop.byway ?? ""}`);
     walk(r);
   }
 }

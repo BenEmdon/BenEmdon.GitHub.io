@@ -104,11 +104,19 @@ export class UI {
   }
 
   banner(name, line = "") {
-    this.el.banner.innerHTML = `<strong>${esc(name)}</strong>${line ? `<span>${esc(line)}</span>` : ""}`;
+    this.el.banner.innerHTML = `<strong>${esc(name)}</strong>${line ? `<span>${esc(line)}</span>` : ""}${this.along ? this.roadBar() : ""}`;
+    this.along = false;
     this.el.banner.hidden = false;
     this.speakUp(`${name}. ${line}`);
     clearTimeout(this.bannerTimer);
     this.bannerTimer = setTimeout(() => { this.el.banner.hidden = true; }, line ? 3600 : 2000);
+  }
+
+  // How far along the road you are: a dot for every stop, and the tower.
+  roadBar() {
+    const { road, stop } = this.game;
+    const n = road.rows.length;
+    return `<i class="dw-road" role="img" aria-label="${stop.row} of ${n - 1} stops along the road">${road.rows.map(([s], i) => `<b class="${i < stop.row ? "is-done" : i === stop.row ? "is-here" : ""}${i && s.area !== road.rows[i - 1][0].area ? " is-new" : ""}"></b>`).join("")}<em></em></i>`;
   }
 
   flash(text) {
@@ -274,8 +282,9 @@ export class UI {
   title(past, saved) {
     this.root.classList.add("is-titled");
     const first = !past.tries;
-    this.sheet(`<a class="dw-home" href="./">&larr; the rest of the site</a><h1 class="sr-only">The Long Road to Dawnspire</h1>
-      <div class="dw-list">${saved ? `<button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>Carry on <small>${esc(PLACES[(saved.run.road.steps[saved.run.step] || {}).area || "wick"].name)}, ${saved.run.hp} HP</small></button>` : ""}<button type="button" class="lf-btn ${saved ? "" : "lf-btn--go"}" data-act="1" ${saved ? "" : "data-first"}>${first ? "Get up" : "A new morning"}</button></div>`, null, "is-title");
+    this.sheet(`<h1 class="sr-only">The Long Road to Dawnspire</h1>
+      <div class="dw-list">${saved ? `<button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>Carry on <small>${esc(PLACES[(saved.run.road.steps[saved.run.step] || {}).area || "wick"].name)}, ${saved.run.hp} HP</small></button>` : ""}<button type="button" class="lf-btn ${saved ? "" : "lf-btn--go"}" data-act="1" ${saved ? "" : "data-first"}>${first ? "Get up" : "A new morning"}</button></div>
+      <a class="dw-home" href="./">&larr; the rest of the site</a>`, null, "is-title");
     this.root.classList.add("is-titled");
     this.acts = [() => { this.game.noise("yes"); this.game.resume(); }, () => { this.game.noise("yes"); this.who(past); }];
   }

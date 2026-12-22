@@ -59,7 +59,64 @@ export class MapView {
   }
 
   // Paint it before anybody's looking, so walking in doesn't stutter.
-  ready(p) { Look.ground(this.room(p)); if (p.tide) Look.ground(this.room(p, true)); }
+  ready(p) { Look.ground(this.room(p)); this.grass(this.room(p)); if (p.tide) Look.ground(this.room(p, true)); }
+
+  // Long grass a blade at a time is thousands of little lines a frame. Here
+  // it's six pictures of each row, swaying, made once and quickly.
+  grass(room) {
+    const g = room._look;
+    if (!g) return [];
+    if (room.strips && room.strips.g === g) return room.strips.list;
+    const rows = new Map();
+    for (const row of Object.values(g.rows)) for (const b of row) { const y = Math.round(b[1] / 5) * 5; if (!rows.has(y)) rows.set(y, []); rows.get(y).push(b); }
+    const ink = g.look.hide.map(([r, q, b]) => (255 << 24) | (b << 16) | (q << 8) | r);
+    const list = [];
+    for (const [y, blades] of rows) {
+      let [x0, x1, top, low] = [1e9, 0, 1e9, 0];
+      for (const [x, by, h] of blades) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); top = Math.min(top, by - h); low = Math.max(low, by); }
+      x0 = Math.floor(x0) - 7; top -= 1;
+      const [w, tall] = [Math.ceil(x1) + 8 - x0, low + 2 - top];
+      const c = document.createElement("canvas");
+      c.width = w; c.height = tall * 6;
+      const x2 = c.getContext("2d");
+      const img = x2.createImageData(w, tall * 6);
+      const px = new Uint32Array(img.data.buffer);
+      for (let f = 0; f < 6; f += 1) for (const [x, by, h, i, big] of blades) {
+        const sw = Math.sin((f / 6) * Math.PI * 2 + x * 0.09) * 0.9;
+        for (let k = 0; k < h; k += 1) { const u = k / h; px[(f * tall + by - k - top) * w + Math.round(x + u * u * (i * 1.5 + sw)) - x0] = ink[Math.min(4, Math.max(0, Math.floor(u * 3.4 + (i < 0 ? 0.9 : 0) - (i > 1 ? 0.7 : 0) + big * 0.5)))]; }
+      }
+      x2.putImageData(img, 0, 0);
+      list.push({ y: y + 1, paint: (ctx, _x, _y, t) => { const f = Math.floor(t / 524) % 6; ctx.drawImage(c, 0, f * tall, w, tall, x0, top, w, tall); } });
+    }
+    g.rows = {};
+    Object.defineProperty(room, "strips", { value: { g, list }, enumerable: false, configurable: true, writable: true });
+    return list;
+  }
+
+  // What's on the screen, kept, for sliding away.
+  snap() { const c = document.createElement("canvas"); c.width = this.w; c.height = this.h; c.getContext("2d").drawImage(this.canvas, 0, 0); return c; }
+
+  // The road ahead, over the trees: the tower, a bit bigger each time.
+  tower(g, p, room) {
+    if (p.under || p.type === "side" || p.type === "cave" || !["wick", "desert", "seaside", "forest", "field"].includes(p.look) || !g.road) return null;
+    const u = g.stop.row / Math.max(1, g.road.rows.length - 8);
+    const n = Math.round(26 + Math.min(1, u) * 40);
+    const wide = Math.max(3, Math.round(n * 0.13));
+    const x = Math.round((PX + p.w / 2) * T);
+    const y = (PY + 1) * T - 2;
+    const base = room;
+    if (Look.has("prop/tower")) return { name: "prop/tower", x, y, z: 1 - y };
+    return { name: null, x, y: 1, z: 0, paint: (ctx) => {
+      const box = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y - b, w, h); };
+      box("#3c3458", -wide - 1, n, wide * 2 + 2, n); box("#6c6090", -wide, n - 1, wide * 2, n - 1); box("#8c80ac", -wide, n - 1, Math.ceil(wide * 0.7), n - 1);
+      for (let b = n - 9; b > 14; b -= 10) box("#3c3458", 0, b, 1, 3);
+      box("#3c3458", -wide - 3, n + 3, wide * 2 + 6, 4); box("#8c80ac", -wide - 2, n + 2, wide * 2 + 4, 1);
+      box("#3c3458", -wide, n + 9, wide * 2, 6); box("#1c1830", -wide + 1, n + 8, wide * 2 - 2, 5);
+      for (let i = 0; i <= wide; i += 1) box(i ? "#a04858" : "#3c3458", -wide - 1 + i, n + 10 + i, (wide - i) * 2 + 2, 1);
+      // Whatever grows here grows in front of it.
+      ctx.drawImage(Look.ground(base), x - wide - 6, y - 9, wide * 2 + 12, 9, x - wide - 6, y - 9, wide * 2 + 12, 9);
+    } };
+  }
 
   draw(g) {
     const { ctx, w, h } = this;
@@ -81,7 +138,10 @@ export class MapView {
     this.X = X;
     this.Y = Y;
 
-    const list = [];
+    Look.ground(room);
+    const list = this.grass(room).slice();
+    const far = this.tower(g, p, room);
+    if (far) list.push(far);
     room.things = [];
     const put = (name, x, y, o = {}, order = 0) => {
       if (Look.has(name)) list.push({ name, x, y, z: order, t, ...o });
@@ -98,6 +158,8 @@ export class MapView {
       // A row of things in a library is shelves. One on its own holds the roof up.
       if (k === "o" && CASTLE[p.look] && (p.t[y][x - 1] === "o" || p.t[y][x + 1] === "o")) thing("bookcase", x, y, 1, 1, null, { gx: x, gy: y });
       else if (k === "o") thing(pickOf(TALLS[p.look] || TALLS.wick, x, y), x, y, 1, 1, null, { gx: x, gy: y });
+      else if (k === "I") put("prop/rungs", X(x), Y(y) + 3, { gx: x, gy: y, foot: p.way === "treetops" && p.t[y + 1][x] !== "A" && p.t[y + 1][x] !== "I" }, -13);
+      else if (k === "A") put("prop/walk", X(x), Y(y) + 2, { gx: x, gy: y, act: [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([a, b]) => ("AI".includes(p.t[y + b][x + a]) ? "1" : "0")).join("") }, -12);
       else if (k === "b") thing(pickOf(LOWS[p.look] || LOWS.wick, x, y), x, y, 1, 1, null, { gx: x, gy: y });
       else if (p.grown.includes(k)) thing("bramble", x, y, 1, 1, null, { gx: x, gy: y });
       else if ("pqyz".includes(k)) put("prop/thorns", X(x), Y(y), { gx: x, gy: y }, -14);
@@ -115,12 +177,21 @@ export class MapView {
       if (o.off) continue;
       const act = { lamp: o.lit ? "lit" : o.catching ? "catching" : "dead", "torch-stand": o.lit ? "lit" : "dead", chest: o.open ? "open" : o.shaking ? "shaking" : "shut", "hum-chest": o.open ? "open" : "shut", lever: p.lever ? "on" : "off", candle: o.lit ? "lit" : "out", brazier: "lit" }[o.name] || null;
       thing(o.name === "paperbird" ? "bird" : o.name, o.x, o.y, o.w, o.h, act, { tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers }, o.flat ? -14 : 0);
+      if (o.name === "nest") { const up = o.up && g.tick - o.up < 200 ? g.tick - o.up : -1; put("map/gull", X(o.x) + (up >= 0 ? Math.round(Math.sin(up / 14) * 22) : 0), Y(o.y) - (up >= 0 ? 26 + Math.round(Math.cos(up / 10) * 6) : 5), { act: up >= 0 ? "walk" : "stand", dir: (tick >> 7) % 2 ? "left" : "right", t: t + o.x * 200 }, 2); }
       if (o.name === "plate" && o.roll) put("prop/roll", X(o.x), Y(o.y) - 2, {}, -13);
     }
+    if (p.cart) {
+      const c = p.cart;
+      const u = c.move / 24;
+      const [ax, ay] = [Math.round((c.x + (c.fx - c.x) * u + PX + 1) * T), Y(c.y + (c.fy - c.y) * u) - (c.move && (tick >> 2) % 2 ? 1 : 0)];
+      put("prop/cart", ax, ay, {}, 1);
+      put("map/sand-merchant", ax, ay - 14, { act: c.state === "tea" ? "sit" : "stand", dir: c.state === "tea" && c.clock > 140 ? "down" : "up", t }, 2);
+      if (g.riding) put("prop/peek", ax + 8, ay - 3, { act: (tick >> 5) % 4 === 0 ? "shut" : "" }, 3);
+    }
     for (const b of p.boats) {
-      const u = b.move / BOAT;
+      const u = b.move / (b.pace || BOAT);
       const [bx, by] = [b.x + (b.fx - b.x) * u, b.y + (b.fy - b.y) * u];
-      thing("boat", bx, by + (Math.sin(tick / 26 + b.x) > 0.5 ? 1 / T : 0), b.w, 1, null, {}, -15);
+      thing(p.way === "river" ? "raft" : "boat", bx, by + (Math.sin(tick / 26 + b.x) > 0.5 ? 1 / T : 0), b.w, 1, null, {}, -15);
     }
     for (const o of p.people) if (!o.off) put(`map/${Look.has(`map/${o.who}`) ? o.who : STANDS[o.who] || o.who}`, X(o.x), Y(o.y), { act: o.act || "stand", dir: DIR[o.dir || "d"], t: o.since ? t - o.since : t + o.x * 170 });
     for (const o of p.animals || []) if (!o.off) { const u = o.go > 0 ? o.go / (o.pace || 12) : 0; put(`map/${o.who}`, X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u), { act: o.go > 0 ? "walk" : o.act || "stand", dir: DIR[o.dir], t: t + o.x * 170 }); }
@@ -145,7 +216,7 @@ export class MapView {
       if (run && run.torch && run.torchUp) gear.push("torch");
       const x = Math.round(hx + PX * T + T / 2);
       const y = Math.round(hy + (PY + 1) * T - 3);
-      put(`map/hero-${run && run.who === "her" ? "her" : "him"}`, x, y, { act, dir: DIR[hero.dir], t: hero.since ? t - hero.since : t, gear, neck: run ? run.neck : undefined, flash: hero.flash > 0 ? "hit" : null }, 1);
+      put(`map/hero-${run && run.who === "her" ? "her" : "him"}`, x, y, { act, dir: DIR[hero.dir], up: tileAt(p, hero.x, hero.y) === "A" ? 5 : 0, t: hero.since ? t - hero.since : t, gear, neck: run ? run.neck : undefined, flash: hero.flash > 0 ? "hit" : null }, 1);
       if (hero.held) put(`prop/${hero.held}`, x, y - 28, {}, 40);
     }
     if (g.bird) put("prop/bird", g.bird.x + PX * T, g.bird.y + PY * T, { flip: g.bird.vx > 0, frame: Math.floor(tick / 6) % 2 }, 60);
@@ -164,6 +235,7 @@ export class MapView {
     this.sweep(p, tick);
     this.wind(p, tick);
     this.air(g, p, tick);
+    if (g.slide) { const s = Math.round(g.slide.u * h); ctx.drawImage(this.canvas, 0, s - h); ctx.drawImage(g.slide.old, 0, s); }
     this.fade(g.fade || 0);
   }
 
@@ -173,7 +245,7 @@ export class MapView {
     const out = [];
     const solid = (x, y) => { const c = (p.t[Math.max(0, Math.min(p.h - 1, y))] || [])[Math.max(0, Math.min(p.w - 1, x))]; return c === "#"; };
     if (list) for (let y = -PY + 1; y < p.h + PY; y += 1) for (let x = -PX; x < p.w + PX; x += 1) {
-      if (grain(x, y, 21) > 0.13) continue;
+      if (grain(x, y, 21) > 0.13 || (y < 4 && Math.abs(x - (p.w - 1) / 2) < 3)) continue; // leave the tower some sky
       let ok = true;
       for (let j = -1; j <= 3 && ok; j += 1) for (let i = -1; i <= 1; i += 1) if (!solid(x + i, y - j)) { ok = false; break; }
       if (ok && !out.some(([, a, b]) => Math.abs(a - x) < 2 && Math.abs(b - y) < 2)) out.push([pickOf(list, x, y), x, y]);
@@ -275,6 +347,13 @@ export class MapView {
 
   going(g, tick) {
     const { ctx } = this;
+    // A way round, off the side of the road.
+    for (const l of Object.values(g.place.links)) if (l.name === "gap") {
+      const way = l.x === 0 ? -1 : 1;
+      const [x, y] = [(l.x + PX) * T + 8, (l.y + PY) * T + 8];
+      const n = (tick >> 4) % 3;
+      for (let i = 0; i < 3; i += 1) for (let j = -3; j <= 3; j += 1) { const a = x + way * (i * 5 - 9 - Math.abs(j)); ctx.fillStyle = "rgba(20,14,28,.55)"; ctx.fillRect(a, y + j + 1, 2, 1); ctx.fillStyle = i === n ? "#fff6c8" : "rgba(255,246,200,.45)"; ctx.fillRect(a, y + j, 2, 1); }
+    }
     if (g.path) g.path.slice(0, -1).forEach(([x, y]) => { const [a, b] = [(x + PX) * T, (y + PY) * T]; ctx.fillStyle = "rgba(20,14,28,.5)"; ctx.fillRect(a + 6, b + 7, 4, 4); ctx.fillStyle = "#fff6dc"; ctx.fillRect(a + 7, b + 8, 2, 2); });
     if (!g.mark) return;
     const [x, y] = [(g.mark[0] + PX) * T, (g.mark[1] + PY) * T];
