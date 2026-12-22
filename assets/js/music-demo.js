@@ -553,19 +553,39 @@ if (roll && playButton) {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 
-  // One shade per channel, all from the site palette in
-  // tokens.css: the accent for the ocarina lead, then lighter
-  // blues and ink shades as the channels sit lower.
-  const PALETTES = {
-    light: { A: "#1e5aa8", B: "#6ea8e1", C: "#8296b1", D: "#b9c6da", head: "#0f141d", rule: "#dfe6f0" },
-    dark: { A: "#6ea8e1", B: "#a9cdf2", C: "#8296b1", D: "#52637c", head: "#e8ecf4", rule: "#212b3d" },
+  // One shade per channel, read from the page's own colours at
+  // paint time, so the roll follows whatever theme the site
+  // wears (the cobalt plate, light or dark) instead of a palette
+  // fixed in code: the accent for the ocarina lead, the page's
+  // text colour for the harp, and the muted colour, faded toward
+  // the roll's background, for the two lower channels. A probe
+  // element resolves the theme variables, light-dark() included.
+  const probe = document.createElement("span");
+  probe.hidden = true;
+  roll.after(probe);
+  const resolve = (value) => {
+    probe.style.color = value;
+    const m = getComputedStyle(probe).color.match(/[\d.]+/g) || ["0", "0", "0"];
+    return m.slice(0, 3).map(Number);
   };
-  const resolvedDark = () => {
-    const forced = document.documentElement.dataset.theme;
-    if (forced === "dark") return true;
-    if (forced === "light") return false;
-    return systemDark.matches;
-  };
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
+  const css = (c) => `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+  // Resolved once per repaint of the notes (load and theme flips),
+  // and reused by the playhead on every frame.
+  let currentPal = null;
+  function palette() {
+    const bg = resolve("var(--page-subtle)");
+    const ink = resolve("var(--page-color)");
+    const muted = resolve("var(--muted-color)");
+    return {
+      A: css(resolve("var(--accent-color)")),
+      B: css(mix(ink, bg, 0.15)),
+      C: css(mix(muted, bg, 0.35)),
+      D: css(mix(muted, bg, 0.6)),
+      head: css(ink),
+      rule: css(resolve("var(--page-rule)")),
+    };
+  }
 
   // The roll is a window, not the whole song: WINDOW_STEPS of
   // the song are on screen at once, and the window follows the
@@ -593,7 +613,7 @@ if (roll && playButton) {
   notesLayer.height = roll.height;
 
   function paintNotes() {
-    const pal = PALETTES[resolvedDark() ? "dark" : "light"];
+    const pal = currentPal = palette();
     const c = notesLayer.getContext("2d");
     c.clearRect(0, 0, notesLayer.width, notesLayer.height);
     // A faint line at each C, so the octaves read.
@@ -631,8 +651,7 @@ if (roll && playButton) {
       ws * STEP_W, 0, WINDOW_STEPS * STEP_W, roll.height,
       0, 0, WINDOW_STEPS * STEP_W, roll.height);
     if (step >= 0) {
-      const pal = PALETTES[resolvedDark() ? "dark" : "light"];
-      c.fillStyle = pal.head;
+      c.fillStyle = currentPal.head;
       c.fillRect((step - ws) * STEP_W, 0, STEP_W, roll.height);
     }
   }
