@@ -8,6 +8,8 @@
 */
 
 export const T = 16;
+export const OX = 1; // where a map starts inside its border
+export const OY = 2;
 export const FACE = { u: [0, -1], r: [1, 0], d: [0, 1], l: [-1, 0] };
 export const TURN = { u: "l", l: "d", d: "r", r: "u" };
 
