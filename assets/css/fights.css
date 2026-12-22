@@ -97,13 +97,13 @@
 /* Picked up: over the others, and big enough to read. */
 .lf-up:not(.is-held) { transition: transform 0.16s cubic-bezier(0.2, 1.6, 0.4, 1); }
 .lf-up { position: absolute; bottom: calc(var(--d) * 4); z-index: 6; width: 0; height: calc(var(--d) * 122); pointer-events: none; transform-origin: 50% 100%; }
-.lf-up .lf-big { position: absolute; left: calc(var(--d) * -48); width: calc(var(--d) * 96); height: calc(var(--d) * 122); animation: lf-up 0.2s cubic-bezier(0.2, 1.7, 0.4, 1) both; transform-origin: 50% 100%; }
+.lf-up .lf-big { position: absolute; left: calc(var(--d) * -48); bottom: 0; width: calc(var(--d) * 96); height: auto; min-height: calc(var(--d) * 122); animation: lf-up 0.2s cubic-bezier(0.2, 1.7, 0.4, 1) both; transform-origin: 50% 100%; }
 .lf-up.is-same .lf-big { animation: none; }
 @keyframes lf-up { from { transform: translateY(calc(var(--d) * 20)) scale(0.6); } to { transform: none; } }
 .lf-up .lf-card__name { height: calc(var(--d) * 15); }
 .lf-up .lf-card__text { padding: calc(var(--d) * 1) calc(var(--d) * 3); line-height: calc(var(--d) * 10); gap: calc(var(--d) * 2); }
 .lf-up .lf-card__text.k-big { line-height: calc(var(--d) * 13); }
-.lf-big .is-warn { color: #a63446; } .lf-big .is-word { color: #8b6f4c; line-height: calc(var(--d) * 8); }
+.lf-big .is-mates { display: flex; flex-direction: column; align-items: center; gap: calc(var(--d) * 2); margin-top: calc(var(--d) * 4); } .lf-big .is-warn { color: #a63446; } .lf-big .is-word { color: #8b6f4c; line-height: calc(var(--d) * 8); }
 .lf-hand .lf-card[data-dear] { filter: brightness(0.6) saturate(0.6); }
 .lf-hand .lf-card.is-no { animation: lf-no 0.25s; }
 .lf.is-aiming .lf-hand .lf-card:not(.is-held) { filter: brightness(0.7); }

@@ -49,7 +49,7 @@ export function layout(w, h, foes, boss = false, under = 30, pals = 0) {
   if (b.length === 1 && tall) x = Math.max(left, Math.min(right - wide, w * 0.5 - wide / 2));
   if (b.length === 1 && x + wide > right) x = right - wide;
   const most = Math.max(...b.map((o) => o.tall));
-  const y = low(w, h) && pals ? Math.min(Math.max(most + 22, Math.round(h * 0.5)), h - under - 58) : tall ? Math.max(Math.min(most + 24, pals ? h - under - 66 : h - under - 4), pals ? Math.round(h * 0.57) : Math.min(Math.round(h * 0.66), h - under - 14)) : h - under - 2;
+  const y = low(w, h) && pals ? Math.min(Math.max(most + 22, Math.round(h * 0.5)), h - under - 58) : tall ? Math.max(Math.min(most + 24, pals ? h - under - 66 : h - under - 4), pals ? Math.round(h * 0.52) : Math.min(Math.round(h * 0.66), h - under - 14)) : h - under - 2;
   const at = b.map((o, i) => { const c = x + o.l; x += o.l + o.r + between; return [Math.round(c), y - (b.length > 1 && i % 2 === 0 ? (tall ? 10 : 7) : 0)]; });
   const gap = b.length > 1 ? Math.min(...at.slice(1).map((p, i) => p[0] - at[i][0])) : 200;
   const floor = Math.round(tall ? Math.min(h * 0.44, y - 34) : Math.min(h * 0.54, y - 30));
