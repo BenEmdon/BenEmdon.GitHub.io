@@ -355,7 +355,7 @@ export class Game {
   }
 
   // The floor you're on, painted and ready to be looked at.
-  dry() { return this.view.ready(this.place, true); }
+  dry() { return Promise.resolve(this.view.ready(this.place, true)); }
 
   peek(next) {
     this.ahead = this.ahead || new Map();

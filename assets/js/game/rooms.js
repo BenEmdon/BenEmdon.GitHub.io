@@ -45,7 +45,7 @@ export const HOME = {
 };
 
 export const WICK = {
-  look: "wick", mood: "A small town with blue roofs at sunrise, a round pond with four little ones beside it, long grass, and one green hill sitting right behind the houses.",
+  look: "wick", mood: "A small town with blue roofs at sunrise, a round pond, long grass, and one green hill sitting right behind the houses.",
   map: [
     "...............",
     "...............",
@@ -55,8 +55,8 @@ export const WICK = {
     "...............",
     "...............",
     "...............",
-    ".~.~.~.~.......",
-    ".~~~~~~~.......",
+    "...~~~.........",
+    "..~~~~~........",
     ".~~~~~~......,,",
     "..~~~~~......,,",
     "..~~~~........,",
