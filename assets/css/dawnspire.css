@@ -53,6 +53,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-home { display: inline-block; margin-top: calc(var(--d) * 6); padding: calc(var(--d) * 1) calc(var(--d) * 2); color: var(--cream); text-decoration: none; background: #161a4e; text-shadow: none; }
 .dw-home:hover, .dw-home:focus-visible { color: #ffd98a; }
 .dw:has(.lf) .dw-sound { display: none; }
+.dw:has(.is-title:not([hidden])) .dw-sound { z-index: 11; }
 
 /* ---------- the row underneath ---------- */
 .dw-bar { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: calc(var(--d) * 2); box-sizing: border-box; height: calc((var(--d) * 31) + env(safe-area-inset-bottom)); overflow: hidden; padding: calc(var(--d) * 1) calc(var(--d) * 4) env(safe-area-inset-bottom); background: #161a4e; box-shadow: inset 0 calc(var(--d) * 1) var(--ink), inset 0 calc(var(--d) * 2) #2c3a92; }
