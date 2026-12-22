@@ -934,7 +934,7 @@ export class Game {
     this.toStart();
     const at = [f.home[0], f.home[1]];
     const umber = { who: "umber", x: at[0], y: at[1], dir: "d", act: "sit" };
-    const her = { who: "becalyn", x: at[0] + 2, y: at[1] + 1, dir: "l" };
+    const her = { who: "becalyn", x: at[0] + 2, y: at[1] + 1, dir: "l", hold: true };
     p.people.push(umber, her);
     this.band("scene", "roof");
     this.goal = null;
@@ -1453,7 +1453,7 @@ export class Game {
       this.hold("bird", 200);
       if (again && old("queen")) this.ui.talk([[this.who("queen"), S.REMEMBER.queen[0][0]], [this.who("guard"), old("guard")[0]]]);
       else this.ui.talk(S.HOME.queen.map(([w, t]) => [this.who(w), t]));
-      this.frames(230).then(() => { const q = this.who("queen"); if (q) q.dir = "l"; }); // she looks at the hill
+      this.frames(230).then(() => { const q = this.who("queen"); if (q) { q.dir = "l"; q.hold = true; } }); // she looks at the hill
       return;
     }
     if (!f.smithed && by("smith", 2)) { f.smithed = true; this.speak(this.who("smith"), again ? old("smith") : S.HOME.smith.first); return; }

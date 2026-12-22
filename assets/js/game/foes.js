@@ -22,9 +22,9 @@ const up = (more = {}) => ({ up: true, ...more });
 
 export const FOES = {
   vulture: { name: "The Vulture", family: "flyer", types: ["plain"], late: "storm", hp: 26, turns: [up({ name: "circles" }), hit(13, { name: "stoops" })], home: ["desert", "seaside"] },
-  ogre: { name: "Dune Ogre", family: "gang", types: ["plain"], late: "fire", hp: 34, turns: [hit(8), { power: 1, name: "thumps his chest" }, hit(11)], home: ["desert", "forest", "field", "halls"] },
+  ogre: { name: "Dune Ogre", family: "gang", types: ["plain"], late: "fire", hp: 34, turns: [hit(8), { power: 1, name: "thumps his chest" }, hit(11)], home: ["desert"] },
   crab: { name: "Teapot Crab", family: "shield", types: ["plain"], late: "stone", hp: 27, turns: [hit(6, { block: 4 }), hit(12, { open: true, name: "pinches" })], home: ["seaside", "cellars"] },
-  sandgolem: { name: "Sand Golem", family: "sleeper", types: ["stone"], late: "root", hp: 44, turns: [hit(14), hit(6, { block: 8 }), hit(12)], home: ["desert", "seaside"] },
+  sandgolem: { name: "Sand Golem", family: "sleeper", types: ["stone"], late: "root", hp: 44, turns: [hit(14), hit(6, { block: 8 }), hit(12)], home: ["desert"] },
   jelly: { name: "Jelly", family: "splitter", types: ["frost"], late: "storm", hp: 36, turns: [hit(8, { name: "hugs you" }), hit(4, { times: 2 })], home: ["seaside", "cellars"] },
   cavewolf: { name: "Cave Wolf", family: "wolf", types: ["shadow"], late: "frost", hp: 30, turns: [hit(8), hit(5, { times: 2 })], home: ["desert", "seaside", "cellars"] },
   deadwood: { name: "Deadwood", family: "rooted", types: ["root"], late: "shadow", hp: 34, turns: [hit(6), hit(3, { times: 2 })], home: ["forest", "field"] },

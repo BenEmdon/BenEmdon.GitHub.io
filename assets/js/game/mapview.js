@@ -59,13 +59,23 @@ export class MapView {
     if (p[key] && p[key].stamp === stamp) return p[key];
     const k = kinds(p, flood);
     const grid = [];
-    for (let y = -PY; y < p.h + PY; y += 1) { const row = []; for (let x = -PX; x < p.w + PX; x += 1) row.push(p.look === "inside" ? "floor" : k[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))].replace("house", p.type === "town" && p.look === "seaside" ? "pier" : "floor")); grid.push(row); }
+    for (let y = -PY; y < p.h + PY; y += 1) { const row = []; for (let x = -PX; x < p.w + PX; x += 1) row.push(p.look === "inside" ? "floor" : k[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))].replace("house", p.type === "town" && p.look === "seaside" ? "pier" : "floor")); grid.push(p.look === "seaside" ? row.map((c) => (c === "path" ? "floor" : c)) : row); }
     // The way on, and the way you came, carry on out of the picture with clear ground either side.
     if (!p.under && !["inside", "halls", "cellars", "dawnspire"].includes(p.look)) for (const [x, y, wide] of [...p.exits.map((e) => [e.x, e.y, 1]), ...(p.start && p.type !== "side" ? [[p.start[0], p.h - 1, 1]] : [])]) {
       const [dx, dy] = y <= 1 ? [0, -1] : y >= p.h - 2 ? [0, 1] : x <= 1 ? [-1, 0] : x >= p.w - 2 ? [1, 0] : [0, 0];
       if (!dx && !dy) continue;
       const at = (a, b) => (grid[b + PY] && grid[b + PY][a + PX] !== undefined ? grid[b + PY][a + PX] : null), here = at(x, y), road = here === "pier" ? "pier" : p.look === "seaside" || p.look === "cave" ? "floor" : "path";
       for (let n = 0; n <= Math.max(PX, PY); n += 1) for (let q = -1; q <= 1; q += 1) { const [a, b] = [x + dx * n + (dy ? q : 0), y + dy * n + (dx ? q : 0)]; const was = at(a, b); if (was === null || ["water", "pier"].includes(was)) continue; if (n === 0 && !q && !["edge", "wall"].includes(was)) continue; if (["edge", "wall"].includes(was) || !q) grid[b + PY][a + PX] = q ? "floor" : road; }
+    }
+    // A road leans one way and then the other, two squares wide, so its sides run on the diagonal.
+    if (!p.under && !["inside", "halls", "cellars", "dawnspire", "cave"].includes(p.look)) {
+      const road = grid.map((r) => r.map((c) => c === "path")), [H, W] = [grid.length, grid[0].length];
+      const lean = (n, s) => { let m = 0, q = 0, side = 1; while (m <= n) { m += 2 + Math.floor(grain(q, s, 31) * 4); q += 1; side = -side; } return side; };
+      for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) if (road[y][x]) {
+        const [up, across] = [(road[y - 1] || [])[x] || (road[y + 1] || [])[x], road[y][x - 1] || road[y][x + 1]];
+        const [a, b] = up ? [x + lean(y, p.w * 7 + p.h), y] : across ? [x, y + lean(x, p.h * 5 + y)] : [x + 1, y];
+        if (grid[b] && grid[b][a] === "floor") grid[b][a] = "path";
+      }
     }
     const o = { id: p.id, seed: p.id, look: LOOKS[p.look] ? p.look : p.look === "inside" ? "halls" : p.look === "dawnspire" ? "spire" : "wick", hour: p.under || p.look === "inside" || p.glim ? "day" : p.way === "party" ? "sunset" : p.hour, dark: p.under ? 0.9 : p.glim ? 0.62 : 0, w: p.w + PX * 2, h: p.h + PY * 2, kinds: grid, stamp, things: [] };
     Object.defineProperty(p, key, { value: o, enumerable: false, configurable: true, writable: true });
@@ -173,7 +183,7 @@ export class MapView {
       const [bx, by] = [b.x + (b.fx - b.x) * u, b.y + (b.fy - b.y) * u];
       thing(p.way === "river" ? "raft" : "boat", bx, by + (Math.sin(tick / 26 + b.x) > 0.5 ? 1 / T : 0), b.w, 1, null, {}, -15);
     }
-    for (const o of p.people) if (!o.off) put(`map/${Look.has(`map/${o.who}`) ? o.who : STANDS[o.who] || o.who}`, X(o.x), Y(o.y), { act: o.act || "stand", dir: DIR[o.dir || "d"], t: o.since ? t - o.since : t + o.x * 170 });
+    for (const o of p.people) if (!o.off) put(`map/${Look.has(`map/${o.who}`) ? o.who : STANDS[o.who] || o.who}`, X(o.x), Y(o.y), { act: o.act || "stand", dir: this.looks(o, hero, tick), t: o.since ? t - o.since : t + o.x * 170 });
     for (const o of p.animals || []) if (!o.off) { const u = o.go > 0 ? o.go / (o.pace || 12) : 0; put(`map/${o.who}`, X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u), { act: o.go > 0 ? "walk" : o.act || "stand", dir: DIR[o.dir], t: t + o.x * 170 }); }
     const marks = [];
     p.foes.forEach((f) => {
@@ -236,6 +246,16 @@ export class MapView {
   }
 
   // The castle's rooms: papered or bare, with an arch wherever you can go.
+  // People stand facing you. Now and then one glances aside, and they turn when you're right beside them.
+  looks(o, hero, tick) {
+    const [dx, dy] = [hero.x - o.x, hero.y - o.y];
+    if (o.hold || o.act) return DIR[o.dir || "d"];
+    if (!hero.off && Math.abs(dx) + Math.abs(dy) === 1 && o.greeted) return DIR[dx > 0 ? "r" : dx < 0 ? "l" : dy < 0 ? "u" : "d"];
+    const at = tick + o.x * 131 + o.y * 57, n = Math.floor(at / 420), v = grain(n, o.x * 7 + o.y, 23);
+    if (at % 420 < 80 && v < 0.6) return DIR[v < 0.3 ? "l" : "r"];
+    return DIR.d;
+  }
+
   castle(p, t) {
     const { ctx } = this;
     const [out, line, wall, light, trim, wood, rail] = CASTLE[p.look];

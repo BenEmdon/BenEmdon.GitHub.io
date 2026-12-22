@@ -42,8 +42,6 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
   // How much of a kind a dot belongs to: smooth between the middles of the squares, so corners come out round.
   const field = (test, wob = 0.16, sc = 13) => { const c = []; for (let y = -1; y <= room.h; y++) { c.push([]); for (let x = -1; x <= room.w; x++) c[y + 1].push(test(kind(x, y), x, y) ? 1 : 0); }
     const f = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const gx = (x + 0.5) / T + 0.5, gy = (y + 0.5) / T + 0.5, i = Math.floor(gx), j = Math.floor(gy), u = gx - i, v = gy - j; const a = c[j][i], b = c[j][i + 1] ?? a, d = (c[j + 1] || c[j])[i], e = (c[j + 1] || c[j])[i + 1] ?? d; f[y * W + x] = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + e * u) * v + (wob ? (noise(x / sc, y / sc, S) - 0.5) * wob : 0); } return f; };
-  // Nothing out of doors runs dead straight: the same shape, leaning in and out a few dots.
-  const wander = (f, by, sd) => { const o = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) o[y * W + x] = at(f, x + (noise(x / 58, y / 34, S + sd) - 0.5) * by, y + (noise(x / 34, y / 58, S + sd + 1) - 0.5) * by); return o; };
   const square = (test) => { const f = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) f[y * W + x] = test(kind(Math.floor(x / T), Math.floor(y / T))) ? 1 : 0; return f; };
   const at = (f, x, y) => { x = Math.floor(x); y = Math.floor(y); return f[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))]; };
   const tone = (x, y, v, tones, k = 1) => tones[Math.max(0, Math.min(tones.length - 1, Math.floor(v * tones.length + dith(x, y) * k)))];
@@ -61,14 +59,12 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
     else if (laid === 'flags') { const r = Math.floor(y / 12), o = (r % 2) * 9, i = (x + o) % 18, j = y % 12, v = hash(Math.floor((x + o) / 18), r, S); c = tone(x, y, 0.5 + (v - 0.5) * 0.5 + (i / 18 + j / 12 - 1) * 0.22, F, 1); if (j === 11 || i === 17) c = mk; }
     p.set(x, y, c);
   }
-  const lane = field((k) => k === 'path' || k === 'pier', 0.1 * soft), path = brick || look.planks ? lane : new Float32Array(W * H); // it wanders a little between its squares
-  if (path !== lane) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) path[y * W + x] = at(lane, x + (noise(x / 60, y / 26, S + 21) - 0.5) * 17, y + (noise(x / 26, y / 60, S + 22) - 0.5) * 15) + (noise(x / 9, y / 9, S + 23) - 0.5) * 0.16;
-  const water = wander(field((k) => k === 'water', 0.14), 9, 41), solid = brick ? square((k) => SOLID[k]) : wander(field((k) => SOLID[k], look.leafy ? 0.22 : 0.14, look.leafy ? 9 : 14), 11, 31), hide = field((k) => k === 'hide', 0.2, 8), wet = field((k) => k === 'wet' || k === 'water', 0.12);
+  const path = field((k) => k === 'path' || k === 'pier', 0.14 * soft), water = field((k) => k === 'water', 0.14), solid = brick ? square((k) => SOLID[k]) : field((k) => SOLID[k], look.leafy ? 0.22 : 0.14, look.leafy ? 9 : 14), hide = field((k) => k === 'hide', 0.2, 8), wet = field((k) => k === 'wet' || k === 'water', 0.12);
   const pier = (x, y) => kind(Math.floor(x / T), Math.floor(y / T)) === 'pier';
   const edgy = [];
   const free = (x, y) => at(path, x, y) < 0.36 && at(water, x, y) < 0.3 && at(solid, x, y) < 0.34 && at(solid, x, y - 6) < 0.34 && at(hide, x, y) < 0.4 && at(wet, x, y) < 0.3;
   // grass and pebbles creeping over the edge of the path
-  if (laid === 'lawn') for (let y = 3; y < H - 3; y += 1) for (let x = 3; x < W - 3; x += 1) { const v = at(path, x, y); if (v > 0.44 && v < 0.5 && hash(x, y, S + 14) > 0.88) edgy.push([x, y]); }
+  if (laid === 'lawn') for (let y = 3; y < H - 3; y += 1) for (let x = 3; x < W - 3; x += 1) { const v = at(path, x, y); if (v > 0.44 && v < 0.5 && hash(x, y, S + 14) > 0.93) edgy.push([x, y]); }
   // little marks, one to a patch and never in rows
   if (laid === 'lawn') for (let k = 0; k < (W * H) / 1900; k++) { const x0 = R() * W, y0 = R() * H, e = Math.max(at(path, x0, y0), at(solid, x0, y0), at(water, x0, y0), at(solid, x0, y0 - 10)); if (e < 0.05 && R() < 0.7) continue; for (let q = 0; q < 1 + R() * 3; q++) { const m = MARKS.lawn[Math.floor(R() * 3)], x = Math.floor(x0 + (R() - 0.5) * 26), y = Math.floor(y0 + (R() - 0.5) * 14); if (free(x, y) && free(x + m[0].length, y + 4) && free(x + 4, y + 7)) stamp(m, x, y, mk, ml); } }
   const set = laid === 'lawn' ? [] : MARKS[laid]; if (set.length) { const gx = laid === 'sand' ? 40 : 34, gy = laid === 'sand' ? 24 : 26; for (let j = 0; j * gy < H; j++) for (let i = 0; i * gx < W; i++) if (R() < (laid === 'flags' ? 0.12 : 0.62)) { const m = set[Math.floor(R() * set.length)], x = Math.floor((i + 0.1 + R() * 0.7) * gx), y = Math.floor((j + 0.1 + R() * 0.7) * gy); if (free(x, y) && free(x + m[0].length, y + 2)) stamp(m, x, y, mk, ml); } }
@@ -94,7 +90,7 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
   for (let j = 0; j * 13 < H; j++) for (let i = 0; i * 26 < W; i++) { const x = Math.floor((i + R()) * 26), y = Math.floor((j + R()) * 13); if (at(water, x, y) > 0.75 && at(water, x + 7, y) > 0.75) { for (let k = 0; k < 5; k++) p.set(x + k, y, Q[2]); for (let k = 2; k < 8; k++) p.set(x + k, y + 1, Q[2]); } }
   for (const [x, y] of edgy) stamp(['2..2.', '.22.2', '.333.', '1.1.1'], x - 2, y - 2, mk, F[0]);
   // ---- what can't be walked on: a top, a lip, and a front you can see. Hedges and woods are heaps of leaves.
-  const FH = brick ? 14 : 17, woods = look.leafy ? heap(W, H, (x, y) => at(solid, x, y), { r: look.woods ? 18 : 12.5, seed: S % 97, calm: 1, lift: (x, y) => { let k = 1; while (k < 9 && at(solid, x, y + k) > 0.5) k++; let u = 1; while (u < 7 && at(solid, x, y - u) > 0.5) u++; return (k < 9 ? -0.3 + k * 0.03 : 0) + (u < 7 ? 0.16 : 0); } }) : null;
+  const FH = brick ? 14 : 17, woods = look.leafy ? heap(W, H, (x, y) => at(solid, x, y), { r: look.woods ? 13 : 9, seed: S % 97, calm: 1, lift: (x, y) => { let k = 1; while (k < 9 && at(solid, x, y + k) > 0.5) k++; let u = 1; while (u < 7 && at(solid, x, y - u) > 0.5) u++; return (k < 9 ? -0.3 + k * 0.03 : 0) + (u < 7 ? 0.16 : 0); } }) : null;
   const inS = woods ? (x, y) => y >= H || woods[Math.max(0, y) * W + Math.max(0, Math.min(W - 1, x))] >= 0 : (x, y) => y >= H ? true : at(solid, x, y) > 0.5;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!inS(x, y)) { let d = 0; for (let k = 1; k <= 6; k++) if (inS(x - (k >> 1), y - k)) { d = k; break; } if (d && dith(x, y) > (d - 4.5) / 4) p.set(x, y, at(path, x, y) > 0.5 ? P[2] : laid === 'lawn' ? mk : at(water, x, y) > 0.5 ? Q[0] : mk); continue; }

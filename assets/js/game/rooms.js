@@ -45,19 +45,19 @@ export const HOME = {
 };
 
 export const WICK = {
-  look: "wick", mood: "A small town with blue roofs at sunrise, a round pond with four little ones beside it, long grass, and one green hill sitting right behind the houses.",
+  look: "wick", mood: "A small town with blue roofs at sunrise, a round pond, long grass, and one green hill sitting right behind the houses.",
   map: [
     ".......:.......",
     ".o.....:.....o.",
     "..bb...:...b.b.",
     ".b.....:....b..",
-    "..~~~..:....,,.",
-    ".~~~~~.:....,,.",
+    "..~~...:....,,.",
+    ".~~~~..:....,,.",
     ".~~~~~.:.......",
-    ".~~~~~.:.o.....",
-    "..~~~..:.......",
-    "~.....~:.......",
-    "..~.~..:.....o.",
+    "..~~~~.:.o.....",
+    "...~~..:.......",
+    ".......:.......",
+    ".......:.....o.",
     ".......:.......",
     ".......::::::..",
     ".o.....:.......",
@@ -419,7 +419,7 @@ const WATER = [
 
 export const QUIET = {
   ...QUIET2,
-  desert: { mood: "An orange palace standing in a still, perfectly round lake with not a ripple on it. Four small round pools sit along one side.", map: [
+  desert: { mood: "An orange palace standing in a still, perfectly round lake with not a ripple on it.", map: [
     ".............",
     ".o.........o.",
     ".............",
@@ -431,11 +431,11 @@ export const QUIET = {
     "..~~~~...~~..",
     "...~~~===~...",
     ".............",
-    "..~..~..~..~.",
+    ".............",
     "......:......",
     "......:......",
   ], put: [P("palace", 4, 4, 5, 3), P("steps", 6, 7, 3, 2, { sit: true, flat: true })], sit: [7, 8], people: [["owl", 5, 10, "r"]] },
-  seaside: { mood: "A bench on top of pink cliffs, the whole sea going gold, and a round pool with four small ones where the rain collects.", map: [
+  seaside: { mood: "A bench on top of pink cliffs, the whole sea going gold, and a round pool where the rain collects.", map: [
     ".............",
     ".,.......o...",
     ".............",
@@ -445,7 +445,7 @@ export const QUIET = {
     "...~~~~~.....",
     "....~~~......",
     ".............",
-    "..~.~.~.~....",
+    ".............",
     ".............",
     ".o....:......",
     "......:......",
