@@ -264,6 +264,7 @@ export class Game {
     this.halt();
     this.noise("door");
     const from = this.stop;
+    this.past3(this.place);
     await this.fadeTo(16);
     if (from.type === "home" && !this.w.flags.road) { this.w.flags.road = true; await this.show("road", 260); }
     this.enter(next, true);
@@ -281,6 +282,18 @@ export class Game {
     }
     if (p.exits.length > 1) this.soon("fork");
   }
+
+  // Loud Shoes wear out once you've crept past three of them.
+  past3(p) {
+    const n = p.foes.filter((f) => !f.gone && !f.watcher && !f.boss && f.state !== "lurk").length;
+    this.w.stats.passed = (this.w.stats.passed || 0) + n;
+    const { deck } = this.run;
+    if (!deck.some((c) => c.id === "loud")) { this.w.loud = 0; return; }
+    this.w.loud = (this.w.loud || 0) + n;
+    if (this.w.loud >= 3) { this.drop("loud"); this.frames(120).then(() => this.ui.toast("Your loud shoes have gone quiet. That's one less card.")); }
+  }
+
+  drop(id) { const { deck } = this.run; const i = deck.findIndex((c) => c.id === id); if (i >= 0) deck.splice(i, 1); this.w.loud = 0; }
 
   fadeTo(n) {
     if (this.ui && this.ui.reduced) { this.fade = n; return Promise.resolve(); }
@@ -343,7 +356,8 @@ export class Game {
     if (!r) return 0;
     const odd = this.road && this.road.odd;
     const dark = this.place.under || this.place.hour === "night" || this.place.hour === "deep";
-    return (r.wear && r.wear.includes("slippers") ? 1 : 0) + (r.keeps && r.keeps.includes("slippers") ? 1 : 0) + (odd === "fog" && !this.place.under ? 2 : 0) + (dark && r.torch ? (r.torchUp ? -1 : 1) : 0);
+    const on = (id) => (r.wear || []).includes(id) || (r.keeps || []).includes(id);
+    return (on("slippers") ? 1 : 0) - (on("moth-cape") || on("mothcape") ? 1 : 0) - (r.deck.some((c) => c.id === "loud") ? 1 : 0) + (odd === "fog" && !this.place.under ? 2 : 0) + (dark && r.torch ? (r.torchUp ? -1 : 1) : 0);
   }
 
   flipTorch() {
@@ -868,6 +882,15 @@ export class Game {
   }
 
   draw() {
+    if (this.mode === "title" && Look.title) {
+      const v = this.view;
+      v.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      v.ctx.imageSmoothingEnabled = false;
+      const t = (this.tick * 1000) / 60;
+      Look.title(v.ctx, t, { w: v.w, h: v.h, logo: true, hero: (ctx, x, y) => Look.draw(ctx, `map/hero-${this.past.who}`, x, y, { act: "stand", dir: "up", t, neck: this.past.neck }) });
+      v.fade(this.fade);
+      return;
+    }
     if (this.cut) CUTS[this.cut.id](this.view, this.cut, this);
     else if (this.place) this.view.draw(this);
   }
@@ -1097,7 +1120,9 @@ export class Game {
     this.save();
   }
 
-  coins(n) { this.run.coins += n; this.noise("coins"); this.ui.refresh(); }
+  coins(n) { this.run.coins += n; this.broke(); this.noise("coins"); this.ui.refresh(); }
+  // A bad penny only leaves when all the good ones have.
+  broke() { if (this.run.coins <= 0 && this.run.deck.some((c) => c.id === "penny")) { this.drop("penny"); this.ui.toast("Not a coin left. The bad penny's gone with them."); } }
   heal(n) { const r = this.run; r.hp = Math.min(r.max, r.hp + n); this.noise("heal"); this.ui.refresh(); this.puff(this.hero.x, this.hero.y, "#f59a9a", 8); }
 
   /* ---------- home ---------- */
@@ -1135,8 +1160,10 @@ export class Game {
       this.save();
       return;
     }
+    if (!f.roll && !f.called && by("baker", 9)) { f.called = true; this.ui.talk([[this.who("baker"), S.HOME.baker.call]]); return; }
     const plate = this.place.things.find((o) => o.name === "plate");
     if (f.roll && !f.bird && plate && away(plate, h) <= 1) { this.birdComes(); return; }
+    if (!f.roll && plate && away(plate, h) <= 1 && !f.empty) { f.empty = true; this.ui.toast(S.HOME.plate); return; }
     if (f.bird && !f.queen && (by("queen", 2) || by("guard", 2))) {
       f.queen = true;
       this.hold("bird", 200);
@@ -1201,6 +1228,7 @@ export class Game {
     const f = this.w.flags;
     const pip = this.who("pip");
     f.map = true;
+    this.gate();
     this.hold("bird", 120);
     pip.act = "cheer";
     this.frames(110).then(() => { pip.act = null; });
@@ -1215,6 +1243,7 @@ export class Game {
     const pip = this.who("pip");
     if (!pip) return;
     if (f.bird && !f.map) { this.pipGives(); return; }
+    if (f.map && f.bag) return;
     this.speak(pip, [!f.bird ? (f.roll ? E.roll : E.bird) : E.bag]);
   }
 
@@ -1423,6 +1452,7 @@ export class Game {
   async lights(o) {
     this.busy = true;
     this.run.coins -= OIL;
+    this.broke();
     this.w.stats.lamps += 1;
     this.w.flags[`lit${this.stop.area}`] = true;
     this.past.towns[this.stop.area] = true;
@@ -1445,7 +1475,7 @@ export class Game {
     this.save();
   }
 
-  async shop() { this.noise("buy"); await this.away(() => Fights.shop(this.run, { name: `${this.stop.id}.shop`, extra: this.road.odd === "market" })); this.save(); }
+  async shop() { this.noise("buy"); await this.away(() => Fights.shop(this.run, { name: `${this.stop.id}.shop`, extra: this.road.odd === "market" })); this.broke(); this.save(); }
 
   async sit(o) {
     const key = `sat${this.stop.id}`;

@@ -23,6 +23,7 @@ const sfx = new Sfx(band);
 // One thing to call for both: noises from one, everything about tunes from the other.
 const both = new Proxy(sfx, { get: (o, k) => { const v = k in o ? o[k] : band[k]; return typeof v === "function" ? v.bind(k in o ? o : band) : v; } });
 
+if (Look.wantBack) Look.wantBack("title");
 await Promise.all([Look.load(), Fights.mount(root, { sound: both })]);
 const game = new Game(root, { band, sfx });
 
@@ -34,7 +35,9 @@ const fit = () => {
   const [w, h] = [stage.clientWidth, stage.clientHeight];
   if (!w || !h) return;
   const dpr = window.devicePixelRatio || 1;
-  const n = Math.max(1, Math.floor(Math.min((w * dpr) / 176, (h * dpr) / 192)));
+  // A picture wants more in it than a room does.
+  const px = [w * dpr, h * dpr];
+  const n = Math.max(1, game.mode === "title" ? Math.min(Math.floor(px[0] / 222), Math.ceil(px[1] / 430)) : game.cut ? Math.max(Math.floor(Math.min(px[0] / 320, px[1] / 250)), Math.ceil(px[1] / 430)) : Math.floor(Math.min(px[0] / 176, px[1] / 192)));
   const [vw, vh] = [Math.ceil((w * dpr) / n), Math.ceil((h * dpr) / n)];
   const scale = n / dpr;
   if (game.view.w === vw && game.view.h === vh && game.ui.scale === scale) return;
@@ -104,7 +107,7 @@ const loop = (now) => {
   last = now;
   let moved = false;
   while (owed >= FRAME - 0.5) { game.update(); owed -= FRAME; moved = true; }
-  if (moved && game.mode !== "fight") { game.ui.step(); game.draw(); } else if (moved && game.fade > 0) game.draw();
+  if (moved && game.mode !== "fight") { fit(); game.ui.step(); game.draw(); } else if (moved && game.fade > 0) game.draw();
 };
 document.addEventListener("visibilitychange", () => { if (document.hidden) game.letGo(); });
 window.addEventListener("pagehide", () => game.save());
