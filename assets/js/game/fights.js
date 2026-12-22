@@ -228,10 +228,16 @@ export async function keep(run, { tier = 1, name = `keep${run.keeps.length}`, ti
   return b.dataset.take;
 }
 
+// For a shop somebody else draws: what's on the shelf and what it costs.
+export function stock(run, kind = "cards", name = `shop${run.step}`) {
+  if (kind === "keeps") return L.keeps(run, name, 1).map((id) => ({ kind, id, name: K.KEEPS[id].name, text: K.KEEPS[id].text, price: 70 }));
+  return L.cards(run, name, 5, 0.12).map((c) => ({ kind: "cards", ...c, name: K.nameOf(c), text: K.textOf(c), price: price(c) }));
+}
+const price = (c) => L.PRICE.card + (K.CARDS[c.id].rare === 3 ? 30 : K.CARDS[c.id].rare === 2 ? 10 : 0);
+
 // Five cards at 45, one posting at 40. What you've seen stays on the shelf.
 export async function shop(run, { name = `shop${run.step}`, who = "Take your time. It's all yesterday's." } = {}) {
   const stock = L.cards(run, name, 5, 0.12);
-  const price = (c) => L.PRICE.card + (K.CARDS[c.id].rare === 3 ? 30 : K.CARDS[c.id].rare === 2 ? 10 : 0);
   const gone = new Set();
   for (;;) {
     const s = sheet("lf-shop", `<h2>${esc(who)}</h2><p>You have <b>${run.coins}</b> coins.</p><div class="lf-row lf-row--wrap">${stock.map((c, i) => (gone.has(i) ? '<div class="lf-card lf-card--gone">sold</div>' : cardHtml(c, { attrs: `data-buy="${i}" ${run.coins < price(c) ? "disabled" : ""}`, foot: `<span class="lf-card__price">${price(c)}</span>` }))).join("")}</div>
@@ -666,6 +672,7 @@ class Screen {
         if (!e.n) { noise("blocked"); boom(me, "frost", { small: true }); float(me, "0", "ice3", { small: true }); return 12; }
         mine("hurt");
         noise("ouch", Math.min(8, Math.floor(e.n / 4)));
+        if (m.hp < m.max * 0.34) tell("energy", 2);
         m.hurt = Math.min(20, 8 + e.n); shake(6 + Math.min(16, e.n)); this.pause = still() || e.n < 12 ? 0 : 6;
         float(me, `${e.n}`, "red3", { big: e.n >= 14 });
         boom(me, "plain", { big: e.n >= 14 });
@@ -841,6 +848,7 @@ class Screen {
   end() { this.gone = true; cancelAnimationFrame(this.frame); window.removeEventListener("resize", this.onsize); window.removeEventListener("keydown", this.onkey); clearTimeout(this.bannerTimer); this.root.remove(); }
 }
 
+const MUSIC = { umber: "umber" };
 const TOWNS = { desert: "Nearly turns up, and it isn't late", seaside: "Low Damp is here, in boats", forest: "Underbough drops in from above", field: "Last Orders! Everybody up the stairs" };
 
 async function run_(run, fight, more) {
@@ -849,34 +857,40 @@ async function run_(run, fight, more) {
   return over;
 }
 
-export async function start({ run, foes, how = "seen", boss = false, gift = "cards", name = `f${Date.now()}`, area = null, prize = true }) {
+// start({ run, foes, ... }) or start(game, { foes, ... }), where the run is game.run.
+export async function start(a, b) {
+  const { run, foes, how = "seen", boss = false, gift = "cards", name = `f${Date.now()}`, area = null, prize = true } = b ? { run: a.run, ...b } : a;
   const list = Array.isArray(foes) ? foes : [foes];
   const big = boss || !!FOES[list[0]].boss;
   const where = area || (run.road.steps[run.step] || {}).area || "field";
-  tell("danger", 2);
-  if (big) tell("scene", "boss");
+  if (big) tell("scene", MUSIC[list[0]] || "boss"); else tell("heat", 1);
+  tell("energy", 1);
+  tell("danger", 0);
   // Ours has its own words for these.
   const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk" }[how] || "seen");
   const result = await run_(run, f, { area: where, boss: big ? list[0] : null, how });
   for (const id of f.hexed) L.put(run, { id });
   if (f.ate) run.deck = run.deck.filter((c) => c.id !== "cheeseroll");
   if (f.grew) { const s = run.deck.find((c) => c.id === "oldsword"); if (s) s.grown = (s.grown || 0) + f.grew; }
-  tell("danger", 0);
+  if (!big) tell("heat", 0);
   if (result === "won") {
+    tell("jingle", "cheer");
     if (run.keeps.includes("mug")) L.heal(run, 5);
     if (prize) await prizes(run, { gift, foes: list, boss: big, name });
   }
   ui.end();
   ui = null;
-  return { result, foes: list };
+  return { result, foes: list, seen: [...new Set(f.foes.map((o) => o.id))] };
 }
 
 export async function roof({ run }) {
-  tell("scene", "boss");
+  tell("scene", "pondman");
+  tell("energy", run.lamps.length > 1 ? 2 : 1);
   const f = new Roof(run, L.stream(run, "roof"), run.lamps);
   const result = await run_(run, f, { area: "roof", boss: "pondman", how: "seen", him: true });
   ui.end();
   ui = null;
+  if (result === "won") tell("scene", f.how2 === "home" ? "asleep" : "driven");
   return { result, ending: result === "won" ? f.how2 : null };
 }
 export { TAU };

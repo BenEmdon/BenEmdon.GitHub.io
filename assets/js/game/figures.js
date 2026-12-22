@@ -103,7 +103,7 @@ export function one(ctx, o, x, y) {
   if (has(name)) {
     ctx.save();
     ctx.globalAlpha = alpha * (1 - gone);
-    Look.draw(ctx, name, Math.round(x), Math.round(y), { act, t, flash: tint ? "white" : null, gear: o.gear, neck: o.neck, charging: o.charging, mad: o.mad, state: o.state });
+    Look.draw(ctx, name, Math.round(x), Math.round(y), { act, t, flash: tint ? (kind === "foe" ? "white" : "hit") : null, gear: o.gear, neck: o.neck, charging: o.charging, mad: o.mad, state: o.state });
     ctx.restore();
     return Look.size ? Look.size(name).h : 110;
   }
@@ -131,7 +131,7 @@ export function one(ctx, o, x, y) {
 
 const PLACE = { wick: "kingdom", desert: "desert", seaside: "seaside", cave: "cellars", forest: "forest", field: "field", halls: "halls", cellars: "cellars", dawnspire: "tower", spire: "tower", roof: "tower" };
 export function ground(area, w, h, floor) {
-  if (Look && Look.back && has(`back/${area}`)) { const c = make(w, h); const x = c.getContext("2d"); x.translate(Math.round(w / 2 - 240), floor - 190); Look.back(x, area, 0); return c; }
+  if (Look && Look.backs && Look.backs[area]) return kept(`look${area}${w}x${h}${floor}`, () => { const c = make(w, h); Look.back(c.getContext("2d"), area, 0, { w, h, floor }); return c; });
   return kept(`back${area}${w}x${h}${floor}`, () => { if (backdrop) return stamp(backdrop(PLACE[area] || "field", w, h, floor)); const c = make(w, h); const x = c.getContext("2d"); x.fillStyle = "#9fd0e8"; x.fillRect(0, 0, w, floor); x.fillStyle = "#8fc27a"; x.fillRect(0, floor, w, h - floor); return c; });
 }
 
