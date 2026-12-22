@@ -8,9 +8,9 @@
   the numbers were set.
 */
 
-import { CARDS, KEEPS, ALLIES, CURSES, matchup, bestAgainst, costOf, num, allyStats } from "./cards.js?v=k3";
-import { FOES, SHRINK, POWER } from "./foes.js?v=k3";
-import { MODES, typesOf } from "./run.js?v=k3";
+import { CARDS, KEEPS, ALLIES, CURSES, matchup, bestAgainst, costOf, num, allyStats } from "./cards.js?v=k4";
+import { FOES, SHRINK, POWER } from "./foes.js?v=k4";
+import { MODES, typesOf } from "./run.js?v=k4";
 
 export const HAND = 9;
 export const FRONT = 3;

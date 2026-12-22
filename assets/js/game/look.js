@@ -3,7 +3,7 @@
 import { T, Px, paintGround, noise, rnd } from "./ground.js";
 
 const BASE = new URL("../../img/game/", import.meta.url);
-const V = "k3";
+const V = "k4";
 let atlas = {}, sheets = {}, ready = null;
 const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const image = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });

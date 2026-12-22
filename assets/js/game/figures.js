@@ -6,18 +6,18 @@
   nothing here changes when it does.
 */
 
-import { Surface, paint, tables, IDX, bayer } from "./pixels.js?v=k3";
-import { draw, drawPal, PALS } from "./beasts.js?v=k3";
-import { drawSmall, setHero } from "./people.js?v=k3";
-import { thing, panel } from "./pictures.js?v=k3";
-import { small } from "./icons.js?v=k3";
+import { Surface, paint, tables, IDX, bayer } from "./pixels.js?v=k4";
+import { draw, drawPal, PALS } from "./beasts.js?v=k4";
+import { drawSmall, setHero } from "./people.js?v=k4";
+import { thing, panel } from "./pictures.js?v=k4";
+import { small } from "./icons.js?v=k4";
 
 let Look = null;
 let backdrop = null; // the old painted places, until the new ones land
 export async function loadLook() {
   if (Look !== null) return;
-  try { ({ backdrop } = await import("./scenes.js?v=k3")); } catch { backdrop = null; }
-  try { const m = await import("./look.js?v=k3"); Look = m.Look || m; if (Look.load) await Look.load(); } catch { Look = false; }
+  try { ({ backdrop } = await import("./scenes.js?v=k4")); } catch { backdrop = null; }
+  try { const m = await import("./look.js?v=k4"); Look = m.Look || m; if (Look.load) await Look.load(); } catch { Look = false; }
 }
 const has = (name) => !!Look && (Look.has ? Look.has(name) : true);
 
@@ -101,6 +101,33 @@ function hill(p) {
 function person(p, who, gear, scale) {
   setHero(who);
   return drawSmall("hero", "l", { t: p.t, w: p.w, s: p.s, h: p.h, blink: p.blink, empty: true }, scale);
+}
+
+// How much room somebody takes up, standing still: left and right of their
+// feet, and how tall. Measured from the drawing itself, once.
+const sizes = new Map();
+export function body(kind, id, who) {
+  const name = kind === "hero" ? `fight/hero-${who}` : artName(id);
+  const drawn = has(name);
+  const key = `${name}${drawn}`;
+  if (sizes.has(key)) return sizes.get(key);
+  let b = { l: 50, r: 50, tall: TALL(id) };
+  if (id === "landlord" || id === "tangle" || id === "undertow") b = { l: 80, r: 80, tall: TALL(id) };
+  if (id === "pondman") b = { l: 85, r: 85, tall: 150 };
+  if (id === "shade") b = { l: 26, r: 26, tall: 56 };
+  if (drawn) {
+    const c = make(420, 320);
+    const x = c.getContext("2d", { willReadFrequently: true });
+    Look.draw(x, name, 210, 300, { act: "idle", t: 0 });
+    const d = x.getImageData(0, 0, 420, 320).data;
+    let [l, r, top] = [420, 0, 320];
+    for (let j = 0; j < 320; j += 1) for (let i = 0; i < 420; i += 1) if (d[(j * 420 + i) * 4 + 3] > 40) { if (i < l) l = i; if (i > r) r = i; if (j < top) top = j; }
+    if (r < l) return b; // still on its way
+    b = { l: 210 - l, r: r - 210 + 1, tall: 300 - top };
+    if (id === "pondman") b = { ...b, l: Math.min(b.l, 100), r: Math.min(b.r, 90) }; // the others stand in front of him
+  }
+  sizes.set(key, b);
+  return b;
 }
 
 /*

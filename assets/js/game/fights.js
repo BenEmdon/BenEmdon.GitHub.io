@@ -8,14 +8,14 @@
   noise and the numbers landing together.
 */
 
-import { Fight } from "./fight.js?v=k3";
-import { Roof } from "./roof.js?v=k3";
-import * as K from "./cards.js?v=k3";
-import * as L from "./loot.js?v=k3";
-import { MODES, canPost, needs } from "./run.js?v=k3";
-import { FOES } from "./foes.js?v=k3";
-import { FightView, layout, hue } from "./fightview.js?v=k3";
-import { loadLook, want, picture, long, portrait } from "./figures.js?v=k3";
+import { Fight } from "./fight.js?v=k4";
+import { Roof } from "./roof.js?v=k4";
+import * as K from "./cards.js?v=k4";
+import * as L from "./loot.js?v=k4";
+import { MODES, canPost, needs } from "./run.js?v=k4";
+import { FOES } from "./foes.js?v=k4";
+import { FightView, room, layout, hue } from "./fightview.js?v=k4";
+import { loadLook, want, picture, long, portrait } from "./figures.js?v=k4";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const el = (tag, cls = "", html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
@@ -322,8 +322,9 @@ class Screen {
     this.boss = boss;
     this.root = el("div", `lf${boss ? " lf--boss" : ""}`, `
       <div class="lf-stage"><canvas aria-hidden="true"></canvas><div class="lf-plates"></div><div class="lf-pops" aria-hidden="true"></div><div class="lf-banner" hidden></div></div>
-      <div class="lf-top"><div class="lf-mine"></div><div class="lf-tools"><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="throw" hidden>Throw everything</button><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="holdup" hidden>Hold the roof</button><button type="button" class="lf-btn lf-btn--sm" data-do="pay" hidden>Pay him 60</button><button type="button" class="lf-btn lf-btn--sm" data-do="torch" hidden>${pic("small:light")}Torch</button><button type="button" class="lf-btn lf-btn--sm" data-do="bag">Bag</button><button type="button" class="lf-btn lf-btn--sm" data-do="run">Run</button></div></div>
+      <div class="lf-top"><div class="lf-mine"></div></div>
       <div class="lf-desk">
+        <div class="lf-tools"><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="throw" hidden>Throw everything</button><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="holdup" hidden>Hold the roof</button><button type="button" class="lf-btn lf-btn--sm" data-do="pay" hidden>Pay him 60</button><button type="button" class="lf-btn lf-btn--sm" data-do="torch" hidden>${pic("small:light")}Torch</button><button type="button" class="lf-btn lf-btn--sm" data-do="bag">Bag</button><button type="button" class="lf-btn lf-btn--sm" data-do="run">Run</button></div>
         <div class="lf-me"><span class="lf-energy" title="Energy. Cards cost it, and it comes back every turn."><b></b></span><span class="lf-hp"><span class="lf-bar"><i></i><b></b></span><span class="lf-marks"></span></span><span class="lf-works"></span><button type="button" class="lf-btn lf-btn--go lf-end" data-do="end">End turn</button></div>
         <div class="lf-hand" role="group" aria-label="Your hand"></div>
         <div class="lf-note"></div>
@@ -366,13 +367,20 @@ class Screen {
   }
 
   // A whole number of screen pixels to a cell, and about 230 cells tall.
-  fit() {
+  fit(more = false) {
     const r = this.e.stage.getBoundingClientRect();
     const w = r.width || 390;
     const h = r.height || 440;
-    const k = Math.max(1, Math.min(4, Math.round(Math.min(h / 215, w / 190))));
+    // The biggest whole number of real screen dots to a cell that still fits everybody.
+    const dots = Math.max(1, Math.round((window.devicePixelRatio || 1) * 2) / 2);
+    const [nw, nh] = room(this.m.foes, w / h);
+    let k = 1;
+    for (let n = Math.round(4 * dots); n >= dots; n -= 1) { k = n / dots; if (w / k >= nw && h / k >= nh + 74 / k) break; }
+    // Somebody joining may push the picture back, never pull it closer.
+    if (more && this.crowd) k = Math.min(k, this.k);
     this.k = k;
-    this.m.under = Math.ceil(88 / k);
+    this.crowd = this.m.foes.length;
+    this.m.under = Math.ceil(78 / k);
     this.view.size(Math.max(120, Math.ceil(w / k)), Math.max(120, Math.ceil(h / k)));
     for (const f of this.m.foes) f.shown = undefined;
     if (this.f) this.paint();
@@ -734,8 +742,9 @@ class Screen {
 
   paint() {
     const { f, m } = this;
+    if (m.foes.length !== this.crowd) { this.fit(true); return; }
     const calm = !this.queue.length && !f.over;
-    const at = layout(this.view.w, this.view.h, Math.max(1, m.foes.length), m.boss, m.under);
+    const at = layout(this.view.w, this.view.h, m.foes, m.boss, m.under);
     const live = m.foes.filter((o) => !o.gone);
     m.many = live.length > 1;
     m.target = f.aim ? f.aim.uid : null;
@@ -751,12 +760,12 @@ class Screen {
         this.plates.set(o.uid, p);
       }
       const [x, y] = at.foes[Math.min(i, at.foes.length - 1)];
-      const wide = Math.min(128, (this.view.w * this.k * (at.tall ? 0.94 : 0.5)) / Math.max(1, m.foes.length));
+      const wide = Math.min(at.tall ? 128 : 164, at.gap * this.k - 4);
       const tall = (o.tall || 100) * this.k;
       p.style.width = `${wide}px`;
-      p.style.left = `${x * this.k}px`;
+      p.style.left = `${Math.max(wide / 2 + 3, Math.min(this.view.w * this.k - wide / 2 - 3, x * this.k))}px`;
       p.style.top = `${Math.max(4, (y * this.k) - tall - 42)}px`;
-      p.style.setProperty("--body", `${Math.min(tall + 40, y * this.k - 4)}px`);
+      p.style.setProperty("--body", `${Math.min(tall + 40, y * this.k - 4) - 21}px`);
       p.classList.toggle("is-aim", m.many && m.target === o.uid);
       const real = f.foe(o.uid);
       const plan = calm && real ? f.planOf(real) : null;
@@ -871,7 +880,7 @@ export async function start(a, b) {
   if (big) tell("scene", MUSIC[list[0]] || "boss"); else tell("heat", 1);
   tell("energy", 1);
   tell("danger", 0);
-  await want(run.who, big ? [...list, "shade", "halberdier"] : list, m && m.area);
+  await want(run.who, big ? [...list, "shade", "halberdier"] : list);
   // Ours has its own words for these.
   const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk" }[how] || "seen");
   const result = await run_(run, f, { area: where, boss: big ? list[0] : null, how });

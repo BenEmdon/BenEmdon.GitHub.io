@@ -19,7 +19,7 @@
   they say whoever's playing.
 */
 
-import { shapeSample } from "../sample-voice.js?v=k3";
+import { shapeSample } from "../sample-voice.js?v=k4";
 
 export const RATE = 32000;
 const TAU = Math.PI * 2;

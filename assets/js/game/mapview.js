@@ -7,10 +7,10 @@
   somebody's looking, the wind, the tide, and the way you're going.
 */
 
-import { Look } from "./look.js?v=k3";
+import { Look } from "./look.js?v=k4";
 import { LOOKS } from "./ground.js";
-import * as Stand from "./stand.js?v=k3";
-import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds, underWater } from "./castle.js?v=k3";
+import * as Stand from "./stand.js?v=k4";
+import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds, underWater } from "./castle.js?v=k4";
 
 // Ground painted past the edge of the map, for windows wider than a room.
 const PX = 6;

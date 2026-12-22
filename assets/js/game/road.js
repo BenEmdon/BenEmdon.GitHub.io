@@ -8,11 +8,11 @@
   changing one never shifts the others.
 */
 
-import { mulberry32, hash } from "./pixels.js?v=k3";
-import * as R from "./rooms.js?v=k3";
-import { OX, OY } from "./castle.js?v=k3";
-import { party, FIGHTS, TORCH_AT } from "./run.js?v=k3";
-import { FOES } from "./foes.js?v=k3";
+import { mulberry32, hash } from "./pixels.js?v=k4";
+import * as R from "./rooms.js?v=k4";
+import { OX, OY } from "./castle.js?v=k4";
+import { party, FIGHTS, TORCH_AT } from "./run.js?v=k4";
+import { FOES } from "./foes.js?v=k4";
 
 export const stream = (seed, name) => mulberry32(hash(`${seed}/${name}`));
 
