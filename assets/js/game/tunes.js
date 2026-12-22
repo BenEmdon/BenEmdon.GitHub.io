@@ -2,10 +2,18 @@
   Lamplight Keep: the music, written down.
 
   Ten tunes. Nine are new, written for this castle; the title plays
-  Greensleeves, which has been everybody's since about 1580. They're
-  modal, they sit on drones and open fifths, and the drums are a tabor
-  and a tambourine, but the instruments are the small sampled ones a
-  handheld console would have had.
+  Greensleeves, which has been everybody's since about 1580.
+
+  They're all built the same way, which is the way tunes people can hum
+  tend to be built. One short idea, two bars long, said again and again
+  with small changes. Mostly steps, and a leap turns round and walks
+  back. Notes of the chord on the strong beats. One highest note, in the
+  middle section, once. Room to breathe at the end of every line. And the
+  old dance trick: each line comes round twice, first left open, then
+  closed. AA'BA', four bars each.
+
+  The princess has a tune of her own (long, short, long, going up). It's
+  on the roof, it's the ending, and Lord Umber has it too, in the minor.
 
   Notes are "name octave / length", in sixteenths. "-" is a rest and "+"
   makes a chord. A tune is a list of parts. Parts marked `fight` are a
@@ -59,177 +67,204 @@ const [AM, G, E, F, C] = ["a2+e3+a3+c4", "g2+d3+g3+b3", "e2+b2+e3+g#3", "f2+c3+f
 // Two chords to a bar.
 const GREEN_CH = [AM, AM, G, G, AM, F, E, E, AM, AM, G, G, F, E, AM, AM, C, C, G, G, AM, F, E, E, C, C, G, G, F, E, AM, AM];
 
-/* ---------- 2. the grounds ---------- */
+/*
+  Chords, by name: low note, fifth, and the top of it. Two of each for a
+  bar's worth of strumming.
+*/
+const CHORD = {
+  C: "c3+g3+c4+e4", Dm: "d3+a3+d4+f4", D: "d3+a3+d4+f#4", Em: "e3+b3+e4+g4", F: "f2+c3+f3+a3", G: "g2+d3+g3+b3", Am: "a2+e3+a3+c4",
+  A: "a2+e3+a3+c#4", Bb: "bb2+f3+bb3+d4", Gm: "g2+d3+g3+bb3", GB: "b2+d3+g3+b3", CE: "e3+g3+c4+e4", F3: "f3+a3+c4+f4", G3: "g3+b3+d4+g4", Am3: "a3+c4+e4+a4",
+};
+const ch = (names) => names.trim().split(/\s+/).map((n) => CHORD[n]);
+const bars = (n, bar) => rest(n, bar);
+const down = (text) => text.replace(/([a-g][#b]?)(\d)\//g, (m, n, o) => `${n}${o - 1}/`);
 
-const HEDGE = `g5/4 a5/2 b5/4 g5/2 | a5/4 f5/2 d5/6 | g5/4 a5/2 b5/2 c6/2 b5/2 | a5/6 d5/6
-  | g5/4 a5/2 b5/4 g5/2 | c6/4 b5/2 a5/4 f5/2 | g5/2 f5/2 e5/2 f5/4 d5/2 | g5/10 -/2`;
-const HEDGE_B = `d6/4 b5/2 d6/4 b5/2 | c6/2 b5/2 a5/2 f5/6 | c6/4 a5/2 c6/4 a5/2 | b5/2 a5/2 g5/2 d5/6
-  | d6/4 b5/2 g5/4 b5/2 | a5/2 b5/2 c6/2 a5/4 f5/2 | g5/4 f5/2 d5/4 f5/2 | g5/10 -/2`;
-const HEDGE_CH = ["g2+d3+g3+b3", "f2+c3+f3+a3", "g2+d3+g3+b3", "d3+a3+d4+f4", "g2+d3+g3+b3", "f2+c3+f3+a3", "f2+c3+f3+a3", "g2+d3+g3+b3"];
-const HEDGE_CH2 = ["g2+d3+g3+b3", "f2+c3+f3+a3", "d3+a3+d4+f4", "g2+d3+g3+b3", "g2+d3+g3+b3", "f2+c3+f3+a3", "d3+a3+d4+f4", "g2+d3+g3+b3"];
+/* ---------- 2. the grounds: a jig in G ---------- */
 
-/* ---------- 3. the halls ---------- */
+const HEDGE_1 = "b5/4 a5/2 g5/4 a5/2 | b5/4 a5/2 b5/6 | c6/4 b5/2 a5/4 b5/2 | a5/10 -/2";
+const HEDGE_2 = "b5/4 a5/2 g5/4 a5/2 | b5/4 a5/2 b5/6 | a5/4 b5/2 a5/4 f#5/2 | g5/10 -/2";
+const HEDGE_3 = "c6/4 b5/2 c6/4 d6/2 | b5/4 a5/2 g5/6 | c6/4 b5/2 a5/4 b5/2 | a5/10 -/2";
+const HEDGE = `${HEDGE_1} | ${HEDGE_2} | ${HEDGE_3} | ${HEDGE_2}`;
+const HEDGE_CH = ch("G G Am D  G G D G  C G Am D  G G D G");
 
-const BOOTS = "d4/2 a4/2 -/2 a4/2 g4/2 a4/2 -/2 f4/2 | c4/2 g4/2 -/2 g4/2 e4/2 g4/2 -/2 e4/2 | f4/2 c5/2 -/2 c5/2 a4/2 c5/2 -/2 g4/2 | g4/2 d5/2 -/2 b4/2 a4/2 g4/2 e4/2 c4/2";
-const BOOTS_A = "-/4 d5/2 e5/2 f5/3 e5/1 d5/4 | c5/2 d5/2 e5/4 g4/8 | f5/2 g5/2 a5/4 g5/2 f5/2 e5/4 | d5/4 b4/2 d5/2 c5/4 a4/4";
-const BOOTS_B = "d6/3 c6/1 a5/4 -/2 a5/2 c6/2 a5/2 | g5/3 e5/1 c5/4 -/8 | f5/2 e5/2 f5/2 a5/2 c6/4 a5/4 | g5/2 b5/2 a5/2 g5/2 e5/4 c5/4";
-const BOOTS_C = "d5/2 d5/2 -/4 a5/2 a5/2 -/4 | g5/2 e5/2 -/4 c5/2 e5/2 -/4 | f5/2 f5/2 -/4 c6/2 a5/2 -/4 | g5/2 a5/2 g5/2 e5/2 d5/8";
+/* ---------- 3. the halls: a march in D, the old mode ---------- */
 
-/* ---------- 4. the cellars ---------- */
+const BOOTS_1 = "d5/4 e5/2 f5/2 a5/4 f5/4 | g5/4 f5/2 e5/2 g5/4 e5/4 | f5/4 e5/2 d5/2 f5/4 d5/4 | e5/12 -/4";
+const BOOTS_2 = "d5/4 e5/2 f5/2 a5/4 f5/4 | g5/4 f5/2 e5/2 g5/4 e5/4 | c5/4 d5/2 e5/2 g5/4 e5/4 | d5/12 -/4";
+const BOOTS_3 = "a5/4 g5/2 a5/2 c6/8 | g5/4 f5/2 g5/2 e5/8 | a5/4 g5/2 a5/2 f5/8 | g5/12 -/4";
+const BOOTS = `${BOOTS_1} | ${BOOTS_2} | ${BOOTS_3} | ${BOOTS_2}`;
+const BOOTS_CH = ch("Dm C Dm Am  Dm C C Dm  F C F C  Dm C C Dm");
 
-const DRAIN_CH = ["e4+b4+e5+f5+c5", "e4+b4+e5+f5+c5", "f4+c5+f5+g5+a4", "e4+b4+e5+f5+c5", "e4+b4+e5+g5+c5", "d4+a4+d5+e5+f4", "f4+c5+f5+g5+a4", "e4+b4+e5+f5+c5"];
+/* ---------- 4. the cellars: slow, in E ---------- */
 
-/* ---------- 5. the tower ---------- */
+const DRAIN_1 = "b4/6 c5/2 b4/8 | g4/6 a4/2 b4/8 | c5/6 b4/2 a4/8 | b4/12 -/4";
+const DRAIN_2 = "b4/6 c5/2 b4/8 | g4/6 a4/2 b4/8 | a4/6 g4/2 f#4/8 | e4/12 -/4";
+const DRAIN_3 = "d5/6 e5/2 d5/8 | c5/6 d5/2 c5/8 | c5/6 b4/2 a4/8 | b4/12 -/4";
+const DRAIN = `${DRAIN_1} | ${DRAIN_2} | ${DRAIN_3} | ${DRAIN_2}`;
+const DRAIN_CH = ch("Em Em Am Em  Em Em D Em  G C Am Em  Em Em D Em");
 
-const STEPS_CH = ["a3+e4+a4+c5", "b3+d4+g4+b4", "c4+e4+g4+c5", "d4+f4+a4+d5", "e4+g4+c5+e5", "f4+a4+c5+f5", "g#4+b4+e5+g#5", "a4+c5+e5+a5"];
-const STEPS_LOW = ["a2", "b2", "c3", "d3", "e3", "f3", "g#3", "a3"];
-const STEPS_TUNE = "a5/6 b5/2 c6/8 | b5/6 a5/2 g5/8 | c6/6 d6/2 e6/8 | d6/4 c6/4 a5/8 | g5/4 c6/4 e6/8 | f6/6 e6/2 c6/8 | b5/4 d6/4 g#5/4 b5/4 | a5/16";
-const STEPS_TWO = "e5/2 e5/2 a5/4 e5/2 e5/2 c6/4 | d5/2 d5/2 g5/4 d5/2 d5/2 b5/4 | g5/2 g5/2 c6/4 e6/4 d6/2 c6/2 | a5/2 a5/2 d6/4 f6/4 e6/2 d6/2 | c6/4 e6/2 d6/2 c6/4 g5/4 | a5/2 c6/2 f6/4 e6/2 d6/2 c6/4 | b5/2 c6/2 d6/2 e6/2 d6/4 b5/4 | c6/4 b5/4 a5/8";
+/* ---------- 5. the tower: one idea, a step higher every bar ---------- */
 
-/* ---------- 6. the big door ---------- */
+const CLIMB = "a4/6 b4/2 c5/8 | b4/6 c5/2 d5/8 | c5/6 d5/2 e5/8 | d5/6 e5/2 f5/8 | e5/6 f5/2 g5/8 | f5/6 g5/2 a5/8 | g5/6 a5/2 b5/4 g5/4 | a5/12 -/4";
+const LANDING = "a5/6 g5/2 f5/8 | g5/6 f5/2 e5/8 | f5/6 e5/2 d5/8 | e5/12 -/4 | a5/6 g5/2 f5/8 | g5/6 f5/2 e5/8 | d5/6 e5/2 d5/4 b4/4 | a4/12 -/4";
+const CLIMB_CH = ch("Am GB C Dm CE F3 G3 Am3");
+const LANDING_CH = ch("F C Dm Am  F C G Am");
+const TOWER_CH = [...CLIMB_CH, ...LANDING_CH, ...CLIMB_CH, ...LANDING_CH];
 
-const DOOR_A = "d5/2 d5/2 e5/2 f5/4 d5/2 | eb5/4 d5/2 c5/4 d5/2 | f5/2 g5/2 a5/2 bb5/4 a5/2 | g5/4 eb5/2 d5/6 | a5/4 a5/2 bb5/4 a5/2 | g5/2 f5/2 eb5/2 f5/4 d5/2 | c5/2 d5/2 eb5/2 d5/4 c5/2 | d5/10 -/2";
-const DOOR_B = "d6/6 c6/4 bb5/2 | a5/4 bb5/2 a5/6 | g5/4 a5/2 bb5/4 g5/2 | a5/12 | bb5/6 a5/4 g5/2 | f5/4 eb5/2 d5/6 | c5/2 d5/2 eb5/2 g5/4 f5/2 | d5/12";
-const DOOR_LOW = ["d2", "c2", "bb1", "d2", "d2", "g2", "c2", "d2", "d2", "f2", "g2", "a2", "bb1", "f2", "c2", "d2"];
+/* ---------- 6. the big door: a fast jig in D minor ---------- */
 
-/* ---------- 7. Lord Umber ---------- */
+const DOOR_1 = "d5/2 e5/2 f5/2 a5/6 | g5/2 f5/2 e5/2 g5/6 | f5/2 e5/2 d5/2 f5/6 | e5/10 -/2";
+const DOOR_2 = "d5/2 e5/2 f5/2 a5/6 | g5/2 f5/2 e5/2 g5/6 | e5/2 f5/2 e5/2 c#5/6 | d5/10 -/2";
+const DOOR_3 = "d6/4 c6/2 bb5/6 | c6/4 bb5/2 a5/6 | bb5/4 a5/2 g5/6 | a5/10 -/2";
+const DOOR = `${DOOR_1} | ${DOOR_2} | ${DOOR_3} | ${DOOR_2}`;
+const DOOR_CH = ch("Dm C Dm A  Dm C A Dm  Bb F Gm A  Dm C A Dm");
 
-const UMBER_A = "d5/4 d5/2 e5/2 f5/4 e5/4 | c#5/4 e5/4 a5/8 | bb5/4 a5/2 g5/2 f5/4 g5/4 | a5/16 | d6/4 c6/2 bb5/2 a5/4 f5/4 | g5/4 bb5/4 a5/8 | g5/2 f5/2 e5/2 f5/2 g5/4 e5/4 | d5/12 -/4";
-const UMBER_B = "f5/6 e5/2 d5/8 | a5/12 f5/4 | g5/6 f5/2 d5/8 | e5/16 | f5/6 g5/2 a5/8 | bb5/12 a5/4 | f5/4 e5/4 c#5/8 | d5/16";
-const UMBER_CH = ["d3+a3+d4+f4", "a2+e3+a3+c#4", "bb2+f3+bb3+d4", "a2+e3+a3+c#4", "d3+a3+d4+f4", "g2+d3+g3+bb3", "a2+e3+a3+c#4", "d3+a3+d4+f4", "d3+a3+d4+f4", "f2+c3+f3+a3", "g2+d3+g3+bb3", "a2+e3+a3+c#4", "d3+a3+d4+f4", "g2+d3+g3+bb3", "a2+e3+a3+c#4", "d3+a3+d4+f4"];
+/* ---------- 7. Lord Umber. The second half is Maren's tune ---------- */
 
-/* ---------- 8. a fire ---------- */
+const UMBER_1 = "a5/6 g5/2 f5/4 d5/4 | bb5/6 a5/2 g5/8 | a5/6 g5/2 f5/4 d5/4 | e5/12 -/4";
+const UMBER_2 = "a5/6 g5/2 f5/4 d5/4 | bb5/6 a5/2 g5/8 | e5/6 f5/2 e5/4 c#5/4 | d5/12 -/4";
+const TAKEN = "f5/6 g5/2 a5/8 | bb5/6 a5/2 g5/8 | f5/6 g5/2 a5/4 f5/4 | e5/12 -/4 | f5/6 g5/2 a5/8 | bb5/6 a5/2 g5/8 | e5/6 f5/2 e5/4 c#5/4 | d5/12 -/4";
+const UMBER_CH = ch("Dm Gm Dm A  Dm Gm A Dm  Dm Gm Dm A  Dm Gm A Dm");
 
-const KETTLE_CH = ["f3+c4+a4+b4+e5", "g3+d4+b4+c5+f5", "e3+b3+g4+a4+d5", "a3+e4+b4+c5+e5", "f3+c4+a4+b4+e5", "d3+a3+f4+a4+e5", "g3+d4+g4+a4+c5", "c3+g3+e4+g4+b4"];
-const KETTLE = "b5/8 a5/4 | -/4 d5/4 g5/4 | a5/10 g5/2 | e5/12 | b5/6 c6/2 b5/4 | a5/8 f5/4 | g5/6 a5/2 d5/4 | e5/12";
+/* ---------- 8. a fire: a lullaby in F ---------- */
+
+const KETTLE_1 = "a5/8 g5/4 | f5/8 c5/4 | d5/8 f5/4 | g5/10 -/2";
+const KETTLE_2 = "a5/8 g5/4 | f5/8 d5/4 | e5/8 g5/4 | f5/10 -/2";
+const KETTLE_3 = "bb5/8 a5/4 | a5/8 f5/4 | g5/8 f5/4 | g5/10 -/2";
+const KETTLE = `${KETTLE_1} | ${KETTLE_2} | ${KETTLE_3} | ${KETTLE_2}`;
+const KETTLE_CH = ch("F F Bb C  F Dm C F  Bb F Gm C  F Dm C F");
 
 /* ---------- 9 and 10. Maren ---------- */
 
-const MAREN = "e5/6 d5/2 c5/4 | g5/8 e5/4 | f5/6 e5/2 c5/4 | d5/12 | e5/6 f5/2 g5/4 | a5/8 g5/4 | e5/4 d5/4 b4/4 | c5/12";
-const MAREN_B = "a5/6 b5/2 c6/4 | b5/8 g5/4 | a5/6 g5/2 e5/4 | g5/12 | f5/6 g5/2 a5/4 | g5/4 e5/4 c5/4 | d5/4 e5/4 b4/4 | c5/12";
-const MAREN_CH = ["c3+g3+c4+e4", "e3+b3+e4+g4", "f3+c4+f4+a4", "g3+d4+g4+b4", "c3+g3+c4+e4", "f3+c4+f4+a4", "g3+d4+g4+b4", "c3+g3+c4+e4", "a2+e3+a3+c4", "e3+b3+e4+g4", "f3+c4+f4+a4", "c3+g3+c4+e4", "d3+a3+d4+f4", "c3+g3+c4+e4", "g2+d3+g3+b3", "c3+g3+c4+e4"];
-const HILLS = "e5/6 d5/2 c5/4 g4/4 | g5/8 e5/4 d5/4 | f5/6 e5/2 c5/4 a4/4 | d5/12 g4/4 | e5/6 f5/2 g5/4 e5/4 | a5/8 g5/4 f5/4 | e5/4 d5/4 b4/4 d5/4 | c5/16";
-const HILLS_B = "c6/3 b5/1 a5/4 e5/4 a5/4 | bb5/3 a5/1 g5/4 d5/8 | a5/3 g5/1 f5/4 c5/4 f5/4 | g5/6 a5/2 g5/8 | c6/3 b5/1 a5/4 c6/4 a5/4 | bb5/4 g5/4 d6/8 | c6/2 b5/2 a5/2 g5/2 f5/4 d5/4 | c5/16";
-const HILLS_CH = ["c3+g3+c4+e4", "c3+g3+c4+e4", "f2+c3+f3+a3", "g2+d3+g3+b3", "c3+g3+c4+e4", "f2+c3+f3+a3", "g2+d3+g3+b3", "c3+g3+c4+e4", "a2+e3+a3+c4", "bb2+f3+bb3+d4", "f2+c3+f3+a3", "g2+d3+g3+b3", "a2+e3+a3+c4", "bb2+f3+bb3+d4", "g2+d3+g3+b3", "c3+g3+c4+e4"];
+const MAREN_1 = "e5/4 f5/2 g5/6 | a5/4 g5/2 f5/6 | e5/4 f5/2 g5/4 e5/2 | d5/10 -/2";
+const MAREN_2 = "e5/4 f5/2 g5/6 | a5/4 g5/2 f5/6 | d5/4 e5/2 d5/4 b4/2 | c5/10 -/2";
+const MAREN_3 = "c6/4 b5/2 a5/6 | b5/4 a5/2 g5/6 | a5/4 g5/2 f5/6 | g5/10 -/2";
+const MAREN = `${MAREN_1} | ${MAREN_2} | ${MAREN_3} | ${MAREN_2}`;
+const MAREN_CH = ch("C F C G  C F G C  Am Em F G  C F G C");
+// The same tune, marching home.
+const HILLS_1 = "e5/6 f5/2 g5/8 | a5/6 g5/2 f5/8 | e5/6 f5/2 g5/4 e5/4 | d5/12 -/4";
+const HILLS_2 = "e5/6 f5/2 g5/8 | a5/6 g5/2 f5/8 | d5/6 e5/2 d5/4 b4/4 | c5/12 -/4";
+const HILLS_3 = "c6/6 b5/2 a5/8 | b5/6 a5/2 g5/8 | a5/6 g5/2 f5/8 | g5/12 -/4";
+const HILLS = `${HILLS_1} | ${HILLS_2} | ${HILLS_3} | ${HILLS_2}`;
+
+// The tune, and its chords, for anything that wants to check one against
+// the other.
+export const LEADS = {
+  grounds: [HEDGE, HEDGE_CH], halls: [BOOTS, BOOTS_CH], cellars: [DRAIN, DRAIN_CH], tower: [`${CLIMB} | ${LANDING}`, [...CLIMB_CH, ...LANDING_CH]], boss: [DOOR, DOOR_CH],
+  umber: [`${UMBER_1} | ${UMBER_2} | ${TAKEN}`, UMBER_CH], camp: [KETTLE, KETTLE_CH], roof: [MAREN, MAREN_CH], won: [HILLS, MAREN_CH],
+};
+
+const twice = (list) => [...list, ...list];
 
 export const TUNES = {
   title: {
-    name: "Greensleeves", where: "The title, on the road up to the castle", by: "Traditional, about 1580", tempo: 100, bar: 12,
+    name: "Greensleeves", where: "The title, on the road up to the castle", by: "Traditional, about 1580", tempo: 92, bar: 12,
     parts: [
       part("recorder", 10, line(`${GREEN_A} ${GREEN_B}`)),
       part("lute", 9, line(over(GREEN_CH, "0/2 2/2 3/2"))),
       part("vielle", 4, line(`${rest(8, 12)} ${over(GREEN_CH.slice(16), "1+3/6")}`)),
-      part("gurdy", 3, line(over(GREEN_CH, "0/6"))),
-      part("drum", 1, drum(again("K-----t---t-", 16))),
+      part("drum", 1, drum(`${again("------------", 8)}${again("K-----t-----", 8)}`)),
     ],
   },
   grounds: {
-    name: "Under the Hedge", where: "The castle grounds", by: "New", tempo: 126, bar: 12,
+    name: "Under the Hedge", where: "The castle grounds", by: "New", tempo: 108, bar: 12,
     parts: [
-      part("flute", 10, line(`${HEDGE} ${HEDGE_B} ${rest(8, 12)} ${HEDGE_B}`)),
-      part("recorder", 10, line(`${rest(16, 12)} ${HEDGE} ${rest(8, 12)}`)),
-      part("lute", 9, line(over([...HEDGE_CH, ...HEDGE_CH2, ...HEDGE_CH, ...HEDGE_CH2], "0/2 2/2 3/2 1/2 2/2 3/2"))),
-      part("gurdy", 3, line(again("g2+d3/96", 4))),
-      part("bell", 4, line(`${rest(16, 12)} ${again("d6/12 -/12 b5/12 -/12", 2)} ${rest(8, 12)}`)),
-      part("drum", 1, drum(again("K---t-K-t-t-", 32))),
-      part("shawm", 6, line(again(`${again("g4/4 g4/2 d4/4 d4/2 | f4/4 f4/2 c4/6 | g4/4 g4/2 b4/4 g4/2 | a4/2 g4/2 f4/2 d4/6", 2)} ${again("g4/4 g4/2 d4/4 d4/2 | f4/4 f4/2 c4/6 | a4/4 a4/2 f4/4 a4/2 | b4/2 a4/2 g4/2 d4/6", 2)}`, 2)), { fight: true }),
-      part("viol", 9, line(over([...HEDGE_CH, ...HEDGE_CH2, ...HEDGE_CH, ...HEDGE_CH2], "0/2 0/2 1/2 0/2 1/2 0/2")), { fight: true }),
-      part("drum", 1, drum(again("k-tk-ts-tkht", 32)), { fight: true }),
+      part("flute", 10, line(`${HEDGE} | ${bars(16, 12)}`)),
+      part("recorder", 10, line(`${bars(16, 12)} | ${down(HEDGE)}`)),
+      part("lute", 9, line(over(twice(HEDGE_CH), "0/4 2/2 1/4 3/2"))),
+      part("vielle", 3, line(`${bars(16, 12)} | ${over(HEDGE_CH, "1+3/12")}`)),
+      part("drum", 1, drum(again("K-----t---h-", 32))),
+      part("viol", 10, line(over(twice(HEDGE_CH), "0/4 0/2 1/4 0/2")), { fight: true }),
+      part("drum", 1, drum(again("k---tkk-t-t-", 32)), { fight: true }),
+      part("shawm", 5, line(over(twice(HEDGE_CH), "2/2 -/2 2/2 3/4 -/2")), { fight: true }),
     ],
   },
   halls: {
-    name: "Polished Boots", where: "The halls", by: "New", tempo: 114, bar: 16,
+    name: "Polished Boots", where: "The halls", by: "New", tempo: 100, bar: 16,
     parts: [
-      part("lute", 15, line(again(BOOTS, 6))),
-      part("recorder", 9, line(`${rest(4, 16)} ${BOOTS_A} ${BOOTS_B} ${BOOTS_C} ${rest(4, 16)} ${BOOTS_A}`)),
-      part("flute", 8, line(`${rest(16, 16)} ${BOOTS_B} ${rest(4, 16)}`)),
-      part("viol", 7, line(again("d3/8 a3/8 | c3/8 g3/8 | f3/8 c3/8 | g3/8 a3/8", 6))),
-      part("drum", 1, drum(again("K--hK--hK--hK-hh", 24))),
-      part("shawm", 6, line(again("d5/1 -/1 d5/1 -/1 -/4 c5/1 -/1 d5/2 -/4 | c5/1 -/1 c5/1 -/1 -/4 b4/1 -/1 c5/2 -/4 | f5/1 -/1 f5/1 -/1 -/4 e5/1 -/1 f5/2 -/4 | g5/2 f5/2 e5/2 c5/2 -/8", 6)), { fight: true }),
-      part("viol", 9, line(again("d2/2 d3/2 d2/2 d3/2 d2/2 d3/2 a2/2 c3/2 | c2/2 c3/2 c2/2 c3/2 c2/2 c3/2 g2/2 b2/2 | f2/2 f3/2 f2/2 f3/2 f2/2 f3/2 c3/2 e3/2 | g2/2 g3/2 g2/2 g3/2 a2/2 a3/2 g2/2 e2/2", 6)), { fight: true }),
-      part("drum", 1, drum(again("k-tks-tkk-tks-ts", 24)), { fight: true }),
+      part("recorder", 10, line(`${BOOTS} | ${bars(16, 16)}`)),
+      part("flute", 9, line(`${bars(16, 16)} | ${BOOTS}`)),
+      part("lute", 11, line(over(twice(BOOTS_CH), "0/4 2/2 3/2 1/4 3/2 2/2"))),
+      part("viol", 7, line(over(twice(BOOTS_CH), "0/8 1/8"))),
+      part("drum", 1, drum(again("K---t---K-K-t---", 32))),
+      part("viol", 9, line(over(twice(BOOTS_CH), "0/2 0/2 1/2 0/2 0/2 0/2 1/2 1/2")), { fight: true }),
+      part("drum", 1, drum(again("k-h-t-h-k-kht-h-", 32)), { fight: true }),
+      part("shawm", 5, line(over(twice(BOOTS_CH), "2/2 -/6 3/2 -/6")), { fight: true }),
     ],
   },
   cellars: {
-    name: "What the Drain Said", where: "The cellars", by: "New", tempo: 82, bar: 16,
+    name: "What the Drain Said", where: "The cellars", by: "New", tempo: 74, bar: 16,
     parts: [
-      part("dulcimer", 8, line(over([...DRAIN_CH, ...DRAIN_CH], "0/1 1/1 2/1 1/1 3/1 2/1 1/1 4/1 0/1 1/1 2/1 1/1 3/1 2/1 1/1 4/1"))),
-      part("viol", 10, line(`${rest(4, 16)} e3/8 g3/4 f3/4 | e3/12 d3/4 | c3/8 d3/4 f3/4 | e3/16 | ${rest(4, 16)} e3/8 f3/8 | e3/4 d3/4 b2/8 | c3/6 b2/2 a2/4 f2/4 | e2/16`)),
-      part("recorder", 9, line(`${rest(8, 16)} b4/6 c5/2 b4/8 | a4/4 g4/4 f4/8 | g4/6 a4/2 b4/4 d5/4 | c5/4 b4/12 | e5/8 f5/8 | e5/4 d5/4 b4/8 | c5/6 b4/2 a4/4 f4/4 | e4/16`)),
-      part("bell", 5, line(again("-/6 b5/2 -/8 | -/14 e6/2 | -/10 f5/6 | -/16", 4))),
-      part("gurdy", 3, line(again("e2+b2/64", 4))),
-      part("drum", 1, drum(again("K---------h---h-", 16))),
-      part("viol", 9, line(again("e2/3 e2/3 e2/2 e2/3 e2/3 f2/2 | e2/3 e2/3 e2/2 g2/3 g2/3 f2/2 | f2/3 f2/3 f2/2 f2/3 f2/3 g2/2 | e2/3 e2/3 b2/2 a2/3 g2/3 f2/2", 4)), { fight: true }),
-      part("drum", 1, drum(again("k--s--k-k--s-hts", 16)), { fight: true }),
-      part("shawm", 5, line(again("e4/1 -/2 e4/1 -/2 f4/2 -/8 | e4/1 -/2 e4/1 -/2 g4/2 -/2 f4/2 e4/4 | f4/1 -/2 f4/1 -/2 a4/2 -/8 | e4/8 -/8", 4)), { fight: true }),
+      part("recorder", 9, line(DRAIN)),
+      part("dulcimer", 7, line(over(DRAIN_CH, "0/2 1/2 2/2 3/2 2/2 3/2 2/2 1/2"))),
+      part("vielle", 4, line(over(DRAIN_CH, "1+2/16"))),
+      part("bell", 4, line(again("-/64 | -/48 | b5/4 e6/12", 2))),
+      part("viol", 9, line(over(DRAIN_CH, "0/4 0/2 0/2 0/4 1/4")), { fight: true }),
+      part("drum", 1, drum(again("k---s---k-k-s---", 16)), { fight: true }),
     ],
   },
   tower: {
-    name: "Three Hundred Steps", where: "Climbing the tower. The bass goes up a step every bar", by: "New", tempo: 128, bar: 16,
+    name: "Three Hundred Steps", where: "Climbing the tower. The tune goes up a step every bar", by: "New", tempo: 116, bar: 16,
     parts: [
-      part("dulcimer", 8, line(over([...STEPS_CH, ...STEPS_CH, ...STEPS_CH], "0/1 1/1 2/1 3/1 2/1 1/1 2/1 3/1 0/1 1/1 2/1 3/1 2/1 3/1 2/1 1/1"))),
-      part("viol", 9, line(again(STEPS_LOW.map((n) => `${n}/4 -/2 ${n}/2 ${n}/4 ${n}/4`).join(" "), 3))),
-      part("recorder", 10, line(`${rest(8, 16)} ${STEPS_TUNE} ${rest(8, 16)}`)),
-      part("flute", 10, line(`${rest(16, 16)} ${STEPS_TWO}`)),
-      part("vielle", 4, line(`${rest(8, 16)} ${over([...STEPS_CH, ...STEPS_CH], "1+2/16")}`)),
-      part("drum", 1, drum(again("K---t---K---t-h-", 24))),
-      part("shawm", 5, line(again(STEPS_CH.map((c) => { const n = c.split("+"); return `${n[3]}/2 -/2 ${n[3]}/1 -/1 ${n[2]}/2 -/4 ${n[1]}/2 ${n[2]}/2`; }).join(" "), 3)), { fight: true }),
-      part("drum", 1, drum(again("k-hks-hkk-hks-tt", 24)), { fight: true }),
-      part("viol", 8, line(again(STEPS_LOW.map((n) => `${n}/1 -/1 ${n}/1 ${n}/1 -/2 ${n}/2 ${n}/1 -/1 ${n}/1 ${n}/1 -/2 ${n}/2`).join(" "), 3)), { fight: true }),
+      part("recorder", 10, line(`${CLIMB} | ${LANDING} | ${bars(16, 16)}`)),
+      part("flute", 10, line(`${bars(16, 16)} | ${CLIMB} | ${LANDING}`)),
+      part("dulcimer", 7, line(over(TOWER_CH, "0/2 1/2 2/2 3/2 2/2 1/2 2/2 3/2"))),
+      part("viol", 8, line(over(TOWER_CH, "0/6 0/2 0/8"))),
+      part("vielle", 4, line(`${bars(16, 16)} | ${over(TOWER_CH.slice(16), "1+2/16")}`)),
+      part("drum", 1, drum(again("K-------t-----h-", 32))),
+      part("viol", 8, line(over(TOWER_CH, "0/2 0/2 0/2 0/2 0/2 0/2 1/2 0/2")), { fight: true }),
+      part("drum", 1, drum(again("k---t-h-k-k-t-h-", 32)), { fight: true }),
+      part("shawm", 5, line(over(TOWER_CH, "3/4 2/4 -/8")), { fight: true }),
     ],
   },
   boss: {
-    name: "The Big Door", where: "The Tangle, the Captain and the Undertow", by: "New", tempo: 148, bar: 12,
+    name: "The Big Door", where: "The Tangle, the Captain and the Undertow", by: "New", tempo: 132, bar: 12,
     parts: [
-      part("shawm", 9, line(`${DOOR_A} ${DOOR_B} ${DOOR_A} ${rest(8, 12)}`)),
-      part("recorder", 9, line(`${rest(16, 12)} ${rest(8, 12)} ${DOOR_B}`)),
-      part("vielle", 7, line(`${again("d4+a4/2 -/2 d4+a4/2 -/4 d4+a4/2 | c4+g4/2 -/2 c4+g4/2 -/4 c4+g4/2 | bb3+f4/2 -/2 bb3+f4/2 -/4 bb3+f4/2 | d4+a4/2 -/2 d4+a4/2 -/4 d4+a4/2", 8)}`)),
-      part("viol", 11, line(again(DOOR_LOW.map((n) => { const up = n.replace(/\d/, (d) => Number(d) + 1); return `${up}/2 ${up}/2 ${n.replace(/\d/, (d) => Number(d) + 1)}/2 ${up}/4 ${up}/2`; }).join(" "), 2))),
-      part("gurdy", 4, line(again("d2+d3/96", 4))),
-      part("drum", 1, drum(again("k-tkttk-ts-t", 32))),
+      part("shawm", 9, line(`${DOOR} | ${bars(16, 12)}`)),
+      part("recorder", 10, line(`${bars(16, 12)} | ${DOOR}`)),
+      part("vielle", 6, line(over(twice(DOOR_CH), "2+3/2 -/4 2+3/2 -/4"))),
+      part("viol", 11, line(over(twice(DOOR_CH), "0/2 0/2 0/2 1/2 0/2 0/2"))),
+      part("drum", 1, drum(again("k---t-k-k-t-", 32))),
     ],
   },
   umber: {
-    name: "He Swallowed the Lamp", where: "Lord Umber, at the top. The middle part is Maren's tune, gone wrong", by: "New", tempo: 142, bar: 16,
+    name: "He Swallowed the Lamp", where: "Lord Umber, at the top. The second half is Maren's tune, gone dark", by: "New", tempo: 132, bar: 16,
     parts: [
-      part("shawm", 9, line(`${UMBER_A} ${rest(8, 16)} ${UMBER_A}`)),
-      part("recorder", 10, line(`${rest(8, 16)} ${UMBER_B} ${rest(8, 16)}`)),
-      part("vielle", 6, line(over([...UMBER_CH, ...UMBER_CH.slice(0, 8)], "2+3/2 -/2 2+3/2 2+3/2 -/2 2+3/2 2+3/4"))),
-      part("dulcimer", 6, line(over([...UMBER_CH, ...UMBER_CH.slice(0, 8)], "3/1 2/1 1/1 2/1 3/1 2/1 1/1 2/1 3/1 2/1 1/1 2/1 3/1 2/1 1/1 2/1"))),
-      part("viol", 11, line(over([...UMBER_CH, ...UMBER_CH.slice(0, 8)], "0/2 0/2 0/2 1/2 0/2 0/2 1/2 0/2"))),
-      part("drum", 1, drum(again("k-h-k-s-k-hkk-st", 24))),
+      part("shawm", 9, line(`${UMBER_1} | ${UMBER_2} | ${bars(8, 16)}`)),
+      part("recorder", 10, line(`${bars(8, 16)} | ${TAKEN}`)),
+      part("vielle", 6, line(over(UMBER_CH, "2+3/4 -/2 2+3/2 2+3/8"))),
+      part("dulcimer", 5, line(`${bars(8, 16)} | ${over(UMBER_CH.slice(8), "1/2 2/2 3/2 2/2 1/2 2/2 3/2 2/2")}`)),
+      part("viol", 11, line(over(UMBER_CH, "0/2 0/2 0/2 1/2 0/2 0/2 1/2 0/2"))),
+      part("drum", 1, drum(again("k---t-k-k-k-t-h-", 16))),
     ],
   },
   camp: {
-    name: "Kettle On", where: "A fire, or the peddler", by: "New", tempo: 74, bar: 12,
+    name: "Kettle On", where: "A fire, or the peddler", by: "New", tempo: 76, bar: 12,
     parts: [
-      part("lute", 13, line(over([...KETTLE_CH, ...KETTLE_CH], "0/2 1/2 2/2 4/2 3/2 2/2"))),
-      part("bell", 5, line(`${over(KETTLE_CH, "-/7 4/1 -/4")} ${over(KETTLE_CH, "-/3 3/1 -/5 4/1 -/2")}`)),
-      part("flute", 8, line(`${rest(8, 12)} ${KETTLE}`)),
-      part("recorder", 7, line(`${KETTLE.replace(/6\//g, "5/").replace(/([a-g])5\//g, "$14/")} ${rest(8, 12)}`)),
-      part("vielle", 3, line(over([...KETTLE_CH, ...KETTLE_CH], "1+2/12"))),
+      part("flute", 9, line(KETTLE)),
+      part("lute", 13, line(over(KETTLE_CH, "0/4 2/4 3/4"))),
+      part("vielle", 3, line(over(KETTLE_CH, "1+2/12"))),
+      part("bell", 4, line(`${bars(3, 12)} | -/8 c6/4 | ${bars(3, 12)} | -/8 f6/4 | ${bars(3, 12)} | -/8 c6/4 | ${bars(3, 12)} | -/8 f6/4`)),
     ],
   },
   roof: {
     name: "Maren's Window", where: "The roof, when you find her", by: "New", tempo: 84, bar: 12,
     parts: [
-      part("recorder", 10, line(`${MAREN} ${rest(8, 12)}`)),
-      part("flute", 9, line(`${rest(8, 12)} ${MAREN_B}`)),
+      part("recorder", 10, line(MAREN)),
       part("lute", 9, line(over(MAREN_CH, "0/2 1/2 2/2 3/2 2/2 1/2"))),
-      part("vielle", 4, line(`${rest(8, 12)} ${over(MAREN_CH.slice(8), "1+3/12")}`)),
-      part("bell", 4, line(`${rest(3, 12)} -/8 g6/4 | ${rest(3, 12)} -/8 e6/4 | ${rest(3, 12)} -/8 g6/4 | ${rest(3, 12)} -/8 c6/4`)),
+      part("vielle", 4, line(`${bars(8, 12)} | ${over(MAREN_CH.slice(8), "1+3/12")}`)),
     ],
   },
   won: {
-    name: "Every Hill", where: "The ending. Maren's tune again, with everyone in it", by: "New", tempo: 122, bar: 16,
+    name: "Every Hill", where: "The ending. Maren's tune again, with everyone in it", by: "New", tempo: 112, bar: 16,
     parts: [
-      part("recorder", 10, line(`${HILLS} ${HILLS_B}`)),
-      part("flute", 7, line(`${rest(8, 16)} ${HILLS_B.replace(/6\//g, "5/").replace(/([a-g]b?)5\//g, "$15/")}`)),
-      part("lute", 9, line(over(HILLS_CH, "0/2 2/2 3/2 2/2 1/2 2/2 3/2 2/2"))),
-      part("bell", 5, line(over(HILLS_CH, "3/4 -/4 2/4 -/4"))),
-      part("vielle", 5, line(over(HILLS_CH, "1+2/8 1+3/8"))),
-      part("viol", 9, line(over(HILLS_CH, "0/4 1/4 0/4 1/4"))),
-      part("drum", 1, drum(again("k--tk-t-k--tk-tt", 16))),
+      part("recorder", 10, line(HILLS)),
+      part("flute", 6, line(`${bars(8, 16)} | ${down(HILLS_3)} | ${bars(4, 16)}`)),
+      part("lute", 9, line(over(MAREN_CH, "0/4 2/2 3/2 1/4 3/2 2/2"))),
+      part("bell", 4, line(over(MAREN_CH, "3/4 -/12"))),
+      part("vielle", 5, line(over(MAREN_CH, "1+3/16"))),
+      part("viol", 9, line(over(MAREN_CH, "0/8 1/8"))),
+      part("drum", 1, drum(again("k---t---k-k-t-t-", 16))),
     ],
   },
 };
