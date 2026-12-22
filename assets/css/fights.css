@@ -88,7 +88,7 @@
 .lf-banner b { display: block; font-size: 24px; }
 .lf-banner span { color: var(--cream-2); }
 .lf-thrown { position: absolute; left: 50%; bottom: -60px; margin-left: -64px; pointer-events: none; animation: lf-thrown 0.32s ease-in both; }
-.lf-cursed { position: absolute; left: 50%; top: 50%; pointer-events: none; text-align: center; animation: lf-cursed 1.5s ease-in-out both; }
+.lf-cursed { position: absolute; left: 50%; top: 46%; pointer-events: none; text-align: center; animation: lf-cursed 1.5s ease-in-out both; }
 .lf-cursed b { display: block; margin-top: 6px; font-size: 26px; color: #ff8fc0; text-shadow: 0 2px 0 var(--ink); }
 
 .lf-desk { position: relative; flex: 0 0 auto; padding: 6px 8px 8px; background: var(--night-2); border-top: 3px solid var(--ink); }

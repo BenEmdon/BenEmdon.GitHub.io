@@ -402,7 +402,7 @@ class Screen {
     if (more && this.crowd) k = Math.min(k, this.k);
     this.k = k;
     this.crowd = this.m.foes.length;
-    this.m.under = Math.ceil((w > h * 0.95 ? 106 : this.m.boss ? 98 : 78) / k);
+    this.m.under = Math.ceil((w > h * 0.95 ? 86 : this.m.boss ? 98 : 78) / k);
     this.view.size(Math.max(120, Math.ceil(w / k)), Math.max(120, Math.ceil(h / k)));
     for (const f of this.m.foes) f.shown = undefined;
     if (this.f) this.paint();
