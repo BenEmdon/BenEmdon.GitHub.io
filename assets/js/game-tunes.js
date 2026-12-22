@@ -93,7 +93,7 @@ setUpPage("tuning up", () => {
   const drawAll = () => { for (const [id, row] of rows) draw(row, id === on ? row.at : -1); };
 
   // Everybody in this section, whoever has the tune first.
-  const NAMES = { pan: "pan pipe", squeeze: "squeezebox", glass: "glass bells", tower: "tower bell", oldpiano: "a piano out of tune", kettle: "kettledrum", pizz: "plucked viola", ghosts: "ghosts", drum: "drums", gurdy: "hurdy-gurdy", chip: "square wave" };
+  const NAMES = { pan: "pan pipe", squeeze: "squeezebox", glass: "glass bells", tower: "tower bell", oldpiano: "a piano out of tune", felt: "soft piano", viola: "viola", guitar: "soft guitar", kettle: "kettledrum", pizz: "plucked viola", ghosts: "ghosts", drum: "drums", gurdy: "hurdy-gurdy", chip: "square wave" };
   const name = (on) => NAMES[on] || on;
   const playing = (row, step) => {
     const s = row.t.sections.find((x) => step < x.from + x.bars * row.t.bar) || row.t.sections[0];
