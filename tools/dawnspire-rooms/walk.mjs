@@ -30,8 +30,8 @@ Object.assign(globalThis, {
   window: Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener: noop }), location: { search: "", origin: "", pathname: "/" }, addEventListener: noop }),
 });
 const at = "../../assets/js/game/";
-const { Game } = await import(`${at}play.js?v=k2`);
-const C = await import(`${at}castle.js?v=k2`);
+const { Game } = await import(`${at}play.js?v=k3`);
+const C = await import(`${at}castle.js?v=k3`);
 
 export async function walk(seed, { most = 400000, log = null } = {}) {
   shelf.clear();

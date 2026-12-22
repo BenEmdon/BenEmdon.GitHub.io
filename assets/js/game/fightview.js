@@ -7,11 +7,11 @@
   stand further back, up the picture, so everybody still fits.
 */
 
-import { Surface, IDX, bayer, grain } from "./pixels.js?v=k4";
-import { boom, ULTS, HUES } from "./fx.js?v=k4";
-import * as art from "./art.js?v=k4";
-import { one, body, ground, picture, long, make, LIT, surface, TALL } from "./figures.js?v=k4";
-import { CARDS } from "./cards.js?v=k4";
+import { Surface, IDX, bayer, grain } from "./pixels.js?v=k3";
+import { boom, ULTS, HUES } from "./fx.js?v=k3";
+import * as art from "./art.js?v=k3";
+import { one, body, place, picture, long, make, LIT, surface, TALL } from "./figures.js?v=k3";
+import { CARDS } from "./cards.js?v=k3";
 
 const hex = (k) => { const v = LIT[IDX[k]]; return `rgb(${v & 255},${(v >> 8) & 255},${(v >> 16) & 255})`; };
 const colours = new Map();
@@ -90,7 +90,7 @@ export class FightView {
     ctx.fillStyle = "#1a1532";
     ctx.fillRect(0, 0, w, h);
     ctx.translate(jx, jy);
-    ctx.drawImage(ground(m.area, w, h, at.floor), 0, 0);
+    place(ctx, m.area, w, h, at.floor, tick * 16.67);
 
     // Something enormous being gathered takes the daylight with it.
     const gather = m.foes.some((f) => f.charge > 0 && !f.gone);

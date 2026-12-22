@@ -1,10 +1,10 @@
 /* Walks every room every seed can deal, in every state its water, sand,
    boats, gates and mirrors can be in, and says where you could get stuck.
    node tools/dawnspire-rooms/check.mjs [seeds] */
-import * as Road from "../../assets/js/game/road.js?v=k2";
-import * as C from "../../assets/js/game/castle.js?v=k2";
-import * as R from "../../assets/js/game/rooms.js?v=k2";
-import { dealRun } from "../../assets/js/game/run.js?v=k2";
+import * as Road from "../../assets/js/game/road.js?v=k3";
+import * as C from "../../assets/js/game/castle.js?v=k3";
+import * as R from "../../assets/js/game/rooms.js?v=k3";
+import { dealRun } from "../../assets/js/game/run.js?v=k3";
 
 const bad = new Map();
 const say = (key, word) => { if (!bad.has(key)) bad.set(key, word); };

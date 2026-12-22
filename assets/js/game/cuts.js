@@ -6,7 +6,7 @@
   (Look.backs.road and so on) that's used instead.
 */
 
-import { Look } from "./look.js?v=k4";
+import { Look } from "./look.js?v=k3";
 
 const grain = (x, y, s = 1) => { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const wave = (x, s) => Math.sin(x / 47 + s) * 0.5 + Math.sin(x / 19 + s * 2.3) * 0.2 + Math.sin(x / 83 + s * 0.7) * 0.6;

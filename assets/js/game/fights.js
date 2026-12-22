@@ -8,14 +8,14 @@
   noise and the numbers landing together.
 */
 
-import { Fight } from "./fight.js?v=k4";
-import { Roof } from "./roof.js?v=k4";
-import * as K from "./cards.js?v=k4";
-import * as L from "./loot.js?v=k4";
-import { MODES, canPost, needs } from "./run.js?v=k4";
-import { FOES } from "./foes.js?v=k4";
-import { FightView, room, layout, hue } from "./fightview.js?v=k4";
-import { loadLook, want, picture, long, portrait } from "./figures.js?v=k4";
+import { Fight } from "./fight.js?v=k3";
+import { Roof } from "./roof.js?v=k3";
+import * as K from "./cards.js?v=k3";
+import * as L from "./loot.js?v=k3";
+import { MODES, canPost, needs, bagsFor } from "./run.js?v=k3";
+import { FOES } from "./foes.js?v=k3";
+import { FightView, room, layout, hue } from "./fightview.js?v=k3";
+import { loadLook, want, picture, long, portrait } from "./figures.js?v=k3";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const el = (tag, cls = "", html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
@@ -269,9 +269,10 @@ export async function pickMode() {
   return b.dataset.mode;
 }
 
-export async function pickBag({ who = "her" } = {}) {
-  void who;
-  const s = sheet("lf-start lf-bags", `<h2>Which bag?</h2><div class="lf-row lf-row--wrap">${Object.entries(K.BAGS).map(([id, b], i) => `<button type="button" class="lf-choice lf-choice--bag" data-bag="${id}" ${i ? "" : "data-first"}>${pic(`keep:${b.icon}`)}<b>${esc(b.name)}</b><span>${esc(b.plan)}</span><em>${esc(b.catch)}</em><small>${b.hp} HP · ${b.deck.length} cards · ${esc(K.KEEPS[b.keeps[0]].name)}</small></button>`).join("")}</div>`);
+// Pass the run's seed and there are three to choose from. Without one, all seven.
+export async function pickBag(seed) {
+  const ids = typeof seed === "string" ? bagsFor(seed) : Object.keys(K.BAGS);
+  const s = sheet("lf-start lf-bags", `<h2>Which bag?</h2><div class="lf-row lf-row--wrap">${ids.map((id) => [id, K.BAGS[id]]).map(([id, b], i) => `<button type="button" class="lf-choice lf-choice--bag" data-bag="${id}" ${i ? "" : "data-first"}>${pic(`keep:${b.icon}`)}<b>${esc(b.name)}</b><span>${esc(b.plan)}</span><em>${esc(b.catch)}</em><small>${b.hp} HP · ${b.deck.length} cards · ${esc(K.KEEPS[b.keeps[0]].name)}</small></button>`).join("")}</div>`);
   const b = await choice(s, "bag");
   noise("yes");
   await close(s);
@@ -880,7 +881,7 @@ export async function start(a, b) {
   if (big) tell("scene", MUSIC[list[0]] || "boss"); else tell("heat", 1);
   tell("energy", 1);
   tell("danger", 0);
-  await want(run.who, big ? [...list, "shade", "halberdier"] : list);
+  await want(run.who, big ? [...list, "shade", "halberdier"] : list, where);
   // Ours has its own words for these.
   const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk" }[how] || "seen");
   const result = await run_(run, f, { area: where, boss: big ? list[0] : null, how });
