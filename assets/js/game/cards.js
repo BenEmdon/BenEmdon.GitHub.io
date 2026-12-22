@@ -484,20 +484,22 @@ export const answers = (id, type) => { const d = CARDS[id]; return d.type === ty
 // Some cards to choose between. lean: a type to make likelier. season: the
 // types this run deals in. need: sorts of hurt that would help with who's
 // coming, and you haven't got; the first card is always one of those.
-export function offerCards(rng, n, area = 0, lean = null, bonus = 0, { season = null, need = [], known = null } = {}) {
+export function offerCards(rng, n, area = 0, lean = null, bonus = 0, { season = null, need = [], known = null, has = () => true } = {}) {
   const out = [];
   let guard = 0;
-  const open = POOL.filter((id) => !season || !CARDS[id].type || season.includes(CARDS[id].type));
+  const open = POOL.filter((id) => has(id) && (!season || !CARDS[id].type || season.includes(CARDS[id].type)));
   if (need.length) {
     const t = rng.pick(need);
     const list = open.filter((id) => answers(id, t) && CARDS[id].rare <= 2);
     if (list.length) out.push({ id: rng.pick(list), up: 0 });
   }
   while (out.length < n && (guard += 1) < 200) {
-    if (rng() < LEGEND_ODDS) { const id = rng.pick(LEGENDS); if (!out.some((c) => c.id === id)) { out.push({ id, up: 0 }); continue; } }
+    if (rng() < LEGEND_ODDS) { const id = rng.pick(LEGENDS); if (has(id) && !out.some((c) => c.id === id)) { out.push({ id, up: 0 }); continue; } }
     const roll = rng() + bonus;
     const rare = roll > 0.92 - area * 0.035 ? 3 : roll > 0.6 - area * 0.04 ? 2 : 1;
-    const list = open.filter((id) => CARDS[id].rare === rare && !out.some((c) => c.id === id));
+    let list = open.filter((id) => CARDS[id].rare === rare && !out.some((c) => c.id === id));
+    if (!list.length) list = open.filter((id) => !out.some((c) => c.id === id));
+    if (!list.length) break;
     const want = lean && rng() < 0.45 ? list.filter((id) => CARDS[id].type === lean) : list;
     const id = rng.pick(want.length ? want : list);
     out.push({ id, up: rng() < 0.06 + area * 0.07 ? 1 : 0 });
@@ -520,7 +522,7 @@ function oneNew(rng, out, open, known) {
   });
 }
 
-export function offerKeeps(rng, n, have, tier) {
-  const list = rng.shuffle(Object.keys(KEEPS).filter((id) => !have.includes(id) && (!tier || KEEPS[id].tier === tier)));
+export function offerKeeps(rng, n, have, tier, has = () => true) {
+  const list = rng.shuffle(Object.keys(KEEPS).filter((id) => has(id) && !have.includes(id) && (!tier || KEEPS[id].tier === tier)));
   return list.slice(0, n);
 }

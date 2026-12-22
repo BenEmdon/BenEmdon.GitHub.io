@@ -185,7 +185,7 @@ export const thing = (id, scale = 0.42) => once(`t${id}${scale}`, () => {
 
 const BACKS = { fire: "wine", frost: "blue", storm: "purple", steel: "steel", root: "moss", stone: "stone", light: "gold", shadow: "shade", crush: "stone", pierce: "steel", ice: "blue", lightning: "gold", dark: "shade", growth: "moss", none: "bark", curse: "shade" };
 // The whole panel, painted behind and all, for the front of a card.
-export const panel = (id, w = 48, h = 34) => once(`p${id}`, () => {
+export const panel = (id, w = 48, h = 34, bare = false) => once(`p${id}${bare ? "-" : ""}`, () => {
   const d = CARDS[id];
   const s = new Surface(w, h);
   const back = R[BACKS[["curse", "junk"].includes(d.kind) ? "curse" : d.type || "none"]];
@@ -195,6 +195,7 @@ export const panel = (id, w = 48, h = 34) => once(`p${id}`, () => {
     const ray = d.kind === "spell" || d.kind === "potion" ? (Math.sin(Math.atan2(y - h / 2, x - w / 2) * 10) > 0.3 ? 0.08 : 0) : 0;
     s.px[y * w + x] = trap && y > h - 8 ? step(back, 0.3 + (h - y) * 0.01, x, y) : step(back, 0.62 - r * 0.5 + ray, x, y);
   }
+  if (bare) return s;
   const ally = d.icon.startsWith("ally:") && d.icon.slice(5);
   if (ally) { const q = thing(d.icon, Math.min(0.42, 30 / (ALLIES[ally] && ally === "bear" ? 84 : 66))); for (let i = -12; i <= 12; i += 1) for (let j = -2; j <= 2; j += 1) if ((i / 12) ** 2 + (j / 2.4) ** 2 < 1 && bayer(i + 64, j + 64) < 12) s.set((w >> 1) + i, h - 4 + j, "ink"); s.blit(q, (w - q.w) >> 1, h - 4 - q.h); return s; }
   const c = new Cel(w, h, w / 2, h / 2, 0.45, "warm");

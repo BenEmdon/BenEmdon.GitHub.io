@@ -23,7 +23,9 @@ swap('g.fightWith = async () => { out.fights += 1; return { result: "won" }; };'
 swap("g.away = async () => null;", "");
 swap('g.run.w.flags.bag = "candle";', "globalThis.ours(g, out);");
 swap("export async function walk(seed, { most = 400000, log = null } = {}) {", 'export async function walk(seed, { most = 400000, log = null, mode = "normal" } = {}) {');
-swap('mode: "normal", seed', "mode, seed");
+// LEVEL is how far along the player is: 1 is the first morning, 20 is everything.
+const LEVEL = Number(process.env.LEVEL || 20);
+swap('mode: "normal", seed', `mode, seed: \`\${seed}-${(process.argv[3] || "normal")[0]}${LEVEL}\``);
 code = code.slice(0, code.indexOf("const arg = process.argv[2]"));
 const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "walk-")), "walk.mjs");
 fs.writeFileSync(file, code);
@@ -42,7 +44,7 @@ globalThis.ours = (g, out) => {
   const rng = mulberry32(hash(`${seed}/choices/map${salt || ""}`));
   const bag = R.bagsFor(seed)[(hash(`${seed}/bag`) + salt) % 3];
   const w = g.run.w;
-  const run = R.beginRun({ seed, mode, who: "her", bag });
+  const run = R.beginRun({ seed, mode, who: "her", bag, level: g.run.level });
   run.w = w;
   g.run = run;
   w.flags.bag = bag;

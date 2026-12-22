@@ -44,7 +44,7 @@ function hang() {
   e.className = "lf-pics";
   e.textContent = fresh.splice(0).map((id) => {
     if (id.startsWith("frame:")) { const [, k, t, n] = id.split(":"); return `.${frameClass(k, t, n)}{border-image:${frame(k, t, Number(n))} 80 fill / calc(var(--d) * 10) stretch}`; }
-    const c = id.startsWith("foe:") ? portrait({ kind: "foe", id: id.slice(4) }, 120, 120) : id.startsWith("hero:") ? portrait({ kind: "hero", id: "hero", who: id.slice(5) }, 100, 124) : id.startsWith("kit:") ? sign(id.slice(4)) : picture(id);
+    const c = id.startsWith("wee:") ? portrait({ kind: "foe", id: id.slice(4) }, 84, 66) : id.startsWith("foe:") ? portrait({ kind: "foe", id: id.slice(4) }, 120, 120) : id.startsWith("hero:") ? portrait({ kind: "hero", id: "hero", who: id.slice(5) }, 100, 124) : id.startsWith("kit:") ? sign(id.slice(4)) : picture(id);
     return `.p-${id.replace(/[^a-z0-9]/gi, "-")}{--w:${c.width};--h:${c.height};background-image:url(${c.toDataURL("image/png")})}`;
   }).join("\n");
   document.head.append(e);
@@ -294,9 +294,9 @@ export function stock(run, kind = "cards", name = `shop${run.step}`) {
 const price = (c) => L.PRICE.card + (K.CARDS[c.id].rare === 3 ? 30 : K.CARDS[c.id].rare === 2 ? 10 : 0);
 
 // Five cards at 45, one posting at 40. What you've seen stays on the shelf.
-export async function shop(run, { name = `shop${run.step}`, who = "Take your time. It's all yesterday's." } = {}) {
-  const stock = L.cards(run, name, 5, 0.12);
-  const gone = new Set();
+export async function shop(run, { name = `shop${run.step}`, who = "Take your time. It's all yesterday's.", extra = false } = {}) {
+  const stock = L.cards(run, name, extra ? 6 : 5, 0.12);
+  const gone = new Set((run.sold && run.sold[name]) || []); // what you've bought stays bought
   for (;;) {
     const s = sheet("lf-shop", `<h2>${esc(who)}</h2><p>You have <b>${run.coins}</b> coins.</p><div class="lf-row lf-row--wrap">${stock.map((c, i) => (gone.has(i) ? '<div class="lf-card lf-card--gone k-night">sold</div>' : cardHtml(c, { attrs: `data-buy="${i}" ${run.coins < price(c) ? "disabled" : ""}`, foot: `<span class="lf-card__price k-tag k-sun">${price(c)}</span>` }))).join("")}</div>
       <div class="lf-foot"><button type="button" class="lf-btn" data-buy="post" ${run.coins < L.PRICE.post ? "disabled" : ""}>Post a card home (${L.PRICE.post})</button><button type="button" class="lf-btn lf-btn--quiet" data-buy="bag">Your deck</button><button type="button" class="lf-btn lf-btn--go" data-buy="no" data-out>That's all</button></div>`);
@@ -308,11 +308,56 @@ export async function shop(run, { name = `shop${run.step}`, who = "Take your tim
     const c = stock[Number(what)];
     run.coins -= price(c);
     gone.add(Number(what));
+    (run.sold ||= {})[name] = [...gone];
     L.put(run, c);
     b.classList.add("is-posted");
     noise("buy");
     await wait(420);
     s.remove();
+  }
+}
+
+export const { forgetAll } = K;
+
+/* ---------- after a run ---------- */
+
+// The bar you fill with every run, and whatever that brings. `won` is what levels.js worked out.
+export function levelBar(won) {
+  const first = won.steps[0];
+  return `<div class="lf-level"><div class="lf-level__top"><b class="lf-level__n k-tag k-sun">${first.level}</b><span class="lf-level__bar"><i style="transform:scaleX(${first.from.toFixed(3)})"></i></span><span class="lf-level__add">+${won.worth.all}</span></div>
+    <div class="lf-level__why">${won.worth.rows.map(([what, n]) => `<span>${esc(what)} <b>${n}</b></span>`).join("")}</div><div class="lf-level__new"></div></div>`;
+}
+const WHAT = { foe: "New creature", area: "New place", way: "New rooms", who: "New face", odd: "New weather" };
+export async function fillBar(root, won) {
+  const bar = root.querySelector(".lf-level__bar i");
+  const n = root.querySelector(".lf-level__n");
+  const box = root.querySelector(".lf-level__new");
+  if (!bar) return;
+  hang(root);
+  const met = won.news.flatMap((g) => g.road.filter((o) => o.sort === "foe").map((o) => o.id));
+  await Promise.all([wait(500), met.length ? want("her", met) : 0]);
+  for (const s of won.steps) {
+    if (!root.isConnected) return;
+    bar.style.transition = "none";
+    bar.style.transform = `scaleX(${s.from})`;
+    void bar.offsetWidth;
+    const ms = still() ? 0 : 260 + (s.to - s.from) * 900;
+    bar.style.transition = `transform ${ms}ms cubic-bezier(.3,.6,.4,1)`;
+    bar.style.transform = `scaleX(${s.to})`;
+    noise("take", 1);
+    await wait(ms + 60);
+    if (!s.up) continue;
+    n.textContent = s.level + 1;
+    kick(n, "is-up");
+    noise("take", 3);
+    const g = won.news.find((o) => o.level === s.level + 1);
+    if (g) {
+      const e = el("div", "lf-news", `<b>Level ${g.level}</b><p>${esc(g.line)}</p><div class="lf-row">${g.cards.map((id) => cardHtml({ id }, { tag: "div", q: null })).join("")}</div>
+        <div class="lf-news__more">${g.keeps.map((id) => `<div class="lf-news__keep">${pic(`keep:${K.KEEPS[id].icon}`)}<b>${esc(K.KEEPS[id].name)}</b><span>${esc(K.KEEPS[id].text)}</span></div>`).join("")}${g.road.map((o) => `<div class="lf-news__road">${o.sort === "foe" ? pic(`wee:${o.id}`) : ""}<b>${WHAT[o.sort] || "New"}: ${esc(o.name)}</b>${o.told ? `<span>${esc(o.told)}</span>` : ""}</div>`).join("")}</div>`);
+      box.append(e);
+      hang(e);
+      await wait(still() ? 0 : 420);
+    }
   }
 }
 

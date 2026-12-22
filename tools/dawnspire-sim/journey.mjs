@@ -1,5 +1,6 @@
 // A whole run with no pictures: the same seed, road, offers and rules as the game.
 import { K, F, R, Fight, Roof, mulberry32, hash, careless, learning, sensible, strong } from "./bots.mjs";
+const { hasCard, hasKeep } = await import(`${process.env.GAME || new URL("../../assets/js/game", import.meta.url).pathname}/levels.js?v=k3`);
 
 const G = process.env.GAME || new URL("../../assets/js/game", import.meta.url).pathname;
 const { PAY, PRICE } = await import(`${G}/loot.js?v=k3`);
@@ -57,7 +58,7 @@ export function hands({ run, mode, bot, rng, st, season, put, wild = 0 }) {
   const met = {};
   const look = (list) => { for (const t of K.KINDS_OF_HURT) if (list.some((c) => K.answers(c.id, t))) shown[t] = (shown[t] || 0) + 1; return list; };
   run.deck.forEach((c) => look([c]));
-  const offer = (r, n = 3, bonus = 0) => take(look(K.offerCards(r, n + (run.keeps.includes("mirror") ? 2 : 0), run.step * 0.55, null, bonus, { season, need: R.needs(run, run.step), known: run.step < 3 ? [] : null })));
+  const offer = (r, n = 3, bonus = 0) => take(look(K.offerCards(r, n + (run.keeps.includes("mirror") ? 2 : 0), run.step * 0.55, null, bonus, { season, need: R.needs(run, run.step), known: run.step < 3 ? [] : null, has: (id) => hasCard(id, run.level) })));
   const better = () => { const l = run.deck.filter((c) => K.canBetter(c)).map((c) => [(who.thinks ? K.CARDS[c.id].rare + (THEMES[lead()].includes(c.id) ? 1.5 : 0) - (K.CARDS[c.id].rare ? 0 : 0.5) : 0) + rng() * 0.3, c]).sort((a, b) => b[0] - a[0])[0]; if (l) l[1].up = Number(l[1].up || 0) + 1; };
   const purge = () => {
     const can = run.deck.filter((c) => K.CARDS[c.id].kind === "curse" || R.canPost(run.deck, c));
@@ -66,7 +67,7 @@ export function hands({ run, mode, bot, rng, st, season, put, wild = 0 }) {
     if (c) run.deck.splice(run.deck.indexOf(c), 1);
   };
   const addKeep = (id) => { const { slot } = K.KEEPS[id]; if (slot) run.keeps = run.keeps.filter((k) => K.KEEPS[k].slot !== slot); run.keeps.push(id); if (id === "shell") { run.max += 20; run.hp += 20; } if (id === "heart") { run.max = Math.round((run.max * 2) / 3); run.hp = Math.min(run.hp, run.max); } };
-  const keep = (r, tier, n) => { const l = K.offerKeeps(r, n, run.keeps, tier).map((k) => [who.thinks ? (KEEPS[k] === lead() ? 2 : 0) + (["heart", "pocket", "cloak"].includes(k) ? -1 : 0) + ({ wick: 1.2, settings: 0.8, hourglass: 0.8, shell: 0.6 }[k] || 0) + rng() : rng(), k]).sort((a, b) => b[0] - a[0])[0]; if (l) addKeep(l[1]); };
+  const keep = (r, tier, n) => { const l = K.offerKeeps(r, n, run.keeps, tier, (id) => hasKeep(id, run.level)).map((k) => [who.thinks ? (KEEPS[k] === lead() ? 2 : 0) + (["heart", "pocket", "cloak"].includes(k) ? -1 : 0) + ({ wick: 1.2, settings: 0.8, hourglass: 0.8, shell: 0.6 }[k] || 0) + rng() : rng(), k]).sort((a, b) => b[0] - a[0])[0]; if (l) addKeep(l[1]); };
   const cursed = () => run.deck.some((c) => K.CARDS[c.id].kind === "curse");
   const pay = (n) => { if (run.coins < n) return false; run.coins -= n; return true; };
 
@@ -88,7 +89,8 @@ export function hands({ run, mode, bot, rng, st, season, put, wild = 0 }) {
 }
 
 export function journey(word, { mode = "normal", bot = "sensible", bag = null, salt = 0, hunt = false, lamps = null, from = null } = {}) {
-  const road = R.dealRun(word, mode);
+  const level = from ? from.run.level : Number(process.env.LEVEL || 20);
+  const road = R.dealRun(word, mode, level);
   const M = R.MODES[mode];
   const who = PLAYER[bot];
   // The seed decides the road, the monsters and the offers. The salt is only what you do about it.
@@ -98,7 +100,7 @@ export function journey(word, { mode = "normal", bot = "sensible", bag = null, s
   const B = K.BAGS[bagId];
   const max = Math.round(B.hp * M.startHp);
   let uid = 0;
-  const run = from ? from.run : { road, mode, hp: max, max, coins: B.coins, keeps: B.keeps.slice(), deck: [], step: 0, torch: false, lamps: [] };
+  const run = from ? from.run : { road, mode, hp: max, max, coins: B.coins, keeps: B.keeps.slice(), deck: [], step: 0, torch: false, lamps: [], level };
   const put = (c) => run.deck.push({ id: c.id, up: c.up || 0, uid: `c${(uid += 1)}` });
   if (!from) B.deck.forEach((id) => put({ id }));
   const season = R.seasonOf(run, R.typesIn(B.deck));

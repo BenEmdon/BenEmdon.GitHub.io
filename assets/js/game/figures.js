@@ -18,7 +18,7 @@ let backdrop = null; // the old painted places, until the new ones land
 export async function loadLook() {
   if (Look !== null) return;
   try { ({ backdrop } = await import("./scenes.js?v=k3")); } catch { backdrop = null; }
-  try { const m = await import("./look.js?v=k3"); Look = m.Look || m; if (Look.load) await Look.load(); } catch { Look = false; }
+  try { const m = await import("./look.js?v=k3"); Look = m.Look || m; if (Look.load) await Look.load(); if (Look.want) await Look.want(["wee/cat"]); } catch { Look = false; }
 }
 const has = (name) => !!Look && (Look.has ? Look.has(name) : true);
 
@@ -196,6 +196,14 @@ export function picture(id) { // "card:match", "keep:mug", "type:fire", "small:s
     }
     const name = `pic/${kind}-${what}`;
     if (Look && Look.has && Look.has(name)) { const z = Look.size(name); const c = make(z.w, z.h); Look.pic(c.getContext("2d"), name, 0, 0); return c; }
+    // A summon's card shows the summon, as it stands on the field.
+    const who = kind === "card" && CARDS[what].icon.startsWith("ally:") && CARDS[what].icon.slice(5);
+    if (who && has(artName(who))) {
+      const c = stamp(panel(what, 48, 34, true));
+      const b = body("pal", who, null, 3);
+      Look.draw(c.getContext("2d"), nameOf("pal", who, null, 3), 24 + Math.round((b.l - b.r) / 2), Math.min(32, 17 + Math.round(b.tall / 2) + 3), { act: "idle", t: 0 });
+      return c;
+    }
     const s = kind === "card" ? panel(what) : kind === "keep" ? thing(extra ? `${what}:${extra}` : what, 0.42) : kind === "mini" ? thing(extra ? `${what}:${extra}` : what, 0.22) : small(what);
     return s ? stamp(s) : make(9, 9);
   });

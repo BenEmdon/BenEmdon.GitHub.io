@@ -51,25 +51,25 @@ export const FOES = {
 
   /* the big ones. HP is given whole; hits still scale. */
   landlord: {
-    name: "The Landlord", type: "ice", weak: ["crush", "lightning"], tough: ["pierce", "ice"], boss: true, hp: 128,
+    name: "The Landlord", type: "ice", weak: ["crush", "lightning"], tough: ["pierce", "ice"], boss: true, hp: 140,
     turns: [{ deposit: true, name: "takes a deposit" }, hit(12), { block: 12, indoors: true, name: "goes indoors" }, hit(5, { times: 3 }), hit(15)],
     rage: [{ charge: 24, name: "draws up a final notice" }, hit(24, { all: true, ult: true, name: "Rent Day" }), hit(5, { times: 3 }), { power: 1, name: "puts the rent up" }, hit(14)],
   },
   tangle: {
-    name: "The Tangle", type: "growth", weak: ["fire", "pierce"], tough: ["growth", "crush"], boss: true, hp: 106, tie: true,
+    name: "The Tangle", type: "growth", weak: ["fire", "pierce"], tough: ["growth", "crush"], boss: true, hp: 118, tie: true,
     turns: [hit(9), { block: 9, thorns: 1, name: "tightens" }, hit(4, { times: 3 }), hit(11)],
     rage: [{ charge: 26, quarters: true, name: "draws every root in" }, hit(26, { all: true, ult: true, name: "The Whole Wood" }), hit(4, { times: 3 }), { heal: 8, name: "grows over the hole" }, hit(12)],
   },
   captain: {
-    name: "The Captain", type: "pierce", weak: ["ice", "dark"], tough: ["pierce", "crush"], boss: true, hp: 100, drill: true, staff: true,
+    name: "The Captain", type: "pierce", weak: ["ice", "dark"], tough: ["pierce", "crush"], boss: true, hp: 96, drill: true, staff: true,
     turns: [hit(9, { block: 6 }), hit(12), { call: "halberdier", name: "shouts for a guard" }, hit(5, { times: 3 })],
     rage: [{ count: 1, block: 6, name: "raises the great sword" }, hit(28, { over: true, ult: true, name: "Thirty Years of Service" }), hit(10, { block: 6 }), hit(5, { times: 3 })],
   },
   undertow: {
-    name: "The Undertow", type: "ice", weak: ["lightning", "growth"], tough: ["ice", "fire"], boss: true, hp: 120, tide: true,
+    name: "The Undertow", type: "ice", weak: ["lightning", "growth"], tough: ["ice", "fire"], boss: true, hp: 110, tide: true,
     turns: [hit(10, { all: true }), { chill: 2, block: 8, name: "goes quiet" }, hit(14), hit(5, { times: 3 })],
-    rage: [hit(10, { hex: "heavyheart" }), hit(5, { times: 3 }), { chill: 2, heal: 8, name: "goes quiet" }, hit(13)],
-    flood: hit(11, { times: 2, all: true, ult: true, name: "High Tide" }),
+    rage: [hit(10, { hex: "heavyheart" }), hit(5, { times: 3 }), { chill: 2, heal: 6, name: "goes quiet" }, hit(12)],
+    flood: hit(9, { times: 2, all: true, ult: true, name: "High Tide" }),
   },
   umber: {
     name: "Lord Umber", type: "dark", weak: ["lightning", "growth"], tough: ["fire", "dark"], boss: true, hp: 250, eats: true,

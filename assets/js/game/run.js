@@ -19,6 +19,7 @@
 import { mulberry32, hash } from "./pixels.js?v=k3";
 import { KINDS_OF_HURT, CARDS, BAGS, answers } from "./cards.js?v=k3";
 import { FOES, WALKERS, ENDS } from "./foes.js?v=k3";
+import { only } from "./later.js?v=k3";
 
 export const ROAD = ["desert", "seaside", "forest", "field"];
 export const WAYS_IN = ["halls", "cellars"];
@@ -34,8 +35,8 @@ export const TORCH_AT = 2; // always at the second stop, just before the big one
 // walkers and bosses: how hard each area bites, on top of the steady climb.
 // On Normal the first few fights are gentle and the second area isn't.
 export const MODES = {
-  easy: { name: "Easy", hp: 1, hit: 1, crowd: 0.5, most: 2, tricks: 0.5, rest: 12, catch: "gentle", ambush: 0, hexes: false, ult: 0.7, heal: 0.45, startHp: 1.15, walkers: [1, 1.1, 1.12, 1.1, 1.08, 1.08], bosses: [1, 1.12, 1.15, 1.12, 1.1, 1.1] },
-  normal: { name: "Normal", hp: 1, hit: 1.05, crowd: 0.9, most: 3, tricks: 1, rest: 6, catch: "bargain", ambush: 0.25, hexes: true, ult: 1, heal: 0.25, startHp: 1, walkers: [1, 1.1, 1.5, 1.42, 1.32, 1.2], bosses: [1, 1.4, 1.78, 1.42, 1.32, 1.22] },
+  easy: { name: "Easy", hp: 1, hit: 1, crowd: 0.5, most: 2, tricks: 0.5, rest: 12, catch: "gentle", ambush: 0, hexes: false, ult: 0.7, heal: 0.45, startHp: 1.15, walkers: [1, 1.12, 1.16, 1.15, 1.14, 1.14], bosses: [1, 1.14, 1.2, 1.18, 1.16, 1.16] },
+  normal: { name: "Normal", hp: 1, hit: 1.05, crowd: 0.9, most: 3, tricks: 1, rest: 6, catch: "bargain", ambush: 0.25, hexes: true, ult: 1, heal: 0.25, startHp: 1, walkers: [1, 1.12, 1.46, 1.34, 1.3, 1.24], bosses: [1, 1.38, 1.72, 1.34, 1.3, 1.24] },
 };
 
 // Three bags on the wall at home, dealt by the seed: two you can lean on,
@@ -47,16 +48,16 @@ export function bagsFor(word) {
   return rng.shuffle([...all.filter((b) => STEADY.includes(b)).slice(0, 2), all.find((b) => !STEADY.includes(b))]);
 }
 
-export function dealRun(word, modeName = "normal") {
+export function dealRun(word, modeName = "normal", level = undefined) {
   const mode = MODES[modeName];
   const rng = mulberry32(hash(`${word}/road`));
-  const order = ["wick", ...rng.shuffle(ROAD).slice(0, 3), rng.pick(WAYS_IN), "dawnspire"];
+  const order = ["wick", ...rng.shuffle(only("area", ROAD, level)).slice(0, 3), rng.pick(only("area", WAYS_IN, level)), "dawnspire"];
   const steps = order.map((area, step) => {
     if (step === 0) return { step, area, foes: [], boss: null };
     // Three kinds for each area out of everybody who could live there.
     // No wolves before the torch, and always a skeleton at the first stop: the
     // one everybody knows what to do with.
-    const at = step === LAST ? Object.keys(FOES).filter((id) => FOES[id].home && FOES[id].home.includes("dawnspire")) : WALKERS.filter((id) => FOES[id].home.includes(area) && (step > TORCH_AT || FOES[id].family !== "wolf"));
+    const at = step === LAST ? Object.keys(FOES).filter((id) => FOES[id].home && FOES[id].home.includes("dawnspire")) : only("foe", WALKERS, level).filter((id) => FOES[id].home.includes(area) && (step > TORCH_AT || FOES[id].family !== "wolf"));
     const list = rng.shuffle(at);
     const foes = step === 1 ? ["skeleton"] : [];
     for (const id of list) if (foes.length < 3 && !foes.some((o) => FOES[o].family === FOES[id].family && list.length > 3)) foes.push(id);
@@ -123,11 +124,11 @@ export function party(rng, road, step) {
 }
 
 // A new run, as plain data: a save is this and nothing else.
-export function beginRun({ seed, mode = "normal", who = "her", bag = "candle", neck = null }) {
+export function beginRun({ seed, mode = "normal", who = "her", bag = "candle", neck = null, level = undefined }) {
   const B = BAGS[bag];
   const max = Math.round(B.hp * MODES[mode].startHp);
   return {
     v: 1, seed, mode, who, neck, bag, hp: max, max, coins: B.coins, pebbles: B.pebbles, keeps: B.keeps.slice(), wear: [], torch: false, step: 0, lamps: [], caught: false,
-    deck: B.deck.map((id, i) => ({ id, up: 0, uid: `s${i}` })), types: typesIn(B.deck), road: dealRun(seed, mode),
+    deck: B.deck.map((id, i) => ({ id, up: 0, uid: `s${i}` })), types: typesIn(B.deck), road: dealRun(seed, mode, level), level,
   };
 }

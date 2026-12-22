@@ -15,6 +15,7 @@ import { Look } from "./look.js?v=k3";
 import { TOUCH, nameAt, chance } from "./touch.js?v=k3";
 import * as C from "./castle.js?v=k3";
 import { TOP, codeOf, readCode } from "./later.js?v=k3";
+import * as Levels from "./levels.js?v=k3";
 import * as Road from "./road.js?v=k3";
 import * as Run from "./run.js?v=k3";
 import * as F from "./fights.js?v=k3";
@@ -45,6 +46,7 @@ export class Game {
     this.root = root;
     this.sound = sound;
     this.past = { tries: 0, wins: 0, last: null, tips: {}, towns: {}, ends: {}, heard: {}, bosses: {}, who: "her", neck: "#d9594c", mode: null, ...read(PAST, {}) };
+    Levels.settle(this.past);
     this.view = new MapView(root.querySelector("[data-canvas]"));
     this.ui = new UI(this, root);
     this.tick = 0;
@@ -64,6 +66,8 @@ export class Game {
   }
 
   keepPast() { write(PAST, this.past); }
+  // Back to the first morning: your level, and what you've found out about everybody.
+  startOver() { Levels.startOver(this.past); F.forgetAll(); this.keepPast(); }
   // The band, if it knows the word.
   band(name, ...args) { const b = this.sound.band; return typeof b[name] === "function" ? b[name](...args) : undefined; }
   noise(name, n) { try { this.sound.sfx.play(name, n); } catch { /* a quiet game is still a game */ } }
@@ -1129,7 +1133,11 @@ export class Game {
   summary(end) {
     const { run, road, stop } = this;
     const pick = Road.stream(`${run.seed}${stop.id}`, "lines/wake").pick(S.WAKE);
-    return { end, word: this.w.word, mode: run.mode, where: stop.name, area: Road.PLACES[stop.area].name, wake: pick, stats: this.w.stats, lamps: run.lamps.length, cards: run.deck.length, odd: Road.ODD[road.odd].name };
+    // What it was worth goes on your own bar, whoever's road it was.
+    const worth = Levels.worth(run, end);
+    const won = { ...Levels.gain(this.past, worth.all), worth };
+    this.keepPast();
+    return { end, won, word: this.w.word, mode: run.mode, where: stop.name, area: Road.PLACES[stop.area].name, wake: pick, stats: this.w.stats, lamps: run.lamps.length, cards: run.deck.length, odd: Road.ODD[road.odd].name };
   }
 
   /* ---------- the clock ---------- */
