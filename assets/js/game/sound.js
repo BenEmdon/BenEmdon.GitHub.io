@@ -57,7 +57,7 @@ const AHEAD = 5; // pieces waiting their turn
 const NOTES = PHONE ? 2e6 : 4e6; // samples of single notes the band keeps by
 const LOUD = [0.68, 0.84, 1, 0.76, 0.86]; // one or two, a few, everybody; a monster near, very near
 const HOLD = 6; // seconds it has to have been quieter before anybody leaves
-const CALM = 0.6; // and how much of that before a monster's forgotten
+const CALM = 1.5; // and how much of that before a monster's forgotten: they pace, and the music shouldn't
 const FILL = [18, 50]; // when the rest join in, if the game never says
 const MUTED = "lamplight-quiet"; // where the sound button's last answer is kept
 
@@ -316,7 +316,10 @@ export class Sound {
     if (!this.away && this.ctx.state !== "running") this.ctx.resume().catch(() => {});
     if (this.on) return;
     this.on = true;
-    this.follow();
+    // The first press is often the one that leaves the title. See where it
+    // goes before putting anything on, or two bars of the wrong tune play.
+    if (this.keeps && !this.deck) setTimeout(() => { if (this.on) this.follow(); }, 180);
+    else this.follow();
   }
 
   // Everything a page needs to do, in one go. Nothing makes a sound before
@@ -400,6 +403,14 @@ export class Sound {
     this.swap();
   }
 
+  // Somewhere that isn't right, monster or no monster: the same tune, gone
+  // minor. A monster close by still makes it worse.
+  spooky(v) {
+    if (!!v === !!this.eerie) return;
+    this.eerie = v ? 1 : 0;
+    this.swap();
+  }
+
   heat(v) {
     if (!!v === !!this.hot) return;
     if (v) this.shush("find"); // there was something in the chest, and it wasn't pleased
@@ -452,7 +463,7 @@ export class Sound {
     const t = TUNES[id];
     if (!t) return 0;
     if (id !== this.want()) return first(id);
-    const fear = this.hot ? 0 : this.fear;
+    const fear = this.hot ? 0 : Math.max(this.fear, this.eerie || 0);
     if (fear && t.gains.length > 3) return 2 + fear;
     return Math.max(t.least || 0, this.late && !this.hot && !t.least ? Math.min(1, this.level) : this.level, fear ? 1 : 0);
   }

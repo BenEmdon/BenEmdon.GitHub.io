@@ -239,7 +239,7 @@ export function wall(ctx, a, b, p, x, y) {
   // What's left of an arch, reaching for the other side.
   for (const s of [1, -1]) {
     let gap = 1;
-    while (gap < 5 && p.t[y][x + s * gap] === ";") gap += 1;
+    while (gap < 5 && [";", ":"].includes(p.t[y][x + s * gap])) gap += 1;
     if (gap < 2 || gap > 4 || p.t[y][x + s * gap] !== "K" || on(0, 1) === on(0, 9) && d) continue;
     // Whole from one side, and most of the way from the other. A few stones short is what makes it old.
     const whole = grain(Math.min(x, x + s * gap), y, 11) > 0.3;

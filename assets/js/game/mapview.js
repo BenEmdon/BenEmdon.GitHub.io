@@ -105,7 +105,18 @@ export class MapView {
       const [dx, dy] = y <= 1 ? [0, -1] : y >= p.h - 2 ? [0, 1] : x <= 1 ? [-1, 0] : x >= p.w - 2 ? [1, 0] : [0, 0];
       if (!dx && !dy) continue;
       const at = (a, b) => (grid[b + PY] && grid[b + PY][a + PX] !== undefined ? grid[b + PY][a + PX] : null), here = at(x, y), road = here === "pier" ? "pier" : p.look === "seaside" || p.look === "cave" ? "floor" : "path";
-      for (let n = 0; n <= Math.max(PX, PY); n += 1) for (let q = -1; q <= 1; q += 1) { const off = n ? [0, 1, 1, 1, 0, 0, 0, 1][(n - 1) % 8] * (x > p.w / 2 ? -1 : 1) : 0; const [a, b] = [x + dx * n + (dy ? q + off : 0), y + dy * n + (dx ? q + off : 0)]; const was = at(a, b); if (was === null || ["water", "pier"].includes(was)) continue; if (n === 0 && !q && !["edge", "wall"].includes(was)) continue; if (["edge", "wall"].includes(was) || !q) grid[b + PY][a + PX] = q ? "floor" : road; }
+      // Two wide like the road it joins, and always overlapping the bit before, so it never comes apart.
+      const beside = (o) => at(x - dx * 2 + (dy ? o : 0), y - dy * 2 + (dx ? o : 0)) === "path";
+      const s = beside(1) && !beside(-1) ? 1 : beside(-1) && !beside(1) ? -1 : x > p.w / 2 ? -1 : 1;
+      for (let n = 0; n <= Math.max(PX, PY) + 1; n += 1) for (let q = -1; q <= 2; q += 1) {
+        const off = [0, 0, 1, 1, 1, 0, 0, -1, -1, 0][n % 10];
+        const c = (q + off) * s;
+        const [a, b] = [x + dx * (n - 1) + (dy ? c : 0), y + dy * (n - 1) + (dx ? c : 0)];
+        const was = at(a, b);
+        if (was === null || ["water", "pier", "house"].includes(was)) continue;
+        const on = q === 0 || q === 1;
+        if (on) grid[b + PY][a + PX] = road; else if (["edge", "wall"].includes(was) && n) grid[b + PY][a + PX] = "floor";
+      }
     }
     const o = { id: p.id, seed: p.id, look: LOOKS[p.look] ? p.look : p.look === "inside" ? "halls" : p.look === "dawnspire" ? "spire" : "wick", hour: p.under || p.look === "inside" || p.glim ? "day" : p.way === "party" ? "sunset" : p.spooky && p.hour === "night" ? "gloom" : p.hour, dark: p.under ? 0.9 : p.glim ? 0.62 : p.spooky && !CASTLE[p.look] ? 0.12 : 0, w: p.w + PX * 2, h: p.h + PY * 2, kinds: grid, stamp, things: [] };
     return o;
@@ -224,6 +235,13 @@ export class MapView {
 
     Look.scene(ctx, room, t, list, { floor: () => { this.under(g, p, tick); if (p.look === "inside") this.walls(p); else if (CASTLE[p.look]) this.castle(p, t); this.water(p, t); this.sights(g, p, tick); this.beam(p, tick); this.going(g, tick); }, lights: this.lights(g, p, tick) });
 
+    // Behind a tree you can still make yourself out.
+    if (!hero.off && !hero.up && [1, 2].some((d) => [-1, 0, 1].some((e) => tileAt(p, hero.x + e, hero.y + d) === "o" && (d === 1 || !e)))) {
+      const [hx, hy] = g.heroAt();
+      ctx.globalAlpha = 0.4;
+      Look.draw(ctx, `map/hero-${run && run.who === "her" ? "her" : "him"}`, Math.round(hx + PX * T + T / 2), Math.round(hy + (PY + 1) * T - 3), { act: hero.go > 0 ? "walk" : "stand", dir: DIR[hero.dir], t: hero.since ? t - hero.since : t, neck: run ? run.neck : undefined });
+      ctx.globalAlpha = 1;
+    }
     for (const [f, x, y] of marks) {
       // Over their heads, however tall they are. Over the bridge, if they're under one.
       const tall = Math.max(16, Look.size(mapName(f.lead)).ay || 24) + (p.t[f.y][f.x] === "A" ? 8 : 0);
