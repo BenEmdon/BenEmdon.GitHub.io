@@ -316,7 +316,10 @@ export class Sound {
     if (!this.away && this.ctx.state !== "running") this.ctx.resume().catch(() => {});
     if (this.on) return;
     this.on = true;
-    this.follow();
+    // The first press is often the one that leaves the title. See where it
+    // goes before putting anything on, or two bars of the wrong tune play.
+    if (this.keeps && !this.deck) setTimeout(() => { if (this.on) this.follow(); }, 180);
+    else this.follow();
   }
 
   // Everything a page needs to do, in one go. Nothing makes a sound before
