@@ -8,10 +8,10 @@
   ordered dither, like the portrait on the home page.
 */
 
-import { Surface, IDX, BAYER, bayer, tables, grain } from "./pixels.js?v=g1";
-import * as art from "./art.js?v=g1";
-import { T, RW, RH, IX, IY, FLOORS, SITES, floorTile } from "./world.js?v=g1";
-import { PW, PH, LAMP_CELLS, CHIME_CELLS } from "./puzzles.js?v=g1";
+import { Surface, IDX, BAYER, bayer, tables, grain } from "./pixels.js?v=g2";
+import * as art from "./art.js?v=g2";
+import { T, RW, RH, IX, IY, FLOORS, SITES, floorTile } from "./world.js?v=g2";
+import { PW, PH, LAMP_CELLS, CHIME_CELLS } from "./puzzles.js?v=g2";
 
 const towers = [art.makeTower(false), art.makeTower(true)];
 const BOB = [0, 1, 0, 1];

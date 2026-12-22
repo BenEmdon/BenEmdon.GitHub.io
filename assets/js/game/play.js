@@ -10,13 +10,13 @@
   about it, kept in this browser and nowhere else.
 */
 
-import { mulberry32, hash, grain } from "./pixels.js?v=g1";
-import * as K from "./cards.js?v=g1";
-import * as W from "./world.js?v=g1";
-import { Puzzle, slide, PW, PH } from "./puzzles.js?v=g1";
-import { View } from "./view.js?v=g1";
-import { UI } from "./ui.js?v=g1";
-import * as S from "./story.js?v=g1";
+import { mulberry32, hash, grain } from "./pixels.js?v=g2";
+import * as K from "./cards.js?v=g2";
+import * as W from "./world.js?v=g2";
+import { Puzzle, slide, PW, PH } from "./puzzles.js?v=g2";
+import { View } from "./view.js?v=g2";
+import { UI } from "./ui.js?v=g2";
+import * as S from "./story.js?v=g2";
 
 const { T, IX, IY, RW, RH } = W;
 const SAVE = "lamplight-run";
@@ -181,6 +181,7 @@ export class Game {
     }
     this.room = null;
     this.sound.tune(W.FLOORS[floor].id);
+    this.sound.ready("meet");
     this.snapCam();
     this.ui.refresh();
   }
@@ -225,6 +226,15 @@ export class Game {
     [this.cam.x, this.cam.y] = this.camGoal();
   }
 
+  // One tune a floor, whichever room you're in. The exceptions are past the
+  // big door, and sitting down at the fire or with the peddler.
+  roomTune() {
+    const r = this.room;
+    if (r && r.type === "boss" && !r.done) return "boss";
+    if (r && r.type === "hearth" && this.ui.sheetOn && !this.ui.inBag) return "hearth";
+    return W.FLOORS[this.place.floor].id;
+  }
+
   enterRoom(resumed = false) {
     const r = this.room;
     if (!r) return;
@@ -238,9 +248,7 @@ export class Game {
       r.mite = { x, y, wait: 70, asleep: !!r.slept };
     }
     if (!resumed) this.safe = [this.hero.x, this.hero.y, this.hero.dir];
-    if (r.type === "boss" && !r.done) this.sound.tune("boss");
-    else if (r.type === "hearth") this.sound.tune("hearth");
-    else this.sound.tune(W.FLOORS[this.place.floor].id);
+    if (r.type === "hearth") this.sound.ready("hearth");
     if (r.puzzle && !r.puzzle.solved && r.puzzle.kind === "chimes" && !resumed) this.chimeTune(r.puzzle, 50);
     this.save();
     this.ui.refresh();
@@ -346,6 +354,7 @@ export class Game {
       return;
     }
     if (this.run) this.run.stats.ticks += 1;
+    if (this.room && this.place.kind === "temple" && this.mode === "walk" && !this.meet && !this.busy) this.sound.tune(this.roomTune());
     if (this.meet) { this.ui.meetTick(); return; }
     if (this.ringing && (this.ringing.left -= 1) <= 0) this.ringing = null;
     if (this.queue && this.queue.length && this.queue[0].at <= this.tick) this.queue.shift().fn();
@@ -755,6 +764,7 @@ export class Game {
     if (!this.place.hasKey) { this.sound.play("no"); this.ui.say(["Locked, and proud of it. The key will be in a chest somewhere on this floor."]); return; }
     this.place.unlocked = true;
     this.sound.play("door");
+    this.sound.ready("boss");
     this.shake = 14;
     this.ui.toast("The big door gives.");
     this.save();

@@ -6,10 +6,10 @@
   are built when they are needed and thrown away after.
 */
 
-import { paint, tables } from "./pixels.js?v=g1";
-import * as art from "./art.js?v=g1";
-import * as K from "./cards.js?v=g1";
-import { FLOORS } from "./world.js?v=g1";
+import { paint, tables } from "./pixels.js?v=g2";
+import * as art from "./art.js?v=g2";
+import * as K from "./cards.js?v=g2";
+import { FLOORS } from "./world.js?v=g2";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const KIND = { 0: "in the way", 1: "common", 2: "uncommon", 3: "rare" };

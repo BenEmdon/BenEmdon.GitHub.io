@@ -225,18 +225,22 @@ const kitOf = (ctx) => ({ pulse: wave(ctx, 0.25, 14), lead: wave(ctx, 0.5, 8), s
 
 /* ---------- the player ---------- */
 
+const STRIKES_UP = new Set(["meet", "boss"]);
+
 export class Sound {
   constructor() {
     this.on = false;
     this.ctx = null;
-    this.want = null;
-    this.playing = null;
+    this.want = null; // the tune this moment calls for
+    this.playing = null; // the one you can hear
+    this.left = new Map(); // how far in each one got
     this.rendered = new Map();
     this.sets = null;
   }
 
-  // Only ever from a press: browsers want one, and so would anybody.
-  async start() {
+  // Only ever from a press: browsers want one, and so would anybody. It's
+  // called on every press, so with music already going it does nothing.
+  start() {
     if (!this.ctx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -249,9 +253,10 @@ export class Sound {
       this.music.connect(this.master);
       this.kit = kitOf(this.ctx);
     }
+    if (this.on && this.ctx.state === "running") return;
     this.on = true;
-    try { await this.ctx.resume(); } catch { /* it will try again on the next press */ }
-    if (this.want) this.tune(this.want, true);
+    this.ctx.resume().catch(() => { /* it will try again on the next press */ });
+    this.follow();
   }
 
   stop() {
@@ -268,8 +273,9 @@ export class Sound {
 
   halt(over = 0.4) {
     if (!this.playing) return;
-    const { src, gain } = this.playing;
+    const { id, src, gain, from } = this.playing;
     const t = this.ctx.currentTime;
+    this.left.set(id, (t - from) % src.buffer.duration);
     gain.gain.cancelScheduledValues(t);
     gain.gain.setTargetAtTime(0, t, over / 3);
     try { src.stop(t + over + 0.2); } catch { /* already stopped */ }
@@ -346,28 +352,50 @@ export class Sound {
     return out;
   }
 
-  async tune(id, again = false) {
-    if (this.want === id && !again) return;
-    this.want = id;
-    if (!this.on || !this.ctx) return;
-    this.halt(0.5);
-    if (!id) return;
-    if (!this.rendered.has(id)) {
-      this.rendered.set(id, this.render(id));
-      if (this.rendered.size > 4) this.rendered.delete(this.rendered.keys().next().value);
+  // A tune, written out once and kept. The last few used stay about.
+  ready(id) {
+    if (!this.on || !this.ctx) return null;
+    let got = this.rendered.get(id);
+    if (!got) {
+      got = this.render(id);
+      got.catch(() => this.rendered.delete(id));
     }
+    this.rendered.delete(id);
+    this.rendered.set(id, got);
+    if (this.rendered.size > 5) this.rendered.delete(this.rendered.keys().next().value);
+    return got;
+  }
+
+  // Say what should be playing. Saying it again changes nothing.
+  tune(id) {
+    if (this.want === id) return;
+    this.want = id;
+    this.follow();
+  }
+
+  // Get from what's playing to what's wanted. The old tune carries on until
+  // the new one is ready to take over.
+  async follow() {
+    const id = this.want;
+    if (!this.on || !this.ctx) return;
+    if (!id) { this.halt(0.5); return; }
+    if (this.playing && this.playing.id === id) return;
     let buf;
-    try { buf = await this.rendered.get(id); } catch { this.rendered.delete(id); return; }
-    if (this.want !== id || !this.on || this.playing) return;
+    try { buf = await this.ready(id); } catch { return; }
+    if (this.want !== id || !this.on || (this.playing && this.playing.id === id)) return;
+    this.halt(0.5);
     const src = this.ctx.createBufferSource();
     const gain = this.ctx.createGain();
+    const t = this.ctx.currentTime;
+    // Places pick up where they left off. A meeting always opens at the top.
+    const at = STRIKES_UP.has(id) ? 0 : this.left.get(id) || 0;
     src.buffer = buf;
     src.loop = true;
-    gain.gain.setValueAtTime(0, this.ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(1, this.ctx.currentTime + 0.25);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(1, t + 0.25);
     src.connect(gain).connect(this.music);
-    src.start();
-    this.playing = { src, gain };
+    src.start(t, at);
+    this.playing = { id, src, gain, from: t - at };
   }
 
   note(kind, midi, at, dur, vol) {

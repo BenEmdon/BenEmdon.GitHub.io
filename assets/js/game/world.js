@@ -9,10 +9,10 @@
   its ground, drawn once.
 */
 
-import { Surface, grain, bayer, mulberry32, hash, IDX } from "./pixels.js?v=g1";
-import * as art from "./art.js?v=g1";
-import { Puzzle, PW, PH } from "./puzzles.js?v=g1";
-import { SHADES } from "./cards.js?v=g1";
+import { Surface, grain, bayer, mulberry32, hash, IDX } from "./pixels.js?v=g2";
+import * as art from "./art.js?v=g2";
+import { Puzzle, PW, PH } from "./puzzles.js?v=g2";
+import { SHADES } from "./cards.js?v=g2";
 
 export const T = 16; // cells to a tile
 

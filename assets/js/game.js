@@ -11,11 +11,11 @@
 import { createThemeScene } from "./theme-scene.js";
 import { animateWordmark, setUpStaticWordmark } from "./wordmark.js";
 import { runBoot, registerTask } from "./boot.js?v=20261122s";
-import { Game } from "./game/play.js?v=g1";
-import { Sound } from "./game/sound.js?v=g1";
-import { SHADES } from "./game/cards.js?v=g1";
-import { SHADE_IDS, shade } from "./game/art.js?v=g1";
-import { paint, tables } from "./game/pixels.js?v=g1";
+import { Game } from "./game/play.js?v=g2";
+import { Sound } from "./game/sound.js?v=g2";
+import { SHADES } from "./game/cards.js?v=g2";
+import { SHADE_IDS, shade } from "./game/art.js?v=g2";
+import { paint, tables } from "./game/pixels.js?v=g2";
 
 const bootT0 = performance.now();
 let clockDone;
@@ -163,7 +163,6 @@ function setUpGame() {
   showSound();
   const wake = () => { if (!quiet) sound.start(); };
   root.addEventListener("pointerup", wake);
-  root.addEventListener("keydown", wake);
   const flipSound = () => {
     quiet = !quiet;
     try { localStorage.setItem("lamplight-quiet", quiet ? "1" : "0"); } catch { /* this visit */ }
@@ -227,7 +226,7 @@ function setUpGame() {
     else if (/^[1-9]$/.test(key) && game.meet && !ui.open) { ui.select(Number(key) - 1); ui.focusHand(Number(key) - 1); }
     else if (/^[1-9]$/.test(key)) used = root.contains(document.activeElement);
     else used = false;
-    if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (used) { if (key !== "m") wake(); e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   document.addEventListener("keyup", (e) => {
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
