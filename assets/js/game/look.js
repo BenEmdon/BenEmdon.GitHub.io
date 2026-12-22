@@ -130,10 +130,10 @@ export const Look = {
     const all = [...lights]; for (const q of room.things || []) { const e = GLOW[q.name]; if (e && (!e.act || (q.act || "lit") === e.act)) { const s = place(q); all.push({ x: s.x, y: s.y - e.up, r: e.r, c: e.c }); } }
     if (dark) {
       const m = (g.dark ||= canvas(W, h)), x = m.getContext("2d"); x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, W, h); x.fillStyle = "rgba(12,10,34," + (dark === true ? 0.88 : dark) + ")"; x.fillRect(0, 0, W, h); x.globalCompositeOperation = "destination-out";
-      for (const l of all) for (const [k, a] of [[1, 0.22], [0.9, 0.3], [0.78, 0.45], [0.64, 0.7], [0.5, 1]]) { x.fillStyle = `rgba(0,0,0,${a})`; disc(x, l.x, l.y, l.r * k + Math.sin(t / 160 + k * 9) * 1.2); }
+      for (const l of all) { const p = pool(Math.round(l.r + Math.sin(t / 160 + l.x) * 1.3), "#000", 1); x.drawImage(p, Math.round(l.x) - (p.width >> 1), Math.round(l.y) - (p.height >> 1)); }
       ctx.drawImage(m, 0, 0);
     }
-    if ((H && room.hour !== "day") || dark) { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.c || l.r > 60) for (const [k, a] of [[1, 0.035], [0.8, 0.04], [0.6, 0.05], [0.38, 0.06]]) { ctx.fillStyle = (l.c || "rgba(255,176,84,A)").replace("A", a); disc(ctx, l.x, l.y, l.r * k + Math.sin(t / 170 + k * 7) * 0.8); } ctx.restore(); }
+    if ((H && room.hour !== "day") || dark) { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.c || l.r > 60) { const p = pool(Math.round(l.r * 0.9 + Math.sin(t / 170 + l.x) * 1), (l.c || "rgba(255,176,84,A)").replace("A", 0.16), 0); ctx.drawImage(p, Math.round(l.x) - (p.width >> 1), Math.round(l.y) - (p.height >> 1)); } ctx.restore(); }
   },
   // Backdrops for fights and scenes, painted at the size asked for (backs.js).
   // o: { w, h, floor } is the window, and where the ground should start in it.
@@ -147,6 +147,14 @@ export const Look = {
 const HOURS = { day: null, sunset: "#ffc8a0", night: "#7c88cc", deep: "#5c64a8", dawn: "#d8b4d0" };
 const GLOW = { "prop/lamp": { act: "lit", up: 16, r: 44 }, "prop/fire": { up: 5, r: 40 }, "prop/torch": { up: 18, r: 40 }, "prop/torch-stand": { act: "lit", up: 12, r: 40 }, "prop/candle": { act: "lit", up: 8, r: 28 }, "prop/brazier": { act: "lit", up: 10, r: 46 } };
 const css = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
+// A pool of light in dots: whole in the middle, thinning out through the checker. Made once a size.
+const pools = new Map();
+function pool(r, c, full) {
+  const k = r + c + full; if (pools.has(k)) return pools.get(k); if (pools.size > 90) pools.clear();
+  const m = canvas(r * 2 + 2, r * 2 + 2), x = m.getContext("2d"); x.fillStyle = c;
+  for (let j = 0; j < r * 2 + 2; j++) for (let i = 0; i < r * 2 + 2; i++) { const d = Math.hypot(i - r - 0.5, j - r - 0.5) / r, v = full ? (1 - d) * 2.3 : (1 - d) * 1.5; if (v > (Places.bayer(i, j) + 0.5) / 16) x.fillRect(i, j, 1, 1); }
+  pools.set(k, m); return m;
+}
 function disc(x, cx, cy, r) { cx = Math.round(cx); cy = Math.round(cy); for (let y = -Math.floor(r); y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); x.fillRect(cx - w, cy + y, w * 2, 1); } }
 // Where a thing stands: x, y is its top left tile, w x h its base. Its feet are the middle of the bottom edge.
 function place(q) { return { x: Math.round((q.x + (q.w || 1) / 2) * T), y: Math.round((q.y + (q.h || 1)) * T) - 3 }; }

@@ -245,8 +245,14 @@ export class MapView {
     box(out, 0, 0, W, b); box(out, 0, d, W, PY * T + T); box(out, 0, 0, a, (p.h + PY * 2) * T); box(out, c, 0, PX * T + T, (p.h + PY * 2) * T);
     box(line, a - 4, b - 43, c - a + 8, d - b + 47);
     ctx.drawImage(Look.ground(this.room(p)), a, b, c - a, d - b, a, b, c - a, d - b);
-    box(wall, a, b - 40, c - a, 28);
-    for (let x = a; x < c; x += 16) { box(light, x + 7, b - 40, 2, 28); if (p.look === "halls") { box(trim, x + 7, b - 30, 2, 2); box(trim, x + 15, b - 22, 1, 1); } else { box(line, x, b - 32 + ((x >> 4) % 2) * 8, 16, 1); } }
+    // Bricks behind, a checker where the light runs out, like the front of the tower on the title.
+    const key = `wall${p.look}${c - a}`;
+    if (!mists.has(key)) {
+      const m = document.createElement("canvas"); m.width = c - a; m.height = 28; const x2 = m.getContext("2d");
+      for (let y = 0; y < 28; y += 1) for (let x = 0; x < c - a; x += 1) { const r = Math.floor(y / 6), o = x + (r % 2) * 6, v = 0.62 - y / 60 + (grain(Math.floor(o / 12), r, 3) - 0.5) * 0.3; x2.fillStyle = y % 6 === 5 || o % 12 === 0 ? line : v * 16 > bayer(x, y) ? light : wall; x2.fillRect(x, y, 1, 1); }
+      mists.set(key, m);
+    }
+    ctx.drawImage(mists.get(key), a, b - 40);
     box(trim, a, b - 40, c - a, 1); box(rail, a, b - 12, c - a, 2); box(wood, a, b - 10, c - a, 10);
     for (let x = a + 5; x < c; x += 12) box(line, x, b - 8, 1, 8);
     ctx.fillStyle = "rgba(20,10,30,.3)"; ctx.fillRect(a, b, c - a, 4); ctx.fillRect(a, b, 2, d - b); ctx.fillRect(c - 2, b, 2, d - b);
@@ -445,7 +451,7 @@ export class MapView {
     const { ctx, w, h } = this;
     const drift = (i, vx, vy, wob) => [Math.floor((((grain(i, 1) * 999 + tick * vx - this.cx + Math.sin(tick / 40 + i) * wob) % w) + w) % w), Math.floor((((grain(i, 2) * 777 + tick * vy - this.cy) % h) + h) % h)];
     if (p.road === "rain") { ctx.fillStyle = "rgba(210,228,248,.55)"; for (let i = 0; i < 70; i += 1) { const [x, y] = drift(i, -1.2, 7, 0); ctx.fillRect(x, y, 1, 5); } }
-    if (p.road === "fog") for (let i = 0; i < 9; i += 1) { const x = Math.floor((((grain(i, 1) * 999 + tick * 0.22 - this.cx) % (w + 200)) + w + 200) % (w + 200)) - 100; const y = Math.floor((((grain(i, 2) * 777 - this.cy) % (h + 60)) + h + 60) % (h + 60)) - 30; const r = 44 + grain(i, 3) * 40; ctx.drawImage(mist(Math.round(r)), x - Math.round(r), y - 15); }
+    if (p.road === "fog") for (let i = 0; i < 9; i += 1) { const x = Math.floor((((grain(i, 1) * 999 + tick * 0.22 - this.cx) % (w + 200)) + w + 200) % (w + 200)) - 100; const y = Math.floor((((grain(i, 2) * 777 - this.cy) % (h + 60)) + h + 60) % (h + 60)) - 30; const r = 44 + grain(i, 3) * 40; ctx.globalAlpha = 0.5; ctx.drawImage(mist(Math.round(r)), x - Math.round(r), y - 15); ctx.globalAlpha = 1; }
     if (p.look === "wick" || p.look === "field") for (let i = 0; i < 6; i += 1) { const [x, y] = drift(i, 0.35, 0.2, 14); ctx.fillStyle = "#fffbe8"; ctx.fillRect(x, y, 1, 1); }
     if (p.hour === "night" && p.look !== "seaside") for (let i = 0; i < 9; i += 1) { const [x, y] = drift(i, 0.05, 0.02, 18); if ((tick + i * 37) % 190 < 110) { ctx.fillStyle = "#ffe98a"; ctx.fillRect(x, y, 1, 1); } }
   }
