@@ -78,7 +78,7 @@ export const Look = {
       else ctx.drawImage(im, sx, sy, b.w, h, x - b.ax, y - b.ay - up, b.w, h);
     };
     const was = ctx.globalAlpha; if (o.alpha != null) ctx.globalAlpha = was * o.alpha;
-    const gear = o.gear || [], pre = name.startsWith("fight/") ? "fight-gear/" : "gear/", under = gear.map((g) => atlas[pre + g + "-back"]).filter(Boolean);
+    const gear = o.gear || [], pre = name.startsWith("fight/back-") ? "fight-gear/back-" : name.startsWith("fight/") ? "fight-gear/" : "gear/", under = gear.map((g) => atlas[pre + g + "-back"]).filter(Boolean);
     for (const g of under) put(g, o.flash);
     put(a, o.flash || (o.neck && o.neck.toLowerCase() !== "#d9594c" ? o.neck.toLowerCase() : null));
     for (const g of gear) { const e = atlas[pre + g]; if (e) put(e, o.flash || (g === "cloak" && o.neck && o.neck.toLowerCase() !== "#d9594c" ? o.neck.toLowerCase() : null)); }
