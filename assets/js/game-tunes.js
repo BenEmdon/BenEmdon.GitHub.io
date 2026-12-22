@@ -5,8 +5,9 @@
   brightest. Press the drawing to hear it from there. While one's on, it
   says who's playing.
 
-  The three buttons are what the game does with energy() and danger(): the
-  same tune with hardly anybody on it, with everybody, and gone sour.
+  The two buttons are what the game does with danger(): the tune as it is,
+  and the same one gone into the minor. A fight grows by itself after a
+  while here. In the game it does when it matters.
 */
 
 import { setUpPage, themeWatchers } from "./game/page.js?v=k3";
@@ -14,7 +15,9 @@ import { Sound } from "./game/sound.js?v=k3";
 import { TUNES, JINGLES, tuneSteps } from "./game/tunes.js?v=k3";
 
 const GROUPS = [
-  ["the road", ["kingdom", "town", "desert", "seaside", "cave", "forest", "meadow", "field"]],
+  ["home: which one?", ["kingdom", "homeA", "homeB", "homeC"]],
+  ["the road out: which one?", ["field", "roadA", "roadB", "roadC"]],
+  ["everywhere else on the road", ["town", "seaside", "desert", "forest", "meadow", "cave"]],
   ["the castle", ["grounds", "halls", "cellars", "tower"]],
   ["fights", ["fight", "duel", "boss", "umber"]],
   ["the story", ["title", "story", "camp", "roof"]],
@@ -50,12 +53,14 @@ setUpPage("tuning up", () => {
   let mood = "quiet";
   let near = 1; // how close the monster's got
   let creeping = 0;
+  let grown = 0; // whether the fight matters yet
+  let growing = 0;
   let rung = 0;
   sound.hold = 0.2; // no waiting about to hear them leave, not here
   sound.bridge = false;
-  const takeOf = (id) => { const t = TUNES[id]; return mood === "monster" ? (t.takes[3] ? 2 + near : 2) : mood === "people" ? 2 : t.least || 0; };
+  const takeOf = (id) => { const t = TUNES[id]; return t.grows ? grown : mood === "monster" && t.takes.length > 1 ? near : 0; };
   const tell = () => {
-    sound.energy(mood === "quiet" ? 0 : 2);
+    sound.energy(1 + grown);
     sound.danger(mood === "monster" ? near : 0);
   };
   const fill = () => {
@@ -93,7 +98,7 @@ setUpPage("tuning up", () => {
   const drawAll = () => { for (const [id, row] of rows) draw(row, id === on ? row.at : -1); };
 
   // Everybody in this section, whoever has the tune first.
-  const NAMES = { pan: "pan pipe", squeeze: "squeezebox", glass: "glass bells", tower: "tower bell", oldpiano: "a piano out of tune", felt: "soft piano", viola: "viola", guitar: "soft guitar", kettle: "kettledrum", pizz: "plucked viola", ghosts: "ghosts", drum: "drums", gurdy: "hurdy-gurdy", chip: "square wave" };
+  const NAMES = { pan: "pan pipe", squeeze: "squeezebox", glass: "glass bells", tower: "tower bell", oldpiano: "a piano out of tune", felt: "soft piano", guitar: "soft guitar", kettle: "kettledrum", pizz: "plucked viola", ghosts: "ghosts", drum: "drums", gurdy: "hurdy-gurdy", chip: "square wave" };
   const name = (on) => NAMES[on] || on;
   const playing = (row, step) => {
     const s = row.t.sections.find((x) => step < x.from + x.bars * row.t.bar) || row.t.sections[0];
@@ -117,6 +122,10 @@ setUpPage("tuning up", () => {
   };
   const start = (id, at = 0) => {
     on = id;
+    grown = 0;
+    clearTimeout(growing);
+    if (TUNES[id].grows) growing = setTimeout(() => { grown = 1; turn(); }, 12000);
+    fill();
     sound.wake();
     sound.jump(id, at);
     tell();
