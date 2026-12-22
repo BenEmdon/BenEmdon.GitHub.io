@@ -2,7 +2,7 @@
 import { K, F, R, Fight, Roof, mulberry32, hash, careless, learning, sensible, strong } from "./bots.mjs";
 
 const G = process.env.GAME || new URL("../../assets/js/game", import.meta.url).pathname;
-const { PAY, PRICE } = await import(`${G}/loot.js?v=k2`);
+const { PAY, PRICE } = await import(`${G}/loot.js?v=k3`);
 
 export const THEMES = {
   burn: ["match", "torch", "coals", "flare", "kindling", "stoke", "brazier", "bonfire", "imp", "firewater", "cracker", "creep", "longburn"],
@@ -25,21 +25,11 @@ const PLAYER = {
 };
 export const BAGS = Object.keys(K.BAGS);
 
-export function journey(word, { mode = "normal", bot = "sensible", bag = null, salt = 0, hunt = false, lamps = null } = {}) {
-  const road = R.dealRun(word, mode);
+// What a player does with a run: which card to take, what to make better,
+// what to post home, and the fight itself. The map's test uses this too.
+export function hands({ run, mode, bot, rng, st, season, put }) {
   const M = R.MODES[mode];
   const who = PLAYER[bot];
-  // The seed decides the road, the monsters and the offers. The salt is only what you do about it.
-  const st = (name) => mulberry32(hash(`${word}/${name}`));
-  const rng = mulberry32(hash(`${word}/choices/${salt}`));
-  const bagId = bag || BAGS[(hash(`${word}/bag`) + salt) % BAGS.length];
-  const B = K.BAGS[bagId];
-  const max = Math.round(B.hp * M.startHp);
-  let uid = 0;
-  const run = { road, mode, hp: max, max, coins: B.coins, keeps: B.keeps.slice(), deck: [], step: 0, torch: false, lamps: [] };
-  const put = (c) => run.deck.push({ id: c.id, up: c.up || 0, uid: `c${(uid += 1)}` });
-  B.deck.forEach((id) => put({ id }));
-  const season = R.seasonOf(run, R.typesIn(B.deck));
   const trail = [];
   const heal = (n) => { run.hp = Math.min(run.max, run.hp + Math.round(n)); };
   const count = (t) => run.deck.filter((c) => THEMES[t].includes(c.id)).length;
@@ -65,7 +55,7 @@ export function journey(word, { mode = "normal", bot = "sensible", bag = null, s
   const shown = {}; // how many answers to each type have been put in front of you
   const met = {};
   const look = (list) => { for (const t of K.KINDS_OF_HURT) if (list.some((c) => K.answers(c.id, t))) shown[t] = (shown[t] || 0) + 1; return list; };
-  B.deck.forEach((id) => look([{ id }]));
+  run.deck.forEach((c) => look([c]));
   const offer = (r, n = 3, bonus = 0) => take(look(K.offerCards(r, n + (run.keeps.includes("mirror") ? 2 : 0), run.step * 0.55, null, bonus, { season, need: R.needs(run, run.step) })));
   const better = () => { const l = run.deck.filter((c) => K.canBetter(c)).map((c) => [(who.thinks ? K.CARDS[c.id].rare + (THEMES[lead()].includes(c.id) ? 1.5 : 0) - (K.CARDS[c.id].rare ? 0 : 0.5) : 0) + rng() * 0.3, c]).sort((a, b) => b[0] - a[0])[0]; if (l) l[1].up = Number(l[1].up || 0) + 1; };
   const purge = () => {
@@ -79,7 +69,6 @@ export function journey(word, { mode = "normal", bot = "sensible", bag = null, s
   const cursed = () => run.deck.some((c) => K.CARDS[c.id].kind === "curse");
   const pay = (n) => { if (run.coins < n) return false; run.coins -= n; return true; };
 
-  const done = (won, foe = "", more = {}) => ({ word, mode, bot, bag: bagId, won, stop: run.step, foe, deck: run.deck.length, theme: lead(), cards: run.deck.map((c) => c.id), caught: !!run.caught, lamps: run.lamps.length, trail, season, road: road.steps.map((s) => s.area), met, ...more });
   const fight = (list, how, name) => {
     const h0 = run.hp;
     for (const id of list) for (const t of R.typesOf(id, run.step, M)) if (t !== "plain" && !(t in met)) met[t] = shown[t] || 0;
@@ -94,10 +83,30 @@ export function journey(word, { mode = "normal", bot = "sensible", bag = null, s
     return f.over === "won";
   };
 
-  // Home: one card of three for the road, and the first is good against what's waiting.
-  offer(st("home"));
+  return { heal, count, lead, take, offer, better, purge, keep, cursed, pay, fight, trail, met, shown, who };
+}
 
-  for (let stop = 1; stop <= R.LAST; stop += 1) {
+export function journey(word, { mode = "normal", bot = "sensible", bag = null, salt = 0, hunt = false, lamps = null, from = null } = {}) {
+  const road = R.dealRun(word, mode);
+  const M = R.MODES[mode];
+  const who = PLAYER[bot];
+  // The seed decides the road, the monsters and the offers. The salt is only what you do about it.
+  const st = (name) => mulberry32(hash(`${word}/${name}`));
+  const rng = mulberry32(hash(`${word}/choices/${salt}`));
+  const bagId = bag || R.bagsFor(word)[(hash(`${word}/bag`) + salt) % 3];
+  const B = K.BAGS[bagId];
+  const max = Math.round(B.hp * M.startHp);
+  let uid = 0;
+  const run = from ? from.run : { road, mode, hp: max, max, coins: B.coins, keeps: B.keeps.slice(), deck: [], step: 0, torch: false, lamps: [] };
+  const put = (c) => run.deck.push({ id: c.id, up: c.up || 0, uid: `c${(uid += 1)}` });
+  if (!from) B.deck.forEach((id) => put({ id }));
+  const season = R.seasonOf(run, R.typesIn(B.deck));
+  const { heal, lead, offer, better, purge, keep, cursed, pay, fight, trail, met } = hands({ run, mode, bot, rng, st, season, put });
+  const done = (won, foe = "", more = {}) => ({ word, mode, bot, bag: bagId, won, stop: run.step, foe, deck: run.deck.length, theme: lead(), cards: run.deck.map((c) => c.id), caught: !!run.caught, lamps: run.lamps.length, trail, season, road: road.steps.map((s) => s.area), met, ...more });
+  // Home: one card of three for the road, and the first is good against what's waiting.
+  if (!from) offer(st("home"));
+
+  for (let stop = from ? from.stop : 1; stop <= R.LAST; stop += 1) {
     run.step = stop;
     const s = road.steps[stop];
     const n = R.FIGHTS[stop];

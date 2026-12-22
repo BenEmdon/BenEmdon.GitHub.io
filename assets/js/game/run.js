@@ -40,6 +40,16 @@ export const MODES = {
 export const weaknesses = (t) => KINDS_OF_HURT.filter((a) => TYPES[a].strong.includes(t));
 export const typesOf = (id, step, mode) => { const f = FOES[id]; if (f.tide && step < TORCH_AT) return ["frost"]; return f.late && step >= mode.late ? [...f.types, f.late].filter((t) => t !== "plain") : f.types.slice(); };
 
+// Three bags on the wall at home, dealt by the seed. Never three that all
+// need care: one of them is always a bag you can lean on.
+const STEADY = ["tin", "wriggling", "humming", "trapper"];
+export function bagsFor(word) {
+  const rng = mulberry32(hash(`${word}/bags`));
+  const all = rng.shuffle(Object.keys(BAGS));
+  const first = all.find((b) => STEADY.includes(b));
+  return rng.shuffle([first, ...all.filter((b) => b !== first).slice(0, 2)]);
+}
+
 export function dealRun(word, modeName = "normal") {
   const mode = MODES[modeName];
   const rng = mulberry32(hash(`${word}/road`));

@@ -1,6 +1,6 @@
 // Three players who can't see the draw pile, and don't know what's coming next room.
 const G = process.env.GAME || new URL("../../assets/js/game", import.meta.url).pathname;
-const V = "?v=k2";
+const V = "?v=k3";
 export const K = await import(`${G}/cards.js${V}`);
 export const F = await import(`${G}/foes.js${V}`);
 export const R = await import(`${G}/run.js${V}`);

@@ -186,8 +186,9 @@
 .lf-won li { padding: 4px 0; animation: lf-deal 0.3s calc(0.15s + var(--i) * 0.14s) both; }
 .lf-won li .lf-pic { margin-right: 8px; }
 
-.lf-choice { display: flex; flex-direction: column; gap: 6px; flex: 1 1 240px; max-width: 320px; padding: 18px 16px; border: 3px solid var(--ink); border-radius: 15px; background: var(--cream); color: var(--ink) !important; text-align: center; align-items: center; }
-.lf-choice > * { max-width: 100%; }
+.lf-choice { flex: 1 1 240px; max-width: 320px; padding: 18px 16px; border: 3px solid var(--ink); border-radius: 15px; background: var(--cream); color: var(--ink) !important; text-align: center; }
+.lf-choice > * { display: block; margin: 0 auto 7px; }
+.lf-choice > .lf-pic { display: flex; justify-content: center; }
 .lf-choice b { font-size: 21px; } .lf-choice em { font-style: normal; font-weight: 700; color: #a23f31; } .lf-choice small { font-size: 12.5px; color: var(--ink-2); }
 .lf-choice:hover, .lf-choice:focus-visible { background: #fff; transform: translateY(-4px); box-shadow: 0 0 0 4px var(--coral); }
 .lf-choice--bag { flex: 0 1 230px; padding: 12px; font-size: 13.5px !important; }

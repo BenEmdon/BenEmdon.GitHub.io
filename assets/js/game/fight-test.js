@@ -32,7 +32,7 @@ async function main() {
   await Fights.mount(root, { sound });
   const seed = q.get("seed") || Math.random().toString(36).slice(2, 8);
   const mode = q.get("mode") || await Fights.pickMode();
-  const bag = q.get("bag") || await Fights.pickBag();
+  const bag = q.get("bag") || await Fights.pickBag(seed);
   const run = beginRun({ seed, mode, bag, who: q.get("who") || "her" });
   window.run = run;
   const at = Number(q.get("at") || 1);
