@@ -33,7 +33,7 @@ export function room(foes, shape) {
 export function layout(w, h, foes, boss = false, under = 30, pals = 0) {
   const tall = h > w * 0.95;
   const b = bodies(foes);
-  const left = tall ? 4 : 10;
+  const left = tall ? 4 : pals ? Math.min(w * 0.38, 22 + pals * 54) : 10; // your side's on the left of a wide one
   const right = w - (tall ? 4 : 10);
   const wide = b.reduce((n, o) => n + o.l + o.r, 0);
   // Side by side if there's room, closer together if there isn't.
@@ -45,7 +45,7 @@ export function layout(w, h, foes, boss = false, under = 30, pals = 0) {
   if (b.length === 1 && tall) x = Math.max(left, Math.min(right - wide, w * 0.5 - wide / 2));
   if (b.length === 1 && x + wide > right) x = right - wide;
   const most = Math.max(...b.map((o) => o.tall));
-  const y = tall ? Math.max(Math.min(most + 24, h - under - 4), Math.min(Math.round(h * 0.7), h - under - (pals ? 46 : 14))) : h - under - 2;
+  const y = tall ? Math.max(Math.min(most + 24, pals ? h - under - 66 : h - under - 4), pals ? Math.round(h * 0.57) : Math.min(Math.round(h * 0.66), h - under - 14)) : h - under - 2;
   const at = b.map((o, i) => { const c = x + o.l; x += o.l + o.r + between; return [Math.round(c), y - (b.length > 1 && i % 2 === 0 ? (tall ? 10 : 7) : 0)]; });
   const gap = b.length > 1 ? Math.min(...at.slice(1).map((p, i) => p[0] - at[i][0])) : 200;
   const floor = Math.round(tall ? Math.min(h * 0.44, y - 34) : Math.min(h * 0.54, y - 30));
@@ -56,7 +56,7 @@ export function layout(w, h, foes, boss = false, under = 30, pals = 0) {
   if (columns) {
     const deep = b.length > 2 ? [0, 34, 10, 44] : [22, 0];
     at.forEach((p, i) => { p[0] = Math.round(own * (i + 0.5) + (b[i].l - b[i].r) / 2); p[1] = y - deep[i % 4]; });
-    return { tall, floor, gap: own, foes: at, back: false, line: y, plates: at.map((_, i) => own * (i + 0.5)), hero, pals: [0.14, 0.33, 0.52, 0.71, 0.88].map((a, i) => [Math.round(w * a), h - 21 - (i % 2) * 6]) };
+    return { tall, floor, gap: own, foes: at, back: false, line: y, plates: at.map((_, i) => own * (i + 0.5)), hero, pals: friends(w, h, pals) };
   }
   if (!tall && b.length > 1) at.forEach((p, i) => { p[1] = y - (i % 2 ? 0 : 12); });
   // Three on a narrow screen: the middle one stands further back.
@@ -71,8 +71,28 @@ export function layout(w, h, foes, boss = false, under = 30, pals = 0) {
     });
   }
   const plates = tall && b.length > 1 ? at.map((_, i) => ((i + 0.5) * w) / b.length) : null;
-  if (tall) return { tall, floor, gap, foes: at, back, line: y, plates, hero, pals: [0.14, 0.33, 0.52, 0.71, 0.88].map((a, i) => [Math.round(w * a), h - 21 - (i % 2) * 6]) };
-  return { tall, floor, gap, foes: at, hero, pals: [0.06, 0.13, 0.2, 0.27, 0.34].map((a, i) => [Math.round(w * a) + 8, h - 12 - (i % 2) * 7]) };
+  if (tall) return { tall, floor, gap, foes: at, back, line: y, plates, hero, pals: friends(w, h, pals) };
+  return { tall, floor, gap, foes: at, hero, pals: Array.from({ length: Math.max(1, pals) }, (_, i) => [Math.round(36 + (pals - 1 - i) * 52), h - 18 - (i % 2) * 8]) };
+}
+
+// Your side: in front of you, a row across the bottom, whoever takes the first hit on the left.
+const friends = (w, h, n) => { const s = Math.min(62, (w - 8) / Math.max(1, n)); return Array.from({ length: Math.max(1, n) }, (_, i) => [Math.round(w / 2 + (i - (n - 1) / 2) * s), h - 18 - (n > 1 && i % 2 ? 6 : 0)]); };
+
+// The same big figures as the cards, with ink all the way round so they read on anything.
+const FIGS = {"x":[2,"#...#",".#.#.","..#..","..#..",".#.#.","#...#"],"0":[0,".###.","#...#","#...#","#...#","#...#","#...#","#...#",".###."],"1":[0,".#.","##.",".#.",".#.",".#.",".#.",".#.","###"],"2":[0,".###.","#...#","....#","...#.","..#..",".#...","#....","#####"],"3":[0,".###.","#...#","....#","..##.","....#","....#","#...#",".###."],"4":[0,"...#.","..##.",".#.#.","#..#.","#####","...#.","...#.","...#."],"5":[0,"#####","#....","#....","####.","....#","....#","#...#",".###."],"6":[0,".###.","#....","#....","####.","#...#","#...#","#...#",".###."],"7":[0,"#####","....#","....#","...#.","...#.","..#..","..#..","..#.."],"8":[0,".###.","#...#","#...#",".###.","#...#","#...#","#...#",".###."],"9":[0,".###.","#...#","#...#","#...#",".####","....#","....#",".###."],"+":[2,"..#..","..#..","#####","..#..","..#.."],"×":[3,"#..#",".##.",".##.","#..#"]};
+function figures(text, colour) {
+  const list = [...text].map((c) => FIGS[c] || FIGS["0"]);
+  const wide = (g) => Math.max(...g.slice(1).map((r) => r.length)) + 1; // bold: each dot is two across
+  const c = make(list.reduce((n, g) => n + wide(g) + 1, 1) + 1, 10);
+  const x = c.getContext("2d");
+  const dots = [];
+  let at = 1;
+  for (const g of list) { g.slice(1).forEach((r, y) => [...r].forEach((d, i) => { if (d === "#") dots.push([at + i, y + g[0] + 1], [at + i + 1, y + g[0] + 1]); })); at += wide(g) + 1; }
+  x.fillStyle = col("ink");
+  for (const [a, b] of dots) x.fillRect(a - 1, b - 1, 3, 3);
+  x.fillStyle = colour;
+  for (const [a, b] of dots) x.fillRect(a, b, 1, 1);
+  return c;
 }
 
 export class FightView {
@@ -128,7 +148,8 @@ export class FightView {
     m.foes.forEach((f, i) => { if (far(i)) this.foe(m, f, i, at, tick); });
     m.foes.forEach((f, i) => { if (!far(i)) this.foe(m, f, i, at, tick); });
     (m.traps || []).slice(0, 6).forEach((id, i) => { const c = picture(`mini:${(CARDS[id] && CARDS[id].icon) || "snare"}`); const x = 8 + i * 15; const y = h - 6 - c.height - ((tick >> 5) + i) % 2; ctx.drawImage(c, x, y); });
-    m.pals.forEach((o, i) => this.pal(o, at.pals[i] || at.pals[4], tick, i));
+    m.pals.filter((o) => !o.gone).forEach((o, i) => { o.at = at.pals[i] || at.pals[0]; });
+    m.pals.forEach((o, i) => this.pal(o, o.at || at.pals[0], tick, i));
     this.you(m, tick);
 
     for (const b of m.beams) { // something thrown, and what it leaves behind it
@@ -253,8 +274,16 @@ export class FightView {
     const a = o.anim;
     const ms = a ? a.age * 16.67 : 0;
     const u = a ? Math.min(1, ms / (a.long || 1)) : 0;
-    const push = a && a.act === "attack" ? 16 * Math.sin(u * Math.PI) : a && a.act === "hurt" ? -5 * (1 - u) : 0;
-    const drop = a && a.act === "join" ? -Math.abs(Math.cos(u * Math.PI * 1.5)) * 30 * (1 - u) : 0;
+    let push = a && a.act === "hurt" ? -5 * (1 - u) : 0;
+    let drop = a && a.act === "join" ? -Math.abs(Math.cos(u * Math.PI * 1.5)) * 30 * (1 - u) : 0;
+    if (a && a.act === "attack") {
+      const go = Math.sin(Math.min(1, u * 1.15) * Math.PI);
+      const way = a.way || "leap";
+      if (way === "leap" || way === "slam") { push = (a.tx - x) * 0.7 * go; drop = (a.ty - y) * 0.7 * go - (way === "slam" ? 34 : 14) * Math.sin(Math.min(1, u * 2) * Math.PI); }
+      if (way === "roll") { push = (a.tx - x) * 0.8 * go; drop = (a.ty - y) * 0.8 * go - Math.abs(Math.sin(u * 14)) * 6; }
+      if (way === "swoop") { push = (a.tx - x) * 0.85 * go + Math.sin(u * 9) * 8; drop = (a.ty - y) * 0.85 * go; }
+      if (way === "throw") { push = -4 * go; drop = -8 * go; }
+    }
     o.x = x; o.y = y;
     this.shade(x, y, 14);
     const tall = one(this.ctx, { kind: "pal", id: o.id, act: a && a.act !== "join" ? a.act : "idle", t: a ? ms : tick * 16.67 + i * 300, blink: (tick + i * 50) % 160 < 6, gone: o.gone, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y + drop);
@@ -276,10 +305,10 @@ export class FightView {
   // Damage, in figures you can read across a room.
   number(n) {
     const pop = n.age < 6 ? 1 + (6 - n.age) * 0.14 : 1;
-    const k = Math.max(1, Math.round((n.big ? 4 : n.small ? 2 : 3) * (n.k2 || 1) * pop));
+    const k = Math.max(1, Math.round((n.big ? 3 : n.small ? 1.4 : 2) * (n.k2 || 1) * pop));
     const key = `${n.text}|${n.k}`;
     this.nums = this.nums || new Map();
-    if (!this.nums.has(key)) { const t = new Surface(String(n.text).length * 4 + 3, 9); art.figureText(t, n.text, Math.floor((String(n.text).length * 4 - 1) / 2) + 1, 1, n.k, "ink"); if (this.nums.size > 200) this.nums.clear(); this.nums.set(key, surface(t)); }
+    if (!this.nums.has(key)) { if (this.nums.size > 200) this.nums.clear(); this.nums.set(key, figures(String(n.text), col(n.k))); }
     const s = this.nums.get(key);
     const y = n.y - Math.min(20, n.age * 1.1) + Math.max(0, n.age - 24) * 0.4;
     const { ctx } = this;

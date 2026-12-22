@@ -16,7 +16,7 @@ import { MODES, canPost, needs, bagsFor } from "./run.js?v=k3";
 import { FOES } from "./foes.js?v=k3";
 import { FightView, layout, hue } from "./fightview.js?v=k3";
 import { loadLook, want, picture, long, portrait } from "./figures.js?v=k3";
-import { kit, count, kick, Lean, tips } from "./kit.js?v=k3";
+import { kit, count, kick, Lean, tips, frame, sign } from "./kit.js?v=k3";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const el = (tag, cls = "", html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
@@ -43,7 +43,8 @@ function hang() {
   const e = document.createElement("style");
   e.className = "lf-pics";
   e.textContent = fresh.splice(0).map((id) => {
-    const c = id.startsWith("foe:") ? portrait({ kind: "foe", id: id.slice(4) }, 120, 120) : id.startsWith("hero:") ? portrait({ kind: "hero", id: "hero", who: id.slice(5) }, 100, 124) : picture(id);
+    if (id.startsWith("frame:")) { const [, k, t, n] = id.split(":"); return `.${frameClass(k, t, n)}{border-image:${frame(k, t, Number(n))} 80 fill / calc(var(--d) * 10) stretch}`; }
+    const c = id.startsWith("foe:") ? portrait({ kind: "foe", id: id.slice(4) }, 120, 120) : id.startsWith("hero:") ? portrait({ kind: "hero", id: "hero", who: id.slice(5) }, 100, 124) : id.startsWith("kit:") ? sign(id.slice(4)) : picture(id);
     return `.p-${id.replace(/[^a-z0-9]/gi, "-")}{--w:${c.width};--h:${c.height};background-image:url(${c.toDataURL("image/png")})}`;
   }).join("\n");
   document.head.append(e);
@@ -65,43 +66,68 @@ const ring = (c) => { const d = K.CARDS[c.id]; return ["curse", "junk"].includes
 const typeChip = (t) => `<span class="lf-type k-tag k-${t}">${pic(`small:${t}`)}${K.TYPES[t].name}</span>`;
 
 // What it does as signs and numbers, true right now. `q` is what the rules say it'd do to whoever's marked.
-function chips(c, q = null) {
+const SIGN = { attack: "kit:attack", block: "small:block", heal: "small:heal", hp: "kit:heart", burn: "small:fire", chill: "small:frost", shock: "small:storm", thorns: "small:thorns", power: "small:power", draw: "kit:card", energy: "kit:energy" };
+const SAYS = { attack: "damage", block: "block", heal: "HP", burn: "burn", chill: "chill", shock: "shock", thorns: "thorns", power: "power", draw: "cards", energy: "energy" };
+function effects(c, q = null) {
   const d = K.CARDS[c.id];
-  if (["curse", "junk"].includes(d.kind)) return "";
+  if (["curse", "junk"].includes(d.kind)) return [];
   const out = [];
-  const chip = (icon, n, cls = "") => out.push([icon, n, cls]);
+  const put = (what, n, cls = "", all = false) => out.push({ what, n, cls, all });
   for (const o of d.ops) {
+    if (o.quiet) continue;
     const n = typeof o.n === "number" || Array.isArray(o.n) ? K.numOf(o.n, c) : null;
     if (o.do === "hit") {
-      if (q) { const one = q.x ? Math.round(q.v / q.x) : n; chip("attack", `${q.x === 0 ? 0 : q.v}${q.times > 1 ? `×${q.times}` : ""}`, q.x === 0 ? "is-less" : n !== null && one > n + (c.grown || 0) ? "is-more" : n !== null && one < n ? "is-less" : ""); } else chip("attack", n === null ? "?" : `${n + (c.grown || 0)}${typeof o.times === "number" && o.times > 1 ? `×${o.times}` : ""}`);
-    } else if (["block", "heal", "burn", "chill", "shock", "thorns", "power"].includes(o.do)) chip({ burn: "fire", chill: "frost", shock: "storm" }[o.do] || o.do, n);
-    else if (o.do === "draw") chip("", `+${n} ${n === 1 ? "card" : "cards"}`);
-    else if (o.do === "energy") chip("", `+${n} energy`);
-    else if (o.do === "ally") { const a = K.friendOf(o.n, c.up); chip("attack", a.atk); chip("heal", a.hp); }
+      if (q) { const one = q.x ? Math.round(q.v / q.x) : n; put("attack", `${q.x === 0 ? 0 : q.v}${q.times > 1 ? `×${q.times}` : ""}`, q.x === 0 ? "is-less" : n !== null && one > n + (c.grown || 0) || q.x > 1 ? "is-more" : (n !== null && one < n) || q.x < 1 ? "is-less" : "", o.all); } else put("attack", n === null ? "?" : `${n + (c.grown || 0)}${typeof o.times === "number" && o.times > 1 ? `×${o.times}` : ""}`, "", o.all);
+    } else if (SIGN[o.do]) put(o.do, n, "", o.all);
+    else if (o.do === "ally") { const a = K.friendOf(o.n, c.up); put("attack", a.atk, "", a.all); put("hp", a.hp); }
   }
-  const two = out.slice(0, 2);
-  if (two.length > 1) return `<span class="lf-pair">${two.map(([icon, n, cls]) => `<span class="${cls}">${icon ? pic(`small:${icon}`) : ""}<b>${icon ? n : `${n}`.split(" ")[0]}</b>${icon ? "" : pic("small:card")}</span>`).join("")}</span>`;
-  return two.map(([icon, n, cls]) => `<span class="lf-chip k-tag k-cream ${cls} ${two.length > 1 || `${n}`.length > 3 ? "" : "is-one"}">${icon ? pic(`small:${icon}`) : ""}<b>${n}</b></span>`).join("");
+  return out.slice(0, 3);
 }
+const cell = (e, small) => `<span class="lf-fx lf-fx--${e.what} ${e.cls} ${small || `${e.n}`.length > 2 ? "is-small" : ""}">${pic(SIGN[e.what])}<b>${e.n}</b></span>`;
 
-export function cardHtml(c, { tag = "button", attrs = "", cost = null, badge = "", foot = "", q } = {}) {
+const frameClass = (k, t, n) => `f-${k}-${t}-${n}`;
+const framed = new Set();
+function frameOf(c) {
+  const d = K.CARDS[c.id];
+  const [k, t, n] = [d.kind, tone(c), ["curse", "junk"].includes(d.kind) || d.rare < 2 ? 0 : d.rare];
+  const id = frameClass(k, t, n);
+  if (!framed.has(id)) { framed.add(id); fresh.push(`frame:${k}:${t}:${n}`); }
+  return id;
+}
+const kindSign = (d) => pic(`kit:${{ strike: "attack", guard: "card" }[d.kind] || (d.kind === "junk" ? "curse" : d.kind)}`);
+
+/* A card. In your hand (q given) it's a name, a picture and either big numbers
+   or, on the ones that do something of their own, a few words on gold.
+   Everywhere else the words are all there. */
+function face(c, { q, cost = null, badge = "", foot = "", warn = "", word = "", big = false, ready = false } = {}) {
   const d = K.CARDS[c.id];
   const bad = ["curse", "junk"].includes(d.kind);
-  const line = K.typeLine(c);
   const shown = d.kind === "junk" ? "–" : cost ?? K.costOf(c);
-  return `<${tag} ${tag === "button" ? 'type="button"' : ""} class="lf-card k-${tone(c)}${ring(c)}${c.up ? " is-up" : ""}${q !== undefined && !K.littleOf(c) ? " is-bare" : ""}" ${attrs} aria-label="${esc(`${K.nameOf(c)}. ${line.join(", ")}. ${bad ? "" : `${RARE[d.rare] || "Basic"}. `}Costs ${shown}. ${K.textOf(c)}`)}">
-    <span class="lf-card__cost">${shown}</span><span class="lf-card__name">${esc(q === undefined ? K.nameOf(c) : K.shortOf(c))}</span>
-    <span class="lf-card__art">${pic(`card:${c.id}`)}</span>${q === undefined ? "" : `<span class="lf-card__chips">${chips(c, q)}</span>`}
-    ${q === undefined ? `<span class="lf-card__line">${d.type && !bad ? pic(`small:${d.type}`) : ""}${line.filter((x) => !d.type || bad || x !== K.TYPES[d.type].name).filter((x, i, l) => i === 0 || (i === 1 && `${l[0]}${x}`.length < 11)).map((x) => `<span>${esc(x)}</span>`).join("")}</span>` : ""}
-    ${q !== undefined && !K.littleOf(c) ? `<span class="lf-card__kind">${esc(line[0])}</span>` : `<span class="lf-card__text">${esc(q === undefined ? K.textOf(c) : K.littleOf(c))}</span>`}${badge}${foot}
-  </${tag}>`;
+  const fx = effects(c, q);
+  const gold = K.starred(c);
+  const hand = q !== undefined && !big;
+  const words = hand ? K.littleOf(c) : K.textOf(c);
+  const sort = K.typeLine(c).filter((x) => !d.type || x !== K.TYPES[d.type].name);
+  const all = fx.some((e) => e.all);
+  const line = d.kind === "guard" ? pic("small:block") : kindSign(d);
+  return `<span class="lf-card__cost">${shown}</span><span class="lf-card__name">${esc(hand ? K.shortOf(c) : K.nameOf(c))}</span>
+    <span class="lf-card__art">${pic(`card:${c.id}`)}</span>
+    ${fx.length && (words || !hand) ? `<span class="lf-strip">${fx.map((e) => cell(e, fx.length > 1 && !big)).join("")}</span>` : ""}
+    <span class="lf-card__text ${gold ? "is-gold" : ""} ${ready ? "is-ready" : ""} ${big && words.length < 22 && !warn && !word ? "k-big" : ""}">${words ? `<span>${esc(words)}</span>` : `<span class="lf-sums lf-sums--${fx.length}">${fx.map((e) => cell(e, fx.length > 2)).join("")}</span>${all ? "<em>hits them all</em>" : ""}`}${warn ? `<span class="is-warn">${esc(warn)}</span>` : word ? `<span class="is-word">${esc(word)}</span>` : ""}</span>
+    <span class="lf-card__foot">${d.type && !bad && !(hand && sort[0].length > 7) ? pic(`small:${d.type}`) : ""}${hand && ((d.type && !bad) || sort[0].length > 7) ? "" : line}<span>${esc(big || !hand ? sort.slice(0, `${sort[0]}${sort[1] || ""}`.length < (d.type ? 9 : 11) ? 2 : 1).join(" ") : sort[0])}</span></span>
+    ${gold ? `<span class="lf-card__star">${pic("kit:star")}</span>` : ""}${badge}${foot}`;
+}
+
+export function cardHtml(c, { tag = "button", attrs = "", cost = null, badge = "", foot = "", q, ready = false } = {}) {
+  const d = K.CARDS[c.id];
+  const bad = ["curse", "junk"].includes(d.kind);
+  const shown = d.kind === "junk" ? "–" : cost ?? K.costOf(c);
+  return `<${tag} ${tag === "button" ? 'type="button"' : ""} class="lf-card ${frameOf(c)} k-${tone(c)}${ring(c)}${c.up ? " is-up" : ""}" ${attrs} aria-label="${esc(`${K.nameOf(c)}. ${K.typeLine(c).join(", ")}. ${bad ? "" : `${RARE[d.rare] || "Basic"}. `}Costs ${shown}. ${K.textOf(c)}`)}">${face(c, { q, cost, badge, foot, ready })}</${tag}>`;
 }
 
 // The one you've picked up: everything it does, in words you can read.
-function bigHtml(c, { q, cost, warn = "", word = "", badge = "" }) {
-  const text = K.textOf(c);
-  return `<div class="lf-card lf-big k-${tone(c)}${ring(c)}${c.up ? " is-up" : ""}"><span class="lf-card__cost">${K.CARDS[c.id].kind === "junk" ? "–" : cost}</span><span class="lf-card__name">${esc(K.nameOf(c))}</span><span class="lf-card__art">${pic(`card:${c.id}`)}</span><span class="lf-card__chips">${chips(c, q)}</span>
-    <span class="lf-card__text ${text.length < 30 && !warn && !word ? "k-big" : ""}"><span>${esc(text)}</span>${warn ? `<span class="is-warn">${esc(warn)}</span>` : word ? `<span class="is-word">${esc(word)}</span>` : ""}</span>${badge}</div>`;
+function bigHtml(c, more) {
+  return `<div class="lf-card lf-big ${frameOf(c)} k-${tone(c)}${ring(c)}${c.up ? " is-up" : ""}">${face(c, { ...more, big: true })}</div>`;
 }
 
 /* ---------- a sheet over everything ---------- */
@@ -354,11 +380,11 @@ class Screen {
     this.boss = boss;
     this.root = el("div", `lf${boss ? " lf--boss" : ""}`, `
       <div class="lf-stage"><canvas aria-hidden="true"></canvas><div class="lf-plates"></div><div class="lf-pops" aria-hidden="true"></div><div class="lf-banner" hidden></div>
-        <div class="lf-top"><div class="lf-mine"></div></div>
+        <div class="lf-top"><div class="lf-works"></div><div class="lf-mine"></div></div>
         <div class="lf-tally" hidden aria-hidden="true"></div></div>
       <div class="lf-tools"><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="throw" hidden>Throw everything</button><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="holdup" hidden>Hold the roof</button><button type="button" class="lf-btn lf-btn--sm" data-do="pay" hidden>Pay him 60</button><button type="button" class="lf-btn lf-btn--sm" data-do="torch" hidden>${pic("small:light")}Torch</button><button type="button" class="lf-btn lf-btn--sm" data-do="bag">Bag</button><button type="button" class="lf-btn lf-btn--sm" data-do="run">Run</button></div>
       <div class="lf-desk">
-        <div class="lf-me"><span class="lf-energy" data-tip="Energy. Cards cost it, and it comes back every turn."><b></b></span><span class="lf-hp"><span class="k-bar is-out k-mint"><i></i><em></em><b></b></span><span class="lf-shield k-tag k-frost" hidden></span><span class="lf-marks"></span></span><span class="lf-works"></span><button type="button" class="lf-btn lf-btn--go lf-end" data-do="end">End turn</button></div>
+        <div class="lf-me"><span class="lf-energy" data-tip="Energy. Cards cost it, and it comes back every turn."><b></b></span><span class="lf-hp"><span class="k-bar is-out k-mint"><i></i><em></em><b></b></span><span class="lf-shield k-tag k-frost" hidden></span><span class="lf-marks"></span></span><button type="button" class="lf-btn lf-btn--go lf-end" data-do="end">End turn</button></div>
         <div class="lf-note"></div>
         <div class="lf-hand" role="group" aria-label="Your hand"></div><div class="lf-up" aria-hidden="true"></div>
       </div>
@@ -459,7 +485,7 @@ class Screen {
       this.root.classList.toggle("is-aiming", !!u);
       // The card comes with you, tucked under your finger so you can see who you're over.
       if (!d.lean) { const h = this.e.up.getBoundingClientRect(); d.home = [h.left, h.bottom]; d.lean = new Lean(this.e.up, HELD); }
-      d.lean.to(e.clientX - d.home[0], e.clientY + this.k * (4 + 124 * HELD) - d.home[1]);
+      d.lean.to(e.clientX - d.home[0], e.clientY + this.k * (4 + 132 * HELD) - d.home[1]);
     });
     const drop = (e, play = true) => {
       const d = this.drag;
@@ -565,14 +591,14 @@ class Screen {
     const w = K.wordsOf(c).filter((x) => !(this.run.told || []).includes(x))[0];
     const n = f.hand.length;
     const step = this.slot || 48;
-    const x = Math.max(50, Math.min(this.view.w - 50, this.view.w / 2 + (this.picked - (n - 1) / 2) * step));
+    const x = Math.max(54, Math.min(this.view.w - 54, this.view.w / 2 + (this.picked - (n - 1) / 2) * step));
     const x2 = q ? q.x : 1;
     const badge = x2 === 1 ? "" : `<span class="lf-card__x k-tag ${x2 > 1 ? "k-mint" : "k-grey"}">${x2 > 1 ? `×${x2}` : x2 === 0 ? "×0" : "½"}</span>`;
     const was = this.e.up.dataset.uid === `${c.uid}`;
     this.e.up.dataset.uid = c.uid;
     this.e.up.style.left = `${x * this.k}px`;
     this.e.up.classList.toggle("is-same", was && !!this.e.up.firstChild);
-    this.e.up.innerHTML = bigHtml(c, { q, cost: f.costNow(c), badge, warn: warn || (f.canPlay(c) ? "" : f.why(c)), word: w ? K.WORDS[w] : "" });
+    this.e.up.innerHTML = bigHtml(c, { q, cost: f.costNow(c), badge, ready: K.readyNow(c, f, f.aim), warn: warn || (f.canPlay(c) ? "" : f.why(c)), word: w ? K.WORDS[w] : "" });
     hang();
   }
 
@@ -753,11 +779,25 @@ class Screen {
       case "thorns": case "power": noise(e.type === "power" ? "power" : "rustle"); this.spray(me.x, me.mid, 16, e.type === "power" ? ["red3", "ember3"] : ["leaf3", "leaf2"], { speed: 1, up: 1, g: -0.01 }); float(me, `+${e.n}`, e.type === "power" ? "red3" : "leaf3", { small: true }); return 7;
       case "energy": noise("lit"); this.spray(me.x, me.mid, 12, ["glow4", "gold4"], { speed: 0.9, up: 1, g: -0.02 }); return 7;
       case "place": { const d = K.CARDS[e.id]; noise("place"); if (d.rare === 4) { noise("cornerstone"); flash(10, "gold4"); shake(14); this.spray(me.x, me.mid, 70, hue(d.type), { speed: 2.6, up: 1, g: -0.01, life: 50 }); this.say(d.name, K.textOf({ id: e.id })); return 60; } this.pop(me, d.name); return 12; }
+      case "stir": { const w = this.e.works.querySelector(`[data-work="${e.id}"]`); if (w) kick(w, "is-stirred"); noise("power"); this.pop({ x: 40, top: 26 }, K.CARDS[e.id].name, "is-good"); return 9; }
       case "set": noise("trapset"); this.pop({ x: me.x + 40, top: me.top + 30 }, "Trap set"); return 12;
       case "spring": { const o = foe(e.uid); noise("trap"); shake(8); this.spray(o.x - 20, o.y ?? o.mid, 24, ["bone4", "gold4", "bark3"], { speed: 2.2, up: 1.2 }); this.pop(o, K.CARDS[e.id].name + "!", ""); return 16; }
       case "charm": { const o = pal(e.uid); noise("yes"); this.spray(o.x, o.mid, 14, ["gold4", "bone4"], { speed: 1, up: 0.8 }); return 9; }
       case "join": { const o = pal(e.uid); act(o, "join", o.id); o.anim.long = 420; noise("join"); this.pop({ x: o.x || 80, top: (o.top || me.top) }, K.ALLIES[e.id].name, ""); return 16; }
-      case "lunge": { const o = pal(e.uid); act(o, "attack"); noise("swing"); return 9; }
+      case "lunge": {
+        const o = pal(e.uid);
+        const src = f.allies.find((a) => a.uid === e.uid);
+        const [way, k] = WAYS[o.id] || ["leap", null];
+        const all = src && src.def.all;
+        const to = all ? m.foes.filter((q) => !q.gone) : [foe(f.target)];
+        act(o, "attack", o.id, { way, tx: to[0] ? to[0].x : o.x, ty: to[0] ? to[0].y : o.y });
+        o.anim.long = way === "throw" ? 360 : 460;
+        voice(o.id, "a");
+        if (way === "throw") { noise({ fire: "ember", frost: "glass", storm: "zap", light: "lit" }[k] || "swing"); for (const t of to) m.beams.push({ x0: o.x, y0: o.mid, x1: t.x, y1: t.mid ?? 60, left: 12, for: 12, arc: k === "storm" ? 0 : 22, k: hue(k) }); return 12; }
+        noise(way === "slam" ? "crumble" : "swing");
+        if (way === "slam") this.after(12, () => shake(12));
+        return 11;
+      }
       case "allyhit": { const o = pal(e.uid); act(o, "hurt"); float(o, `${e.n}`, "red3", { small: true }); boom(o, "plain", { small: true }); noise("hit", 1, "plain"); this.swing(e.from, foe); return 11; }
       case "allyfall": { const o = pal(e.uid); o.dying = true; o.gone = 0.01; noise("fall"); this.spray(o.x, o.mid, 20, ["bone4", "purple3"], { up: 1, g: -0.01 }); return 16; }
       case "act": {
@@ -831,7 +871,7 @@ class Screen {
     tally.hidden = dealt < 20;
     if (!tally.firstChild) tally.innerHTML = "<b>0</b><span>damage this turn</span>";
     if (bump) count(tally.firstChild, dealt); else tally.firstChild.textContent = dealt;
-    tally.style.setProperty("--big", Math.min(2, 1 + dealt / 70 + cards / 40).toFixed(2));
+    tally.style.setProperty("--big", Math.min(1.3, 1 + dealt / 200).toFixed(2));
     tally.classList.toggle("is-hot", dealt >= 30 || cards >= 6);
   }
   jolt() { kick(this.e.hp, "is-hit"); }
@@ -878,7 +918,7 @@ class Screen {
       const real = f.foe(o.uid);
       const plan = calm && real ? f.planOf(real) : null;
       const icon = plan && ({ burn: "fire", chill: "frost", shock: "storm", sleep: "stun", up: "odd" }[plan.icon] || plan.icon);
-      this.put(p.children[0], plan ? `${pic(`small:${icon}`)}<b>${esc(plan.icon === "sleep" ? "zzz" : plan.short)}</b>` : "");
+      this.put(p.children[0], plan ? `${pic(icon === "attack" ? "kit:attack" : `small:${icon}`)}<b>${esc(plan.icon === "sleep" ? "zzz" : plan.short)}</b>` : "");
       p.children[0].className = `lf-plan k-tag ${plan && ["charge", "ult"].includes(plan.icon) ? "k-coral" : "k-cream"} lf-plan--${plan ? plan.icon : "none"}`;
       const foot = p.children[2];
       foot.children[0].textContent = o.name;
@@ -891,20 +931,26 @@ class Screen {
       this.put(foot.children[3], this.marks(o) + (o.charge > 0 ? `<span class="lf-mark k-tag k-coral lf-mark--charge">break: ${o.charge}</span>` : "") + (o.coat ? `<span class="lf-mark k-tag k-glass" data-tip="${o.coat === "lit" ? "He takes half as much again and hits softly" : "He takes a quarter less and hits hard"}">${o.coat === "lit" ? "lit side: hit him" : "dark side: block"}</span>` : "") + (o.wary ? `<span class="lf-mark k-tag k-glass" data-tip="He takes half from this type until you hit him with another">ready for ${K.TYPES[o.wary].name}</span>` : "") + (o.holding ? `<span class="lf-mark k-tag k-glass" data-tip="Hurt him enough and you get it back">has ${o.holding} ${o.holding === 1 ? "card" : "cards"}</span>` : ""));
       p.setAttribute("aria-label", `${o.name}, ${(o.types || []).map((t) => K.TYPES[t].name).join(" and ")}, ${o.hp} of ${o.max} HP. ${plan ? plan.text : ""} ${weak.length ? `Weak to ${weak.map((t) => K.TYPES[t].name).join(", ")}.` : ""}`);
     });
-    m.pals.forEach((o, i) => {
-      if (o.gone) return;
+    const pals = m.pals.filter((o) => !o.gone);
+    pals.forEach((o, i) => {
       let p = this.plates.get(o.uid);
-      if (!p) { p = el("div", "lf-friend", '<span class="k-bar is-out k-mint"><i></i><b></b></span>'); this.e.plates.append(p); this.plates.set(o.uid, p); }
-      const [x, y] = at.pals[i] || at.pals[4];
+      if (!p) { p = el("div", "lf-friend"); this.e.plates.append(p); this.plates.set(o.uid, p); }
+      const [x, y] = at.pals[i] || at.pals[0];
       p.style.left = `${x * this.k}px`;
-      p.style.top = `${(y + 2) * this.k}px`;
-      this.bar(p.children[0], o.hp, o.max);
+      p.style.top = `${(y + 3) * this.k}px`;
+      const src = f.allies.find((a) => a.uid === o.uid);
+      const atk = src ? src.def.atk + f.works.filter((w) => w.id === "banner").reduce((n, w) => n + w.n, 0) : 0;
+      if (src) o.atk = atk;
+      this.put(p, cell({ what: "attack", n: o.atk || 0, cls: "" }) + cell({ what: "hp", n: Math.max(0, o.hp), cls: o.hp <= o.max * 0.34 ? "is-less" : "" }));
+      p.classList.toggle("is-first", i === 0 && pals.length > 1);
+      const extra = src ? [src.def.all && "hits them all", src.def.twice && "attacks twice", src.def.thorns && `gives ${src.def.thorns} back to whoever hits it`, src.def.burn && "its hits burn", src.def.chill && "its hits chill", src.def.guard && `gives you ${src.def.guard} block a turn`, src.def.drink && "its bites heal you"].filter(Boolean).join(", ") : "";
+      p.dataset.tip = `${K.ALLIES[o.id] ? K.ALLIES[o.id].name : ""}: hits for ${o.atk || 0} when you end your turn${extra ? `, ${extra}` : ""}.${i === 0 ? " Takes the next hit for you." : ""}`;
     });
     this.e.energy.textContent = m.me.energy;
     this.e.energy.parentElement.classList.toggle("is-out", m.me.energy <= 0);
     this.bar(this.e.hp.children[0], m.hp, m.max);
     this.put(this.e.marks, this.marks({ ...m.me, block: 0 }));
-    this.put(this.e.works, f.works.map((o) => `<span class="lf-mini k-tag k-cream" data-tip="${esc(`${K.CARDS[o.id].name}: ${K.textOf(o.card)}`)}">${pic(`mini:${K.CARDS[o.id].icon}`)}</span>`).join(""));
+    this.put(this.e.works, f.works.map((o) => `<span class="lf-mini lf-work k-tag k-${K.CARDS[o.id].type || "plain"}" data-work="${o.id}" data-tip="${esc(`${K.CARDS[o.id].name}: ${K.textOf(o.card)}`)}">${pic(`mini:${K.CARDS[o.id].icon}`)}</span>`).join(""));
     for (const b of this.e.towns) { b.hidden = !(f.towns && f.towns.length); b.disabled = !calm || f.sent === f.turn; }
     this.e.pay.hidden = !f.rent; this.e.pay.disabled = !calm;
     this.e.torch.hidden = !this.run.torch;
@@ -929,7 +975,7 @@ class Screen {
     this.picked = -1;
     this.lifted = false;
     // Whole dots each, and they overlap when there are a lot.
-    this.slot = Math.min(48, Math.floor((this.view.w - 10) / Math.max(1, n)));
+    this.slot = Math.min(48, Math.floor((this.view.w - 20) / Math.max(1, n)));
     const wide = Math.max(44, Math.min(50, this.slot + 2));
     this.e.hand.style.setProperty("--wide", `${wide * this.k}px`);
     this.e.hand.style.setProperty("--lap", `${(this.slot - wide) * this.k}px`);
@@ -940,7 +986,7 @@ class Screen {
       const mid = i - (n - 1) / 2;
       const badge = x === 1 ? "" : `<span class="lf-card__x k-tag ${x > 1 ? "k-mint" : "k-grey"}">${x > 1 ? `×${x}` : x === 0 ? "×0" : "½"}</span>`;
       void d;
-      return cardHtml(c, { q, cost: f.costNow(c), badge, attrs: `data-hand="${i}" ${seen.has(c.uid) ? "" : 'data-new="1"'} style="--i:${i};--r:${(mid * Math.min(2.4, 12 / Math.max(1, n))).toFixed(1)}deg;--y:calc(var(--d) * ${Math.round(Math.min(4, mid * mid * 0.5))})" ${f.canPlay(c) ? "" : 'data-dear="1"'}` });
+      return cardHtml(c, { q, cost: f.costNow(c), badge, ready: K.readyNow(c, f, aim), attrs: `data-hand="${i}" ${seen.has(c.uid) ? "" : 'data-new="1"'} style="--i:${i};--r:${(mid * Math.min(2.4, 12 / Math.max(1, n))).toFixed(1)}deg;--y:calc(var(--d) * ${Math.round(Math.min(4, mid * mid * 0.5))})" ${f.canPlay(c) ? "" : 'data-dear="1"'}` });
     }).join("");
     this.seen = new Set(f.hand.map((c) => c.uid));
     hang();
@@ -1024,6 +1070,9 @@ class Screen {
 const HELD = 0.56;
 // How much somebody weighs: a jelly's knock is a small one, a boss's isn't.
 const bulk = (o) => (o.boss ? 1.3 : Math.max(0.65, Math.min(1.1, (o.tall || 90) / 90)));
+
+// How each of your friends goes at somebody.
+const WAYS = { cat: ["leap"], hedgehog: ["roll"], imp: ["throw", "fire"], snowman: ["throw", "frost"], cloud: ["throw", "storm"], squire: ["leap"], bear: ["slam"], gnome: ["throw", "stone"], gargoyle: ["slam"], firefly: ["throw", "light"], bat: ["swoop"] };
 
 const MUSIC = { umber: "umber" };
 const TOWNS = { desert: "Nearly turns up, and it isn't late", seaside: "Low Damp is here, in boats", forest: "Underbough drops in from above", field: "Last Orders! Everybody up the stairs" };

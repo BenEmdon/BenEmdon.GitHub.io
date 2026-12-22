@@ -328,12 +328,33 @@ const SHORT = { flurry: "Every Knife", perfectplan: "Perfect Plan", cheeseroll: 
 export const shortOf = (c) => (SHORT[c.id] || CARDS[c.id].name) + "+".repeat(Number(c.up || 0));
 // Nothing at all, if the numbers on the card already say it.
 const PLAIN = ["hit", "block", "draw", "energy", "heal", "burn", "chill", "shock", "thorns", "power", "ally"];
-export function littleOf(c) {
-  if (LITTLE[c.id]) return LITTLE[c.id];
+const traits = ["thorns", "burn", "chill", "all", "guard", "drink"];
+// Does it do something of its own, that a number and a sign can't say?
+export function special(c) {
   const d = CARDS[c.id];
-  if (d.ops.length < 3 && d.ops.every((o) => PLAIN.includes(o.do) && !o.random && typeof o.n !== "function" && typeof o.times !== "function")) return d.ops.some((o) => o.all) ? "Hits all." : "";
-  return textOf(c);
+  if (["curse", "junk"].includes(d.kind)) return false;
+  if (d.kind === "summon") return d.ops.some((o) => o.do === "ally" && traits.some((t) => ALLIES[o.n][t]));
+  return d.ops.some((o) => !PLAIN.includes(o.do) || o.random || typeof o.n === "function" || typeof o.times === "function");
 }
+// The ones that turn a fight round, or that a whole deck gets built on. Not many, or a star means nothing.
+const STARS = new Set(["whistle", "helping", "wings", "stoke", "freeze", "forge", "prism", "encore", "urn", "clap", "bash", "vane", "smoke", "greatoak"]);
+export const starred = (c) => CARDS[c.id].rare >= 4 || STARS.has(c.id);
+export function littleOf(c) {
+  const d = CARDS[c.id];
+  if (special(c) || ["curse", "junk"].includes(d.kind)) return LITTLE[c.id] || textOf(c);
+  return "";
+}
+// Cards with a "when": is it now? t is whoever's marked.
+const WHEN = {
+  kindling: (f, t) => t && t.burn > 0, stoke: (f, t) => t && t.burn > 0, freeze: (f, t) => t && t.chill > 0,
+  creep: (f, t) => t && (t.burn > 0 || t.chill > 0 || t.shock > 0), bash: (f) => f.me.block > 0, keep: (f) => f.me.block > 0,
+  clap: (f) => f.me.played > 0, whistle: (f) => f.allies.length > 0, banner: (f) => f.allies.length > 0,
+  boots: (f) => f.allies.length > 0, tinhat: (f) => f.allies.length > 0, wings: (f) => f.allies.length > 0, helping: (f) => f.allies.length > 0, collar: (f) => f.allies.length > 0,
+  forge: (f) => f.hand.some((x) => ["fire", "stone"].includes(CARDS[x.id].type) && x.id !== "forge"), cairn: (f) => f.hand.some((x) => CARDS[x.id].kind === "guard"),
+  rosequeen: (f) => f.me.thorns > 0, longburn: (f) => f.alive().some((o) => o.burn > 0), deadwinter: (f) => f.alive().some((o) => o.chill > 0),
+  perfectplan: (f) => f.traps.length > 0, badcompany: (f) => f.curses() > 0, goldgoose: (f) => f.run.coins >= 24, encore: (f) => f.hand.length > 1 && f.me.energy > 1, royalecho: (f) => f.hand.length > 1 && f.me.energy > 1,
+};
+export const readyNow = (c, f, t) => !!(WHEN[c.id] && WHEN[c.id](f, t));
 
 // The keywords a card leans on, for the small print.
 export function wordsOf(c) {

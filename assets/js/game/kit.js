@@ -59,6 +59,78 @@ export function box(name, n = 3, { ring = 0, down = false } = {}) {
   }));
 }
 
+/* A card, cut to the shape of what it is, so you can tell them apart before you
+   read a word. How many dots are missing down each column, from the corner in. */
+const SHAPES = {
+  strike: [[7, 6, 5, 4, 3, 2, 1, 0, 0, 0], [7, 6, 5, 4, 3, 2, 1, 0, 0, 0]], // a blade, both ends cut
+  guard: [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0], [9, 7, 6, 5, 4, 3, 2, 1, 1, 0]], // a shield
+  spell: [[8, 6, 4, 3, 2, 2, 1, 1, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 0]], // an arched window
+  summon: [[5, 3, 1, 0, 0, 1, 2, 3, 3, 3], [4, 2, 1, 1, 0, 0, 0, 0, 0, 0]], // two ears
+  artifact: [[6, 6, 6, 3, 3, 3, 0, 0, 0, 0], [6, 6, 6, 3, 3, 3, 0, 0, 0, 0]], // cut like a stone
+  trap: [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 2, 4, 2, 0, 2, 4, 2, 0, 1]], // teeth
+  charm: [[3, 1, 1, 0, 0, 0, 0, 1, 1, 2], [6, 4, 3, 2, 1, 1, 0, 0, 0, 0]], // a heart, near enough
+  potion: [[8, 8, 8, 7, 5, 4, 3, 2, 0, 0], [4, 2, 1, 1, 0, 0, 0, 0, 0, 0]], // a bottle
+  curse: [[3, 1, 2, 0, 1, 0, 2, 0, 1, 0], [2, 4, 1, 3, 0, 1, 0, 2, 0, 1]], // torn
+  junk: [[1, 0, 1, 0, 0, 0, 1, 0, 0, 0], [0, 1, 0, 0, 1, 0, 0, 0, 1, 0]],
+};
+const EDGE = 10; // dots of corner
+const FINE = 8;
+export function frame(kind, tone, ring = 0) {
+  const id = `f${kind}${tone}${ring}`;
+  if (made[id]) return made[id];
+  const [T, B] = SHAPES[kind] || SHAPES.junk;
+  const [face, hi, lo] = PAINT[tone] || PAINT.plain;
+  const s = EDGE * 2 + 2;
+  const from = (x) => Math.min(x, s - 1 - x, EDGE - 1);
+  const level = new Int8Array(s * s); // 0 outside, 1 ink, 2 the line inside it, 3 the next, 4 the middle
+  const at = (x, y) => (x < 0 || y < 0 || x >= s || y >= s ? 0 : level[y * s + x]);
+  for (let y = 0; y < s; y += 1) for (let x = 0; x < s; x += 1) level[y * s + x] = y >= T[from(x)] && s - 1 - y >= B[from(x)] ? 4 : 0;
+  for (const n of [1, 2, 3]) {
+    const rim = [];
+    for (let y = 0; y < s; y += 1) for (let x = 0; x < s; x += 1) if (at(x, y) === 4 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => at(x + a, y + b) < n)) rim.push(y * s + x);
+    for (const i of rim) level[i] = n;
+  }
+  const c = document.createElement("canvas");
+  c.width = s * FINE; c.height = s * FINE;
+  const x2 = c.getContext("2d");
+  const line = LINES[ring];
+  for (let y = 0; y < s; y += 1) for (let x = 0; x < s; x += 1) {
+    const l = at(x, y);
+    if (!l) continue;
+    const up = at(x, y - 1) < l || (at(x - 1, y) < l && at(x, y + 1) >= l);
+    const down = at(x, y + 1) < l || at(x + 1, y) < l;
+    x2.fillStyle = l === 1 ? INK : l === 2 ? (line ? (up ? line[0] : line[1]) : up && at(x, y - 1) < l ? hi : down && at(x, y + 1) < l ? lo : face) : l === 3 && ring > 3 ? INK : face;
+    x2.fillRect(x * FINE, y * FINE, FINE, FINE);
+  }
+  return (made[id] = `url(${c.toDataURL("image/png")})`);
+}
+
+/* Small signs of our own, nine dots square. */
+const SIGNS = {
+  card: "..kkkkkk./.kwwwwwk./.kwbbbwk./.kwbbbwk./.kwbbbwk./.kwwwwwk./.kwwwwwk./.kkkkkkk./.........",
+  energy: "..kkkkk../.kyyyyyk./kywwyyyok/kywyyyyok/kyyyyyyok/kyyyyyyok/kyyyyyook/.kyooook./..kkkkk..",
+  spell: "....k..../...kyk.../...kyk.../.kkywykk./kyywwwyyk/.kkywykk./...kyk.../...kyk.../....k....",
+  summon: "........./..kk.kk../.kwwkwwk./kkwwkwwkk/kwkkkkkwk/kwkwwwkwk/.kkwwwkk./..kwwwk../...kkk...",
+  artifact: "........./.kkkkkkk./kbwbwbwbk/kwbbbbbbk/.kbbbbbk./..kbbbk../...kbk.../....k..../.........",
+  potion: "...kkk.../...kwk.../...kwk.../..kkwkk../.kwwwwwk./.kppppwk./.kpppppk./..kkkkk../.........",
+  trap: "k.k.k.k.k/kkkkkkkkk/kwkwkwkwk/.wwwwwww./......... /.wwwwwww./kwkwkwkwk/kkkkkkkkk/k.k.k.k.k",
+  charm: ".kk...kk./kyyk.kyyk/kyk...kyk/kyk...kyk/kyk...kyk/kyyk.kyyk/.kyykyyk./..kyyyk../...kkk...",
+  heart: ".kk...kk./krrk.krrk/krwrkrrrk/krrrrrrrk/.krrrrrk./..krrrk../...krk.../....k..../.........",
+  curse: "..kkkkk../.kwwwwwk./kwwwwwwwk/kwkkwkkwk/kwkkwkkwk/.kwwkwwk./..kwwwk../..kwkwk../..kkkkk..",
+  attack: ".......kk/......kwk/.....kwk./....kwk../k..kwk.../kkkwk..../.kok...../kokkk..../kk..k....",
+  star: "....k..../...kyk.../...kyk.../kkkyyykkk/kyyywyyyk/.kyyyyyk./..kyyyk../.kyykyyk./.kkk.kkk.",
+  all: ".k..k..k./kwkkwkkwk/kwkkwkkwk/kwkkwkkwk/kwkkwkkwk/kwkkwkkwk/.k..k..k./kbkkbkkbk/.k..k..k.",
+};
+const DYE = { k: INK, w: "#ffffff", b: "#5a9be6", y: "#f6c54a", o: "#c98a26", p: "#a06ae0", r: "#ea6554" };
+export function sign(name) {
+  const rows = (SIGNS[name] || SIGNS.star).replace(/ /g, "").split("/");
+  const c = document.createElement("canvas");
+  c.width = 9; c.height = 9;
+  const x = c.getContext("2d");
+  rows.forEach((r, y) => [...r].forEach((k, i) => { if (DYE[k]) { x.fillStyle = DYE[k]; x.fillRect(i, y, 1, 1); } }));
+  return c;
+}
+
 // A round thing: energy, what a card costs.
 export function disc(name, w) {
   const id = `o${name}${w}`;
@@ -88,6 +160,7 @@ function tiles() {
     fade: draw(4, 6, (dot) => { for (const [x, y] of [[0, 0], [2, 1], [0, 2], [2, 2], [1, 3], [3, 3], [0, 4], [1, 4], [2, 4], [0, 5], [1, 5], [2, 5], [3, 5]]) dot(x, y, "#1b2064"); }),
     veil: draw(2, 2, (dot) => { dot(0, 0, "#141040", 2, 2); dot(0, 0, "#1b1650"); dot(1, 1, "#1b1650"); }),
     back: draw(12, 12, (dot) => { dot(0, 0, "#2843b8", 12, 12); for (let y = 0; y < 12; y += 1) for (let x = 0; x < 12; x += 1) { const z = Math.abs(x - 5.5) + Math.abs(y - 5.5); if (z < 2) dot(x, y, "#ffd98a"); else if (z > 4.5 && z < 6.5) dot(x, y, "#1d3192"); else if (z >= 6.5 && (x + y) % 2) dot(x, y, "#3a57cc"); } }),
+    foil: draw(16, 16, (dot) => { dot(0, 0, "#ffe9a8", 16, 16); for (const [x, y] of [[2, 3], [10, 11]]) { dot(x, y - 1, "#fffbe6"); dot(x - 1, y, "#fffbe6", 3, 1); dot(x, y + 1, "#fffbe6"); } dot(13, 2, "#f6c54a"); dot(5, 9, "#f6c54a"); }),
     ray: draw(4, 4, (dot) => { dot(0, 0, "#f6c54a"); dot(2, 2, "#f6c54a"); }),
   };
 }
