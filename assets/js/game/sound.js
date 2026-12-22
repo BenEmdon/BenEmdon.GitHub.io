@@ -403,6 +403,14 @@ export class Sound {
     this.swap();
   }
 
+  // Somewhere that isn't right, monster or no monster: the same tune, gone
+  // minor. A monster close by still makes it worse.
+  spooky(v) {
+    if (!!v === !!this.eerie) return;
+    this.eerie = v ? 1 : 0;
+    this.swap();
+  }
+
   heat(v) {
     if (!!v === !!this.hot) return;
     if (v) this.shush("find"); // there was something in the chest, and it wasn't pleased
@@ -455,7 +463,7 @@ export class Sound {
     const t = TUNES[id];
     if (!t) return 0;
     if (id !== this.want()) return first(id);
-    const fear = this.hot ? 0 : this.fear;
+    const fear = this.hot ? 0 : Math.max(this.fear, this.eerie || 0);
     if (fear && t.gains.length > 3) return 2 + fear;
     return Math.max(t.least || 0, this.late && !this.hot && !t.least ? Math.min(1, this.level) : this.level, fear ? 1 : 0);
   }
