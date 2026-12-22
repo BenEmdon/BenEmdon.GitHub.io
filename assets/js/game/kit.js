@@ -50,7 +50,6 @@ export function box(name, n = 3, { ring = 0, down = false } = {}) {
       dot(1, 1, down ? lo : hi, s - 2, 1);
       dot(1, s - 2, down ? face : lo, s - 2, 1);
       if (n > 3 && !down) dot(1, s - 3, lo, s - 2, 1);
-      if (n > 3) for (let i = 2; i < s - 2; i += 2) dot(i, s - 4, lo);
     }
     if (ring) { const [a, b] = LINES[ring]; dot(1, 1, a, s - 2, 1); dot(1, 1, a, 1, s - 2); dot(s - 2, 1, b, 1, s - 2); dot(1, s - 2, b, s - 2, 1); if (n > 3) { dot(2, 2, INK, s - 4, 1); dot(2, s - 3, INK, s - 4, 1); dot(2, 2, INK, 1, s - 4); dot(s - 3, 2, INK, 1, s - 4); } }
     const cut = n > 2 ? [[0, 0], [1, 0], [0, 1]] : [[0, 0]];
