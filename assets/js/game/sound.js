@@ -13,11 +13,12 @@
 
   The notes are in tunes.js. The instruments and the mixing are in
   band.js, and run in a worker, which takes about a second to play a tune
-  through once. After that it's a loop with no seam in it. The tune you'd
+  through once. After that it's a loop with no seam in it, and the ones
+  with an opening don't play it again. The tune you'd
   fight to is played ahead, so it's there when you need it.
 */
 
-import { TUNES } from "./tunes.js?v=m2";
+import { TUNES } from "./tunes.js?v=m3";
 
 const AUDIO = new URL("../../audio/", import.meta.url).href;
 const FILES = {
@@ -79,7 +80,7 @@ async function recordings() {
 async function hire() {
   const raw = await recordings();
   try {
-    const worker = new Worker(new URL("./band-worker.js?v=m2", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./band-worker.js?v=m3", import.meta.url), { type: "module" });
     await new Promise((yes, no) => {
       const late = setTimeout(() => no(new Error("no answer")), 8000);
       worker.onerror = (e) => { clearTimeout(late); no(e); };
@@ -92,7 +93,7 @@ async function hire() {
     worker.onerror = () => { for (const w of waiting.values()) w.no(new Error("the band stopped")); waiting.clear(); };
     return (id) => new Promise((yes, no) => { job += 1; waiting.set(job, { yes, no }); worker.postMessage({ job, id }); });
   } catch {
-    const { perform, tuneUp } = await import("./band.js?v=m2");
+    const { perform, tuneUp } = await import("./band.js?v=m3");
     const sets = tuneUp(raw);
     return async (id) => perform(TUNES[id], sets);
   }
@@ -184,10 +185,10 @@ export class Sound {
     const p = (this.busy || Promise.resolve()).then(() => {
       if (!ahead && this.want() !== id) throw new Error("not wanted now");
       return this.band || hire();
-    }).then((play) => play(id)).then(({ chans, frames, rate, seconds }) => {
+    }).then((play) => play(id)).then(({ chans, frames, rate, from, to }) => {
       const buffer = this.ctx.createBuffer(2, frames, rate);
       chans.forEach((d, c) => buffer.getChannelData(c).set(d));
-      return { buffer, seconds };
+      return { buffer, from, to };
     });
     this.busy = p.catch(() => {});
     this.made.set(id, p);
@@ -209,7 +210,7 @@ export class Sound {
     this.drop(fight ? 0.25 : 0.5);
     const { ctx } = this;
     const at = ctx.currentTime + 0.03;
-    const from = fight ? 0 : (this.left.get(id) || 0) % tune.seconds;
+    const from = fight ? 0 : Math.min(this.left.get(id) || 0, tune.to - 0.05);
     const all = ctx.createGain();
     all.gain.setValueAtTime(0.0001, at);
     all.gain.linearRampToValueAtTime(1, at + (from ? 0.5 : 0.02));
@@ -217,9 +218,11 @@ export class Sound {
     const src = ctx.createBufferSource();
     src.buffer = tune.buffer;
     src.loop = true;
+    src.loopStart = tune.from;
+    src.loopEnd = tune.to;
     src.connect(all);
     src.start(at, from);
-    this.deck = { id, src, all, at, from, seconds: tune.seconds };
+    this.deck = { id, src, all, at, from, back: tune.from, to: tune.to };
     this.log.push(["start", id, Math.round(from * 10) / 10]);
     const next = TUNES[id].fight;
     if (next && !this.made.has(next)) this.make(next, true).catch(() => {});
@@ -232,12 +235,18 @@ export class Sound {
     if (this.name === id) this.follow(); else this.scene(id);
   }
 
-  where() { const d = this.deck; return d ? (((this.ctx.currentTime - d.at) + d.from) % d.seconds + d.seconds) % d.seconds : 0; }
+  // How far into the tune this is.
+  where() {
+    const d = this.deck;
+    if (!d) return 0;
+    const t = Math.max(0, this.ctx.currentTime - d.at) + d.from;
+    return t < d.to ? t : d.back + ((t - d.to) % (d.to - d.back));
+  }
 
   drop(over) {
     const d = this.deck;
     if (!d) return;
-    this.left.set(d.id, this.where() % d.seconds);
+    this.left.set(d.id, this.where());
     const t = this.ctx.currentTime;
     d.all.gain.cancelScheduledValues(t);
     d.all.gain.setTargetAtTime(0, t, over / 3);

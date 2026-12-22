@@ -1,13 +1,14 @@
 /*
   Every tune in the game on one page, on the game's own player, so what
   you hear here is what you hear there. Each one's drawn as its melody:
-  a square for every note, higher for higher. Press the drawing to hear
-  it from there.
+  a square for every note anybody plays, higher for higher, the tune
+  brightest. Press the drawing to hear it from there. While one's on, it
+  says who's playing.
 */
 
 import { setUpPage, themeWatchers } from "./game/page.js?v=k1";
-import { Sound } from "./game/sound.js?v=m2";
-import { TUNES, tuneSteps } from "./game/tunes.js?v=m2";
+import { Sound } from "./game/sound.js?v=m3";
+import { TUNES, tuneSteps } from "./game/tunes.js?v=m3";
 
 const GROUPS = [
   ["the road", ["kingdom", "seaside", "desert", "forest", "field"]],
@@ -29,33 +30,49 @@ setUpPage("tuning up", () => {
       <button type="button" class="gbtn tunes__play" data-play></button>
       <div><b>${TUNES[id].name}</b><span>${TUNES[id].where}${TUNES[id].by === "New" ? "" : `. ${TUNES[id].by}`}</span></div>
       <small data-time></small>
-      <canvas class="tunes__roll" data-roll height="26" aria-hidden="true"></canvas>
+      <canvas class="tunes__roll" data-roll height="40" aria-hidden="true"></canvas>
+      <p class="tunes__band" data-band></p>
     </li>`).join("")}</ul>`).join("");
 
   for (const li of root.querySelectorAll("li")) {
     const t = TUNES[li.dataset.id];
     const lead = t.parts.flatMap((p) => p.notes.filter((n) => n.lead));
-    const low = Math.min(...lead.map((n) => n.midi));
-    const high = Math.max(...lead.map((n) => n.midi));
-    rows.set(li.dataset.id, { li, t, lead, low, high, steps: tuneSteps(t), seconds: secs(t), roll: li.querySelector("[data-roll]"), time: li.querySelector("[data-time]"), at: -1 });
+    const rest = t.parts.filter((p) => p.on !== "drum").flatMap((p) => p.notes.filter((n) => !n.lead));
+    const low = Math.min(...lead.concat(rest).map((n) => n.midi));
+    const high = Math.max(...lead.concat(rest).map((n) => n.midi));
+    rows.set(li.dataset.id, { li, t, lead, rest, band: li.querySelector("[data-band]"), said: "", low, high, steps: tuneSteps(t), seconds: secs(t), roll: li.querySelector("[data-roll]"), time: li.querySelector("[data-time]"), at: -1 });
   }
 
   const draw = (row, at) => {
-    const { roll, lead, low, high, steps } = row;
+    const { roll, lead, rest, low, high, steps } = row;
     const wide = Math.max(60, Math.round(roll.clientWidth / 2)); // two screen pixels to one of these
     if (roll.width !== wide) roll.width = wide;
     const c = roll.getContext("2d");
     const css = getComputedStyle(roll);
     c.clearRect(0, 0, wide, roll.height);
     const gap = (roll.height - 2) / Math.max(1, high - low);
-    for (const n of lead) {
+    const put = (n, colour) => {
       const x = Math.floor((n.step / steps) * wide);
       const w = Math.max(1, Math.floor(((n.step + n.len) / steps) * wide) - x - (n.len > 2 ? 1 : 0));
-      c.fillStyle = x / wide <= at ? css.outlineColor : css.color;
-      c.fillRect(x, Math.round((high - n.midi) * gap), w, 2);
-    }
+      c.fillStyle = colour(x / wide <= at);
+      c.fillRect(x, Math.round((high - n.midi) * gap), w, 1);
+      return [x, w];
+    };
+    for (const n of rest) put(n, (gone) => (gone ? css.columnRuleColor : css.textDecorationColor));
+    for (const n of lead) { const [x, w] = put(n, (gone) => (gone ? css.outlineColor : css.color)); c.fillRect(x, Math.round((high - n.midi) * gap) + 1, w, 1); }
   };
   const drawAll = () => { for (const [id, row] of rows) draw(row, id === on ? row.at : -1); };
+
+  // Everybody in this section, whoever has the tune first.
+  const NAMES = { pan: "pan pipe", squeeze: "squeezebox", glass: "glass bells", tower: "tower bell", kettle: "kettledrum", pizz: "plucked viola", ghosts: "ghosts", drum: "drums", gurdy: "hurdy-gurdy", chip: "square wave" };
+  const name = (on) => NAMES[on] || on;
+  const playing = (row, step) => {
+    const s = row.t.sections.find((x) => step < x.from + x.bars * row.t.bar) || row.t.sections[0];
+    const here = (p, lead) => p.notes.some((n) => n.step >= s.from && n.step < s.from + s.bars * row.t.bar && !!n.lead === lead);
+    const front = row.t.parts.filter((p) => here(p, true)).map((p) => name(p.on));
+    const back = [...new Set(row.t.parts.filter((p) => here(p, false)).map((p) => name(p.on)))].filter((n) => !front.includes(n));
+    return `${front.length ? `<b>${front.join(", ")}</b> with ` : ""}${back.join(", ")}`;
+  };
 
   const show = () => {
     for (const [id, { li, t, seconds, time: small }] of rows) {
@@ -66,6 +83,7 @@ setUpPage("tuning up", () => {
       play.setAttribute("aria-pressed", String(mine));
       play.setAttribute("aria-label", `${mine ? "Stop" : "Play"} ${t.name}`);
       if (!mine) small.textContent = time(seconds);
+      if (!mine) { rows.get(id).band.textContent = ""; rows.get(id).said = ""; }
     }
   };
   const start = (id, at = 0) => {
@@ -92,8 +110,13 @@ setUpPage("tuning up", () => {
     const row = rows.get(on);
     if (!row) return;
     const live = sound.deck && sound.deck.id === on;
-    row.time.textContent = live ? `${time(sound.where())} / ${time(row.seconds)}` : "one moment";
-    const at = live ? sound.where() / row.seconds : -1;
+    // The join is a little way into the second time round.
+    let now = live ? sound.where() : 0;
+    if (now >= row.seconds) now -= row.seconds * (1 - row.t.loop / row.steps);
+    row.time.textContent = live ? `${time(now)} / ${time(row.seconds)}` : "one moment";
+    const at = live ? now / row.seconds : -1;
+    const who = live ? playing(row, at * row.steps) : "";
+    if (who !== row.said) { row.said = who; row.band.innerHTML = who; }
     if (Math.abs(at - row.at) > 0.002) { row.at = at; draw(row, at); }
   };
   show();

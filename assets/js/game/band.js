@@ -270,6 +270,16 @@ const DRUMS = {
   t: () => rattle(0.26, [[7200, 3, 1, 0.055], [9800, 5, 0.8, 0.07], [900, 1, 0.5, 0.01]], 17), // a tambourine
   h: () => rattle(0.08, [[7600, 1.6, 1, 0.018]], 18, 0.008), // a shaker
   c: () => rattle(0.2, [[1350, 1.3, 1, 0.006], [1350, 1.3, 1, 0.006, 0.011], [1300, 1.1, 1.2, 0.035, 0.022]], 19), // hands
+  n: () => rattle(0.22, [[1900, 0.8, 1, 0.05], [5200, 0.9, 0.6, 0.06], [210, 1.2, 1.4, 0.03]], 21), // a snare, slack
+  r: () => rattle(0.07, [[2100, 0.8, 1, 0.022], [5200, 0.9, 0.6, 0.02]], 22, 0.004), // one stroke of a roll on it
+  q: () => skin(132, 74, 0.045, 0.5, 0.35, 480, 23), // toms, low and high
+  Q: () => skin(196, 118, 0.04, 0.4, 0.35, 650, 24),
+  w: () => strike(860, [[1, 1, 0.09], [1.6, 0.5, 0.05]], { knock: 0.3, tone: 2200, seed: 25 }), // a wood block
+  x: () => rattle(0.06, [[2600, 5, 1, 0.01], [3900, 4, 0.6, 0.006]], 26), // castanets
+  X: () => rattle(0.05, [[2300, 5, 1, 0.008], [3500, 4, 0.5, 0.005]], 27),
+  o: () => rattle(0.3, [[7800, 1.1, 1, 0.09]], 28, 0.004), // a long shake
+  y: () => strike(3300, [[1, 1, 0.9], [2.41, 0.5, 0.6]], { knock: 0.02, tone: 6000, seed: 29 }), // a triangle
+  z: () => rattle(1.6, [[5200, 0.6, 1, 0.4], [9000, 0.7, 0.8, 0.5], [2400, 0.8, 0.4, 0.2]], 30), // a cymbal
   j: () => rattle(0.4, [[8200, 8, 1, 0.12], [10400, 10, 0.7, 0.1], [6300, 7, 0.6, 0.09]], 20), // little bells
 };
 
@@ -302,6 +312,14 @@ export const BAND = {
   gurdy: { play: (m, s) => blow(m, s, { dark: (k, f) => (1 / k ** 0.8) * (0.3 + bump(f, 900, 500, 0.8)) / (1 + (f / 2200) ** 3), att: 0.1, rel: 0.15, vib: 4, late: 0, sag: 1, many: [[0, 3.1, 0], [7, 2.7, 2, 0.35]] }), pan: 0, room: 0.2, legato: 1 },
   choir: { play: (m, s) => blow(m, s, { dark: aah, att: 0.12, rel: 0.22, vib: 16, late: 0.1, sag: 1, many: [[0, 4.9, 0], [-13, 5.4, 1.7, 0.4], [12, 5.1, 3.9, 0.4], [21, 4.6, 5.2, 0.2]] }), pan: -0.08, room: 0.5, legato: 1 },
   ghosts: { play: (m, s) => blow(m, s, { dark: ooh, att: 0.2, rel: 0.3, vib: 22, late: 0, sag: 1, many: [[0, 4.1, 0], [-15, 4.6, 2.2, 0.4], [14, 3.7, 4.1, 0.35]] }), pan: -0.1, room: 0.6, legato: 1 },
+  fiddle: { play: (m, s) => blow(m, s, { dark: (k, f) => (1 / k ** 0.95) * (0.35 + bump(f, 480, 200, 0.7) + bump(f, 1300, 450, 0.8) + bump(f, 2900, 700, 0.7)) / (1 + (f / 5200) ** 4), att: 0.045, rel: 0.09, vib: 15, late: 0.16, scoop: 18 }), pan: -0.16, room: 0.3, legato: 0.98 },
+  whistle: { play: (m, s) => blow(m, s, { dark: pipe([1, 0.22, 0.1, 0.03]), breath: 0.07, att: 0.018, rel: 0.05, vib: 11, late: 0.2, scoop: 14 }), pan: 0.14, room: 0.34, legato: 0.94 },
+  pan: { play: (m, s) => blow(m, s, { dark: pipe([1, 0.05, 0.2, 0.02, 0.06]), breath: 0.2, att: 0.03, rel: 0.1, vib: 10, late: 0.25, sag: 0.7 }), pan: 0.2, room: 0.4, legato: 0.93 },
+  squeeze: { play: (m, s) => blow(m, s, { dark: (k, f) => (1 / k ** 0.7) * (0.3 + bump(f, 800, 500, 0.8) + bump(f, 2100, 700, 0.5)) / (1 + (f / 3400) ** 4), att: 0.035, rel: 0.06, vib: 0, sag: 0.95, many: [[0, 5, 0], [11, 5, 1.1, 0.7]] }), pan: 0.26, room: 0.22, legato: 0.95 },
+  trumpet: { play: (m, s) => blow(m, s, { dark: (k) => 1 / k ** 1.7, lit: (k, f) => (1 / k ** 0.75) * (0.5 + bump(f, 1400, 700, 1)) / (1 + (f / 4200) ** 3), open: 0.045, att: 0.02, rel: 0.06, vib: 9, late: 0.3, scoop: 20 }), pan: 0.08, room: 0.3, legato: 0.92 },
+  chip: { play: (m, s) => blow(m, s, { dark: (k, f) => (k % 2 ? 1 / k : 0.12 / k) / (1 + (f / 2600) ** 3), att: 0.01, rel: 0.05, vib: 12, late: 0.2, sag: 0.75 }), pan: -0.1, room: 0.2, legato: 0.92 },
+  cittern: { play: (m, s) => pluck(m, s, { bright: 0.93, ring: 3.2, soften: 6200, pick: 0.11, body: [[260, 1.3, 3], [2900, 1.1, 2]], rel: 0.18 }), pan: 0.3, room: 0.18, legato: 1, strum: 0.01 },
+  glass: { play: (m) => strike(hz(m), [[1, 1, 1.1], [3, 0.2, 0.35], [6.1, 0.08, 0.15]], { knock: 0.06, tone: 4200, seed: m }), pan: 0.3, room: 0.42, legato: 1 },
   marimba: { play: (m) => strike(hz(m), [[1, 1, 0.75], [3.93, 0.22, 0.18], [9.2, 0.07, 0.06]], { knock: 0.25, tone: 1500, seed: m }), pan: -0.18, room: 0.22, legato: 1 },
   chime: { play: (m) => strike(hz(m), [[1, 1, 1.5], [2.76, 0.3, 0.7], [5.4, 0.1, 0.25]], { knock: 0.08, tone: 5000, seed: m }), pan: 0.35, room: 0.4, legato: 1 },
   tower: { play: (m) => strike(hz(m), [[0.5, 0.5, 3], [1, 1, 2.6], [1.19, 0.55, 2], [1.5, 0.3, 1.4], [2, 0.6, 1.4], [2.52, 0.2, 0.8], [3.01, 0.18, 0.6], [4.1, 0.1, 0.4]], { knock: 0.2, tone: 2200, seed: m }), pan: -0.2, room: 0.5, legato: 1 },
@@ -366,9 +384,10 @@ function recorded(name, set, midi, secs, ring) {
 
 /* ---------- the hall ---------- */
 
-// Eight echoes feeding each other. It's run round the loop twice and the
-// second lap kept, so the end of the tune is still ringing at the start.
-function hall(send, frames, size = 1) {
+// Eight echoes feeding each other. A tune that goes round from the top is
+// run through twice and the second lap kept, so the end's still ringing at
+// the start. One with an opening only goes through once.
+function hall(send, frames, size, once) {
   const gaps = [1117, 1291, 1433, 1583, 1741, 1889, 2039, 2221].map((g) => Math.round(g * size));
   const lines = gaps.map((g) => new Float32Array(g));
   const at = new Int32Array(8);
@@ -377,7 +396,7 @@ function hall(send, frames, size = 1) {
   const L = new Float32Array(frames);
   const R = new Float32Array(frames);
   const o = new Float32Array(8);
-  for (let lap = 0; lap < 2; lap += 1) {
+  for (let lap = once ? 1 : 0; lap < 2; lap += 1) {
     for (let i = 0; i < frames; i += 1) {
       let sum = 0;
       for (let k = 0; k < 8; k += 1) { dull[k] += (lines[k][at[k]] - dull[k]) * 0.55; o[k] = dull[k] * keep[k]; sum += o[k]; }
@@ -398,7 +417,13 @@ const CEIL = 0.84;
 export function perform(tune, sets) {
   const step = 60 / tune.tempo / 4; // seconds in a sixteenth
   const steps = Math.max(...tune.parts.map((p) => p.steps));
-  const frames = Math.round(steps * step * RATE);
+  // A tune with an opening goes back to where the opening ends. It's played
+  // a few seconds past its end, on into the repeat, and the join is made
+  // there, where both sides of it are the same.
+  const back = tune.loop || 0;
+  const over = back ? Math.min(steps - back, Math.ceil(3 / step)) : 0;
+  const round = Math.round((steps - back) * step * RATE); // once round, in whole samples
+  const frames = Math.round((steps + over) * step * RATE);
   const L = new Float32Array(frames);
   const R = new Float32Array(frames);
   const send = new Float32Array(frames);
@@ -408,7 +433,7 @@ export function perform(tune, sets) {
     const roll = dice(part.on.length * 97 + part.notes.length);
     const tones = part.notes.map((n) => n.midi);
     const mid = tones.reduce((a, b) => a + b, 0) / Math.max(1, tones.length);
-    const pan = ((part.pan ?? who.pan) + 1) * (Math.PI / 4);
+    const pan = (clamp(who.pan * 1.9, -0.72, 0.72) + 1) * (Math.PI / 4); // spread out, so you can tell them apart
     const [gl, gr] = [Math.cos(pan) * Math.SQRT2, Math.sin(pan) * Math.SQRT2];
     let was = -1;
     let nth = 0;
@@ -432,24 +457,28 @@ export function perform(tune, sets) {
       const arch = who.hits ? 1 : clamp(1 + (n.midi - mid) * 0.012, 0.88, 1.12);
       const g = (n.vol / 10) * lean * arch * (1 + roll() * 0.04);
       const late = who.strum ? nth * who.strum : 0;
-      const at = Math.max(0, Math.round((n.step * step + late + (n.step ? Math.abs(roll()) * 0.004 : 0)) * RATE));
-      for (let i = 0; i < d.length; i += 1) {
-        const v = d[i] * g;
-        const j = (at + i) % frames; // what rings past the end belongs at the start
-        L[j] += v * gl;
-        R[j] += v * gr;
-        send[j] += v * who.room;
+      const slip = late + (n.step ? Math.abs(roll()) * 0.004 : 0);
+      const first = Math.round((n.step * step + slip) * RATE);
+      for (const at of n.step >= back && n.step < back + over ? [first, first + round] : [first]) {
+        for (let i = 0; i < d.length; i += 1) {
+          let j = at + i;
+          if (j >= frames) { if (over) break; j %= frames; } // what rings past the end belongs at the start
+          const v = d[i] * g;
+          L[j] += v * gl;
+          R[j] += v * gr;
+          send[j] += v * who.room;
+        }
       }
     }
   }
-  const wet = hall(send, frames, tune.hall || 1);
+  const wet = hall(send, frames, tune.hall || 1, over > 0);
   for (let i = 0; i < frames; i += 1) { L[i] += wet[0][i]; R[i] += wet[1][i]; }
   // A little air on top. The filter gets a run-up from the end of the loop,
   // so the join stays quiet.
   const air = biquad("shelf", 3000, 0.707, 3.5);
   for (const d of [L, R]) {
     const run = new Float32Array(frames + 512);
-    run.set(d.subarray(frames - 512));
+    if (!over) run.set(d.subarray(frames - 512));
     run.set(d, 512);
     d.set(filter(run, air).subarray(512));
   }
@@ -461,5 +490,5 @@ export function perform(tune, sets) {
     const a = Math.abs(v);
     if (a > 0.6) { squeezed += 1; d[i] = Math.sign(v) * (0.6 + (CEIL - 0.6) * Math.tanh((a - 0.6) / (CEIL - 0.6))); } else d[i] = v;
   }
-  return { chans: [L, R], frames, rate: RATE, seconds: frames / RATE, squeezed: squeezed / (2 * frames), gain };
+  return { chans: [L, R], frames, rate: RATE, from: over ? (frames - round) / RATE : 0, to: frames / RATE, squeezed: squeezed / (2 * frames), gain };
 }
