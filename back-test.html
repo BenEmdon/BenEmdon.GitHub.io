@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Pictures</title><style>body{margin:0;background:#222;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;align-items:flex-start}#e:empty{display:none}canvas{image-rendering:pixelated;display:block}</style><pre id="e"></pre><script type="module">
+import { Look } from "./assets/js/game/look.js?v=k3";
+addEventListener("error", (e) => (document.getElementById("e").textContent += e.message)); addEventListener("unhandledrejection", (e) => (document.getElementById("e").textContent += e.reason));
+const P = new URLSearchParams(location.search), z = +(P.get("z") || 2), list = (P.get("show") || "title").split(","); await Look.load();
+const V = list.map((s) => { const [n, w, h, f, foe, who] = s.split(":"); const c = document.createElement("canvas"); c.width = +w || 480; c.height = +h || 300; c.style.width = c.width * z + "px"; document.body.append(c); return { n, c, x: c.getContext("2d"), f: +f, foe: (foe || "").split("!").filter(Boolean), who: who || "her" }; });
+await Look.want(V.flatMap((v) => [...v.foe.map((f) => "fight/" + f), "fight/hero-" + v.who]));
+const draw = (t) => { for (const { n, c, x, f, foe, who } of V) { const w = c.width, h = c.height; x.imageSmoothingEnabled = false; if (n === "title") Look.title(x, t, { w, h, logo: true, hero: (cx, a, b, s) => Look.draw(cx, "map/hero-" + who, a, b, { dir: "up", act: "stand" }) }); else { const fl = f || Math.round(h * 0.6); Look.back(x, n, t, { w, h, floor: fl }); if (foe.length) { Look.draw(x, "fight/hero-" + who, Math.round(w * 0.24), fl + 52, { act: "idle", t }); foe.forEach((q, i) => Look.draw(x, "fight/" + q, Math.round(w * (0.72 + (i - (foe.length - 1) / 2) * 0.24)), fl + 46 + (i % 2) * 12, { act: "idle", t: t + i * 300 })); } } } };
+const go = (t) => { draw(t); requestAnimationFrame(go); }; go(+P.get("t") || 0); window.at = draw;
+</script>

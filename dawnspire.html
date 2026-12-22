@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>The Long Road to Dawnspire</title>
+    <meta name="description" content="A small game about a very long road. The light's out. It's complicated. Bring a roll." />
+    <!-- Unlisted while it's being built. -->
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#1d1838" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/css/fonts.css" />
+    <link rel="stylesheet" href="assets/css/fights.css?v=k3" />
+    <link rel="stylesheet" href="assets/css/dawnspire.css?v=k3" />
+  </head>
+  <body>
+    <main id="game" class="dw" data-game tabindex="-1" aria-label="The Long Road to Dawnspire">
+      <div class="dw-stage" data-stage>
+        <canvas data-canvas width="176" height="192" aria-hidden="true"></canvas>
+        <div class="dw-tags" data-tags></div>
+        <div class="dw-bubbles" data-bubbles aria-hidden="true"></div>
+        <div class="dw-hud" data-hud hidden>
+          <span class="dw-hp"><i data-hpfill></i><b><span class="sr-only">hit points </span><span data-hp></span></b></span>
+          <span class="dw-coins"><b data-coins>0</b> coins</span>
+          <span class="dw-where" data-where></span>
+        </div>
+        <p class="dw-banner" data-banner hidden></p>
+        <p class="dw-flash" data-flash hidden></p>
+        <p class="dw-toast" data-toast hidden></p>
+        <p class="dw-words" data-words hidden></p>
+        <h1 class="dw-name dw-name--road" data-titled hidden><small>The Long Road to</small>Dawnspire</h1>
+      </div>
+      <div class="dw-bar" data-bar hidden>
+        <button type="button" class="lf-btn lf-btn--go dw-do" data-prompt hidden></button>
+        <button type="button" class="lf-btn lf-btn--sm" data-map hidden>map</button>
+        <button type="button" class="lf-btn lf-btn--sm" data-deck hidden>deck</button>
+        <button type="button" class="lf-btn lf-btn--sm" data-torch hidden aria-pressed="false">torch</button>
+        <button type="button" class="lf-btn lf-btn--sm" data-pebble hidden>pebble</button>
+      </div>
+      <button type="button" class="dw-sound" data-sound aria-pressed="true" aria-label="Sound">sound on</button>
+      <div class="dw-sheet" data-sheet hidden role="dialog" aria-modal="true"><div class="dw-sheet__in" data-sheetin></div></div>
+      <p class="sr-only" data-live aria-live="polite"></p>
+    </main>
+    <noscript><p style="color:#fff;font:16px sans-serif;padding:2em">This one needs JavaScript. Sorry. It's a game.</p></noscript>
+    <script type="module" src="assets/js/dawnspire.js?v=k3"></script>
+  </body>
+</html>

@@ -28,7 +28,7 @@
   score.js explains the shorthand.
 */
 
-import { song, shelf, play, pad, bass, under, same, thread, answer, beat, bend, jingle, tuneSteps } from "./score.js?v=n9";
+import { song, shelf, play, pad, bass, under, same, thread, answer, beat, bend, jingle, tuneSteps } from "./score.js?v=k3";
 
 export { tuneSteps };
 
@@ -181,7 +181,7 @@ const town = () => {
   const CB = "Cmaj7 Bm7 Am7 Gadd9 | Cmaj7 Bm7,E7 Am7 D7sus4,D7";
   const STROLL = ["0/2' -/2 u/2' -/2 1/2' -/2 u/2' -/2", "0/2' -/2 u/2' -/2 1/2' -/2 u/2' u/2'"];
   const M = { b: "bb", e: "eb", "f#": "f", "g#": "g" };
-  const DA = [bend(A, M), "Gm Cm6 Gm/Bb,F Dm | Gm/Bb Cm6,Gm Gm/Bb,Dm Gm"];
+  const DA = [bend(A, M), "Gm Cm7 Gm/Bb,F Dm | Ebmaj7 Cm7,Gm Gm/Bb,Dm Gm"];
   return song({
     name: "Almost Everybody", where: "The towns along the road", by: "New", tempo: 108, bar: 16, mode: "G A B C D E F#",
     full: [
@@ -193,7 +193,7 @@ const town = () => {
     ],
     dark: {
       intro: "Gm Dm", mode: "G A Bb C D Eb F",
-      parts: [DA, DA, [bend(B, M), "Eb Dm Cm7 Gm | Eb Gm,Gm,Gm,Cm Cm6 Dm"], DA],
+      parts: [DA, DA, [bend(B, M), "Ebmaj7 Dm Cm7 Gm | Ebmaj7 Gm Am7b5 Dm"], DA],
       step: ["R/2' -/6 V/2' -/6"], creep: ["R/2' -/2 R/2' -/2 V/2' -/2 w/2' -/2"], heart: "K--K------------",
       colour: ["marimba", 5, play(["-/8 5/2' 4/2' -/4", "-/16"])],
     },
@@ -235,7 +235,7 @@ const seaside = () => {
     dark: {
       intro: "Gm F Gm F,D7", mode: "G A Bb C D Eb F",
       parts: [DA, DA, [bend(B, M), "Ebmaj7 Dm Cm7 Gm | Am7b5 Gm Cm7 D7sus4,D7"], DA, [C.replace("e/8 d/2 c/2", "eb/8 d/2 c/2").replace("e/6 g/6", "eb/6 g/6").replace("b4/4 a/2", "bb4/4 a/2"), "F Cm/Eb Gm/D Gm/Bb | F Cm/Eb Ebmaj7 D7sus4,D7"]],
-      step: ["R/2' -/10", "R/2' -/4 V/2' -/4"], creep: ["R/2' R/2' -/2 V/2' -/4"], heart: "K-K---------",
+      step: ["R/2' -/10", "R/2' -/4 V/2' -/4"], creep: ["R/2' R/2' -/2 V/2' -/2 w/2'"], heart: "K-K---------",
       colour: ["lute", 5, play(["-/2 1/2 2/2 3/2 2/2 -/2", "-/12"])],
     },
     few: [
@@ -591,10 +591,10 @@ const cellars = () => {
   const CB = "Am Fm/Ab Gm A7 | Dm9 Bbdim7 Am/E E7";
   const WET = ["0/2 1/2 2/2 4/2 3/2 2/2 1/2 2/2", "0/2 2/2 3/2 5/2 4/2 3/2 2/2 1/2"];
   const M = { b: "bb" };
-  const DA = [bend(A, M, [2]), "Am Fmaj7 Bb/D,Bb/D,Bb/D,F/A E7sus4,E7 | Am7 C/G Am E7sus4,E7"];
-  const DZ = [bend(Z, M, [2]), "Am Fmaj7/A Bb/D,Bb/D,Bb/D,F/A E7sus4,E7/G# | Am7/G C/G Am7,E7sus4 Am"];
+  const DA = [bend(A, M, [1, 2]), "Am Fmaj7 Bb/D E7sus4,E7 | Am7 C/G Am,Fmaj7 E7sus4,E7"];
+  const DZ = [bend(Z, M, [1, 2]), "Am Fmaj7/A Bb/D E7sus4,E7/G# | Am7/G C/G Fmaj7,E7sus4 Am"];
   return song({
-    name: "What the Drain Said", where: "The cellars", by: "New", tempo: 84, bar: 16, mode: "A B C D E F G", hall: 1.5, fight: "duel", calm: true,
+    name: "What the Drain Said", where: "The cellars, and the buried ruins", by: "New", tempo: 84, bar: 16, mode: "A B C D E F G", hall: 1.5, fight: "duel", calm: true,
     full: [
       { intro: true, chords: "Amadd9 Fmaj7/A", band: { dulcimer: [8, play(WET)], glass: [5, play("-/10 6/2 5/4", { 2: "-/6 7/2 6/8" })], drum: [2, beat("b---------w---w-")] } },
       { chords: CA, band: { pan: [10, A], dulcimer: [8, play(WET)], cello: [7, thread(46, 60)], glass: [5, play(["-/10 6/2 5/4", "-/14 7/2", "-/6 5/2 6/8", "-/16"])], drum: [2, beat(["b---------w---w-", "b-----w-------w-"])] } },
@@ -604,7 +604,7 @@ const cellars = () => {
     ],
     dark: {
       intro: "Am Fmaj7/A", mode: "A B C D E F G",
-      parts: [DA, DZ, [B, "Am Fm/Ab Gm A7 | Dm A7/C# Am/E E7", "D E F G A Bb C"], DZ],
+      parts: [DA, DZ, [B, CB, "D E F G A Bb C"], DZ],
       step: ["R/2' -/14", "R/2' -/6 V/2' -/6"], creep: ["R/2' R/2' -/6 V/2' -/4"], heart: "KK--------------",
       colour: ["dulcimer", 5, play(["-/4 2/2 4/2 3/8", "-/16"])],
     },
@@ -646,7 +646,7 @@ const tower = () => {
     dark: {
       intro: "Am Gm/Bb Cmaj7 E7sus4,E7", mode: "A B C D E F G",
       parts: [DA, DA, [bend(B, M, [1, 2, 3, 5, 6]), "Fmaj7 Gm Em7b5 Am7 | Dm7 Gm Cmaj7,Fmaj7 Bm7b5,E7"], DA, [TOP, "Fmaj7 G6 E7sus4 E7"]],
-      step: ["R/2' -/6 R/2' -/6", "R/2' -/6 V/2' -/6"], creep: ["R/2' -/2 V/2' -/2 R/2' -/6"], heart: "K--K------------",
+      step: ["R/2' -/6 R/2' -/6", "R/2' -/6 V/2' -/6"], creep: ["R/2' -/2 V/2' -/2 R/2' -/2 w/2' -/2"], heart: "K--K----K-------",
       colour: ["dulcimer", 5, play(["-/8 2/1 3/1 4/1 5/1 4/4", "-/16"])],
     },
     few: [
@@ -950,7 +950,7 @@ const cave = () => {
       { chords: CA, band: { glass: [10, A], ghosts: [6, pad(55, 70, 2)], harp: [5, play(DRIP)], cello: [5, thread(45, 57)] } },
       { chords: CB, band: { glass: [10, B], ghosts: [6, pad(55, 70, 3)], marimba: [5, play(DRIP)], cello: [6, thread(45, 57)], harp: [5, play(["0/4 2/4 3/4 4/4", "-/16"])] } },
     ],
-    dark: { parts: [[bend(A, M), "Amadd9 Am Gm7 Gm7 Bbmaj7 Bbmaj7 Am Am"], [bend(B, M), "Fmaj7 Gm Am7 Am7 Fmaj7 Am7/E Dm Am"]], mode: "A Bb C D E F G",
+    dark: { parts: [[bend(A, M), "Amadd9 Am Gm7 Gm7 Bbmaj7 Bbmaj7 Am Am"], [bend(B, M), "Fmaj7 Gm Am7 C7 Fmaj7 Am7/E Dm Dm"]], mode: "A Bb C D E F G",
       step: ["R/2' -/14"], creep: ["R/2' -/6 R/2' -/6"], heart: "K--K------------", colour: ["marimba", 4, play(DRIP)] },
     few: [
       { chords: CA, band: { glass: [10, A], ghosts: [6, pad(55, 70, 2)], marimba: [5, play(DRIP)] } },

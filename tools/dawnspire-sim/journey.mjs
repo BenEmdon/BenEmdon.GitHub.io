@@ -2,7 +2,7 @@
 import { K, F, R, Fight, Roof, mulberry32, hash, careless, learning, sensible, strong } from "./bots.mjs";
 
 const G = process.env.GAME || new URL("../../assets/js/game", import.meta.url).pathname;
-const { PAY, PRICE } = await import(`${G}/loot.js?v=k2`);
+const { PAY, PRICE } = await import(`${G}/loot.js?v=k3`);
 
 export const THEMES = {
   burn: ["match", "torch", "coals", "flare", "kindling", "stoke", "brazier", "bonfire", "imp", "firewater", "cracker", "creep", "longburn"],

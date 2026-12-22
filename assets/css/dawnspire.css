@@ -1,0 +1,110 @@
+/*
+  The Long Road to Dawnspire: the page it lives on, and the words over
+  the map. The colours and buttons are the fights' (fights.css), so the
+  whole thing looks like one game.
+*/
+html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.dw { position: fixed !important; inset: 0; margin: auto; display: flex; flex-direction: column; max-width: 195vh; background: #14102a; outline: none; font-size: 16px; }
+.dw-stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; background: #0b0a14; touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.dw-stage > canvas { position: absolute; left: 0; top: 0; max-width: none; }
+.dw.is-throwing .dw-stage { cursor: crosshair; }
+.dw p, .dw h1, .dw h2 { margin: 0; }
+
+/* ---------- over the picture ---------- */
+.dw-hud { position: absolute; z-index: 3; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 96px 8px 8px; pointer-events: none; font-size: 14px; }
+.dw-hud > * { background: rgba(29, 24, 56, 0.78); border-radius: 8px; padding: 2px 9px; line-height: 22px; white-space: nowrap; }
+.dw-hud .dw-hp { position: relative; width: 104px; padding: 0; height: 22px; overflow: hidden; border: 2px solid var(--ink); background: #120e26; }
+.dw-hp i { position: absolute; left: 0; top: 0; bottom: 0; background: #58b26b; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35); transition: width 0.25s; }
+.dw-hud.is-low .dw-hp i { background: var(--coral); }
+.dw-hp b { position: relative; display: block; text-align: center; font-size: 12px; line-height: 19px; text-shadow: 0 1px 0 #120e26, 0 0 3px #120e26; }
+.dw-coins b { color: var(--sun); }
+.dw-where { overflow: hidden; text-overflow: ellipsis; min-width: 0; color: #d5cdf0; }
+
+.dw-bubbles, .dw-tags { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.dw-bubble { position: absolute; left: 0; top: 0; max-width: min(250px, 72%); padding: 6px 11px 7px; border-radius: 12px; background: var(--cream); color: var(--ink); border: 2px solid var(--ink); font-size: 16px; line-height: 1.28; text-wrap: balance; animation: dw-pop 0.14s steps(3); }
+.dw-bubble::after { content: ""; position: absolute; left: calc(var(--tail, 50%) - 6px); bottom: -8px; width: 10px; height: 10px; background: var(--cream); border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+@keyframes dw-pop { from { scale: 0.8; } }
+.dw-tag { position: absolute; left: 0; top: 0; padding: 3px 9px 4px; border-radius: 8px; background: rgba(29, 24, 56, 0.86); font-size: 14px; line-height: 1.2; text-align: center; }
+.dw-tag small { display: block; color: #cfc6ee; font-size: 12px; }
+
+.dw-toast { position: absolute; z-index: 4; left: 50%; bottom: 14px; transform: translateX(-50%); width: max-content; max-width: min(440px, calc(100% - 24px)); padding: 7px 14px; border-radius: 10px; background: rgba(29, 24, 56, 0.92); color: var(--cream); text-align: center; text-wrap: balance; pointer-events: none; box-sizing: border-box; }
+.dw-banner { position: absolute; z-index: 4; left: 0; right: 0; top: 26%; padding: 12px 16px; background: rgba(29, 24, 56, 0.86); text-align: center; pointer-events: none; }
+.dw-banner strong { display: block; font-size: 24px; color: var(--sun); }
+.dw-banner span { color: #e4dcf8; }
+.dw-flash { position: absolute; z-index: 5; left: 0; right: 0; top: 34%; text-align: center; font-size: clamp(26px, 7vw, 44px); font-weight: 700; color: var(--cream); -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; pointer-events: none; animation: dw-pop 0.14s steps(3); }
+.dw-words { position: absolute; z-index: 5; left: 0; right: 0; bottom: 12%; text-align: center; font-size: clamp(18px, 4.6vw, 28px); pointer-events: none; }
+.dw-words span { display: block; -webkit-text-stroke: 5px #0b0a14; paint-order: stroke fill; animation: dw-pop 0.14s steps(3); }
+
+.dw-name { font-size: clamp(44px, 13vw, 96px); line-height: 0.95; font-weight: 700; letter-spacing: -0.02em; text-align: center; color: var(--cream); -webkit-text-stroke: 10px var(--ink); paint-order: stroke fill; }
+.dw-name small { display: block; font-size: 0.34em; letter-spacing: 0; margin-bottom: 0.2em; color: var(--sun); -webkit-text-stroke-width: 7px; }
+.dw-name--road { position: absolute; z-index: 5; left: 0; right: 0; top: 14%; pointer-events: none; }
+
+.dw-sound { position: absolute; z-index: 6; right: 8px; top: calc(8px + env(safe-area-inset-top)); height: 26px; padding: 0 9px; border: 0; border-radius: 8px; background: rgba(29, 24, 56, 0.78); color: #d5cdf0 !important; font-size: 12px !important; }
+.dw:has(.lf) .dw-sound { display: none; }
+
+/* ---------- the row underneath ---------- */
+.dw-bar { flex: none; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; min-height: 40px; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); background: var(--night); border-top: 2px solid var(--night-3); }
+.dw-bar .lf-btn { min-height: 40px; font-size: 15px !important; }
+.dw-bar .lf-btn--sm { background: var(--night-2); color: var(--cream) !important; border-color: var(--night-3); }
+.dw-bar .lf-btn[aria-pressed="true"] { background: var(--sun); color: var(--ink) !important; }
+.dw-do { margin-right: auto; }
+.is-throwing [data-pebble] { background: var(--sun) !important; color: var(--ink) !important; }
+
+/* Somebody else has the picture. */
+.is-quiet .dw-hud, .is-quiet .dw-bar, .is-quiet .dw-toast, .is-quiet .dw-banner, .is-quiet .dw-bubbles, .is-quiet .dw-tags { visibility: hidden; }
+
+/* ---------- screens ---------- */
+.dw-sheet { position: absolute; z-index: 10; inset: 0; display: grid; place-items: center; padding: 16px; overflow: auto; background: rgba(20, 16, 42, 0.62); }
+.dw-sheet__in { width: min(100%, 460px); text-align: center; }
+.dw-sheet h2 { font-size: 24px; margin-bottom: 12px; }
+.dw-sheet p + p { margin-top: 8px; }
+.dw-sheet.is-title { background: none; place-items: end center; padding-bottom: max(2vh, 14px); }
+.dw-sheet.is-title .dw-list { margin-top: 0; }
+.is-title .lf-btn { font-size: 19px !important; min-width: 220px; min-height: 48px; }
+.is-title .lf-btn small { display: block; font-size: 13px; opacity: 0.85; }
+.dw-hint { margin-top: 14px !important; color: #e4dcf8; }
+.is-title .dw-hint { display: inline-block; padding: 3px 12px; border-radius: 8px; background: rgba(29, 24, 56, 0.72); }
+.dw-list { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 14px; }
+.dw-big { font-size: 19px; }
+.is-who, .is-over { background: rgba(20, 16, 42, 0.9); }
+.dw-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dw-who, .dw-mode { padding: 8px 10px 10px; border: 3px solid var(--night-3); border-radius: 12px; background: var(--night-2); }
+.dw-who canvas { display: block; margin: -14px auto 0; }
+.dw-mode b { display: block; }
+.dw-mode span { font-size: 13px; color: #cfc6ee; }
+.dw-who.is-on, .dw-mode.is-on { border-color: var(--sun); background: var(--night-3); }
+.dw-necks { display: flex; justify-content: center; gap: 10px; margin: 14px 0; }
+.dw-necks button { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 3px solid var(--night-3); background: var(--c); }
+.dw-necks .is-on { border-color: var(--cream); box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--sun); }
+.dw-seed { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin: 14px 0; font-size: 14px; color: #cfc6ee; }
+.dw-seed input { width: 11em; padding: 7px 10px; border: 2px solid var(--night-3); border-radius: 8px; background: #120e26; color: var(--cream); font: inherit; font-size: 16px; }
+.dw .lf-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+
+.dw-letter { display: block; width: min(100%, 340px); margin: 0 auto; padding: 34px 26px 30px; border: 2px solid var(--ink); border-radius: 3px; background: linear-gradient(168deg, #fffaf0 0 49.6%, #eadfc4 49.6% 50.2%, #f8efdb 50.2%); color: var(--ink) !important; font-size: 21px !important; line-height: 1.4 !important; text-align: center; rotate: -2deg; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.3); animation: dw-unfold 0.3s steps(5); }
+.dw-letter span { display: block; }
+.dw-letter span + span { margin-top: 0.5em; }
+.dw-letter small { display: block; margin-top: 1em; font-size: 14px; color: #8a7c98; }
+.dw-letter.is-small { rotate: 1.5deg; padding-block: 26px; }
+@keyframes dw-unfold { from { scale: 1 0.1; } }
+
+.dw-map { width: min(100%, 330px); margin: 0 auto; padding: 22px 24px; border: 2px solid var(--ink); border-radius: 3px; background: #f6ead0; color: var(--ink); rotate: -1deg; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.3); box-sizing: border-box; }
+.dw-map ol { list-style: none; margin: 0 0 14px; padding: 0; text-align: left; }
+.dw-map li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.dw-map li + li::before { content: ""; position: absolute; left: 7px; top: -11px; height: 20px; border-left: 3px dotted #b89c78; }
+.dw-map li.is-done b { color: #8a7a5c; }
+.dw-map em { font-style: normal; font-size: 13px; padding: 0 7px; border-radius: 7px; background: var(--coral); color: #fff; }
+.dw-map em.is-lit { background: var(--sun); color: var(--ink); }
+.dw-dot { flex: none; width: 17px; height: 17px; border-radius: 50%; border: 2px solid var(--ink); box-sizing: border-box; background: #9eb862; z-index: 1; }
+.dw-dot--desert { background: #ecc070; } .dw-dot--seaside { background: #58b4c8; } .dw-dot--forest { background: #4c8450; } .dw-dot--field { background: #d8c860; } .dw-dot--halls { background: #b8605c; } .dw-dot--cellars { background: #6c7490; } .dw-dot--dawnspire { background: #5c5088; }
+.dw-him { width: 40px; margin-left: auto; fill: none; stroke: #5b4790; stroke-width: 1.7; stroke-linecap: round; overflow: visible; }
+.dw-map p { font-size: 14px; margin-bottom: 14px; }
+
+.dw-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 0; }
+.dw-stats div { padding: 8px 4px; border-radius: 10px; background: var(--night-2); }
+.dw-stats dt { font-size: 12px; color: #cfc6ee; }
+.dw-stats dd { margin: 2px 0 0; font-weight: 700; }
+
+@media (max-height: 460px) { .dw-bar { padding-block: 5px; } .dw-bar .lf-btn { min-height: 34px; } }
+@media (prefers-reduced-motion: reduce) { .dw *, .dw *::before, .dw *::after { animation: none !important; transition: none !important; } }
