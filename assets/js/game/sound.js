@@ -59,7 +59,7 @@ const MUTED = "lamplight-quiet"; // where the sound button's last answer is kept
 // or in tunes.js keeps whatever's on.
 const PLACES = {
   home: "kingdom", wick: "kingdom", nearly: "town", lowdamp: "town", underbough: "town", lastorders: "town",
-  dunes: "desert", ruins: "cellars", beach: "seaside", field: "meadow", bigfield: "meadow", raft: "field", river: "field",
+  dunes: "desert", ruins: "desert", tide: "seaside", water: "seaside", beach: "seaside", field: "meadow", bigfield: "meadow", raft: "field", river: "field",
   quiet: "camp", rest: "camp", shrine: "camp", side: "cave", gardens: "grounds", castle: "halls", spire: "tower", dawnspire: "tower",
   landlord: "boss", captain: "boss", tangle: "boss", undertow: "boss", pond: "pondman", asleep: "rest", driven: "gone", ending: "won",
 };
@@ -218,8 +218,11 @@ export class Sound {
     else this.ctx.resume().catch(() => {});
   }
 
-  // Where we are: anything in PLACES, or a tune's own name.
-  scene(place) {
+  // Where we are: anything in PLACES, or a tune's own name. Or a whole
+  // room, and it works out which: a town has the towns' tune wherever it
+  // is, and so has somewhere quiet, and everywhere else has its area's.
+  scene(where) {
+    const place = where && typeof where === "object" ? { town: "town", quiet: "quiet", cave: "cave", side: "side", home: "home" }[where.type] || where.area : where;
     let name = place;
     if (place) {
       const key = String(place).toLowerCase().replace(/[^a-z]/g, "");

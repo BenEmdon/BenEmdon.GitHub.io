@@ -10,7 +10,7 @@
 import { Surface, IDX, bayer, grain } from "./pixels.js?v=k2";
 import { boom, ULTS, HUES } from "./fx.js?v=k2";
 import * as art from "./art.js?v=k2";
-import { one, place, picture, long, make, LIT, surface, TALL } from "./figures.js?v=k2";
+import { one, body, place, picture, long, make, LIT, surface, TALL } from "./figures.js?v=k2";
 import { CARDS } from "./cards.js?v=k2";
 
 const hex = (k) => { const v = LIT[IDX[k]]; return `rgb(${v & 255},${(v >> 8) & 255},${(v >> 16) & 255})`; };
@@ -18,18 +18,36 @@ const colours = new Map();
 export const col = (k) => { if (!colours.has(k)) colours.set(k, hex(k)); return colours.get(k); };
 export const hue = (t) => HUES[t || "plain"] || HUES.plain;
 
+// How many cells wide and tall the picture has to be for these ones.
+const bodies = (foes) => (foes.length ? foes : [{ id: "ogre" }]).map((f) => body("foe", f.id));
+export function room(foes, shape) {
+  const b = bodies(foes);
+  const wide = b.reduce((n, o) => n + o.l + o.r, 0);
+  const tall = Math.max(...b.map((o) => (o.tall > 140 ? Math.min(o.tall, 160) - 24 : o.tall))); // big ones may fill the sky
+  // On a tall screen they stand behind you and may overlap a little.
+  return shape < 1.05 ? [b.length === 1 ? Math.min(195, wide * 0.94) : wide * 0.72, tall + 110] : [104 + wide * 0.86 + 10, tall + 30];
+}
+
 // under: how many cells to leave below their feet for a name and a bar.
 export function layout(w, h, foes, boss = false, under = 30) {
   const tall = h > w * 0.95;
-  const floor = Math.round(h * (tall ? 0.38 : 0.5));
-  if (tall) {
-    const y = Math.round(h * (boss ? 0.58 : 0.55));
-    const at = boss && foes === 1 ? [[0.64, y + 6]] : foes === 1 ? [[0.66, y]] : foes === 2 ? [[0.42, y - 6], [0.8, y + 6]] : [[0.27, y - 8], [0.56, y + 8], [0.85, y - 4]];
-    return { tall, floor, foes: at.map(([a, b]) => [Math.round(w * a), b]), hero: [Math.round(w * 0.17), h - 5], pals: [0.4, 0.57, 0.74, 0.91, 0.5].map((a, i) => [Math.round(w * a), h - (i === 4 ? 26 : 8 + (i % 2) * 7)]) };
-  }
-  const y = h - under - 4;
-  const at = foes === 1 ? [[0.74, y]] : foes === 2 ? [[0.62, y - 10], [0.84, y]] : [[0.55, y - 14], [0.72, y], [0.89, y - 12]];
-  return { tall, floor, foes: at.map(([a, b]) => [Math.round(w * a), b]), hero: [Math.round(w * 0.14), h - 10], pals: [0.27, 0.36, 0.45, 0.31, 0.4].map((a, i) => [Math.round(w * a), h - 12 - (i > 2 ? 20 : (i % 2) * 7)]) };
+  const b = bodies(foes);
+  const left = tall ? 4 : Math.max(104, Math.round(w * 0.22));
+  const right = w - (tall ? 4 : 10);
+  const wide = b.reduce((n, o) => n + o.l + o.r, 0);
+  // Side by side if there's room, closer together if there isn't.
+  const space = right - left;
+  const slack = space - wide;
+  const between = b.length > 1 ? Math.min(26, slack / (b.length - 1)) : 0;
+  let x = b.length > 1 ? (slack > 0 ? right - wide - between * (b.length - 1) - (tall ? Math.max(0, slack - between * (b.length - 1)) / 2 : Math.max(0, slack - between * (b.length - 1)) * 0.35) : left) : Math.max(left, tall ? w * 0.6 - wide / 2 : left + slack * 0.6);
+  if (b.length === 1 && x + wide > right) x = right - wide;
+  const most = Math.max(...b.map((o) => o.tall));
+  const y = tall ? Math.max(most + 26, Math.min(Math.round(h * 0.55), h - under - 90)) : h - under - 2;
+  const at = b.map((o, i) => { const c = x + o.l; x += o.l + o.r + between; return [Math.round(c), y - (b.length > 1 && i % 2 === 0 ? (tall ? 10 : 7) : 0)]; });
+  const gap = b.length > 1 ? Math.min(...at.slice(1).map((p, i) => p[0] - at[i][0])) : 200;
+  const floor = Math.round(tall ? Math.min(h * 0.42, y - 34) : Math.min(h * 0.54, y - 30));
+  if (tall) return { tall, floor, gap, foes: at, hero: [Math.round(w * 0.19), h - 5], pals: [0.42, 0.58, 0.74, 0.9, 0.5].map((a, i) => [Math.round(w * a), h - (i === 4 ? 26 : 8 + (i % 2) * 7)]) };
+  return { tall, floor, gap, foes: at, hero: [Math.round(Math.min(w * 0.13, 70)), h - 10], pals: [0.25, 0.33, 0.41, 0.29, 0.37].map((a, i) => [Math.round(w * a), h - 10 - (i > 2 ? 22 : (i % 2) * 7)]) };
 }
 
 export class FightView {
@@ -63,7 +81,7 @@ export class FightView {
 
   draw(m, tick) {
     const { ctx, w, h } = this;
-    const at = layout(w, h, Math.max(1, m.foes.length), m.boss, m.under);
+    const at = layout(w, h, m.foes, m.boss, m.under);
     m.at = at;
     const sh = m.shake > 0 ? Math.min(6, Math.ceil(m.shake / 3)) : 0;
     const jx = sh ? Math.round(Math.sin(tick * 2.3) * sh) : 0;
@@ -134,7 +152,10 @@ export class FightView {
     if (a) {
       const u = Math.min(1, ms / (a.long || 1));
       if (act === "wind") push = 5 * u;
-      if (act === "attack") push = -18 * (1 - Math.max(0, (u - 0.4) / 0.6)) * (u < 0.12 ? u / 0.12 : 1);
+      if (act === "attack") {
+        const go = (1 - Math.max(0, (u - 0.4) / 0.6)) * (u < 0.12 ? u / 0.12 : 1);
+        if (at.tall) { push = Math.max(-14, Math.min(14, (at.hero[0] - x0) / 5)) * go; lift += 20 * go; } else push = -18 * go;
+      }
       if (act === "hurt") push = 6 * (1 - u) + (u < 0.5 && (tick >> 1) % 2 ? 2 : 0);
       if (act === "ult") push = -10 * Math.sin(u * Math.PI);
       if (f.up) lift *= act === "attack" ? 0.3 : 1;
@@ -145,7 +166,7 @@ export class FightView {
     this.shade(x0, by, f.boss ? 46 : 26);
     const tall = one(ctx, { kind: "foe", id: f.id, act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.types && f.types[0], state: { guard: f.guard, lit: f.lit, indoors: f.indoors }, gone: f.gone }, x0 + push + sway, by + lift);
     if (a && a.act === "hurt" && a.age < 5) one(ctx, { kind: "foe", id: f.id, act, t: ms, mad: f.raging, type: f.types && f.types[0], tint: f.tint || "bone4" }, x0 + push + sway, by + lift);
-    f.tall = f.tall || Math.min(tall, TALL(f.id) + 30);
+    f.tall = f.tall || body("foe", f.id).tall || tall;
     f.top = by + lift - f.tall;
     f.mid = by + lift - Math.round(f.tall * 0.5);
     if (f.lit && f.types && f.types.includes("shadow")) for (let n = 0; n < 10; n += 1) { const z = n * 0.63 + tick / 40; this.rect(x0 + Math.cos(z) * 34, f.mid + Math.sin(z) * f.tall * 0.55, 2, 2, n % 2 ? "glow4" : "gold4"); }

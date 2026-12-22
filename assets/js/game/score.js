@@ -149,7 +149,7 @@ export const pad = (lo = 55, hi = 74, n = 3) => (room) => {
 
 // The bass. R is the chord's lowest note, V its fifth, O the octave, T the
 // third, and w is the step that leads to wherever it's going next.
-export const bass = (bars, own = {}, { lo = 33, hi = 47 } = {}) => (room) => {
+export const bass = (bars, own = {}, { lo = 33, hi = 47, calm = false } = {}) => (room) => {
   let at = (lo + hi) / 2 - 1;
   const floor = room.spans.map(({ step, len, c }) => {
     let m = lo;
@@ -166,7 +166,7 @@ export const bass = (bars, own = {}, { lo = 33, hi = 47 } = {}) => (room) => {
         const i = floor.findIndex((f) => step >= f.step && step < f.step + f.len);
         const { c, m } = floor[i];
         let midi = m;
-        if (who === "V") midi = near(c.fifth, m);
+        if (who === "V") midi = calm && mod(c.fifth - c.root) !== 7 ? near(c.color[0], m) : near(c.fifth, m);
         else if (who === "O") midi = m + 12;
         else if (who === "T") midi = near(c.color[0] ?? c.fifth, m);
         else if (who === "w") {
@@ -174,6 +174,8 @@ export const bass = (bars, own = {}, { lo = 33, hi = 47 } = {}) => (room) => {
           const set = scaleOver(c, room.scale);
           midi = to === m ? near(c.fifth, m) : walk(to, to > m ? -1 : 1, set);
           if (midi === m && Math.abs(to - m) > 1) midi = to + (to > m ? -1 : 1);
+          // Nothing that creeps up by half a step, if it's meant to be calm.
+          if (calm && Math.abs(to - midi) === 1 && to !== m) midi = m;
           // Not next door to whatever the tune's holding.
           const rubs = (p) => room.lead.some((l) => l.step < step + len && l.step + l.len > step && [1, 11].includes(mod(l.midi - p)));
           if (rubs(midi)) midi = [near(c.fifth, m), m].find((p) => !rubs(p)) ?? m;
@@ -280,6 +282,7 @@ export const beat = (rows, own = {}) => (room) => {
 // How long each sort of player's notes last, in seconds, if they don't last
 // as long as they're written.
 const FADES = { drum: 0.05, marimba: 0.12, pizz: 0.12, glass: 0.25, kettle: 0.2, tower: 0.7, lute: 0.4, oud: 0.3, cittern: 0.4, harp: 0.45, piano: 0.6, oldpiano: 0.6, dulcimer: 0.4, bass: 0.45 };
+const CAP = 1.4; // but with only a few of them, nobody's pushed further than this
 const LEVEL = 1.45; // the whole band beside whoever has the tune, in power
 const push = (on, notes, tempo) => notes.reduce((e, n) => e + (n.vol / 10) ** 2 * Math.min((n.len * (n.short ? 0.45 : 1) * 15) / tempo, FADES[on] || 99), 0);
 
@@ -287,7 +290,7 @@ const push = (on, notes, tempo) => notes.reduce((e, n) => e + (n.vol / 10) ** 2 
 // "A,B" for two to a bar, and a band: { who: [how loud, what] }. The first
 // one listed has the tune. `up` moves a whole section. Sections marked
 // `intro` are only played once.
-function take({ form, bar, mode, level, ...about }) {
+function take({ form, bar, mode, level, cap = 9, ...about }) {
   const parts = new Map();
   const sections = [];
   const words = (s) => s.trim().split(/\s+/).filter((w) => w !== "|").map((w) => w.split(","));
@@ -318,7 +321,7 @@ function take({ form, bar, mode, level, ...about }) {
       const trim = Math.sqrt((bars * bar * 15) / about.tempo / power(false));
       for (const { n } of here) n.vol *= Math.min(1.6, trim);
     } else {
-      const trim = Math.sqrt((power(true) * level) / power(false));
+      const trim = Math.min(cap, Math.sqrt((power(true) * level) / power(false)));
       // More players, more noise, but nothing like as much as adding them up.
       const crowd = (Object.keys(sec.band).length / 10) ** 0.45;
       for (const { n } of here) n.vol *= crowd * (n.lead ? 1 : trim);
@@ -353,7 +356,7 @@ function shadow(few, { intro, parts, mode, step, creep, heart, colour }) {
     k = -1;
     return few.map((sec) => {
       const { up, intro: opening } = sec;
-      const low = [close ? 8 : 8, bass(close ? creep : step)];
+      const low = [8, bass(close ? creep : step, {}, { calm: true })];
       const pulse = close ? { drum: [3, beat(heart)] } : {};
       if (opening) return { up, intro: true, chords: intro, mode, band: { bass: low, ghosts: [close ? 5 : 4, pad(57, 72, 2)], ...pulse } };
       k += 1;
@@ -379,7 +382,7 @@ export const jingle = ({ form, ...about }) => { const t = take({ ...about, form,
 export function song({ full, few, near, close, dark, ...about }) {
   if (dark) ({ near, close } = shadow(few, dark));
   const takes = [take({ ...about, form: hush(few), level: 0.8 }), take({ ...about, form: few, level: 1.1 }), take({ ...about, form: full, level: LEVEL })];
-  if (near) takes.push(take({ ...about, form: near, level: 1 }), take({ ...about, form: close, level: 1.35 }));
+  if (near) takes.push(take({ ...about, form: near, level: 1, cap: dark ? CAP : 9 }), take({ ...about, form: close, level: 1.35 }));
   return { ...takes[2], takes };
 }
 

@@ -196,11 +196,11 @@ export class UI {
     [...this.el.tags.children].forEach((el, i) => {
       const e = p.exits[i];
       const x = (e.x * T + 8 - g.cam.x) * this.scale;
-      const y = ((e.y + 1) * T - g.cam.y) * this.scale;
+      const y = (e.y * T - 6 - g.cam.y) * this.scale - el.offsetHeight;
       const half = W / 2 - 8;
       el.style.maxWidth = `${half}px`;
       const left = i ? Math.max(W / 2 + 4, Math.min(W - el.offsetWidth - 6, x - el.offsetWidth / 2)) : Math.max(6, Math.min(W / 2 - el.offsetWidth - 4, x - el.offsetWidth / 2));
-      el.style.transform = `translate(${Math.round(left)}px, ${Math.round(Math.max(44, y + 6))}px)`;
+      el.style.transform = `translate(${Math.round(left)}px, ${Math.round(Math.max(40, y))}px)`;
     });
   }
 
