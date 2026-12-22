@@ -16,7 +16,7 @@ export const THEMES = {
 };
 const NAMES = Object.keys(THEMES);
 const CORNER = Object.fromEntries(K.CORNERS.map((id) => [K.CARDS[id].theme, id]));
-const KEEPS = { matchbox: "burn", thimble: "wall", cloak: "wall", treats: "friends", crown: "friends", bell: "friends", drum: "flood", bells: "flood", thistle: "thorns", tray: "cold", toolbox: "traps", mapkit: "traps", rod: "flood" };
+const KEEPS = { matchbox: "burn", thimble: "wall", cloak: "wall", treats: "friends", crown: "friends", bell: "friends", drum: "flood", bells: "flood", thistle: "thorns", tray: "cold", toolbox: "traps", bramblecape: "thorns", oddgloves: "power", mothcape: "flood", mapkit: "traps", rod: "flood" };
 const PLAYER = {
   careless: { play: careless, sneaks: 0.1, thinks: 0 },
   learning: { play: learning, sneaks: 0.2, thinks: 0.35 },
@@ -25,7 +25,7 @@ const PLAYER = {
 };
 export const BAGS = Object.keys(K.BAGS);
 
-export function journey(word, { mode = "normal", bot = "sensible", bag = null, salt = 0, hunt = false } = {}) {
+export function journey(word, { mode = "normal", bot = "sensible", bag = null, salt = 0, hunt = false, lamps = null } = {}) {
   const road = R.dealRun(word, mode);
   const M = R.MODES[mode];
   const who = PLAYER[bot];
@@ -74,7 +74,7 @@ export function journey(word, { mode = "normal", bot = "sensible", bag = null, s
     const c = which((o) => K.CARDS[o.id].kind === "curse") || (who.thinks ? which((o) => o.id === "shove") || (run.deck.filter((o) => o.id === "duck").length > 2 && which((o) => o.id === "duck")) : can.length && rng.pick(can));
     if (c) run.deck.splice(run.deck.indexOf(c), 1);
   };
-  const addKeep = (id) => { run.keeps.push(id); if (id === "shell") { run.max += 20; run.hp += 20; } if (id === "heart") { run.max = Math.round((run.max * 2) / 3); run.hp = Math.min(run.hp, run.max); } };
+  const addKeep = (id) => { const { slot } = K.KEEPS[id]; if (slot) run.keeps = run.keeps.filter((k) => K.KEEPS[k].slot !== slot); run.keeps.push(id); if (id === "shell") { run.max += 20; run.hp += 20; } if (id === "heart") { run.max = Math.round((run.max * 2) / 3); run.hp = Math.min(run.hp, run.max); } };
   const keep = (r, tier, n) => { const l = K.offerKeeps(r, n, run.keeps, tier).map((k) => [who.thinks ? (KEEPS[k] === lead() ? 2 : 0) + (["heart", "pocket", "cloak"].includes(k) ? -1 : 0) + ({ wick: 1.2, settings: 0.8, hourglass: 0.8, shell: 0.6 }[k] || 0) + rng() : rng(), k]).sort((a, b) => b[0] - a[0])[0]; if (l) addKeep(l[1]); };
   const cursed = () => run.deck.some((c) => K.CARDS[c.id].kind === "curse");
   const pay = (n) => { if (run.coins < n) return false; run.coins -= n; return true; };
@@ -84,6 +84,8 @@ export function journey(word, { mode = "normal", bot = "sensible", bag = null, s
     const h0 = run.hp;
     for (const id of list) for (const t of R.typesOf(id, run.step, M)) if (t !== "plain" && !(t in met)) met[t] = shown[t] || 0;
     const f = who.play(new Fight(list, run, st(name), how), { rng });
+    const gone = f.lifted;
+    run.deck = run.deck.filter((c) => !gone.includes(c.id));
     for (const id of f.hexed) put({ id });
     if (f.ate) run.deck = run.deck.filter((c) => c.id !== "cheeseroll");
     if (f.grew) { const s = run.deck.find((c) => c.id === "oldsword"); if (s) s.grown = (s.grown || 0) + f.grew; }
@@ -141,7 +143,7 @@ export function journey(word, { mode = "normal", bot = "sensible", bag = null, s
   // The lamp room: a cheese roll, and then the roof.
   heal(run.max); // she's kept one for you
   const h0 = run.hp;
-  const f = new Roof(run, st("roof"), run.lamps);
+  const f = new Roof(run, st("roof"), lamps === null ? run.lamps : R.ROAD.slice(0, lamps));
   f.hunt = hunt;
   who.play(f, { rng });
   trail.push({ stop: 6, foes: "pondman", lost: h0 - run.hp, of: run.max, turns: f.turn, won: f.over === "won" });

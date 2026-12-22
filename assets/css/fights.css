@@ -34,8 +34,8 @@
 .lf-top { position: absolute; z-index: 3; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 8px; pointer-events: none; }
 .lf-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; pointer-events: auto; }
 .lf-mine { display: flex; flex-wrap: wrap; gap: 3px; max-width: 60%; pointer-events: auto; }
-.lf-mini { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: rgba(29, 24, 56, 0.72); }
-.lf-mini .lf-pic { --px: 1; }
+.lf-mini { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; border: 2px solid var(--ink); background: var(--cream-2); overflow: hidden; }
+.lf-mini .lf-pic { --px: 2; }
 
 .lf-foe { position: absolute; display: flex; flex-direction: column; align-items: center; padding: 0; background: none; border: 0; transform: translateX(-50%); pointer-events: auto; text-align: center; }
 .lf-foe:focus { outline: none; }
@@ -90,7 +90,7 @@
 
 .lf-desk { position: relative; flex: 0 0 auto; padding: 6px 8px 8px; background: var(--night-2); border-top: 3px solid var(--ink); }
 .lf-me { display: flex; align-items: center; gap: 8px; }
-.lf-energy { flex: 0 0 auto; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--sun); border: 3px solid var(--ink); color: var(--ink); font-size: 25px; }
+.lf-energy { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%; background: var(--sun); border: 3px solid var(--ink); color: var(--ink); font-size: 25px; }
 .lf-energy.is-out { background: var(--night-3); color: var(--cream); }
 .lf-hp { flex: 1 1 auto; max-width: 340px; }
 .lf-hp .lf-bar { height: 21px; }
@@ -122,7 +122,8 @@
 .lf-card.is-up .lf-card__name { color: #d9ffbf; }
 .lf-card__art { display: block; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; background: var(--ink); }
 .lf-card__art .lf-pic, .lf-card__art canvas { display: block; width: 100%; height: auto; }
-.lf-card__line { padding: 2px 0 1px; color: #fff; font-size: 10.5px; line-height: 14px; white-space: nowrap; overflow: hidden; }
+.lf-card__line { padding: 2px 0 1px; color: #fff; font-size: 10px; line-height: 14px; white-space: nowrap; overflow: hidden; }
+.lf-card__line span + span { margin-left: 3px; padding-left: 4px; border-left: 1px solid rgba(255, 255, 255, 0.55); }
 .lf-card__line .lf-pic { --px: 1; margin-right: 3px; }
 .lf-card__text { flex: 1 1 auto; min-height: 0; padding: 4px 4px; border-radius: 6px; background: var(--cream); font-size: 11.5px; line-height: 1.22; overflow: hidden; display: grid; place-content: center; }
 .lf-card__x { position: absolute; right: -7px; top: -9px; padding: 1px 6px; border-radius: 9px; border: 2px solid var(--ink); font-weight: 700; font-size: 13px; }
@@ -153,9 +154,10 @@
 .lf-pick--corner .lf-card { height: 246px; }
 .lf-pick .lf-card__name, .lf-shop .lf-card__name { font-size: 14px; line-height: 18px; height: 21px; }
 .lf-pick .lf-card__text, .lf-shop .lf-card__text { font-size: 13px; }
+.lf-pick .lf-card__line, .lf-shop .lf-card__line { font-size: 11.5px; }
 .lf-pick .lf-card:hover, .lf-pick .lf-card:focus-visible { transform: translateY(-8px); }
 .lf-card { transition: transform 0.13s; }
-.lf-flip { position: relative; perspective: 700px; }
+.lf-flip { position: relative; perspective: 700px; flex: 0 0 auto; width: 150px; }
 .lf-flip .lf-card { transform: rotateY(92deg); visibility: hidden; }
 .lf-flip.is-over .lf-card { visibility: visible; transform: none; transition: transform 0.24s cubic-bezier(0.2, 1.5, 0.4, 1) 0.1s; }
 .lf-flip.is-over .lf-card:hover, .lf-flip.is-over .lf-card:focus-visible { transform: translateY(-8px); }
@@ -174,7 +176,7 @@
 
 .lf-keep { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 190px; padding: 14px 12px; border: 2px solid var(--ink); border-radius: 13px; background: var(--cream); color: var(--ink) !important; font-size: 13.5px !important; }
 .lf-keep .lf-pic { --px: 2; min-height: 58px; }
-.lf-keep b { font-size: 16px; }
+.lf-keep b { font-size: 16px; } .lf-keep em { font-style: normal; font-weight: 700; color: #7a5210; }
 .lf-keep--2 { box-shadow: 0 0 0 3px var(--sun); }
 .lf-keep--pick:hover { transform: translateY(-6px); }
 .lf-keeps { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 16px 0; }
@@ -184,6 +186,7 @@
 .lf-won li .lf-pic { margin-right: 8px; }
 
 .lf-choice { display: flex; flex-direction: column; gap: 6px; flex: 1 1 240px; max-width: 320px; padding: 18px 16px; border: 3px solid var(--ink); border-radius: 15px; background: var(--cream); color: var(--ink) !important; text-align: center; align-items: center; }
+.lf-choice > * { max-width: 100%; }
 .lf-choice b { font-size: 21px; } .lf-choice em { font-style: normal; font-weight: 700; color: #a23f31; } .lf-choice small { font-size: 12.5px; color: var(--ink-2); }
 .lf-choice:hover, .lf-choice:focus-visible { background: #fff; transform: translateY(-4px); box-shadow: 0 0 0 4px var(--coral); }
 .lf-choice--bag { flex: 0 1 230px; padding: 12px; font-size: 13.5px !important; }
@@ -214,6 +217,8 @@
   .lf-hand .lf-card__text { font-size: 9.5px; padding: 2px; }
   .lf-hand .lf-card__line { font-size: 9px; line-height: 12px; }
   .lf-row { gap: 10px; }
+  .lf-flip { width: 110px; }
+  .lf-mini { width: 26px; height: 26px; border-radius: 7px; } .lf-mini .lf-pic { --px: 1.5; }
   .lf-pick .lf-card { width: 110px; height: 190px; } .lf-pick .lf-card__name { font-size: 11px; } .lf-pick .lf-card__text { font-size: 11px; padding: 3px 2px; }
   .lf-pick .lf-card { height: 206px; } .lf-pick--corner .lf-card { height: 246px; }
   .lf-card__good { font-size: 10px; top: -22px; }

@@ -41,7 +41,7 @@ function value(f, c) {
   const need = Math.max(0, incoming(f) - f.me.block - f.allies.reduce((s, a) => s + a.hp, 0));
   const low = f.run.hp < f.run.max * 0.4 ? 1.35 : 1;
   let best = [-1, null];
-  const crowd = f.alive().length ? f.alive() : f.towns ? [f.him] : [];
+  const crowd = f.hunt ? [f.him, ...f.alive()] : f.alive().length ? f.alive() : f.towns ? [f.him] : [];
   for (const e of crowd) {
     let v = 0;
     for (const o of d.ops) {
@@ -73,7 +73,8 @@ export const learning = (f, { rng }) => sensible(f, { slip: () => rng() < 0.33 }
 export function sensible(f, { slip = () => false } = {}) {
   let g = 0;
   while (!f.over && (g += 1) < 60) {
-    if (f.towns && f.towns.length) f.town(incoming(f) < f.me.block + 8 || f.run.hp > f.run.max * 0.7);
+    if (f.rent && f.rent.charge > 14) f.payUp();
+    if (f.towns && f.towns.length) f.town(!!f.hunt && f.run.hp > f.run.max * 0.5);
     if (f.canRaise && f.alive().some((e) => (e.types.includes("shadow") && !f.isLit(e) && f.hand.some((c) => (K.CARDS[c.id].type || "plain") === "plain" && K.CARDS[c.id].ops.some((o) => o.do === "hit"))) || e.indoors)) f.raise();
     for (let k = 0; k < 40 && !f.over && (f.towns || f.alive().length); k += 1) {
       let b = [0.8, -1, null];

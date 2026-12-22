@@ -56,8 +56,16 @@ export function corners(run, name) {
 }
 
 export const keeps = (run, name, tier, n = 3) => offerKeeps(stream(run, name), n, run.keeps, tier);
+const GEAR = { crown: "crown", hat: "hat", veil: "veil", cloak: "cloak", bramblecape: "bramble-cape", mothcape: "moth-cape", toolbox: "gloves", oddgloves: "odd-gloves", slippers: "slippers" };
+export const worn = (run) => [...run.keeps.filter((k) => GEAR[k]).map((k) => GEAR[k]), ...(run.torch ? ["torch"] : [])];
+export const swaps = (run, id) => { const { slot } = KEEPS[id]; const old = slot && run.keeps.find((k) => KEEPS[k].slot === slot); return old ? KEEPS[old].name : ""; };
 export function takeKeep(run, id) {
+  // One thing on your head, one on your back, one on your hands and one on your feet.
+  const slot = KEEPS[id].slot;
+  const old = slot && run.keeps.find((k) => KEEPS[k].slot === slot);
+  if (old) run.keeps.splice(run.keeps.indexOf(old), 1);
   run.keeps.push(id);
+  run.wear = worn(run);
   if (id === "shell") { run.max += 20; run.hp += 20; }
   if (id === "heart") { run.max = Math.round((run.max * 2) / 3); run.hp = Math.min(run.hp, run.max); }
 }
