@@ -3021,6 +3021,9 @@ function loadSong(key, { restart = false } = {}) {
   markSongButton(key);
   updateMineUI();
   if (panelEl) panelEl.scrollLeft = 0;
+  // A pick is a new song, not an edit of the old one: no ghosts
+  // of the old song's notes, no pending marks on the new one.
+  renderedKeys = null;
   if (parsed.ok) adoptSong(parsed, { restart, pick: true });
   else showIssues(parsed);
   textEl.value = notesText(parsed);
@@ -3116,6 +3119,9 @@ function loadMine(id, { restart = false } = {}) {
   markSongButton(null);
   updateMineUI();
   if (panelEl) panelEl.scrollLeft = 0;
+  // A pick is a new song, not an edit of the old one: no ghosts
+  // of the old song's notes, no pending marks on the new one.
+  renderedKeys = null;
   if (parsed.ok) adoptSong(parsed, { restart, pick: true });
   else showIssues(parsed);
   textEl.value = notesText(parsed);
