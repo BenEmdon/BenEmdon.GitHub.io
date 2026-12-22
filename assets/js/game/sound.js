@@ -64,6 +64,10 @@ const PLACES = {
   landlord: "boss", captain: "boss", tangle: "boss", undertow: "boss", pond: "pondman", asleep: "rest", driven: "gone", ending: "won",
 };
 
+// Somewhere to put a tune once it's played. Needs no clock, so it can be
+// ready before anybody's pressed anything.
+const sheet = (ctx, frames, rate) => (ctx ? ctx.createBuffer(2, frames, rate) : new AudioBuffer({ numberOfChannels: 2, length: frames, sampleRate: rate }));
+
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 
 /* ---------- what the noises are made of ---------- */
@@ -240,6 +244,15 @@ export class Sound {
     this.hot = 0;
     this.fresh();
     if (this.on) this.follow();
+    else this.warm();
+  }
+
+  // Work out the first tune while they're still looking at the title, so
+  // the first press gets music and not a pause.
+  warm() {
+    if (!this.keeps || this.quiet || this.pressed || typeof AudioBuffer === "undefined") return;
+    const id = this.want();
+    if (id) this.make(id, this.take()).catch(() => {});
   }
 
   area(place) { this.scene(place); }
@@ -331,7 +344,7 @@ export class Sound {
       if (!this.near(id)) throw new Error("not wanted now");
       return this.band || hire();
     }).then((play) => play(id, take)).then(({ chans, frames, rate, from, to }) => {
-      const buffer = this.ctx.createBuffer(2, frames, rate);
+      const buffer = sheet(this.ctx, frames, rate);
       chans.forEach((d, c) => buffer.getChannelData(c).set(d));
       return { buffer, from, to };
     });
@@ -575,7 +588,7 @@ export class Sound {
     if (!this.bits.has(id)) {
       if (!this.band) { this.band = hire(); this.band.catch(() => { this.band = null; }); }
       const p = this.band.then((play) => play(id, 0)).then(({ chans, frames, rate }) => {
-        const buffer = this.ctx.createBuffer(2, frames, rate);
+        const buffer = sheet(this.ctx, frames, rate);
         chans.forEach((d, c) => buffer.getChannelData(c).set(d));
         return buffer;
       });
