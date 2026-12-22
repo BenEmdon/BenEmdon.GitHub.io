@@ -15,7 +15,7 @@ import * as L from "./loot.js?v=k3";
 import { MODES, canPost, needs, waiting, bagsFor } from "./run.js?v=k3";
 import { FOES } from "./foes.js?v=k3";
 import { FightView, layout, enough, hue } from "./fightview.js?v=k3";
-import { loadLook, want, picture, long, portrait, soon, ready } from "./figures.js?v=k3";
+import { loadLook, want, picture, long, portrait } from "./figures.js?v=k3";
 import { kit, count, kick, Lean, tips, frame, sign } from "./kit.js?v=k3";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -415,7 +415,6 @@ class Screen {
     if (how === "behind") this.say("You got the jump on them.", "1 more energy and 2 more cards.");
     else if (how === "ambush") this.say("It was hiding.", "1 less energy, 2 fewer cards.");
     else if (boss) { this.say(FOES[boss].name); voice(boss, "g"); }
-    this.jobs = soon([{ kind: "hero", id: "hero", who: run.who, gear: run.wear, neck: run.neck }, ...[...new Set(fight.foes.map((f) => f.id))].map((id) => ({ kind: "foe", id }))]);
     let last = performance.now();
     let owed = 0;
     const loop = (now) => {
@@ -424,7 +423,6 @@ class Screen {
       last = now;
       while (owed >= 16.6) { owed -= 16.6; this.step(); }
       this.view.draw(this.m, this.tick);
-      if (this.jobs.length && !this.m.fx.length) ready(this.jobs.shift());
       this.frame = requestAnimationFrame(loop);
     };
     this.frame = requestAnimationFrame(loop);
@@ -452,7 +450,7 @@ class Screen {
     // whole picture is shown a step smaller, like taking a step back. It never steps forward again in a fight.
     const real = window.devicePixelRatio || 1;
     const across = (n) => Math.max(120, Math.ceil(((r.width || 390) * real) / n));
-    const pals = this.m.pals.filter((o) => !o.gone).map((o) => o.id);
+    const pals = this.m.pals.filter((o) => !o.gone);
     let back = this.back || 0;
     while (back < 2 && k - back > 2 && !enough(across(k - back), this.m.foes, pals, k / (k - back))) back += 1;
     if (back !== this.back) { const was = this.back; this.back = back; if (was !== undefined) this.stepBack(k - was, k - back); }
@@ -831,7 +829,7 @@ class Screen {
       case "jump": { const [a, b] = [foe(e.from), foe(e.uid)]; m.beams.push({ x0: a.x, y0: a.mid, x1: b.x, y1: b.mid ?? 60, left: 9, for: 9, arc: 0, k: hue("lightning") }); noise("zap"); return 9; }
       case "smash": { const o = foe(e.uid); noise("crumble"); shake(12); this.spray(o.x - 16, o.mid, 30, ["steel4", "steel3", "bark3"], { speed: 2.8, up: 1 }); this.pop(o, "Shield broken!", "is-super"); return 14; }
       case "rises": { const o = foe(e.uid); act(o, "trick"); noise("rustle"); noise("boards"); this.spray(o.x, o.y ?? o.mid, 26, ["bone4", "bone3", "purple3"], { speed: 1.4, up: 1.6 }); this.pop(o, "Gets up again!", "is-weak"); return 26; }
-      case "grow": { const o = pal(e.uid); noise("rustle"); this.spray(o.x, o.mid, 14, ["leaf4", "leaf3", "gold4"], { speed: 0.7, up: 1 }); float(o, `+${e.n}`, "leaf3", { small: true }); return 7; }
+      case "grow": { const o = pal(e.uid); o.more = (o.more || 0) + 1; if (o.id === "bear" && [3, 6].includes(o.more)) { this.pop(o, "Bigger!", "is-good"); this.crowd = -1; } noise("rustle"); this.spray(o.x, o.mid, 14, ["leaf4", "leaf3", "gold4"], { speed: 0.7, up: 1 }); float(o, `+${e.n}`, "leaf3", { small: true }); return 7; }
       case "clang": { const o = foe(e.uid); pan(o); noise("clang"); act(o, "trick"); shake(7); this.pause = still() ? 0 : 5; this.spray(o.x - 24, o.mid, 22, ["gold4", "bone4", "steel4"], { speed: 2.6 }); this.pop(o, "Clang!", "is-weak"); return 18; }
       case "split": { const o = foe(e.uid); noise("split"); shake(8); this.spray(o.x, o.mid, 40, ["ice4", "ice3", "bone4"], { speed: 2.4, up: 1 }); for (const x of m.foes) x.shown = o.x; this.pop(o, "Now there are two", ""); return 24; }
       case "fall": { const o = foe(e.uid); o.dying = true; o.gone = 0.01; act(o, "fall", o.id, { keep: true }); pan(o); noise(o.boss ? "bigfall" : "fall"); voice(o.id, "f"); shake(o.boss ? 26 : 10); if (o.boss) { flash(16); for (let i = 0; i < 5; i += 1) this.after(i * 9 + 1, () => boom({ x: o.x + ((i * 37) % 60) - 30, mid: o.mid + ((i * 23) % 50) - 25 }, ["light", "fire", "light", "storm", "light"][i], { big: true })); } this.spray(o.x, o.mid, o.boss ? 110 : 46, ["purple4", "purple3", "bone4", "ember3"], { speed: o.boss ? 3 : 1.8, up: 0.6, g: -0.01, life: 46 }); return o.boss ? 64 : 24; }
@@ -852,7 +850,7 @@ class Screen {
       case "set": noise("trapset"); this.pop({ x: me.x + 40, top: me.top + 30 }, "Trap set"); return 12;
       case "spring": { const o = foe(e.uid); noise("trap"); shake(8); this.spray(o.x - 20, o.y ?? o.mid, 24, ["bone4", "gold4", "bark3"], { speed: 2.2, up: 1.2 }); this.pop(o, K.CARDS[e.id].name + "!", ""); return 16; }
       case "charm": { const o = pal(e.uid); noise("yes"); this.spray(o.x, o.mid, 14, ["gold4", "bone4"], { speed: 1, up: 0.8 }); return 9; }
-      case "join": { const o = pal(e.uid); this.jobs.push(...soon([{ kind: "pal", id: o.id }])); act(o, "join", o.id); o.anim.long = 420; noise("join"); this.pop({ x: o.x || 80, top: (o.top || me.top) }, K.ALLIES[e.id].name, ""); return 16; }
+      case "join": { const o = pal(e.uid); act(o, "join", o.id); o.anim.long = 420; noise("join"); this.pop({ x: o.x || 80, top: (o.top || me.top) }, K.ALLIES[e.id].name, ""); return 16; }
       case "lunge": {
         const o = pal(e.uid);
         const src = f.allies.find((a) => a.uid === e.uid);
@@ -963,7 +961,7 @@ class Screen {
     const heads = m.foes.length * 10 + m.pals.filter((o) => !o.gone).length;
     if (heads !== this.crowd) { this.fit(); return; }
     const calm = !this.queue.length && !f.over;
-    const at = layout(this.view.w, this.view.h, m.foes, m.boss, m.under, m.pals.filter((o) => !o.gone).map((o) => o.id), m.z);
+    const at = layout(this.view.w, this.view.h, m.foes, m.boss, m.under, m.pals.filter((o) => !o.gone), m.z);
     const live = m.foes.filter((o) => !o.gone);
     m.many = live.length > 1;
     m.target = f.aim ? f.aim.uid : null;
@@ -982,7 +980,7 @@ class Screen {
       const wide = (m.boss && FOES[o.id].boss ? 96 : 34) * this.k;
       const tall = (o.tall || 40) * this.v;
       p.style.width = `${wide}px`;
-      p.style.left = `${Math.min(this.view.w * this.v - wide / 2 - this.k, x * this.v)}px`;
+      p.style.left = `${Math.min(this.view.w * this.v - wide / 2 - this.k * (wide > 50 * this.k ? 14 : 1), x * this.v)}px`;
       p.style.top = `${(y + 3) * this.v - Math.max(tall, 20 * this.k)}px`;
       p.style.setProperty("--body", `${Math.max(tall, 20 * this.k)}px`);
       p.classList.toggle("is-aim", m.many && m.target === o.uid);

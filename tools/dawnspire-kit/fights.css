@@ -15,7 +15,7 @@
 .lf-mine { display: flex; flex-wrap: wrap; gap: 1d; pointer-events: auto; }
 .lf-mini { width: 16d; height: 16d; padding: 0; }
 .lf-works { position: absolute; z-index: 3; left: 4d; bottom: 3d; display: flex; gap: 2d; pointer-events: auto; }
-.lf-work { display: grid; place-content: center; width: 15d; height: 15d; padding: 0; border: 0; background: none; image-rendering: pixelated; animation: lf-place 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.lf-work { display: grid; place-content: center; width: 18d; height: 18d; padding: 0; border: 0; background: none; image-rendering: pixelated; animation: lf-place 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 @keyframes lf-place { from { transform: translateY(14d) scale(1.6); } }
 .lf-work.is-stirred { animation: lf-stir 0.45s cubic-bezier(0.2, 1.8, 0.4, 1); }
 @keyframes lf-stir { 30% { transform: scale(1.6) rotate(-8deg); } }

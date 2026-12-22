@@ -15,7 +15,7 @@
 .lf-mine { display: flex; flex-wrap: wrap; gap: calc(var(--d) * 1); pointer-events: auto; }
 .lf-mini { width: calc(var(--d) * 16); height: calc(var(--d) * 16); padding: 0; }
 .lf-works { position: absolute; z-index: 3; left: calc(var(--d) * 4); bottom: calc(var(--d) * 3); display: flex; gap: calc(var(--d) * 2); pointer-events: auto; }
-.lf-work { display: grid; place-content: center; width: calc(var(--d) * 15); height: calc(var(--d) * 15); padding: 0; border: 0; background: none; image-rendering: pixelated; animation: lf-place 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.lf-work { display: grid; place-content: center; width: calc(var(--d) * 18); height: calc(var(--d) * 18); padding: 0; border: 0; background: none; image-rendering: pixelated; animation: lf-place 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 @keyframes lf-place { from { transform: translateY(calc(var(--d) * 14)) scale(1.6); } }
 .lf-work.is-stirred { animation: lf-stir 0.45s cubic-bezier(0.2, 1.8, 0.4, 1); }
 @keyframes lf-stir { 30% { transform: scale(1.6) rotate(-8deg); } }

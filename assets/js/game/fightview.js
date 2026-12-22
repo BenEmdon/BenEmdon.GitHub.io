@@ -47,7 +47,7 @@ function side(list, z, badges) {
   return { all, gaps, need: all.length ? edge(all[0]) + gaps.reduce((n, v) => n + v, 0) + edge(all[all.length - 1]) : 0, edge };
 }
 const YOU = 26; // room for you, at the left
-const least = (foes, pals, z) => YOU + side(pals.map((id) => body("pal", id)), z).need + side(bodies(foes), z, true).need + 16;
+const least = (foes, pals, z) => YOU + side(pals.map((o) => body("pal", o.id || o, null, o.more)), z).need + side(bodies(foes), z, true).need + 16;
 // Whether this many dots across is enough, before anybody would have to overlap.
 export const enough = (w, foes, pals, z) => least(foes, pals, z) <= w - 6;
 
@@ -58,7 +58,7 @@ export function layout(w, h, foes, boss = false, under = 54, pals = [], z = 1) {
   const line = h - under;
   const deep = Math.round(DEEP * z);
   const floor = line - deep - 12;
-  const mine = side(pals.map((id) => body("pal", id)), z);
+  const mine = side(pals.map((o) => body("pal", o.id || o, null, o.more)), z);
   const theirs = side(bodies(foes), z, true);
   const slack = Math.max(-40, w - inset * 2 - need);
   const give = Math.min(14, (slack * 0.5) / Math.max(1, mine.gaps.length + theirs.gaps.length + 1)); // some of what's left goes between neighbours, the rest in the middle
@@ -128,7 +128,7 @@ export class FightView {
 
   draw(m, tick) {
     const { ctx, w, h } = this;
-    const at = layout(w, h, m.foes, m.boss, m.under, m.pals.filter((o) => !o.gone).map((o) => o.id), m.z);
+    const at = layout(w, h, m.foes, m.boss, m.under, m.pals.filter((o) => !o.gone), m.z);
     m.at = at;
     const sh = m.shake > 0 ? Math.min(6, Math.ceil(m.shake / 3)) : 0;
     const jx = sh ? Math.round(Math.sin(tick * 2.3) * sh) : 0;
@@ -198,7 +198,7 @@ export class FightView {
     if (f.gone >= 1) return;
     const a = f.anim;
     const ms = a ? a.age * 16.67 : 0;
-    let act = a ? a.act : f.asleep ? "sleep" : f.up ? "up" : f.coat ? "open" : "idle";
+    let act = a ? a.act : f.asleep ? "sleep" : f.up ? "up" : f.coat ? (f.coat === "lit" ? "open" : "dark") : "idle";
     let push = 0;
     let lift = f.up ? -16 - Math.sin(tick / 16 + i) * 3 : 0;
     if (a) {
@@ -219,8 +219,6 @@ export class FightView {
     const will = !f.dying && (m.pick === "all" ? !f.gentle : m.pick === "one" && m.target === f.uid);
     const can = !f.dying && m.pick === "one";
     if (will && !m.calm) lift -= Math.abs(Math.sin(tick / 10)) * 3;
-    const w0 = f.tall ? Math.max(8, Math.min(46, f.tall * 0.34)) : 26;
-    this.shade(x0, by, f.boss ? 46 : w0);
     if (will || can) {
       const n = will ? 2 : 1;
       const o = { kind: "foe", id: f.id, act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "bone4", alpha: will ? 1 : 0.75 };
@@ -261,7 +259,6 @@ export class FightView {
     const u = a ? Math.min(1, ms / (a.long || 1)) : 0;
     const push = !a ? 0 : a.act === "hurt" ? -5 * (1 - u) : a.act === "swing" ? 9 * Math.sin(u * Math.PI) : a.act === "cast" || a.act === "guard" ? 3 * Math.sin(u * Math.PI) : 0;
     m.hx = x; m.hy = y; m.tall = tall;
-    this.shade(x, y, 10);
     one(this.ctx, { kind: "hero", id: "hero", who: m.who, gear: m.gear, neck: m.neck, act: a ? a.act : "idle", t: a ? ms : tick * 16.67, blink: tick % 170 < 6, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y);
     if (m.block > 0) this.ring(x, y - tall / 2, 15, tall * 0.62, tick, "ice3", "ice4");
     if (m.lit) for (let n = 0; n < 22; n += 1) { const v = ((tick + n * 9) % 46) / 46; this.rect((n * 47) % w, h - v * 34, v < 0.5 ? 4 : 2, v < 0.5 ? 4 : 2, v < 0.3 ? "glow4" : v < 0.6 ? "ember4" : "ember2"); }
@@ -289,9 +286,8 @@ export class FightView {
       if (way === "throw") { push = -4 * go; drop = -8 * go; }
     }
     o.x = x; o.y = y;
-    this.shade(x, y, Math.max(8, body("pal", o.id).tall * 0.34));
-    const tall = one(this.ctx, { kind: "pal", id: o.id, act: a && a.act !== "join" ? a.act : "idle", t: a ? ms : tick * 16.67 + i * 300, blink: (tick + i * 50) % 160 < 6, gone: o.gone, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y + drop);
-    o.tall = body("pal", o.id).tall || tall;
+    const tall = one(this.ctx, { kind: "pal", id: o.id, more: o.more, act: a && a.act !== "join" ? a.act : "idle", t: a ? ms : tick * 16.67 + i * 300, blink: (tick + i * 50) % 160 < 6, gone: o.gone, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y + drop);
+    o.tall = body("pal", o.id, null, o.more).tall || tall;
     o.mid = y - o.tall / 2;
     o.top = y - o.tall;
   }
