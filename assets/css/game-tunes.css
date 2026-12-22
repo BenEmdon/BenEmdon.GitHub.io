@@ -3,6 +3,8 @@
 .tunes__moods {
   --ink: #f5eedd;
   --gold: #ffd98a;
+  --panel-lift: light-dark(#2747c2, #182562);
+  --panel-edge: light-dark(#4a66d0, #33448f);
   position: sticky;
   inset-block-start: 0;
   z-index: 2;

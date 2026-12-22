@@ -104,7 +104,7 @@ setUpPage("tuning up", () => {
       play.setAttribute("aria-pressed", String(mine));
       play.setAttribute("aria-label", `${mine ? "Stop" : "Play"} ${t.name}`);
       if (!mine) small.textContent = time(seconds);
-      if (!mine) { rows.get(id).band.textContent = mood === "monster" && !TUNES[id].takes[3] ? "Nothing written for monsters yet." : ""; rows.get(id).said = null; }
+      if (!mine) { rows.get(id).band.textContent = mood === "monster" && TUNES[id].fight && !TUNES[id].takes[3] ? "No uneasy version yet." : ""; rows.get(id).said = null; }
     }
   };
   const start = (id, at = 0) => {
