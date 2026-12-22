@@ -14,6 +14,7 @@
 import { Look } from "./look.js?v=k3";
 import { TOUCH, nameAt, chance } from "./touch.js?v=k3";
 import * as C from "./castle.js?v=k3";
+import { TOP, codeOf, readCode } from "./later.js?v=k3";
 import * as Road from "./road.js?v=k3";
 import * as Run from "./run.js?v=k3";
 import * as F from "./fights.js?v=k3";
@@ -103,13 +104,13 @@ export class Game {
 
   // A word nobody typed. Of a few dozen, the one whose road goes most of
   // the ways you haven't been yet. The word still decides everything.
-  fresh() {
+  fresh(level) {
     const been = this.past.ways || {};
     let best = null;
     for (let n = 0; n < 24; n += 1) {
       const word = Math.random().toString(36).slice(2, 8);
       const s = this.seedOf(word);
-      const { legs } = Road.plan({ seed: s, road: Run.dealRun(s, "normal") });
+      const { legs } = Road.plan({ seed: s, level, road: Run.dealRun(s, "normal", level) });
       const score = legs.reduce((a, l) => (l.ways || [l.way]).reduce((q, w) => q - (been[w] || 0) + (!been[w] && LOVELY[w] ? LOVELY[w] - l.step * 0.4 : 0), a), 0);
       if (!best || score > best[0]) best = [score, word];
     }
@@ -117,13 +118,18 @@ export class Game {
   }
 
   begin({ who, neck, mode, seed }) {
+    // A friend's word says how hard and how far along it was, not just where it goes.
+    const code = readCode(seed);
+    const level = code.level || this.past.level || TOP;
+    mode = code.mode || mode;
     Object.assign(this.past, { who, neck, mode });
     this.past.tries += 1;
     this.keepPast();
-    const word = (seed || this.fresh()).trim().toLowerCase();
+    const word = code.word || this.fresh(level);
     const s = this.seedOf(word);
-    this.run = Run.beginRun({ seed: s, mode, who, bag: "none", neck });
-    this.run.w = { word, flags: {}, birds: 0, stats: { seen: 0, fights: 0, ticks: 0, sat: 0, lamps: 0 }, map: 0 };
+    this.run = Run.beginRun({ seed: s, mode, who, bag: "none", neck, level });
+    this.run.level = level;
+    this.run.w = { word: codeOf({ word, mode, level }), flags: {}, birds: 0, stats: { seen: 0, fights: 0, ticks: 0, sat: 0, lamps: 0 }, map: 0 };
     this.road = Road.plan(this.run);
     for (const w of this.road.legs.flatMap((l) => l.ways || [l.way])) { this.past.ways = this.past.ways || {}; this.past.ways[w] = (this.past.ways[w] || 0) + 1; }
     this.keepPast();
@@ -1122,7 +1128,7 @@ export class Game {
 
   summary(end) {
     const { run, road, stop } = this;
-    const pick = Road.stream(`${run.seed}${this.past.tries}`, "lines/wake").pick(S.WAKE);
+    const pick = Road.stream(`${run.seed}${stop.id}`, "lines/wake").pick(S.WAKE);
     return { end, word: this.w.word, mode: run.mode, where: stop.name, area: Road.PLACES[stop.area].name, wake: pick, stats: this.w.stats, lamps: run.lamps.length, cards: run.deck.length, odd: Road.ODD[road.odd].name };
   }
 
@@ -1355,7 +1361,7 @@ export class Game {
           this.ui.talk([[b, S.CAT.run]], { short: true });
         }
       } else if (b.who === "goose") {
-        if (away(b, h) <= 2 && !(b.cool > this.tick)) { b.cool = this.tick + 280; b.dir = C.dirTo(b, [h.x, h.y]); this.noise("honk"); this.ui.talk([[b, S.GOOSE[(this.tick >> 3) % 3]]], { short: true }); if (!this.quiet) C.noise(p, b.x, b.y, 9); } else if (b.wait <= 0) { b.wait = 80; const d = "udlr"[(this.tick >> 4) % 4]; const [x, y] = [b.x + FACE[d][0], b.y + FACE[d][1]]; if (!C.solid(p, x, y) && !C.boatAt(p, x, y) && ![",", "D", "L"].includes(C.tileAt(p, x, y)) && !C.foeAt(p, x, y) && (x !== h.x || y !== h.y)) b.path = [[x, y]]; }
+        if (away(b, h) <= 2 && !(b.cool > this.tick)) { b.cool = this.tick + 280; b.dir = C.dirTo(b, [h.x, h.y]); this.noise("honk"); this.ui.talk([[b, S.GOOSE[(b.honks = (b.honks || 0) + 1) % 3]]], { short: true }); if (!this.quiet) C.noise(p, b.x, b.y, 9); } else if (b.wait <= 0) { b.wait = 80; const d = "udlr"[(this.tick >> 4) % 4]; const [x, y] = [b.x + FACE[d][0], b.y + FACE[d][1]]; if (!C.solid(p, x, y) && !C.boatAt(p, x, y) && ![",", "D", "L"].includes(C.tileAt(p, x, y)) && !C.foeAt(p, x, y) && (x !== h.x || y !== h.y)) b.path = [[x, y]]; }
       }
     }
   }
@@ -1429,21 +1435,18 @@ export class Game {
 
   /* ---------- people ---------- */
 
-  // Who says what this time. The run deals it, but nobody repeats a line
-  // to you until you've had all of theirs.
+  // Who says what this time. The road's word deals it, and nothing else does,
+  // so a friend on the same road hears the same people say the same things.
   lines() {
     const { stop } = this;
     const flags = this.w.flags;
-    const again = this.past.tries > 1;
+    const again = (this.run.level || 1) > 1;
     for (const p of Object.values(this.room.floors)) for (const o of p.people) {
       const D = S.PEOPLE[o.who] || S.TRAVELLERS[o.who];
       if (stop.type === "home" || !D) continue;
       const r = this.stream(`lines/${o.who}`);
-      const had = this.past.heard[o.who] || [];
-      const met = had.length > 0 && again && D.again && r() < 0.4;
-      const order = r.shuffle(D.open.map((_, i) => i));
-      const pick = order.find((i) => !had.includes(i)) ?? order[0];
-      o.line = pick;
+      const met = r() < 0.3 && again && D.again;
+      const pick = r.int(D.open.length);
       o.say = met ? D.again[r.int(D.again.length)] : D.open[pick];
       o.more = D.more;
       if (o.job && !flags[`lit${stop.area}`]) this.job(o);
@@ -1480,7 +1483,6 @@ export class Game {
 
   speak(o, list) {
     if (away(o, this.hero) < 2) { o.dir = C.dirTo(o, [this.hero.x, this.hero.y]); o.turned = this.tick + 50; }
-    if (o.line !== undefined && list === o.say) { const had = (this.past.heard[o.who] = this.past.heard[o.who] || []); if (!had.includes(o.line)) had.push(o.line); this.keepPast(); }
     this.ui.talk(list.map((t) => [o, t]));
   }
 
@@ -1653,7 +1655,7 @@ export class Game {
     if (!f.smithed && by("smith", 2)) { f.smithed = true; this.speak(this.who("smith"), again ? old("smith") : S.HOME.smith.first); return; }
     if (again && !f.bakered && by("baker", 2)) { f.bakered = true; this.speak(this.who("baker"), old("baker")); return; }
     if (f.bird && !f.map && by("pip", 2)) { this.pipGives(); return; }
-    if (!f.osked && by("osk", 2)) { f.osked = true; this.speak(this.who("osk"), S.HOME.osk[(this.past.tries - 1) % S.HOME.osk.length]); }
+    if (!f.osked && by("osk", 2)) { f.osked = true; this.speak(this.who("osk"), this.stream("lines/osk").pick(S.HOME.osk)); }
   }
 
   hold(what, n) { this.hero.held = what; const h = this.hero; this.frames(n).then(() => { if (h.held === what) h.held = null; }); }

@@ -14,6 +14,7 @@ import { OX, OY } from "./castle.js?v=k3";
 import { shape } from "./shape.js?v=k3";
 import { party, FIGHTS, TORCH_AT } from "./run.js?v=k3";
 import { FOES } from "./foes.js?v=k3";
+import { only } from "./later.js?v=k3";
 import { footing, settle } from "./footing.js?v=k3";
 
 export const stream = (seed, name) => mulberry32(hash(`${seed}/${name}`));
@@ -96,7 +97,7 @@ export function plan(run) {
       const r = stream(seed, `rooms/${leg.area}`);
       const at = (more) => ({ area: leg.area, way: leg.way, hour: leg.hour, step: leg.step, ...more });
       // A different sort of room each time, as far as there are different sorts.
-      const sorts = r.shuffle(WAYS[leg.area].map((way) => ({ way, left: r.shuffle(R.ROOMS[leg.area][way].map((_, n) => n)), names: r.shuffle(NAMES[way].slice()) })));
+      const sorts = r.shuffle(only("way", WAYS[leg.area], run.level).map((way) => ({ way, left: r.shuffle(R.ROOMS[leg.area][way].map((_, n) => n)), names: r.shuffle(NAMES[way].slice()) })));
       const danger = (n, more = {}) => { const s = sorts[n % sorts.length]; const map = s.left.shift(); s.left.push(map); return at({ type: "danger", way: s.way, map, flip: r() < 0.5, name: s.names[n % s.names.length], ...more }); };
       const town = R.TOWNS[leg.area];
       const n = FIGHTS[leg.step];
@@ -149,7 +150,7 @@ export function plan(run) {
     const at = b.shuffle(rows.flat().filter((o) => o.area === leg.area && o.type === "danger" && !o.secret && !NO_BYWAY.has(o.way)))[0];
     if (at) { at.byway = kinds[i % kinds.length]; at.side = b() < 0.5 ? "l" : "r"; }
   });
-  return { rows, legs, odd: stream(seed, "rooms/odd").pick(Object.keys(ODD)) };
+  return { rows, legs, odd: stream(seed, "rooms/odd").pick(only("odd", Object.keys(ODD), run.level)) };
 }
 
 // Where going round the side would skip the whole point.
@@ -326,7 +327,7 @@ export function room(run, road, stop) {
     const others = rng.shuffle(main.people.filter((o) => o.who !== job1));
     main.people = main.people.filter((o) => o.who === job1 || o === others[0]);
     // One person passing through, never the same one twice in a run.
-    const roam = stream(seed, "people/passing").shuffle(["witch", "peddler", "old-knight", "beekeeper", "osk"]);
+    const roam = stream(seed, "people/passing").shuffle(only("who", ["witch", "peddler", "old-knight", "beekeeper", "osk"], run.level));
     const at = rng.shuffle((spec.spots || []).slice());
     [...roam, roam[0]].slice((stop.step - 1) * 2, stop.step * 2).slice(0, 1).forEach((who, i) => { if (at[i]) { const [x, y] = settle(main, main.X(at[i][0]), at[i][1] + OY); main.people.push({ who, x, y, dir: "d", rest: "d" }); } });
     const [w, job] = { desert: ["hat-seller", "cat"], seaside: ["harbourmaster", "permit"], forest: ["carpenter", "plank"], field: ["innkeeper", "goose"] }[stop.area];
