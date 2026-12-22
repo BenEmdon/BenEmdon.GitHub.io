@@ -787,6 +787,7 @@ class Screen {
       case "burned": { const o = foe(e.uid); act(o, "hurt"); o.tint = "ember4"; this.dealt(e.n); float(o, `${e.n}`, "ember3"); boom(o, "fire", { small: e.n < 8 }); noise("ember"); return 17; }
       case "burn": case "chill": case "shock": { const o = foe(e.uid); boom(o, { burn: "fire", chill: "frost", shock: "storm" }[e.type], { small: true }); noise({ burn: "ember", chill: "glass", shock: "zap" }[e.type]); return 8; }
       case "solid": { const o = foe(e.uid); noise("glass"); noise("clang"); flash(5, "ice4"); shake(8); this.pop(o, "Frozen solid! Next hit x3", "is-super lf-t-frost"); return 24; }
+      case "feed": { const o = pal(e.uid); this.spray(o.x, o.mid, 12, ["ember4", "ember3", "gold4"], { speed: 0.6, up: 1 }); float(o, `+${e.n}`, "ember3", { small: true }); noise("power"); return 6; }
       case "stun": boom(foe(e.uid), "plain", { small: true }); noise("no"); this.pop(foe(e.uid), "Skips a turn"); return 12;
       case "stunned": noise("talk", -6); return 14;
       case "shrug": this.pop(foe(e.uid), "Too big for that", "is-weak"); noise("no"); return 14;
@@ -1100,7 +1101,7 @@ const HELD = 0.56;
 const bulk = (o) => (o.boss ? 1.3 : Math.max(0.65, Math.min(1.1, (o.tall || 90) / 90)));
 
 // How each of your friends goes at somebody.
-const WAYS = { cat: ["leap"], hedgehog: ["roll"], imp: ["throw", "fire"], snowman: ["throw", "frost"], cloud: ["throw", "storm"], squire: ["leap"], bear: ["slam"], gnome: ["throw", "stone"], gargoyle: ["slam"], firefly: ["throw", "light"], bat: ["swoop"] };
+const WAYS = { cat: ["leap"], hedgehog: ["roll"], imp: ["throw", "fire"], flame: ["throw", "fire"], snowman: ["throw", "frost"], cloud: ["throw", "storm"], squire: ["leap"], bear: ["slam"], gnome: ["throw", "stone"], gargoyle: ["slam"], firefly: ["throw", "light"], bat: ["swoop"] };
 
 const MUSIC = { umber: "umber" };
 const TOWNS = { desert: "Nearly turns up, and it isn't late", seaside: "Low Damp is here, in boats", forest: "Underbough drops in from above", field: "Last Orders! Everybody up the stairs" };

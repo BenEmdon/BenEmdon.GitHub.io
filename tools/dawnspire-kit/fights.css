@@ -51,7 +51,7 @@
 
 .lf-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 1d; }
 .lf-marks:empty { display: none; }
-.lf-foe .lf-marks { margin-top: 1d; }
+.lf-foe .lf-marks { position: absolute; left: 0; right: 0; top: 100%; margin-top: 2d; } .lf-foe__types:has(+ .lf-marks:not(:empty)) { margin-top: 13d; }
 .lf--boss .lf-feet { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 3d; } .lf--boss .lf-foe__name { display: none; } .lf--boss .lf-foe__name { display: block; height: 9d; line-height: 9d; white-space: nowrap; }
 .lf-mark { padding: 0 1d; }
 .lf-friend { position: absolute; transform: translateX(-50%); }

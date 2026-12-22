@@ -10,7 +10,7 @@
 .kit *, .kit *::before, .kit *::after { box-sizing: border-box; font-weight: 400; }
 .kit [hidden] { display: none !important; }
 .kit canvas { image-rendering: pixelated; }
-.kit button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+:where(.kit) button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 .kit button:disabled { cursor: default; }
 .k-big, .kit h2 { font: calc(12d)/calc(13d) "Dawnspire Big", ui-monospace, monospace; }
 .k-small { font: calc(10d)/calc(9d) "Dawnspire Small", ui-monospace, monospace; }

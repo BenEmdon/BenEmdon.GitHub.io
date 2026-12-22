@@ -12,7 +12,7 @@
 // Everything but plain is great against two others and poor against two.
 // strong: double. weak: half. none: goes straight through.
 export const TYPES = {
-  plain: { name: "Plain", strong: [], weak: ["stone"], none: ["shadow"] },
+  plain: { name: "Grit", strong: [], weak: ["stone"], none: ["shadow"] },
   fire: { name: "Fire", strong: ["root", "frost"], weak: ["fire", "stone"], none: [] },
   frost: { name: "Frost", strong: ["root", "storm"], weak: ["frost", "fire"], none: [] },
   storm: { name: "Storm", strong: ["stone", "shadow"], weak: ["storm"], none: ["root"] },
@@ -67,17 +67,18 @@ export const WORDS = {
 /* ---------- allies ---------- */
 
 export const ALLIES = {
-  cat: { name: "Stray Cat", sort: "Beast", hp: 4, atk: 3, type: null },
-  hedgehog: { name: "Hedgehog", sort: "Beast", hp: 7, atk: 2, type: "root", thorns: 3 },
-  imp: { name: "Candle Imp", sort: "Candle", hp: 5, atk: 4, type: "fire", burn: 1 },
-  snowman: { name: "Snowman", sort: "Snow", hp: 14, atk: 3, type: "frost", chill: 1 },
-  cloud: { name: "Small Cloud", sort: "Weather", hp: 6, atk: 5, type: "storm", all: true },
-  squire: { name: "Squire", sort: "Knight", hp: 10, atk: 5, type: "stone", guard: 3 },
-  bear: { name: "Bear", sort: "Beast", hp: 24, atk: 10, type: "root" },
-  gnome: { name: "Garden Gnome", sort: "Ornament", hp: 10, atk: 3, type: "stone", guard: 2 },
-  gargoyle: { name: "Gargoyle", sort: "Ornament", hp: 22, atk: 7, type: "stone" },
-  firefly: { name: "Firefly", sort: "Insect", hp: 3, atk: 3, type: "light" },
-  bat: { name: "Bat", sort: "Beast", hp: 6, atk: 4, type: "shadow", drink: 2 },
+  cat: { name: "Stray Sphinx", sort: "Beast", hp: 4, atk: 3, type: null },
+  hedgehog: { name: "Bramblehog", sort: "Beast", hp: 7, atk: 2, type: "root", thorns: 3 },
+  imp: { name: "Candle Imp", sort: "Imp", hp: 5, atk: 4, type: "fire", burn: 1 },
+  flame: { name: "Hearth Spirit", sort: "Spirit", hp: 4, atk: 2, type: "fire", feeds: 2 },
+  snowman: { name: "Rimeling", sort: "Spirit", hp: 14, atk: 3, type: "frost", chill: 1 },
+  cloud: { name: "Cloud Whelp", sort: "Dragon", hp: 6, atk: 5, type: "storm", all: true },
+  squire: { name: "Hollow Squire", sort: "Armour", hp: 10, atk: 5, type: "stone", guard: 3 },
+  bear: { name: "Grandfather Moss", sort: "Elder", hp: 24, atk: 10, type: "root" },
+  gnome: { name: "Cairnling", sort: "Golem", hp: 10, atk: 3, type: "stone", guard: 2 },
+  gargoyle: { name: "Tower Gargoyle", sort: "Golem", hp: 22, atk: 7, type: "stone" },
+  firefly: { name: "Dawn Sprite", sort: "Spirit", hp: 3, atk: 3, type: "light" },
+  bat: { name: "Duskwing", sort: "Beast", hp: 6, atk: 4, type: "shadow", drink: 2 },
 };
 
 /* ---------- cards ---------- */
@@ -142,13 +143,14 @@ export const CARDS = {
   blizzard: { name: "Blizzard", type: "frost", kind: "spell", cost: 2, rare: 3, icon: "wind", ops: [hit([5, 7], { all: true, times: 2 }), give("chill", [2, 3], { all: true })] },
 
   // company
-  cat: { name: "Stray Cat", kind: "summon", cost: 0, rare: 1, icon: "ally:cat", once: true, ops: [give("ally", "cat")] },
-  hedgehog: { name: "Hedgehog", type: "root", kind: "summon", cost: 1, rare: 1, icon: "ally:hedgehog", once: true, ops: [give("ally", "hedgehog")] },
+  cat: { name: "Stray Sphinx", kind: "summon", cost: 0, rare: 1, icon: "ally:cat", once: true, ops: [give("ally", "cat")] },
+  hedgehog: { name: "Bramblehog", type: "root", kind: "summon", cost: 1, rare: 1, icon: "ally:hedgehog", once: true, ops: [give("ally", "hedgehog")] },
   imp: { name: "Candle Imp", type: "fire", kind: "summon", cost: 1, rare: 1, icon: "ally:imp", once: true, ops: [give("ally", "imp")] },
-  snowman: { name: "Snowman", type: "frost", kind: "summon", cost: 2, rare: 2, icon: "ally:snowman", once: true, ops: [give("ally", "snowman")] },
-  cloud: { name: "Small Cloud", type: "storm", kind: "summon", cost: 2, rare: 2, icon: "ally:cloud", once: true, ops: [give("ally", "cloud")] },
-  squire: { name: "Squire", type: "stone", kind: "summon", cost: 2, rare: 2, icon: "ally:squire", once: true, ops: [give("ally", "squire")] },
-  bear: { name: "Bear", type: "root", kind: "summon", cost: 3, rare: 3, icon: "ally:bear", once: true, ops: [give("ally", "bear")] },
+  flame: { name: "Hearth Spirit", type: "fire", kind: "summon", cost: 1, rare: 2, icon: "ally:flame", once: true, ops: [give("ally", "flame")] },
+  snowman: { name: "Rimeling", type: "frost", kind: "summon", cost: 2, rare: 2, icon: "ally:snowman", once: true, ops: [give("ally", "snowman")] },
+  cloud: { name: "Cloud Whelp", type: "storm", kind: "summon", cost: 2, rare: 2, icon: "ally:cloud", once: true, ops: [give("ally", "cloud")] },
+  squire: { name: "Hollow Squire", type: "stone", kind: "summon", cost: 2, rare: 2, icon: "ally:squire", once: true, ops: [give("ally", "squire")] },
+  bear: { name: "Grandfather Moss", type: "root", kind: "summon", cost: 3, rare: 3, icon: "ally:bear", once: true, ops: [give("ally", "bear")] },
   whistle: { name: "Whistle", kind: "spell", cost: [1, 0], rare: 1, icon: "whistle", ops: [{ do: "fx", text: () => "All your summons attack right now.", go: (f) => f.alliesStrike() }, give("draw", 1)] },
   banner: { name: "Banner", kind: "artifact", cost: 1, rare: 2, icon: "banner", ops: [{ do: "place", n: [2, 4], text: (n) => `Your summons do ${n} more damage.` }] },
 
@@ -167,8 +169,8 @@ export const CARDS = {
   rampart: { name: "Rampart", type: "stone", kind: "guard", cost: 2, rare: 1, icon: "rampart", ops: [give("block", [13, 17]), { do: "fx", text: () => "Next turn, have 1 more energy.", go: (f) => { f.me.nextEnergy += 1; } }] },
   cairn: { name: "Cairn", type: "stone", kind: "artifact", cost: 1, rare: 2, icon: "cairn", ops: [{ do: "place", n: [4, 6], text: (n) => `Whenever you play a Guard, do ${n} Stone damage to a random enemy.` }] },
   boulder: { name: "Boulder", type: "stone", kind: "spell", cost: 3, rare: 2, icon: "boulder", ops: [hit([26, 34])] },
-  gnome: { name: "Garden Gnome", type: "stone", kind: "summon", cost: 1, rare: 1, icon: "ally:gnome", once: true, ops: [give("ally", "gnome")] },
-  gargoyle: { name: "Gargoyle", type: "stone", kind: "summon", cost: 3, rare: 3, icon: "ally:gargoyle", once: true, ops: [give("ally", "gargoyle")] },
+  gnome: { name: "Cairnling", type: "stone", kind: "summon", cost: 1, rare: 1, icon: "ally:gnome", once: true, ops: [give("ally", "gnome")] },
+  gargoyle: { name: "Tower Gargoyle", type: "stone", kind: "summon", cost: 3, rare: 3, icon: "ally:gargoyle", once: true, ops: [give("ally", "gargoyle")] },
 
   // light
   glint: { name: "Glint", type: "light", kind: "spell", cost: 1, rare: 1, icon: "glint", ops: [hit([5, 7]), give("draw", 1)] },
@@ -177,7 +179,7 @@ export const CARDS = {
   dazzle: { name: "Dazzle", type: "light", kind: "spell", cost: 1, rare: 2, icon: "dazzle", ops: [hit([4, 6], { all: true }), give("chill", [1, 2], { all: true })] },
   beacon: { name: "Lighthouse", type: "light", kind: "artifact", cost: 2, rare: 2, icon: "beacon", ops: [{ do: "place", n: [5, 7], text: (n) => `At the start of your turn, do ${n} Light damage to a random enemy.` }] },
   dawn: { name: "Dawn", type: "light", kind: "spell", cost: 3, rare: 3, icon: "daybreak", ops: [hit([16, 21], { all: true }), give("heal", [5, 8])] },
-  firefly: { name: "Firefly", type: "light", kind: "summon", cost: 0, rare: 1, icon: "ally:firefly", once: true, ops: [give("ally", "firefly")] },
+  firefly: { name: "Dawn Sprite", type: "light", kind: "summon", cost: 0, rare: 1, icon: "ally:firefly", once: true, ops: [give("ally", "firefly")] },
 
   // shadow
   pinch: { name: "Pinch", type: "shadow", kind: "strike", cost: 1, rare: 1, icon: "pinch", ops: [hit([7, 10]), { do: "fx", text: (c) => `Take ${c.up ? 5 : 3} coins off them.`, go: (f, c) => { f.run.coins += c.up ? 5 : 3; } }] },
@@ -186,13 +188,13 @@ export const CARDS = {
   bargain: { name: "Bad Bargain", type: "shadow", kind: "spell", cost: 0, rare: 2, icon: "bargain", ops: [{ do: "fx", text: () => "Lose 4 HP.", go: (f) => f.lose(4, "bargain") }, give("draw", [2, 3]), give("energy", 1)] },
   nightfall: { name: "Nightfall", type: "shadow", kind: "spell", cost: 2, rare: 2, icon: "night", ops: [hit([8, 11], { all: true }), give("shock", [2, 3], { all: true })] },
   urn: { name: "Dark Lantern", type: "shadow", kind: "artifact", cost: 1, rare: 3, icon: "darklamp", ops: [{ do: "place", n: [2, 3], text: (n) => `Whenever an enemy falls, gain 1 energy and draw ${n} cards.` }] },
-  bat: { name: "Bat", type: "shadow", kind: "summon", cost: 1, rare: 2, icon: "ally:bat", once: true, ops: [give("ally", "bat")] },
+  bat: { name: "Duskwing", type: "shadow", kind: "summon", cost: 1, rare: 2, icon: "ally:bat", once: true, ops: [give("ally", "bat")] },
 
   // traps
   bucket: { name: "Bucket on the Door", type: "frost", kind: "trap", cost: 1, rare: 1, icon: "bucket", ops: [{ do: "set", n: [10, 14], text: (n) => `The next enemy to attack takes ${n} Frost damage and gets chill 3 first.` }] },
   rug: { name: "Loose Rug", kind: "trap", cost: 1, rare: 2, icon: "rug", ops: [{ do: "set", n: [0, 8], text: (n) => `Whoever attacks next falls over. Bosses: half damage.${n ? ` It takes ${n} too.` : ""}` }] },
   cracker: { name: "Firecracker", type: "fire", kind: "trap", cost: 1, rare: 1, icon: "cracker", ops: [{ do: "set", n: [8, 11], text: (n) => `On the next attack, every enemy takes ${n} Fire damage and burn 2.` }] },
-  jaws: { name: "Bear Trap", kind: "trap", cost: 2, rare: 2, icon: "jaws", ops: [{ do: "set", n: [20, 27], text: (n) => `The next enemy to attack takes ${n} damage first.` }] },
+  jaws: { name: "Iron Jaws", kind: "trap", cost: 2, rare: 2, icon: "jaws", ops: [{ do: "set", n: [20, 27], text: (n) => `The next enemy to attack takes ${n} damage first.` }] },
   decoy: { name: "Decoy", type: "light", kind: "trap", cost: 1, rare: 2, icon: "decoy", ops: [{ do: "set", n: [0, 0], text: (n, c) => `The next attack hits this, not you.${c && c.up ? " Then draw a card." : ""}` }] },
   vines: { name: "Snare", type: "root", kind: "trap", cost: 1, rare: 1, icon: "snare", ops: [{ do: "set", n: [7, 10], text: (n) => `The next enemy to attack takes ${n} Root damage, and you gain 4 thorns.` }] },
 
@@ -212,7 +214,7 @@ export const CARDS = {
   // cornerstones: what a whole deck gets built on. One is in every opening hand.
   longburn: { name: "The Long Burn", type: "fire", kind: "artifact", cost: [1, 0], rare: 4, theme: "burn", icon: "brazier", ops: [{ do: "place", n: 1, text: () => "Burn goes up by 1 each turn, not down." }, give("burn", 3, { all: true })] },
   keep: { name: "The Keep", type: "stone", kind: "artifact", cost: [1, 0], rare: 4, theme: "wall", icon: "suit", ops: [{ do: "place", n: 1, text: () => "At the end of your turn, every enemy takes as much Stone damage as you have block." }] },
-  everybody: { name: "Everybody In", kind: "artifact", cost: [1, 0], rare: 4, theme: "friends", icon: "banner", ops: [{ do: "place", n: 1, text: () => "Room for five summons, and whoever joins attacks at once. Brings a cat." }, { ...give("ally", "cat"), quiet: true }] },
+  everybody: { name: "Everybody In", kind: "artifact", cost: [1, 0], rare: 4, theme: "friends", icon: "banner", ops: [{ do: "place", n: 1, text: () => "Room for five summons, and whoever joins attacks at once. Brings a Stray Sphinx." }, { ...give("ally", "cat"), quiet: true }] },
   oldstorm: { name: "The Old Storm", type: "storm", kind: "artifact", cost: [1, 0], rare: 4, theme: "flood", icon: "vane", ops: [{ do: "place", n: 1, text: () => "Every second card you play makes all your hits 1 bigger, for the whole fight." }] },
   deadwinter: { name: "Dead of Winter", type: "frost", kind: "artifact", cost: [1, 0], rare: 4, theme: "cold", icon: "window", ops: [{ do: "place", n: 1, text: () => "Chill stays. At 6 an enemy freezes: it loses a turn, and the next hit does triple." }] },
   rosequeen: { name: "The Rose Queen", type: "root", kind: "artifact", cost: [1, 0], rare: 4, theme: "thorns", icon: "hedge", ops: [{ do: "place", n: 1, text: () => "Your thorns hit every enemy, every time. Gain 4 thorns." }, { ...give("thorns", 4), quiet: true }] },
@@ -256,6 +258,7 @@ function allyText(id, up) {
   const a = allyStats(id, up);
   const more = [
     a.thorns && `Whoever hits it takes ${a.thorns} back.`,
+    a.feeds && `${a.feeds} stronger every time you play a Fire card.`,
     a.burn && `Its hits add burn ${a.burn}.`,
     a.chill && `Its hits add chill ${a.chill}.`,
     a.guard && `Gives you ${a.guard} block each turn.`,
@@ -312,7 +315,7 @@ const LITTLE = {
   firewater: "Hits do 3 more.",
   bruise: "Just in the way.", kindling: "Burning? Draw 1.", stoke: "Doubles burn.", brazier: "Burns all each turn.", forge: "Fire and Stone block.", bonfire: "Hits and burns all.",
   acorn: "Grows every play.", clap: "Once per card played.", vane: "Every 3rd card zaps.", snowball: "Copies itself.", freeze: "Chilled? Twice as hard.", blizzard: "Hits all twice.",
-  hedgehog: "Hurts what hits it.", imp: "Its hits burn.", snowman: "Its hits chill.", squire: "Block every turn.", smoke: "They skip a turn.", prism: "First hit is double.", cairn: "Guards throw stones.", gnome: "Block every turn.",
+  hedgehog: "Hurts what hits it.", imp: "Its hits burn.", flame: "Grows with Fire.", snowman: "Its hits chill.", squire: "Block every turn.", smoke: "They skip a turn.", prism: "First hit is double.", cairn: "Guards throw stones.", gnome: "Block every turn.",
   dazzle: "Hits and chills all.", beacon: "Hits one every turn.", creep: "More if they're ill.", nightfall: "Hits and shocks all.", urn: "One falls: draw 2.", bat: "Bites heal you.",
   bucket: "Trap: soaks them.", rug: "Trap: they trip.", cracker: "Trap: bang.", vines: "Trap: thorns.", jaws: "Trap: bites.", decoy: "Takes the next hit.", boots: "Front one, stronger.", tinhat: "Front one, tougher.", collar: "Front one hits back.", wings: "Front one hits all.", helping: "Front one hits twice.",
   holy: "Lifts curses.", longburn: "Burn grows instead.", whetstone: "Power now.", banner: "Summons hit harder.", encore: "Next card, twice.",
@@ -324,11 +327,11 @@ const LITTLE = {
   loud: "They hear you.", penny: "Costs 10 coins a fight.", jinx: "Held: hits are softer.",
 };
 // A few names are too long for a card in the hand.
-const SHORT = { flurry: "Every Knife", perfectplan: "Perfect Plan", cheeseroll: "Last Roll", cobble: "Cobble Stone", gravel: "Gravel", bucket: "Door Bucket", longburn: "Long Burn", rosequeen: "Rose Queen", moonstick: "Moon Stick", vane: "Weather Vane", clap: "Thunder Clap", beacon: "Light House", cracker: "Fire Cracker", holy: "Moon Water", everybody: "All Pile In", oldsword: "Old Sword", butter: "Butter Fingers" };
+const SHORT = { bear: "Old Moss", gargoyle: "Gargoyle", hedgehog: "Bramble Hog", flurry: "Every Knife", perfectplan: "Perfect Plan", cheeseroll: "Last Roll", cobble: "Cobble Stone", gravel: "Gravel", bucket: "Door Bucket", longburn: "Long Burn", rosequeen: "Rose Queen", moonstick: "Moon Stick", vane: "Weather Vane", clap: "Thunder Clap", beacon: "Light House", cracker: "Fire Cracker", holy: "Moon Water", everybody: "All Pile In", oldsword: "Old Sword", butter: "Butter Fingers" };
 export const shortOf = (c) => (SHORT[c.id] || CARDS[c.id].name) + "+".repeat(Number(c.up || 0));
 // Nothing at all, if the numbers on the card already say it.
 const PLAIN = ["hit", "block", "draw", "energy", "heal", "burn", "chill", "shock", "thorns", "power", "ally"];
-const traits = ["thorns", "burn", "chill", "all", "guard", "drink"];
+const traits = ["thorns", "burn", "chill", "all", "guard", "drink", "feeds"];
 // Does it do something of its own, that a number and a sign can't say?
 export function special(c) {
   const d = CARDS[c.id];
@@ -361,7 +364,7 @@ const FRIENDS = ["summon"];
 const WANTS = {
   kindling: ["burn"], stoke: ["burn"], longburn: ["burn"], freeze: ["chill"], deadwinter: ["chill"], creep: ["burn", "chill", "shock"],
   bash: ["block"], keep: ["block"], window: ["block"], cairn: ["guard"], forge: ["fire", "stone"], rosequeen: ["thorns"], perfectplan: ["trap"], badcompany: ["curse"],
-  whistle: FRIENDS, banner: FRIENDS, everybody: FRIENDS, boots: FRIENDS, tinhat: FRIENDS, wings: FRIENDS, helping: FRIENDS, collar: FRIENDS,
+  flame: ["fire"], whistle: FRIENDS, banner: FRIENDS, everybody: FRIENDS, boots: FRIENDS, tinhat: FRIENDS, wings: FRIENDS, helping: FRIENDS, collar: FRIENDS,
   clap: ["free", "draw"], vane: ["free", "draw"], oldstorm: ["free", "draw", "many"], whetstone: ["many"], firewater: ["many"], whisper: ["many"], ink: ["many"], static: ["many"],
 };
 export function together(a, b) {
@@ -412,7 +415,7 @@ export const SHED = [
   { id: "wellies", label: "A decent pair of wellies", note: "12 more max HP. Nothing else", go: (a) => { a.max(12); return "\"Sensible. Nobody ever takes the wellies.\""; } },
   { id: "thin", label: "The compost heap", note: "lose 2 cards for good", go: (a) => { a.purge(); a.purge(); return "\"In they go. Be lovely by spring.\""; } },
   { id: "seed", label: "An unlabelled packet", note: "choose 1 of 4 rare cards. Second Thoughts joins your deck", go: (a) => { a.card("doubt"); a.offer(4, null, 1); return "\"No idea what comes up out of that one.\""; } },
-  { id: "hutch", label: "Whatever's in the hutch", note: "a Bear joins your deck. Lose 10 HP to it", go: (a) => { a.hp(-10); a.card("bear"); return "\"I thought it was a rabbit when I bought it.\""; } },
+  { id: "hutch", label: "Whatever's in the hutch", note: "Grandfather Moss joins your deck. Lose 10 HP to him", go: (a) => { a.hp(-10); a.card("bear"); return "\"I thought it was a rabbit when I bought it.\""; } },
   { id: "marbles", label: "A jar of marbles", note: "5 more pebbles, and 6 more max HP", go: (a) => { a.pebbles(5); a.max(6); return "\"Throw one, and they all go and look. Every time. Bless them.\""; } },
 ];
 
@@ -422,7 +425,7 @@ export const SHED = [
 export const KEEPS = {
   mug: { name: "Warm Mug", tier: 1, icon: "mug", text: "Heal 5 HP after every fight." },
   thimble: { name: "Thimble", tier: 1, icon: "thimble", text: "Start every fight with 7 block." },
-  bell: { name: "Cat Bell", tier: 1, icon: "copper", text: "Start every fight with a Stray Cat." },
+  bell: { name: "Sphinx Bell", tier: 1, icon: "copper", text: "Start every fight with a Stray Sphinx." },
   coin: { name: "Lucky Coin", tier: 1, icon: "coin", text: "Half as many coins again from everything." },
   lens: { name: "Magnifying Glass", tier: 1, icon: "lens", text: "The first super effective hit each turn draws a card." },
   slippers: { name: "Felt Slippers", tier: 1, icon: "slippers", slot: "feet", text: "Everybody sees one tile less far." },

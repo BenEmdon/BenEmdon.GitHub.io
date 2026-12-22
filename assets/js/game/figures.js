@@ -21,6 +21,7 @@ export async function loadLook() {
 }
 const has = (name) => !!Look && (Look.has ? Look.has(name) : true);
 
+PALS.flame ||= PALS.imp; // until it's drawn
 // Our id, Art's name, and [the stand-in, its scale].
 const FIG = {
   vulture: ["vulture", "vulture", 0.86], ogre: ["dune-ogre", "mudlump", 1], crab: ["teapot-crab", "crab", 0.86], sandgolem: ["sand-golem", "bucketed", 0.95], jelly: ["jelly", "jelly", 0.92],
@@ -36,7 +37,7 @@ export const TALL = (id) => ({ landlord: 128, tangle: 140, captain: 140, underto
 
 // Heights in dots, standing, all to one scale: a cat's a cat and an ogre's an ogre.
 export const HIGH = {
-  cat: 18, hedgehog: 17, imp: 27, gnome: 26, bear: 52, squire: 32, snowman: 33, firefly: 20, bat: 21, gargoyle: 42, cloud: 22,
+  cat: 18, hedgehog: 17, imp: 27, flame: 26, gnome: 26, bear: 52, squire: 32, snowman: 33, firefly: 20, bat: 21, gargoyle: 42, cloud: 22,
   crow: 26, toadstool: 25, jelly: 29, crab: 30, torchbearer: 38, vulture: 34, cavewolf: 34, woodwolf: 36, deadwood: 38, halberdier: 48, ogre: 58, sandgolem: 60, paperwork: 30, snuffer: 44, boiler: 60, echo: 40,
   longshadow: 56, nightwatch: 50, lampmoths: 28, shade: 24, landlord: 98, tangle: 100, captain: 92, undertow: 96, umber: 104, pondman: 130,
 };

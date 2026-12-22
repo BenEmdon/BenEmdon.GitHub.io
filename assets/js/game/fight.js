@@ -271,6 +271,7 @@ export class Fight {
     if (me.played === 1 && this.has("hourglass") && d.kind !== "curse") times += 1;
     if (d.kind === "spell" && (me.spells += 1) % 3 === 0 && this.has("hat")) times += 1;
     if (!me.kinds.includes(d.kind)) me.kinds.push(d.kind);
+    if (d.type === "fire") for (const a of this.allies) if (a.def.feeds) { a.def.atk += a.def.feeds; this.say("feed", { uid: a.uid, n: a.def.feeds }); }
     this.say("play", { card: c });
     if (d.kind === "strike") this.struck = true;
     if (d.kind === "guard") this.guarded = true;
