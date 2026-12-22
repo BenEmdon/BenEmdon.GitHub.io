@@ -2186,10 +2186,11 @@ function songChanged(parsed, { restart = false, pick = false } = {}) {
 const textEl = document.querySelector("[data-song-text]");
 const gridEl = document.querySelector("[data-grid]");
 const panelEl = document.querySelector(".music-panel");
-const factsEl = document.querySelector("[data-song-facts]");
-const factNameEl = document.querySelector("[data-fact-name]");
-const factMetaEl = document.querySelector("[data-fact-meta]");
-const factKeyEl = document.querySelector("[data-fact-key]");
+const songSelectEl = document.querySelector("[data-song-select]");
+const songMetaEl = document.querySelector("[data-song-meta]");
+const tabsEl = document.querySelector("[data-channel-tabs]");
+const textPanelEl = document.querySelector("[data-text-panel]");
+const textToggleBtn = document.querySelector("[data-text-toggle]");
 const statusEl = document.querySelector("[data-status]");
 const textStatusEl = document.querySelector("[data-text-status]");
 const playBtn = document.querySelector("[data-play]");
@@ -2206,20 +2207,14 @@ function setStatus(msg, isError = false) {
   }
 }
 
+// The status line stays empty while all is well: the page
+// speaks only when something is loading or wrong. A catalogue
+// song's transcription quirks are not the visitor's to fix,
+// so only an edited or new song shows its first warning.
 function readyText() {
   const s = player.song;
   if (!s) return "";
-  let msg = `${s.steps} steps · ${s.channels.length} channels · ${s.tempo} bpm`;
-  if (player.rendered && !player.dirty && !player.pending) {
-    msg += player.rendered.fromCache
-      ? " · from cache"
-      : ` · rendered in ${Math.round(player.rendered.renderMs)} ms`;
-  }
-  // A catalogue song's transcription quirks are not the
-  // visitor's to fix, so its warnings stay out of the line;
-  // an edited or new song shows the first one.
-  if (s.warnings.length && !s.catalogue) msg += ` · ${s.warnings[0]}`;
-  return msg;
+  return s.warnings.length && !s.catalogue ? s.warnings[0] : "";
 }
 
 function showIssues(parsed) {
@@ -2253,7 +2248,46 @@ function updateTempoUI() {
 
 /* ----- grid ----- */
 
-const gridState = { letter: null, noteLen: 2 };
+const gridState = { letter: null, noteLen: 2, all: false };
+
+// The channel tabs: one key per channel, named for its voice,
+// and an "all" key that stacks every channel. Picking one
+// redraws the grid and keeps the scroll position.
+function instName(ch) {
+  const i = ch.notes.length ? ch.notes[0].inst : (ch.inst ?? 1);
+  return INSTRUMENTS[i]?.name ?? "";
+}
+
+function renderTabs() {
+  if (!tabsEl) return;
+  const song = player.song;
+  tabsEl.innerHTML = "";
+  if (!song) return;
+  const make = (label, sub, selected, onPick) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "music-tab";
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(selected));
+    b.innerHTML = `<span class="music-tab__letter"></span><span class="music-tab__inst"></span>`;
+    b.firstChild.textContent = label;
+    b.lastChild.textContent = sub;
+    b.addEventListener("click", () => {
+      const x = panelEl ? panelEl.scrollLeft : 0;
+      onPick();
+      buildGrid();
+      if (panelEl) panelEl.scrollLeft = x;
+    });
+    tabsEl.appendChild(b);
+  };
+  for (const ch of song.channels) {
+    make(ch.letter, instName(ch), !gridState.all && ch.letter === gridState.letter,
+      () => { gridState.all = false; gridState.letter = ch.letter; });
+  }
+  if (song.channels.length > 1) {
+    make("all", "", gridState.all, () => { gridState.all = true; });
+  }
+}
 
 // Each channel's lanes, as last drawn. An edit keeps them, so
 // placing or removing a note never shifts the rows under the
@@ -2470,7 +2504,12 @@ function buildGrid() {
   if (!song.channels.some((c) => c.letter === gridState.letter)) {
     gridState.letter = song.channels[0]?.letter ?? null;
   }
-  const builders = song.channels.map((ch) => channelStripSteps(ch, song));
+  renderTabs();
+  panelEl?.classList.toggle("is-all", gridState.all);
+  // One channel at a time, picked from the tabs above the
+  // grid, or every channel stacked under "all".
+  const shown = gridState.all ? song.channels : [currentChannel()].filter(Boolean);
+  const builders = shown.map((ch) => channelStripSteps(ch, song));
   let idx = 0;
   const slice = () => {
     if (token !== gridBuildToken) return;
@@ -2924,22 +2963,7 @@ function adoptSong(parsed, { restart = false, pick = false, keepLanes = false } 
 }
 
 function markSongButton(key) {
-  for (const btn of document.querySelectorAll("[data-song]")) {
-    const current = btn.dataset.song === key;
-    btn.setAttribute("aria-current", String(current));
-    if (!current) continue;
-    // Keep the current row in view inside the capped list,
-    // moving the list only as much as it takes.
-    const list = btn.closest(".songlist");
-    if (!list) continue;
-    const lr = list.getBoundingClientRect();
-    const br = btn.getBoundingClientRect();
-    if (br.top < lr.top) {
-      list.scrollTop += br.top - lr.top;
-    } else if (br.bottom > lr.bottom) {
-      list.scrollTop += br.bottom - lr.bottom;
-    }
-  }
+  if (songSelectEl && key) songSelectEl.value = `song:${key}`;
 }
 
 // The notes box shows the channel lines only. The header
@@ -2972,24 +2996,17 @@ function fitText() {
 // there is no key line to show. The rest of the header prose
 // stays out of the panel.
 function updateSongFacts(song) {
-  if (!factsEl) return;
+  if (!songMetaEl) return;
   const head = (song.header || [])
     .map((l) => l.replace(/^;\s*/, "").trim())
     .filter((l) => l.length);
   const m = (head[0] || "").match(
     /^(.+?):\s*(.+?)\s*\(([^,]+),\s*(\d{4})\)\s*$/);
-  if (!m) {
-    factsEl.hidden = true;
-    return;
-  }
-  factsEl.hidden = false;
-  factNameEl.textContent = m[1];
-  factMetaEl.textContent = `${m[2]} · ${m[3]} · ${m[4]}`;
-  const km = (head[1] || "").match(
-    /^([A-G][#b]? (?:major|minor))?(?:\s*,\s*)?(\d+\/\d+(?: at \d+)?|quick: \d+)?/);
-  const key = km ? [km[1], km[2]].filter(Boolean).join(" · ") : "";
-  factKeyEl.hidden = !key;
-  factKeyEl.textContent = key;
+  if (!m) { songMetaEl.textContent = ""; return; }
+  if (currentMine) { songMetaEl.textContent = "your song · saved in this browser"; return; }
+  const game = m[2].replace(/^The Legend of Zelda:\s*/, "").replace(/^Pok\u00e9mon\s+/, "Pok\u00e9mon ");
+  const km = (head[1] || "").match(/^([A-G][#b]? (?:major|minor))/);
+  songMetaEl.textContent = [game, `${m[3]} ${m[4]}`, km && km[1]].filter(Boolean).join(" · ");
 }
 
 function loadSong(key, { restart = false } = {}) {
@@ -3010,11 +3027,22 @@ function loadSong(key, { restart = false } = {}) {
   fitText();
 }
 
-for (const btn of document.querySelectorAll("[data-song]")) {
-  btn.addEventListener("click", () => {
-    loadSong(btn.dataset.song, { restart: player.playing });
-  });
-}
+songSelectEl?.addEventListener("change", () => {
+  const [kind, id] = songSelectEl.value.split(":");
+  if (kind === "mine") loadMine(id, { restart: player.playing });
+  else loadSong(id, { restart: player.playing });
+  songSelectEl.blur();
+});
+
+// The text panel: the song as text, for anyone who wants it,
+// folded away until asked for.
+textToggleBtn?.addEventListener("click", () => {
+  const open = textPanelEl.hidden;
+  textPanelEl.hidden = !open;
+  textToggleBtn.setAttribute("aria-expanded", String(open));
+  textToggleBtn.setAttribute("aria-pressed", String(open));
+  if (open) fitText();
+});
 
 /* ----- your songs ----- */
 
@@ -3027,7 +3055,6 @@ for (const btn of document.querySelectorAll("[data-song]")) {
 const MINE_KEY = "music-maker:songs";
 const NEW_SONG_STEPS = 128; // eight bars of 4/4
 const mineGroupEl = document.querySelector("[data-mine-group]");
-const mineListEl = document.querySelector("[data-mine-list]");
 const newSongBtn = document.querySelector("[data-new-song]");
 const deleteSongBtn = document.querySelector("[data-delete-song]");
 let currentMine = null;
@@ -3059,37 +3086,26 @@ function mineName(text) {
 }
 
 function renderMineList() {
-  if (!mineListEl || !mineGroupEl) return;
+  if (!mineGroupEl) return;
   const list = readMine();
-  mineListEl.innerHTML = "";
-  mineGroupEl.hidden = list.length === 0;
+  mineGroupEl.innerHTML = "";
+  // An empty group stays out of the picker entirely; some
+  // browsers still list a hidden one.
+  mineGroupEl.hidden = false;
+  if (!list.length) { mineGroupEl.remove(); return; }
+  if (songSelectEl && mineGroupEl.parentNode !== songSelectEl) songSelectEl.prepend(mineGroupEl);
   for (const m of list) {
-    const btn = document.createElement("button");
-    btn.className = "songrow";
-    btn.type = "button";
-    btn.dataset.mine = m.id;
-    btn.setAttribute("aria-current", String(m.id === currentMine));
-    const title = document.createElement("span");
-    title.className = "songrow__title";
-    title.textContent = mineName(m.text);
-    const meta = document.createElement("span");
-    meta.className = "songrow__meta";
-    meta.textContent = "your song";
-    btn.append(title, meta);
-    btn.addEventListener("click", () => {
-      loadMine(m.id, { restart: player.playing });
-    });
-    mineListEl.appendChild(btn);
+    const opt = document.createElement("option");
+    opt.value = `mine:${m.id}`;
+    opt.textContent = mineName(m.text);
+    mineGroupEl.appendChild(opt);
   }
+  if (currentMine && songSelectEl) songSelectEl.value = `mine:${currentMine}`;
 }
 
 function updateMineUI() {
   if (deleteSongBtn) deleteSongBtn.hidden = !currentMine;
-  for (const btn of document.querySelectorAll("[data-mine]")) {
-    const current = btn.dataset.mine === currentMine;
-    btn.setAttribute("aria-current", String(current));
-    if (current) markSongButton(null);
-  }
+  if (currentMine && songSelectEl) songSelectEl.value = `mine:${currentMine}`;
 }
 
 function loadMine(id, { restart = false } = {}) {
@@ -3158,7 +3174,6 @@ newSongBtn?.addEventListener("click", () => {
   if (player.playing) stopPlayback();
   renderMineList();
   loadMine(id, { restart: false });
-  mineListEl?.closest(".songlist")?.scrollTo({ top: 0 });
 });
 
 deleteSongBtn?.addEventListener("click", () => {

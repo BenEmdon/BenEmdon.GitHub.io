@@ -42,7 +42,7 @@
     <link rel="stylesheet" href="assets/css/layout.css?v=20261216-pixel2" />
     <link rel="stylesheet" href="assets/css/components.css?v=20261216-pixel2" />
     <link rel="stylesheet" href="assets/css/cobalt.css?v=mcolor3" />
-    <link rel="stylesheet" href="assets/css/music.css?v=20261216-fixes7" />
+    <link rel="stylesheet" href="assets/css/music.css?v=20261222-deck1" />
     <!-- Visit counting: GoatCounter; the config lives in chrome.js. -->
     <script
       data-goatcounter="https://benemdon.goatcounter.com/count"
@@ -87,245 +87,126 @@
 
       <section class="section maker">
         <h2 class="section__title" id="music-maker"><span class="prompt" aria-hidden="true">$</span> music-maker<a class="anchor" href="#music-maker" aria-label="Link to this section">#</a></h2>
-        <p>
-          A small music maker. Pick a song and press play, then
-          change it while it plays, or start your own with the
-          same instruments.
-        </p>
+
+        <div class="deck">
+          <label class="deck__song">
+            <span class="sr-only">Song</span>
+            <select class="deck__select" data-song-select>
+              <optgroup label="Your songs" data-mine-group hidden></optgroup>
+              <optgroup label="Your songs">
+              </optgroup>
+              <optgroup label="The Legend of Zelda: Ocarina of Time">
+                <option value="song:storms" selected>Song of Storms</option>
+                <option value="song:lullaby">Zelda's Lullaby</option>
+                <option value="song:saria">Saria's Song</option>
+                <option value="song:gerudo">Gerudo Valley</option>
+              </optgroup>
+              <optgroup label="The Legend of Zelda: Majora's Mask">
+                <option value="song:healing">Song of Healing</option>
+              </optgroup>
+              <optgroup label="The Legend of Zelda: The Wind Waker">
+                <option value="song:dragonroost">Dragon Roost Island</option>
+              </optgroup>
+              <optgroup label="The Legend of Zelda: Twilight Princess">
+                <option value="song:midna">Midna's Lament</option>
+              </optgroup>
+              <optgroup label="The Legend of Zelda: Skyward Sword">
+                <option value="song:ballad">Ballad of the Goddess</option>
+              </optgroup>
+              <optgroup label="The Legend of Zelda: Breath of the Wild">
+                <option value="song:kass">Kass's Theme</option>
+              </optgroup>
+              <optgroup label="Pokémon Diamond and Pearl">
+                <option value="song:twinleaf">Twinleaf Town</option>
+                <option value="song:route201">Route 201</option>
+                <option value="song:jubilife">Jubilife City</option>
+                <option value="song:cynthia">Battle! (Champion Cynthia)</option>
+                <option value="song:route209">Route 209</option>
+                <option value="song:eterna">Eterna City</option>
+                <option value="song:canalave">Canalave City</option>
+                <option value="song:snowpoint">Snowpoint City</option>
+                <option value="song:hearthome">Hearthome City</option>
+                <option value="song:pokecenter">Pokémon Center</option>
+                <option value="song:wildbattle">Battle! (Wild Pokémon)</option>
+                <option value="song:trainerbattle">Battle! (Trainer Battle)</option>
+                <option value="song:dialgapalkia">Battle! (Dialga / Palkia)</option>
+              </optgroup>
+              <optgroup label="Pokémon HeartGold and SoulSilver">
+                <option value="song:goldenrod">Goldenrod City</option>
+                <option value="song:newbark">New Bark Town</option>
+              </optgroup>
+            </select>
+          </label>
+          <p class="deck__meta" data-song-meta></p>
+        </div>
+
         <div class="music-transport">
           <button class="music-btn music-btn--play" type="button" data-play aria-pressed="false">play</button>
           <span class="music-tempo">
-            <span class="music-tempo__label">tempo</span>
             <button class="music-btn" type="button" data-tempo="-1" aria-label="Slower">−</button>
             <span class="music-tempo__value" data-tempo-value>120 bpm</span>
             <button class="music-btn" type="button" data-tempo="1" aria-label="Faster">+</button>
           </span>
-          <button class="music-btn" type="button" data-new-song>new song</button>
-          <button class="music-btn" type="button" data-delete-song hidden>delete song</button>
+          <button class="music-btn" type="button" data-new-song aria-label="New song">new</button>
+          <button class="music-btn" type="button" data-text-toggle aria-expanded="false" aria-controls="music-text">text</button>
+          <button class="music-btn" type="button" data-delete-song hidden aria-label="Delete this song">delete</button>
         </div>
         <p class="music-status" data-status aria-live="polite"></p>
-        <div class="music-group music-group--songs">
-          <span class="music-group__label" id="songs-label">songs</span>
-          <div class="songlist" role="group" aria-labelledby="songs-label">
-            <div data-mine-group hidden>
-              <p class="songlist__group">Your songs</p>
-              <div data-mine-list></div>
-            </div>
-            <p class="songlist__group">The Legend of Zelda: Ocarina of Time</p>
-            <button class="songrow" type="button" data-song="storms" aria-current="false">
-              <span class="songrow__title">Song of Storms</span>
-              <span class="songrow__meta">N64 · 1998</span>
-            </button>
-            <button class="songrow" type="button" data-song="lullaby" aria-current="false">
-              <span class="songrow__title">Zelda's Lullaby</span>
-              <span class="songrow__meta">N64 · 1998</span>
-            </button>
-            <button class="songrow" type="button" data-song="saria" aria-current="false">
-              <span class="songrow__title">Saria's Song</span>
-              <span class="songrow__meta">N64 · 1998</span>
-            </button>
-            <button class="songrow" type="button" data-song="gerudo" aria-current="false">
-              <span class="songrow__title">Gerudo Valley</span>
-              <span class="songrow__meta">N64 · 1998</span>
-            </button>
-            <p class="songlist__group">The Legend of Zelda: Majora's Mask</p>
-            <button class="songrow" type="button" data-song="healing" aria-current="false">
-              <span class="songrow__title">Song of Healing</span>
-              <span class="songrow__meta">N64 · 2000</span>
-            </button>
-            <p class="songlist__group">The Legend of Zelda: The Wind Waker</p>
-            <button class="songrow" type="button" data-song="dragonroost" aria-current="false">
-              <span class="songrow__title">Dragon Roost Island</span>
-              <span class="songrow__meta">GameCube · 2002</span>
-            </button>
-            <p class="songlist__group">The Legend of Zelda: Twilight Princess</p>
-            <button class="songrow" type="button" data-song="midna" aria-current="false">
-              <span class="songrow__title">Midna's Lament</span>
-              <span class="songrow__meta">Wii · 2006</span>
-            </button>
-            <p class="songlist__group">The Legend of Zelda: Skyward Sword</p>
-            <button class="songrow" type="button" data-song="ballad" aria-current="false">
-              <span class="songrow__title">Ballad of the Goddess</span>
-              <span class="songrow__meta">Wii · 2011</span>
-            </button>
-            <p class="songlist__group">The Legend of Zelda: Breath of the Wild</p>
-            <button class="songrow" type="button" data-song="kass" aria-current="false">
-              <span class="songrow__title">Kass's Theme</span>
-              <span class="songrow__meta">Switch · 2017</span>
-            </button>
-            <p class="songlist__group">Pokémon Diamond and Pearl</p>
-            <button class="songrow" type="button" data-song="twinleaf" aria-current="false">
-              <span class="songrow__title">Twinleaf Town</span>
-              <span class="songrow__meta">DS · 2006</span>
-            </button>
-            <button class="songrow" type="button" data-song="route201" aria-current="false">
-              <span class="songrow__title">Route 201</span>
-              <span class="songrow__meta">DS · 2006</span>
-            </button>
-            <button class="songrow" type="button" data-song="jubilife" aria-current="false">
-              <span class="songrow__title">Jubilife City</span>
-              <span class="songrow__meta">DS · 2006</span>
-            </button>
-            <button class="songrow" type="button" data-song="cynthia" aria-current="false">
-              <span class="songrow__title">Battle! (Champion Cynthia)</span>
-              <span class="songrow__meta">DS · 2006</span>
-            </button>
-            <button class="songrow" type="button" data-song="route209" aria-current="false">
-              <span class="songrow__title">Route 209</span>
-              <span class="songrow__meta">DS · 2006</span>
-            </button>
-            <button class="songrow" type="button" data-song="eterna" aria-current="false">
-              <span class="songrow__title">Eterna City</span>
-              <span class="songrow__meta">DS · 2006</span>
-            </button>
-            <button class="songrow" type="button" data-song="canalave" aria-current="false">
-              <span class="songrow__title">Canalave City</span>
-              <span class="songrow__meta">DS · 2006</span>
-            </button>
-            <button class="songrow" type="button" data-song="snowpoint" aria-current="false">
-              <span class="songrow__title">Snowpoint City</span>
-              <span class="songrow__meta">DS · 2006</span>
-            </button>
-            <button class="songrow" type="button" data-song="hearthome" aria-current="false">
-              <span class="songrow__title">Hearthome City</span>
-              <span class="songrow__meta">DS · 2006</span>
-            </button>
-            <button class="songrow" type="button" data-song="pokecenter" aria-current="false">
-              <span class="songrow__title">Pokémon Center</span>
-              <span class="songrow__meta">DS · 2006</span>
-            </button>
-            <button class="songrow" type="button" data-song="wildbattle" aria-current="false">
-              <span class="songrow__title">Battle! (Wild Pokémon)</span>
-              <span class="songrow__meta">DS · 2006</span>
-            </button>
-            <button class="songrow" type="button" data-song="trainerbattle" aria-current="false">
-              <span class="songrow__title">Battle! (Trainer Battle)</span>
-              <span class="songrow__meta">DS · 2006</span>
-            </button>
-            <button class="songrow" type="button" data-song="dialgapalkia" aria-current="false">
-              <span class="songrow__title">Battle! (Dialga / Palkia)</span>
-              <span class="songrow__meta">DS · 2006</span>
-            </button>
-            <p class="songlist__group">Pokémon HeartGold and SoulSilver</p>
-            <button class="songrow" type="button" data-song="goldenrod" aria-current="false">
-              <span class="songrow__title">Goldenrod City</span>
-              <span class="songrow__meta">DS · 2009</span>
-            </button>
-            <button class="songrow" type="button" data-song="newbark" aria-current="false">
-              <span class="songrow__title">New Bark Town</span>
-              <span class="songrow__meta">DS · 2009</span>
-            </button>
-          </div>
+
+        <div class="music-tabs" role="tablist" aria-label="Channels" data-channel-tabs></div>
+        <div class="music-panel" role="tabpanel">
+          <div data-grid></div>
         </div>
+
         <div class="music-gridbar">
           <label class="music-field">
-            <span class="music-tempo__label">grid length</span>
-            <select class="music-select" data-length></select>
+            <span class="music-field__label">bars</span>
+            <select class="music-select" data-length aria-label="Grid length"></select>
           </label>
           <label class="music-field">
-            <span class="music-tempo__label">new notes</span>
-            <select class="music-select" data-note-len>
+            <span class="music-field__label">note</span>
+            <select class="music-select" data-note-len aria-label="New note length">
               <option value="1">1/16</option>
               <option value="2" selected>1/8</option>
               <option value="4">1/4</option>
               <option value="8">1/2</option>
-              <option value="16">whole</option>
+              <option value="16">1</option>
             </select>
           </label>
         </div>
-        <div class="music-panel">
-          <div data-grid></div>
-        </div>
-        <p class="music-hint">
-          Click an empty cell to add a note. Click inside a note to
-          shorten it, or its first cell to remove it. Notes in the
-          same column play together.
-        </p>
-        <p class="music-hint">
-          New song starts blank with the same instruments. Your songs
-          save in this browser, at the top of the list.
-        </p>
-        <pre class="divider" aria-hidden="true">░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
-        <div class="music-group" data-song-facts hidden>
-          <span class="music-group__label" id="details-label">details</span>
-          <div class="songfacts" role="group" aria-labelledby="details-label">
-            <p class="songfacts__name" data-fact-name></p>
-            <p class="songfacts__meta" data-fact-meta></p>
-            <p class="songfacts__key" data-fact-key></p>
-          </div>
-        </div>
-        <p class="music-status music-status--text" data-text-status aria-live="polite"></p>
-        <div class="music-group music-group--stack">
-          <span class="music-group__label" id="notes-label">notes</span>
+
+        <div class="music-textpanel" id="music-text" data-text-panel hidden>
           <textarea
             class="music-text"
             data-song-text
             rows="8"
             wrap="soft"
             spellcheck="false"
-            aria-labelledby="notes-label"
+            aria-label="Song text"
           ></textarea>
+          <pre class="code music-cheat">c d e f g a b  note   # sharp  - flat
+4 8 16 .       length (dot adds half)
+r  ^           rest, tie
+{ceg}4         chord
+o4  &lt; &gt;        octave
+v12  @6  t190  volume, instrument, tempo
+[ ]3  L        repeat, loop point
+
+@0-3 pulse  @4 triangle  @5 noise  @6 ocarina
+@7 flute  @8 strings  @9 cello  @10 harp
+@11 piano  @12 synth lead  @13 soft square</pre>
         </div>
       </section>
 
       <pre class="divider" aria-hidden="true">░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
 
-      <section class="section music-how">
-        <h2 class="section__title" id="how-it-works"><span class="prompt" aria-hidden="true">$</span> how-it-works<a class="anchor" href="#how-it-works" aria-label="Link to this section">#</a></h2>
-        <p>
-          Each song is plain text, one line per channel. The grid and
-          the text are the same song, so editing one updates the
-          other, even mid-song. A typo shows an error above the text
-          and the last good version keeps playing.
-        </p>
-        <pre class="code">A @6 t190 o4 d f &gt;d</pre>
-        <p>
-          That's the ocarina opening Song of Storms: channel A,
-          instrument 6, 190 bpm, octave 4, then D, F and the D above.
-          The rest of the language is a small subset of MML:
-        </p>
-        <pre class="code">c d e f g a b   notes, # or + sharp, - flat
-4 8 16 .        length: 1 whole, 2 half, a dot adds half
-r  ^            rest, tie
-{ceg}4          chord ({c2 e}8 gives c its own length)
-o4  &lt;  &gt;        octave, down, up
-v12             volume, 0 to 15
-@6              instrument, from the table below
-t190            tempo
-[ ]3            repeat (twice with no number)
-L               loop point, anything before it plays once
-;               comment</pre>
-        <pre class="code">@0 pulse 12.5%   @4 triangle    @8  strings
-@1 pulse 25%     @5 noise       @9  cello
-@2 pulse 50%     @6 ocarina     @10 harp
-@3 pulse 75%     @7 flute       @11 piano
-@12 synth lead   @13 soft square</pre>
-        <p>
-          Press play and the whole loop renders ahead of time into
-          one recording, which then loops. Nothing is timed live, so
-          a busy page can't make it stutter. An edit renders a new
-          loop that takes over on the next step.
-        </p>
-        <p>
-          The chip voices are built the way the old consoles made
-          them. The orchestral ones are short recordings from
-          VSCO-2 CE, a free (CC0) orchestra library, pitch-shifted to
-          reach the other notes.
-        </p>
-        <p>
-          The grid comes from a Swift Playground Ben made as a
-          student: blocks you toggle while the music plays. This is
-          that idea, taught to read text.
-        </p>
-      </section>
-
       <script>window.SiteChrome && SiteChrome.nav("bottom")</script>
       <script>window.SiteChrome && SiteChrome.footer()</script>
     </main>
 
-    <script>window.SiteChrome && SiteChrome.keys([["1","music maker"],["2","how it works"]])</script>
+    <script>window.SiteChrome && SiteChrome.keys([["1","music maker"]])</script>
 
-    <script type="module" src="assets/js/music.js?v=20261216-fixes7"></script>
+    <script type="module" src="assets/js/music.js?v=20261222-deck1"></script>
     <script type="module" src="assets/js/keycaps.js?v=mcolor3"></script>
   </body>
 </html>
