@@ -10,6 +10,7 @@
 import { Look } from "./look.js?v=k3";
 import { LOOKS } from "./ground.js?v=k3";
 import { Sheet, bayer, stone, roof, slot } from "./places.js?v=k3";
+import { ahead } from "./painter.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
 import { nameAt, lean, pickOf, chance as grain } from "./touch.js?v=k3";
 import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds } from "./castle.js?v=k3";
@@ -67,6 +68,9 @@ export class MapView {
     Object.defineProperty(p, key, { value: o, enumerable: false, configurable: true, writable: true });
     return o;
   }
+
+  // Have it painted while somebody else is walking about.
+  soon(p) { return Promise.all([this.room(p), ...(p.tide ? [this.room(p, true)] : [])].map(ahead)); }
 
   // Paint it before anybody's looking, so walking in doesn't stutter.
   ready(p) { Look.ground(this.room(p)); if (p.tide) Look.ground(this.room(p, true)); }

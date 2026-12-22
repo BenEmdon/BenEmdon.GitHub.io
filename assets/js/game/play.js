@@ -171,6 +171,7 @@ export class Game {
   enter(stop, fresh, saved = null) {
     const { run } = this;
     this.stop = stop;
+    this.since = this.tick;
     run.step = stop.step;
     this.room = (this.ahead && this.ahead.get(stop.id)) || Road.room(run, this.road, stop);
     this.ahead = new Map();
@@ -269,6 +270,7 @@ export class Game {
     this.noise(l.name === "gap" ? "rustle" : l.name === "door" || l.name === "house-door" ? "door" : "climb");
     await this.fadeTo(16);
     const other = this.room.floors[l.to];
+    if (this.view.soon) await this.view.soon(other);
     const end = other.links[key];
     this.room.at = l.to;
     this.place = other;
@@ -297,6 +299,8 @@ export class Game {
     this.noise("door");
     const from = this.stop;
     this.past3(this.place);
+    const made = this.ahead && this.ahead.get(next.id);
+    if (made && made.ready) await made.ready;
     const inside = (s) => ["halls", "cellars", "dawnspire"].includes(s.area) || s.type === "cave";
     if (from.type !== "home" && from.type !== "cave" && next.type !== "cave" && inside(from) === inside(next) && !this.ui.reduced && this.view.snap) await this.slideTo(next);
     else {
@@ -343,14 +347,23 @@ export class Game {
     this.cam.y = goal;
   }
 
-  // While you're standing about, the next room gets painted.
+  // The rooms after this one get painted while you're in this one, by a
+  // worker, so nothing here has to stop for it.
   lookAhead() {
-    if (!this.view.snap || this.busy || this.goal || this.keys.length) return;
-    const next = Road.following(this.road, this.stop).find((s) => !(this.ahead = this.ahead || new Map()).has(s.id));
-    if (!next) return;
-    const room = Road.room(this.run, this.road, next);
-    this.ahead.set(next.id, room);
-    this.view.ready(room.floors.main);
+    if (!this.view.soon || !this.road) return;
+    this.ahead = this.ahead || new Map();
+    // The rest of this place first, if you're at home and about to open the door.
+    const near = Object.values(this.room.floors).find((f) => !f.asked && f !== this.place);
+    if (near && this.room.at !== "main") { near.asked = true; this.view.soon(near); return; }
+    const next = Road.following(this.road, this.stop).find((s) => !this.ahead.has(s.id));
+    if (next) {
+      const room = Road.room(this.run, this.road, next);
+      this.ahead.set(next.id, room);
+      room.ready = this.view.soon(room.floors.main);
+      return;
+    }
+    // Then the other floors of this one.
+    if (near) { near.asked = true; this.view.soon(near); }
   }
 
   // Loud Shoes wear out once you've crept past three of them.
@@ -1105,7 +1118,7 @@ export class Game {
     this.w.stats.ticks += 1;
     const p = this.place;
     this.idle = this.hero.go > 0 ? 0 : (this.idle || 0) + 1;
-    if (this.idle === 40 || this.idle === 90) this.lookAhead();
+    if (this.tick % 45 === 20 && !this.busy && (this.idle > 8 || this.tick > (this.since || 0) + 200)) this.lookAhead();
     if (p.glim) p.torchAt = this.run.torchUp ? [this.hero.x, this.hero.y] : null;
     if (this.plank) this.holding();
     if (p.chimes && this.tick % 96 === 0) this.ring(p);
