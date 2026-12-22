@@ -895,7 +895,7 @@ class Screen {
       case "set": noise("trapset"); this.pop({ x: me.x + 40, top: me.top + 30 }, "Trap set"); return 12;
       case "spring": { const o = foe(e.uid); noise("trap"); shake(8); this.spray(o.x - 20, o.y ?? o.mid, 24, ["bone4", "gold4", "bark3"], { speed: 2.2, up: 1.2 }); this.pop(o, K.CARDS[e.id].name + "!", ""); return 16; }
       case "charm": { const o = pal(e.uid); noise("yes"); this.spray(o.x, o.mid, 14, ["gold4", "bone4"], { speed: 1, up: 0.8 }); return 9; }
-      case "join": { const o = pal(e.uid); act(o, "join", o.id); o.anim.long = 420; noise("join"); this.pop({ x: o.x || 80, top: (o.top || me.top) }, K.ALLIES[e.id].name, ""); return 16; }
+      case "join": { const o = pal(e.uid); act(o, "join", o.id); o.anim.long = 420; noise("join"); this.pop({ x: o.x || 80, top: Math.min(o.top || me.top, me.top) - 16 }, K.ALLIES[e.id].name, ""); return 16; }
       case "lunge": {
         const o = pal(e.uid);
         const src = f.allies.find((a) => a.uid === e.uid);
@@ -1013,6 +1013,7 @@ class Screen {
     m.target = f.aim ? f.aim.uid : null;
     m.lit = f.lit === f.turn && f.lit > 0;
     for (const [uid, p] of this.plates) if (!m.foes.some((o) => o.uid === uid && !o.gone) && !m.pals.some((o) => o.uid === uid && !o.gone)) { p.remove(); this.plates.delete(uid); }
+    const signs = []; // what each is up to, kept from covering each other or running off the side
     m.foes.forEach((o, i) => {
       if (o.gone) return;
       let p = this.plates.get(o.uid);
@@ -1035,6 +1036,17 @@ class Screen {
       const icon = plan && ({ burn: "fire", chill: "ice", shock: "lightning", sleep: "stun", up: "odd" }[plan.icon] || plan.icon);
       this.put(p.children[0], plan ? `${pic(icon === "attack" ? "kit:attack" : `small:${icon}`)}<b>${esc(plan.icon === "sleep" ? "zzz" : plan.short)}</b>` : "");
       p.children[0].className = `lf-plan k-tag ${plan && ["charge", "ult"].includes(plan.icon) ? "k-coral" : "k-cream"} lf-plan--${plan ? plan.icon : "none"}`;
+      if (plan) {
+        const half = (16 + String(plan.icon === "sleep" ? "zzz" : plan.short).length * 6.5) / 2 * this.k;
+        const mid = parseFloat(p.style.left);
+        const x = Math.min(this.view.w * this.v - half - 2 * this.k, mid);
+        const base = parseFloat(p.style.top) - (o.up ? 27 * this.v : 0);
+        let y = base;
+        for (const s of signs) if (Math.abs(s.x - x) < s.half + half + this.k && Math.abs(s.y - y) < 15 * this.k) y = s.y - 15 * this.k;
+        signs.push({ x, y, half });
+        p.children[0].style.setProperty("--lift", `${parseFloat(p.style.top) - y}px`);
+        p.children[0].style.marginLeft = `${x - mid}px`;
+      }
       const foot = p.children[2];
       foot.children[0].textContent = o.name;
       p.children[0].dataset.tip = plan ? plan.text : "";

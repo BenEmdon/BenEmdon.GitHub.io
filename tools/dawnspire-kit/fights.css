@@ -24,7 +24,7 @@
 
 .lf-foe { position: absolute; display: flex; flex-direction: column; align-items: center; padding: 0; background: none; border: 0; transform: translateX(-50%); pointer-events: auto; text-align: center; }
 .lf-foe:focus { outline: none; }
-.lf-plan { position: absolute; z-index: 1; top: -16d; left: 50%; transform: translateX(-50%); min-width: 20d; width: max-content; display: flex; align-items: center; justify-content: center; gap: 1d; height: 13d; padding: 0 2d; border: 0; background: #fff2d2; color: #1c1636; box-shadow: 0 0 0 1d #1c1636; }
+.lf-plan { position: absolute; z-index: 1; top: calc(-16d - var(--lift, 0px)); left: 50%; transform: translateX(-50%); min-width: 20d; width: max-content; display: flex; align-items: center; justify-content: center; gap: 1d; height: 13d; padding: 0 2d; border: 0; background: #fff2d2; color: #1c1636; box-shadow: 0 0 0 1d #1c1636; }
 .lf-plan b { font: 12d/12d "Dawnspire Big", monospace; } .lf-plan.k-coral { background: #ea6554; color: #fff2d2; }
 .lf-plan--none { visibility: hidden; }
 .lf-plan--charge, .lf-plan--ult { animation: lf-throb 0.5s steps(3) infinite alternate; }
@@ -85,7 +85,7 @@
 .lf-hp.is-deadly .k-bar b { color: #ffb3a7; }
 .lf-shield { position: absolute; z-index: 1; left: -5d; top: -2d; height: 19d; padding: 0 2d; border-width: 3d; border-image: var(--b3) 36 / 3d stretch; }
 .lf-shield b { font: 12d/11d "Dawnspire Big", monospace; }
-.lf-hp .lf-marks { position: absolute; left: 0; top: 16d; }
+.lf-hp .lf-marks { position: absolute; z-index: 3; left: 18d; bottom: calc(100% + 1d); flex-wrap: nowrap; }
 .lf-end { flex: 0 0 auto; margin-left: auto; min-height: 24d; }
 .lf-end.is-ready { animation: lf-ready 0.6s steps(2) infinite alternate; }
 .lf-note { display: grid; place-content: center; height: 14d; line-height: 9d; text-align: center; color: var(--cream-2); }
@@ -121,6 +121,8 @@
 .lf-card.is-up .lf-card__name { color: #c9ffb0; }
 .lf-card__art { flex: 0 0 auto; height: 32d; border: solid #1c1636; border-width: 1d 0; background: #1c1636; overflow: hidden; }
 .lf-card__art .lf-pic { display: block; position: relative; left: 50%; margin-left: -24d; margin-top: -2d; }
+.lf-card__art:has(+ .lf-strip) .lf-pic { margin-top: -6d; }
+.lf-up .lf-card__art:has(+ .lf-strip) { height: 44d; } .lf-up .lf-card__art:has(+ .lf-strip) .lf-pic { margin-top: -1d; }
 .lf-card__foot { display: flex; align-items: center; justify-content: center; gap: 2d; flex: 0 0 auto; height: 11d; line-height: 10d; white-space: nowrap; }
 /* What it does, each in its own colour: the same colours over the monsters. */
 .lf-fx { display: flex; align-items: center; justify-content: center; gap: 2d; color: #1c1636; background: #ffd3c4; }

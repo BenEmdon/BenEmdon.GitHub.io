@@ -24,7 +24,7 @@
 
 .lf-foe { position: absolute; display: flex; flex-direction: column; align-items: center; padding: 0; background: none; border: 0; transform: translateX(-50%); pointer-events: auto; text-align: center; }
 .lf-foe:focus { outline: none; }
-.lf-plan { position: absolute; z-index: 1; top: calc(var(--d) * -16); left: 50%; transform: translateX(-50%); min-width: calc(var(--d) * 20); width: max-content; display: flex; align-items: center; justify-content: center; gap: calc(var(--d) * 1); height: calc(var(--d) * 13); padding: 0 calc(var(--d) * 2); border: 0; background: #fff2d2; color: #1c1636; box-shadow: 0 0 0 calc(var(--d) * 1) #1c1636; }
+.lf-plan { position: absolute; z-index: 1; top: calc((var(--d) * -16) - var(--lift, 0px)); left: 50%; transform: translateX(-50%); min-width: calc(var(--d) * 20); width: max-content; display: flex; align-items: center; justify-content: center; gap: calc(var(--d) * 1); height: calc(var(--d) * 13); padding: 0 calc(var(--d) * 2); border: 0; background: #fff2d2; color: #1c1636; box-shadow: 0 0 0 calc(var(--d) * 1) #1c1636; }
 .lf-plan b { font: calc(var(--d) * 12)/calc(var(--d) * 12) "Dawnspire Big", monospace; } .lf-plan.k-coral { background: #ea6554; color: #fff2d2; }
 .lf-plan--none { visibility: hidden; }
 .lf-plan--charge, .lf-plan--ult { animation: lf-throb 0.5s steps(3) infinite alternate; }
@@ -85,7 +85,7 @@
 .lf-hp.is-deadly .k-bar b { color: #ffb3a7; }
 .lf-shield { position: absolute; z-index: 1; left: calc(var(--d) * -5); top: calc(var(--d) * -2); height: calc(var(--d) * 19); padding: 0 calc(var(--d) * 2); border-width: calc(var(--d) * 3); border-image: var(--b3) 36 / calc(var(--d) * 3) stretch; }
 .lf-shield b { font: calc(var(--d) * 12)/calc(var(--d) * 11) "Dawnspire Big", monospace; }
-.lf-hp .lf-marks { position: absolute; left: 0; top: calc(var(--d) * 16); }
+.lf-hp .lf-marks { position: absolute; z-index: 3; left: calc(var(--d) * 18); bottom: calc(100% + (var(--d) * 1)); flex-wrap: nowrap; }
 .lf-end { flex: 0 0 auto; margin-left: auto; min-height: calc(var(--d) * 24); }
 .lf-end.is-ready { animation: lf-ready 0.6s steps(2) infinite alternate; }
 .lf-note { display: grid; place-content: center; height: calc(var(--d) * 14); line-height: calc(var(--d) * 9); text-align: center; color: var(--cream-2); }
@@ -121,6 +121,8 @@
 .lf-card.is-up .lf-card__name { color: #c9ffb0; }
 .lf-card__art { flex: 0 0 auto; height: calc(var(--d) * 32); border: solid #1c1636; border-width: calc(var(--d) * 1) 0; background: #1c1636; overflow: hidden; }
 .lf-card__art .lf-pic { display: block; position: relative; left: 50%; margin-left: calc(var(--d) * -24); margin-top: calc(var(--d) * -2); }
+.lf-card__art:has(+ .lf-strip) .lf-pic { margin-top: calc(var(--d) * -6); }
+.lf-up .lf-card__art:has(+ .lf-strip) { height: calc(var(--d) * 44); } .lf-up .lf-card__art:has(+ .lf-strip) .lf-pic { margin-top: calc(var(--d) * -1); }
 .lf-card__foot { display: flex; align-items: center; justify-content: center; gap: calc(var(--d) * 2); flex: 0 0 auto; height: calc(var(--d) * 11); line-height: calc(var(--d) * 10); white-space: nowrap; }
 /* What it does, each in its own colour: the same colours over the monsters. */
 .lf-fx { display: flex; align-items: center; justify-content: center; gap: calc(var(--d) * 2); color: #1c1636; background: #ffd3c4; }
