@@ -18,7 +18,12 @@ export const TURN = { u: "l", l: "d", d: "r", r: "u" };
 export const boatAt = (p, x, y) => p.boats.find((b) => b.y === y && x >= b.x && x < b.x + b.w);
 export const underWater = (p, x, y) => !!p.tide && p.tide.level > 0 && (p.tide.far.get(y * p.w + x) ?? 99) <= p.tide.level;
 
+export const cartAt = (p, x, y) => !!p.cart && y === p.cart.y && x >= p.cart.x && x < p.cart.x + 2;
+// Up on the bridges, or down with everybody else. Ladders are both.
+export const joins = (p, x, y, nx, ny) => { const [a, b] = [(p.t[y] || [])[x], (p.t[ny] || [])[nx]]; return a === "I" || b === "I" || (a === "A") === (b === "A"); };
+
 export function tileAt(p, x, y) {
+  if (cartAt(p, x, y)) return "H";
   const k = (p.t[y] && p.t[y][x]) || "#";
   // Levers: a gate, or in the cellars, crates that float up or go under.
   if (k === "1") return p.lever ? (p.wet ? "=" : ".") : p.wet ? "~" : "G";
@@ -33,7 +38,7 @@ export function tileAt(p, x, y) {
   return k;
 }
 const SOLID = new Set(["#", "o", "b", "~", "X", "G", "H"]);
-const BLIND = new Set(["#", "o", "D", "H", "G"]);
+const BLIND = new Set(["#", "o", "D", "H", "G", "A", "I"]);
 export const solid = (p, x, y) => SOLID.has(tileAt(p, x, y));
 export const linkAt = (p, x, y) => Object.values(p.links).find((l) => l.x === x && l.y === y);
 // Whoever's hiding doesn't count until they've jumped out.
@@ -128,7 +133,7 @@ export function route(p, from, to, { avoid = null, near = false, foes = true, la
       const ny = y + dy;
       const k = tileAt(p, nx, ny);
       const end = nx === to[0] && ny === to[1];
-      if (SOLID.has(k) || ((k === "D" || (k === "L" && !ladders)) && !end)) continue;
+      if (SOLID.has(k) || !joins(p, x, y, nx, ny) || ((k === "D" || (k === "L" && !ladders)) && !end)) continue;
       if (foes && (foeAt(p, nx, ny) || personAt(p, nx, ny))) continue;
       const nc = c + 1 + (k === "%" ? 4 : 0) + (k === "=" && boatAt(p, nx, ny) ? 1 : 0) + (avoid && avoid.has(key(nx, ny)) ? 6 : 0) + (foes && beastAt(p, nx, ny) ? 5 : 0) + 0.001 * Math.abs(dx);
       if (nc < (cost.get(key(nx, ny)) ?? Infinity)) { cost.set(key(nx, ny), nc); back.set(key(nx, ny), key(x, y)); open.push([nc, nx, ny]); }
@@ -146,7 +151,7 @@ export function reachable(p, from) {
     for (const [x, y] of edge) for (const [dx, dy] of Object.values(FACE)) {
       const [nx, ny] = [x + dx, y + dy];
       const k = ny * p.w + nx;
-      if (out.has(k) || solid(p, nx, ny) || tileAt(p, nx, ny) === "D" || tileAt(p, nx, ny) === "L" || personAt(p, nx, ny)) continue;
+      if (out.has(k) || solid(p, nx, ny) || !joins(p, x, y, nx, ny) || tileAt(p, nx, ny) === "D" || tileAt(p, nx, ny) === "L" || personAt(p, nx, ny)) continue;
       out.set(k, out.get(y * p.w + x) + 1);
       next.push([nx, ny]);
     }
@@ -162,7 +167,7 @@ export const dirTo = (f, [x, y]) => (x > f.x ? "r" : x < f.x ? "l" : y > f.y ? "
 export const STEP = 26; // frames for somebody on their rounds to cross a tile
 const LOOK = 34;
 
-const mayStand = (p, f, x, y, hero) => !solid(p, x, y) && !["D", "L"].includes(tileAt(p, x, y)) && !boatAt(p, x, y) && !p.foes.some((o) => o !== f && !o.gone && !o.watcher && o.x === x && o.y === y) && !personAt(p, x, y) && !(hero && hero[0] === x && hero[1] === y);
+const mayStand = (p, f, x, y, hero) => !solid(p, x, y) && !["D", "L", "A", "I"].includes(tileAt(p, x, y)) && !boatAt(p, x, y) && !p.foes.some((o) => o !== f && !o.gone && !o.watcher && o.x === x && o.y === y) && !personAt(p, x, y) && !(hero && hero[0] === x && hero[1] === y);
 
 // One frame of it. hero is the tile you're on.
 export function stepFoe(p, f, hero) {
@@ -266,23 +271,35 @@ export function weather(p) {
       if (m.x < 0 || m.x > p.w - 2) { m.dir = -m.dir; m.wait = 150; m.x = Math.max(0, Math.min(p.w - 2, m.x)); }
     }
   }
+  const c = p.cart;
+  if (c) {
+    if (c.move > 0) { c.move -= 1; if (c.move === 0) { c.fx = c.x; c.fy = c.y; } } else if (c.state === "tea") { c.clock += 1; if (c.clock === 1) news.push("tea"); if (c.clock === 170) news.push("looks"); if (c.clock > 300) { c.state = "ready"; news.push("ready"); } } else if (c.state === "rolls") {
+      const d = c.go[c.at];
+      if (!d) { c.state = "there"; news.push("there"); } else if (c.tea.includes(c.at) && c.had !== c.at) { c.had = c.at; c.state = "tea"; c.clock = 0; } else {
+        const [dx, dy] = FACE[d];
+        if (p.foes.some((f) => !f.gone && f.y === c.y + dy && f.x >= c.x + dx && f.x < c.x + dx + 2)) news.push("wait");
+        else { c.fx = c.x; c.fy = c.y; c.x += dx; c.y += dy; c.move = CART; c.went = d; c.at += 1; news.push("roll"); }
+      }
+    }
+  }
   for (const b of p.boats) {
     if (b.move > 0) { b.move -= 1; if (b.move === 0) news.push("bump"); continue; }
     if (b.wait > 0) { b.wait -= 1; continue; }
     const c = b.go[b.at % b.go.length];
-    if (c === ".") { b.wait = BEAT; b.at += 1; continue; }
+    if (c === ".") { b.wait = b.pace || BEAT; b.at += 1; continue; }
     const [dx, dy] = FACE[c];
     // Wait for whoever's in the way.
     if (p.boats.some((o) => o !== b && o.y === b.y + dy && o.x < b.x + dx + b.w && o.x + o.w > b.x + dx)) { b.wait = 6; continue; }
     b.fx = b.x; b.fy = b.y;
     b.x += dx; b.y += dy;
-    b.move = BEAT;
+    b.move = b.pace || BEAT;
     b.at += 1;
     b.went = c;
   }
   return news;
 }
 export const BOAT = BEAT;
+export const CART = 24;
 
 // Every tile a boat covers on its way round, and how long it stops there.
 export function berths(p, b) {
@@ -320,7 +337,7 @@ export function sunbeam(p) {
 }
 
 // What the art calls each tile.
-const KINDS = { "#": "edge", ".": "floor", ":": "path", ",": "hide", "~": "water", "=": "pier", w: "wet", D: "path", L: "floor", H: "house", o: "floor", b: "floor", X: "floor", "%": "floor", G: "floor", 1: "floor", 2: "floor" };
+const KINDS = { "#": "edge", ".": "floor", ":": "path", ",": "hide", "~": "water", "=": "pier", w: "wet", D: "path", L: "floor", H: "house", o: "floor", b: "floor", X: "floor", "%": "floor", G: "floor", 1: "floor", 2: "floor", I: "edge", A: "floor" };
 // flood: how it looks with the tide all the way in.
 export function kinds(p, flood = false) {
   return p.t.map((row, y) => [...row].map((c, x) => {
@@ -329,6 +346,7 @@ export function kinds(p, flood = false) {
     if (c === "~") return "water";
     if (p.wet && (c === "1" || c === "2")) return tileAt(p, x, y) === "=" ? "pier" : "water";
     if (c === "w") return flood ? "water" : "wet";
+    if (c === "I" && p.way === "treetops") return "floor";
     if (c === "%") return p.gone.includes(y * p.w + x) ? "hole" : "floor";
     if (c === "#" && (p.under || ["halls", "cellars", "dawnspire", "inside"].includes(p.look))) return "wall";
     return KINDS[c] || "floor";

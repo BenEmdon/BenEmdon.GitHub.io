@@ -98,6 +98,8 @@ export class MapView {
       // A row of things in a library is shelves. One on its own holds the roof up.
       if (k === "o" && CASTLE[p.look] && (p.t[y][x - 1] === "o" || p.t[y][x + 1] === "o")) thing("bookcase", x, y, 1, 1, null, { gx: x, gy: y });
       else if (k === "o") thing(pickOf(TALLS[p.look] || TALLS.wick, x, y), x, y, 1, 1, null, { gx: x, gy: y });
+      else if (k === "I") put("prop/rungs", X(x), Y(y) + 3, { gx: x, gy: y, foot: p.way === "treetops" && p.t[y + 1][x] !== "A" && p.t[y + 1][x] !== "I" }, -13);
+      else if (k === "A") put("prop/walk", X(x), Y(y) + 2, { gx: x, gy: y, act: [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([a, b]) => ("AI".includes(p.t[y + b][x + a]) ? "1" : "0")).join("") }, -12);
       else if (k === "b") thing(pickOf(LOWS[p.look] || LOWS.wick, x, y), x, y, 1, 1, null, { gx: x, gy: y });
       else if (p.grown.includes(k)) thing("bramble", x, y, 1, 1, null, { gx: x, gy: y });
       else if ("pqyz".includes(k)) put("prop/thorns", X(x), Y(y), { gx: x, gy: y }, -14);
@@ -115,12 +117,21 @@ export class MapView {
       if (o.off) continue;
       const act = { lamp: o.lit ? "lit" : o.catching ? "catching" : "dead", "torch-stand": o.lit ? "lit" : "dead", chest: o.open ? "open" : o.shaking ? "shaking" : "shut", "hum-chest": o.open ? "open" : "shut", lever: p.lever ? "on" : "off", candle: o.lit ? "lit" : "out", brazier: "lit" }[o.name] || null;
       thing(o.name === "paperbird" ? "bird" : o.name, o.x, o.y, o.w, o.h, act, { tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers }, o.flat ? -14 : 0);
+      if (o.name === "nest") { const up = o.up && g.tick - o.up < 200 ? g.tick - o.up : -1; put("map/gull", X(o.x) + (up >= 0 ? Math.round(Math.sin(up / 14) * 22) : 0), Y(o.y) - (up >= 0 ? 26 + Math.round(Math.cos(up / 10) * 6) : 5), { act: up >= 0 ? "walk" : "stand", dir: (tick >> 7) % 2 ? "left" : "right", t: t + o.x * 200 }, 2); }
       if (o.name === "plate" && o.roll) put("prop/roll", X(o.x), Y(o.y) - 2, {}, -13);
     }
+    if (p.cart) {
+      const c = p.cart;
+      const u = c.move / 24;
+      const [ax, ay] = [Math.round((c.x + (c.fx - c.x) * u + PX + 1) * T), Y(c.y + (c.fy - c.y) * u) - (c.move && (tick >> 2) % 2 ? 1 : 0)];
+      put("prop/cart", ax, ay, {}, 1);
+      put("map/sand-merchant", ax, ay - 14, { act: c.state === "tea" ? "sit" : "stand", dir: c.state === "tea" && c.clock > 140 ? "down" : "up", t }, 2);
+      if (g.riding) put("prop/peek", ax + 8, ay - 3, { act: (tick >> 5) % 4 === 0 ? "shut" : "" }, 3);
+    }
     for (const b of p.boats) {
-      const u = b.move / BOAT;
+      const u = b.move / (b.pace || BOAT);
       const [bx, by] = [b.x + (b.fx - b.x) * u, b.y + (b.fy - b.y) * u];
-      thing("boat", bx, by + (Math.sin(tick / 26 + b.x) > 0.5 ? 1 / T : 0), b.w, 1, null, {}, -15);
+      thing(p.way === "river" ? "raft" : "boat", bx, by + (Math.sin(tick / 26 + b.x) > 0.5 ? 1 / T : 0), b.w, 1, null, {}, -15);
     }
     for (const o of p.people) if (!o.off) put(`map/${Look.has(`map/${o.who}`) ? o.who : STANDS[o.who] || o.who}`, X(o.x), Y(o.y), { act: o.act || "stand", dir: DIR[o.dir || "d"], t: o.since ? t - o.since : t + o.x * 170 });
     for (const o of p.animals || []) if (!o.off) { const u = o.go > 0 ? o.go / (o.pace || 12) : 0; put(`map/${o.who}`, X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u), { act: o.go > 0 ? "walk" : o.act || "stand", dir: DIR[o.dir], t: t + o.x * 170 }); }
@@ -145,7 +156,7 @@ export class MapView {
       if (run && run.torch && run.torchUp) gear.push("torch");
       const x = Math.round(hx + PX * T + T / 2);
       const y = Math.round(hy + (PY + 1) * T - 3);
-      put(`map/hero-${run && run.who === "her" ? "her" : "him"}`, x, y, { act, dir: DIR[hero.dir], t: hero.since ? t - hero.since : t, gear, neck: run ? run.neck : undefined, flash: hero.flash > 0 ? "hit" : null }, 1);
+      put(`map/hero-${run && run.who === "her" ? "her" : "him"}`, x, y, { act, dir: DIR[hero.dir], up: tileAt(p, hero.x, hero.y) === "A" ? 5 : 0, t: hero.since ? t - hero.since : t, gear, neck: run ? run.neck : undefined, flash: hero.flash > 0 ? "hit" : null }, 1);
       if (hero.held) put(`prop/${hero.held}`, x, y - 28, {}, 40);
     }
     if (g.bird) put("prop/bird", g.bird.x + PX * T, g.bird.y + PY * T, { flip: g.bird.vx > 0, frame: Math.floor(tick / 6) % 2 }, 60);

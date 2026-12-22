@@ -24,7 +24,8 @@
   links:  what the letters above look like
 */
 
-import { LATER, QUIET2, TOWNS2, LAIRS2 } from "./rooms2.js?v=k2";
+import { LATER, QUIET2, TOWNS2, LAIRS2 } from "./rooms2.js?v=k3";
+import { THIRD } from "./rooms3.js?v=k3";
 
 const P = (name, x, y, w = 1, h = 1, more = {}) => ({ name, x, y, w, h, ...more });
 
@@ -608,7 +609,9 @@ export const SECRETS = {
 
 export const ROOMS = {
   ...LATER,
-  desert: { dunes: DUNES, ruins: RUINS },
-  seaside: { tide: TIDE, water: WATER },
+  desert: { dunes: DUNES, ruins: RUINS, ...THIRD.desert },
+  seaside: { tide: TIDE, water: WATER, ...THIRD.seaside },
+  forest: { ...LATER.forest, ...THIRD.forest },
+  field: { ...LATER.field, ...THIRD.field },
 };
 export const BUILT = Object.keys(ROOMS);

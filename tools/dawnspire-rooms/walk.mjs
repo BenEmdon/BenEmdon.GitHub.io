@@ -97,13 +97,14 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
       const far = (x, y) => Math.abs(x - t.x) + Math.abs(y - t.y) + 40 * (been.get(`${x},${y}`) || 0);
       let best = null;
       const seen = new Set();
-      for (let k = 0; k < 640 && C.boatAt(p, h.x, h.y); k += 1) {
+      const lap = Math.max(...p.boats.map((b) => b.go.length * (b.pace || 30))) > 640 ? 900 : 330;
+      for (let k = 0; k < lap * 2 && C.boatAt(p, h.x, h.y); k += 1) {
         await upd(1);
         if (h.go !== 0) continue;
         if (way(t, near)) { g.goTo(t.x, t.y); await until(() => !g.goal, 500); break; }
         const on = C.boatAt(p, h.x, h.y);
         for (let i = 0; i < on.w; i += 1) for (const [dx, dy] of Object.values(C.FACE)) { const [x, y] = [on.x + i + dx, on.y + dy]; if (C.solid(p, x, y) || C.boatAt(p, x, y)) continue; seen.add(`${x},${y}`); if (!best || far(x, y) < best[0]) best = [far(x, y), x, y]; }
-        if (k > 330 && best) { g.goTo(best[1], best[2]); if (g.goal) await until(() => !g.goal && h.go === 0, 700); break; }
+        if (k > lap && best) { g.goTo(best[1], best[2]); if (g.goal) await until(() => !g.goal && h.go === 0, 700); break; }
       }
       if (!C.boatAt(p, h.x, h.y)) for (const k of C.reachable(p, [h.x, h.y]).keys()) { const q = `${k % p.w},${Math.floor(k / p.w)}`; been.set(q, (been.get(q) || 0) + 1); }
     }
@@ -150,7 +151,7 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
         // Shut out by the water: pull whichever lever you haven't lately.
         const V = p.things.filter((q) => q.name === "lever" && way(q, true)).sort((a, b) => (been.get(`v${a.x},${a.y}`) || 0) - (been.get(`v${b.x},${b.y}`) || 0) || a.y - b.y)[0];
         if (p.wet && p.exits.some((e) => way(e))) { await until(idle, 3000); continue; }
-        if (p.wet && V) { been.set(`v${V.x},${V.y}`, (been.get(`v${V.x},${V.y}`) || 0) + 1); if (await go(V, true)) { await until(idle, 3000); if (beside(V)) g.use(V); await upd(20); } continue; }
+        if (p.wet && V) { been.set(`v${V.x},${V.y}`, (been.get(`v${V.x},${V.y}`) || 0) + 1); const was = p.lever; if (await go(V, true)) { await until(idle, 3000); if (p.lever === was && beside(V)) g.use(V); await upd(20); } continue; }
         const pick = side || L[0];
         if (!pick) { await upd(150); continue; }
         been.set(f + pick[0], (been.get(f + pick[0]) || 0) + 1);

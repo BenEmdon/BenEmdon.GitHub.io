@@ -7,6 +7,7 @@ import * as R from "../../assets/js/game/rooms.js?v=k3";
 import { dealRun } from "../../assets/js/game/run.js?v=k3";
 
 const bad = new Map();
+const sailed = new Set();
 const say = (key, word) => { if (!bad.has(key)) bad.set(key, word); };
 
 // The maps themselves: every row as long as the first.
@@ -36,8 +37,8 @@ export function walk(room, { torch = true } = {}) {
       for (const [dx, dy] of Object.values(C.FACE)) {
         const [nx, ny] = [x + dx, y + dy];
         const c = p.t[ny]?.[nx] ?? "#";
-        const ok = [".", ":", ",", "=", "%", "w", "L", "D", "p", "q", "y", "z"].includes(c) || (c === "~" && boats[f].has(`${nx},${ny}`)) || (c === "G" && open) || ["1", "2"].includes(c);
-        if (!ok || C.personAt(p, nx, ny) || asleep(p, nx, ny)) continue;
+        const ok = [".", ":", ",", "=", "%", "w", "L", "D", "p", "q", "y", "z", "I", "A"].includes(c) || (c === "~" && boats[f].has(`${nx},${ny}`)) || (c === "G" && open) || ["1", "2"].includes(c);
+        if (!ok || !C.joins(p, x, y, nx, ny) || C.personAt(p, nx, ny) || asleep(p, nx, ny)) continue;
         const n = [f, nx, ny].join();
         if (!seen.has(n)) { seen.set(n, [f, x, y].join()); if (c !== "D") edge.push([f, nx, ny]); }
       }
@@ -59,6 +60,20 @@ export function walk(room, { torch = true } = {}) {
   if (open) go();
   for (const e of floors.main.exits) if (!seen.has(["main", e.x, e.y].join())) say(`${room.stop.area} ${room.stop.way} map ${room.stop.map} ${room.stop.type}: can't get out at ${e.x}`, "exit");
   if (!Road.through(floors.main)) say(`${room.stop.area} ${room.stop.way} map ${room.stop.map} ${room.stop.type}: no way through`, "through");
+  // The boats for real, held up now and then by somebody getting on: do any
+  // two of them ever end up nose to nose for good?
+  for (const [n, p] of Object.entries(floors)) {
+    const key = `${room.stop.area} ${room.stop.way} map ${room.stop.map}/${n}`;
+    if (p.boats.length < 2 || sailed.has(key)) continue;
+    sailed.add(key);
+    const last = p.boats.map(() => 0);
+    let k = 7;
+    for (let t = 1; t < 40000; t += 1) {
+      C.weather(p);
+      p.boats.forEach((b, i) => { if (b.move > 0) last[i] = t; else if (t - last[i] > 900) say(`${key}: a boat's stuck behind another`, "boats"); });
+      if (t % 97 === 0) { k = (k * 73 + 11) % 1009; p.boats[k % p.boats.length].wait += k % 60; }
+    }
+  }
   // The water for real: where you can stand with it up, with it down, and
   // which levers you can get at from there. From anywhere you can get to,
   // you can still get out.
