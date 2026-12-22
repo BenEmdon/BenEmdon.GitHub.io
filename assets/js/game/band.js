@@ -301,6 +301,8 @@ export const BAND = {
   strings: { from: "strings", pan: 0.22, room: 0.35, legato: 1 },
   cello: { from: "cello", pan: 0.08, room: 0.25, legato: 0.96 },
   harp: { from: "harp", pan: -0.3, room: 0.3, legato: 1, ring: 0.5 },
+  piano: { from: "piano", pan: -0.04, room: 0.36, legato: 1, ring: 0.7 },
+  oldpiano: { from: "piano", pan: -0.1, room: 0.5, legato: 1, ring: 0.8, sour: 0.045 }, // nobody's tuned it since
   dulcimer: { from: "piano", pan: 0.32, room: 0.3, legato: 1, ring: 0.35 },
   lute: { play: (m, s) => pluck(m, s, { bright: 0.86, ring: 3.4, soften: 4200, pick: 0.17, body: LUTE_BODY, rel: 0.22 }), pan: -0.28, room: 0.16, legato: 1, strum: 0.012 },
   oud: { play: (m, s) => pluck(m, s, { bright: 0.8, ring: 2, soften: 3400, pick: 0.13, body: [[150, 1.2, 5], [330, 1.5, 4]], rel: 0.14 }), pan: -0.2, room: 0.2, legato: 0.98, strum: 0.012 },
@@ -423,7 +425,8 @@ export function perform(tune, sets) {
   const back = tune.loop || 0;
   const over = back ? Math.min(steps - back, Math.ceil(3 / step)) : 0;
   const round = Math.round((steps - back) * step * RATE); // once round, in whole samples
-  const frames = Math.round((steps + over) * step * RATE);
+  const tail = tune.once ? 2.5 : 0; // room to ring
+  const frames = Math.round(((steps + over) * step + tail) * RATE);
   const L = new Float32Array(frames);
   const R = new Float32Array(frames);
   const send = new Float32Array(frames);
@@ -445,6 +448,10 @@ export function perform(tune, sets) {
         if (who.hits) d = who.hits[n.hit]();
         else if (who.play) d = who.play(n.midi, secs);
         else d = recorded(who.from, sets[who.from], n.midi, secs, who.ring);
+        if (who.sour) { // a second string that's drifted off the first
+          const two = recorded(who.from, sets[who.from], n.midi - who.sour * 2, secs, who.ring);
+          for (let i = 0; i < d.length; i += 1) d[i] += two[i] * 0.8;
+        }
         level(d);
         done.set(key, d);
       }
@@ -462,7 +469,7 @@ export function perform(tune, sets) {
       for (const at of n.step >= back && n.step < back + over ? [first, first + round] : [first]) {
         for (let i = 0; i < d.length; i += 1) {
           let j = at + i;
-          if (j >= frames) { if (over) break; j %= frames; } // what rings past the end belongs at the start
+          if (j >= frames) { if (over || tune.once) break; j %= frames; } // what rings past the end belongs at the start
           const v = d[i] * g;
           L[j] += v * gl;
           R[j] += v * gr;
@@ -471,19 +478,19 @@ export function perform(tune, sets) {
       }
     }
   }
-  const wet = hall(send, frames, tune.hall || 1, over > 0);
+  const wet = hall(send, frames, tune.hall || 1, over > 0 || tune.once);
   for (let i = 0; i < frames; i += 1) { L[i] += wet[0][i]; R[i] += wet[1][i]; }
   // A little air on top. The filter gets a run-up from the end of the loop,
   // so the join stays quiet.
   const air = biquad("shelf", 3000, 0.707, 3.5);
   for (const d of [L, R]) {
     const run = new Float32Array(frames + 512);
-    if (!over) run.set(d.subarray(frames - 512));
+    if (!over && !tune.once) run.set(d.subarray(frames - 512));
     run.set(d, 512);
     d.set(filter(run, air).subarray(512));
   }
   // The same loudness for every tune, with the peaks rounded off.
-  const gain = 10 ** ((LOUD - loudness([L, R])) / 20);
+  const gain = 10 ** ((LOUD + (tune.soft || 0) - loudness([L, R])) / 20);
   let squeezed = 0;
   for (const d of [L, R]) for (let i = 0; i < frames; i += 1) {
     const v = d[i] * gain;
