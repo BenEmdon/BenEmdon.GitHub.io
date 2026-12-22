@@ -1761,15 +1761,15 @@ export class Game {
     const f = C.foeAt(p, x, y);
     if (f && !f.boss) return { word: "jump out", fn: () => this.strike(f) };
     const o = C.personAt(p, x, y);
-    if (o) return { word: o.who === "smith" && this.stop.type === "home" && !this.w.flags.bag ? "take something" : o.who === "owl" && o.greeted && !o.done ? "post a card" : o.who === "fisher" && o.greeted && !this.w.flags.fished ? "have a go" : "talk", fn: () => this.meet(o) };
+    if (o) return { word: o.who === "smith" && this.stop.type === "home" && !this.w.flags.bag ? "pack" : o.who === "owl" && o.greeted && !o.done ? "post it" : o.who === "fisher" && o.greeted && !this.w.flags.fished ? "have a go" : "talk", fn: () => this.meet(o) };
     const b = C.beastAt(p, x, y);
     if (b) return { word: b.who === "cat" ? (b.key ? "grab it" : "say hello") : "don't", fn: () => this.meet(b) };
     const t = C.thingAt(p, x, y) || C.thingAt(p, h.x, h.y);
     if (t) { const word = this.wordFor(t); if (word) return { word, fn: () => this.use(t) }; }
     if (this.riding) return { word: "climb out", fn: () => this.getOut(h.x, h.y - 2) };
-    if (C.cartAt(p, x, y) && p.cart.state !== "there") return { word: "climb in the back", fn: () => this.getIn() };
+    if (C.cartAt(p, x, y) && p.cart.state !== "there") return { word: "climb in", fn: () => this.getIn() };
     const e = C.exitAt(p, x, y);
-    if (e && !e.shut) return { word: e.to.name, fn: () => this.step(h.dir, true) };
+    if (e && !e.shut) return { word: "go on", fn: () => this.step(h.dir, true) };
     return null;
   }
 
@@ -1787,8 +1787,8 @@ export class Game {
       case "statue": return "look";
       case "mirror": return "turn it";
       case "lamp": return o.lit ? null : o.town === "wick" ? "look" : "the lamp";
-      case "stall": return "buy something";
-      case "shed": return f.bag ? "look" : "take something";
+      case "stall": return "shop";
+      case "shed": return f.bag ? "look" : "pack";
       case "bench": case "steps": case "gatehouse": return o.sit ? (f[`sat${this.stop.id}`] ? null : "sit down") : o.palace ? "look" : null;
       case "house": case "bakery": case "bed": case "table": case "window": case "sign": case "well": case "eye": return "look";
       default: return null;
