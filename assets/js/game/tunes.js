@@ -348,8 +348,8 @@ const grounds = song({
 
 /* ---------- the halls: on tiptoe, in G, stopping to listen ---------- */
 
-const BOOTS_A = "g5/2' -/2 g5/2' -/2 bb5/4 a5/4 | g5/2' -/2 d5/2' -/2 g5/8 | f5/2' -/2 f5/2' -/2 a5/4 g5/4 | f5/2' -/2 c5/2' -/2 f5/8";
-const BOOTS_Z = "g5/2' -/2 g5/2' -/2 bb5/4 c6/4 | d6/4 c6/4 bb5/4 g5/4 | a5/2' -/2 a5/2' -/2 f5/4 a5/4 | g5/2' -/2 d5/2' -/2 g5/8";
+const BOOTS_A = "g5/2' -/2 g5/2' -/2 bb5/4 a5/4 | g5/2' -/2 f5/2' -/2 d5/8 | f5/2' -/2 f5/2' -/2 a5/4 g5/4 | f5/2' -/2 d5/2' -/2 c5/8";
+const BOOTS_Z = "g5/2' -/2 g5/2' -/2 bb5/4 c6/4 | d6/4 c6/4 bb5/4 g5/4 | a5/2' -/2 a5/2' -/2 f5/4 a5/4 | g5/2' -/2 f5/2' -/2 g5/8";
 const BOOTS_B = "d6/8 bb5/4 d6/4 | c6/12 a5/4 | bb5/8 g5/4 bb5/4 | a5/12 -/4 | d6/8 bb5/4 d6/4 | c6/8 a5/4 f5/4 | g5/4 a5/4 bb5/4 g5/4 | a5/12 -/4";
 const BOOTS = `${BOOTS_A} | ${BOOTS_Z}`;
 const BOOTS_C = "Gm Gm F F | Gm Bb F Gm";
@@ -387,7 +387,7 @@ const cellars = song({
 
 /* ---------- the tower: the same idea, a step higher each time, in A ---------- */
 
-const STEPS_A = "a4/4 b4/2 c5/2 e5/8 | b4/4 c5/2 d5/2 g5/8 | c5/4 d5/2 e5/2 a5/8 | g5/4 a5/2 g5/2 e5/8 | a4/4 b4/2 c5/2 e5/8 | b4/4 c5/2 d5/2 g5/8 | a5/4 b5/2 a5/2 g5/4 e5/4 | a5/12 -/4";
+const STEPS_A = "a4/4 b4/2 c5/2 e5/4 d5/4 | b4/4 c5/2 d5/2 g5/4 f5/4 | c5/4 d5/2 e5/2 a5/4 g5/4 | e5/4 g5/2 a5/2 g5/8 | a4/4 b4/2 c5/2 e5/4 d5/4 | b4/4 c5/2 d5/2 g5/4 f5/4 | a5/4 b5/2 a5/2 g5/4 e5/4 | a5/12 -/4";
 const STEPS_B = "c6/6 b5/2 a5/8 | g5/6 a5/2 e5/8 | f5/6 g5/2 a5/4 c6/4 | b5/12 -/4 | c6/6 b5/2 a5/8 | g5/6 a5/2 e5/8 | f5/4 g5/4 a5/4 f5/4 | e5/12 -/4";
 const STEPS_C = "Am G F C | Am G Am,Em Am";
 const STEPS_CB = "Am C F G | Am C F Em";
@@ -455,7 +455,7 @@ const duel = song({
 /* ---------- a boss: a bell, a choir, and a bass that creeps downstairs ---------- */
 
 const DOOR_A = "d5/12 eb5/4 | d5/8 a4/8 | bb4/12 a4/4 | a4/16 | d5/12 eb5/4 | f5/8 ab5/8 | g5/8 eb5/8 | d5/16";
-const DOOR_B = "f5/2 e5/2 f5/4 a5/4 f5/4 | e5/2 d5/2 e5/4 a5/4 e5/4 | f5/2 e5/2 f5/4 a5/4 f5/4 | d5/2 c5/2 d5/4 g5/4 d5/4 | d5/2 c5/2 d5/4 f5/4 bb5/4 | a5/8 e5/8 | bb5/8 g5/4 bb5/4 | a5/12 -/4";
+const DOOR_B = "f5/2 e5/2 f5/4 a5/4 g5/4 | e5/2 d5/2 e5/4 a5/4 g5/4 | f5/2 e5/2 f5/4 a5/4 g5/4 | d5/2 c5/2 d5/4 g5/4 f5/4 | d5/2 c5/2 d5/4 f5/4 g5/4 | a5/8 e5/8 | bb5/8 g5/4 bb5/4 | a5/12 -/4";
 const DOOR_C = "Dm Dm Gm Dm | Dm Bdim Eb Dm";
 const DOOR_CB = "Dm A F G | Bb A Gm A";
 const DOOR_LOW = "d3/4 d3/4 d3/4 d3/4 | c#3/4 c#3/4 c#3/4 c#3/4 | c3/4 c3/4 c3/4 c3/4 | b2/4 b2/4 b2/4 b2/4 | bb2/4 bb2/4 bb2/4 bb2/4 | a2/4 a2/4 a2/4 a2/4 | g2/4 g2/4 g2/4 g2/4 | a2/4 a2/4 a2/4 a2/4";
