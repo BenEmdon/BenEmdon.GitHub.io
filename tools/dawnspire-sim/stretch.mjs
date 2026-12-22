@@ -47,7 +47,7 @@ globalThis.ours = (g, out) => {
   g.run = run;
   w.flags.bag = bag;
   const st = (name) => L.stream(run, name);
-  const me = hands({ run, mode, bot, rng, st, season: L.season(run), put: (c) => L.put(run, c) });
+  const me = hands({ run, mode, bot, rng, st, season: L.season(run), put: (c) => L.put(run, c), wild: salt > 2 ? 2 : 0 });
   now = { seed, bag, run, fights: [], chests: 0, met: 0 };
   const cards = (name, n = 3, bonus = 0, skip = true) => me.take(L.cards(run, name, n, bonus), skip);
   cards("home");
