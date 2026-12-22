@@ -37,7 +37,9 @@ const fit = () => {
   const [w, h] = [stage.clientWidth, stage.clientHeight];
   if (!w || !h) return;
   const dpr = window.devicePixelRatio || 1;
-  const n = Math.max(1, Math.floor(Math.min((w * dpr) / 176, (h * dpr) / 192)));
+  // A big window shows more of the place, not bigger dots: about a whole room.
+  const big = w > 900 && h > 600 && !was;
+  const n = Math.max(1, big ? Math.max(Math.ceil((w * dpr) / 584), Math.floor(Math.min((w * dpr) / 352, (h * dpr) / 256))) : Math.floor(Math.min((w * dpr) / 176, (h * dpr) / 192)));
   const [vw, vh] = [Math.ceil((w * dpr) / n), Math.ceil((h * dpr) / n)];
   const scale = n / dpr;
   if (game.view.w === vw && game.view.h === vh && game.ui.scale === scale) return;

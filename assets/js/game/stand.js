@@ -154,6 +154,54 @@ export function climb(ctx, a, b, p, x, y) {
 
 const STONE = ["#22302f", "#465650", "#66766c", "#869684", "#aebaa0"];
 const MOSS = ["#2f5a44", "#4f8450", "#8cb45c"];
+
+// The top of an old wall you can walk along: worn slabs, a broken kerb
+// either side with moss on it, and the front of it where it ends.
+export function walk(ctx, a, b, p, x, y) {
+  const on = (i, j) => { const k = (p.t[y + j] || [])[x + i]; return k === "A"; };
+  const [u, r, d, l] = [on(0, -1), on(1, 0), on(0, 1), on(-1, 0)];
+  const box = (c, i, j, w, h) => { ctx.fillStyle = c; ctx.fillRect(a + i, b + j - LIFT, w, h); };
+  box(STONE[2], 0, 0, 16, 16);
+  // big slabs, two tiles across, staggered
+  for (let j = 0; j < 16; j += 8) {
+    const row = y * 2 + (j >> 3);
+    for (let i = -16; i < 16; i += 1) {
+      const wx = x * 16 + i + (row % 2) * 7;
+      if (wx % 14 !== 0) continue;
+      const v = grain(wx / 14, row, 21);
+      const w = 13;
+      const c = v > 0.66 ? STONE[4] : v > 0.25 ? "#9cab96" : STONE[3];
+      const s0 = Math.max(0, i); const e = Math.min(16, i + w);
+      if (e > s0) { box(c, s0, j, e - s0, 7); box("#c6d0b6", s0, j, e - s0, 1); if (v > 0.85) box(MOSS[2], s0 + 1, j + 4, Math.min(4, e - s0 - 1), 3); }
+    }
+  }
+  const foot = (p.t[y + 1] || [])[x] === "I";
+  const head = (p.t[y - 1] || [])[x] === "I";
+  if (!d && !foot) { for (let j = 0; j < LIFT; j += 1) { const row = Math.floor(j / 4); for (let i = 0; i < 16; i += 1) box(j % 4 === 3 || (i + (row % 2) * 4) % 8 === 0 ? STONE[1] : STONE[2], i, 16 + j, 1, 1); } box(STONE[0], 0, 16 + LIFT, 16, 1); }
+  // the kerb: a lump here, a gap there
+  const kerb = (i, j, w, n) => { const h = 3 + Math.floor(grain(x * 2 + n, y * 2, 23) * 4); if (grain(x + n, y, 24) < 0.16) return; box(STONE[0], i - 1, j - h - 1, w + 2, h + 6); box(STONE[3], i, j - h, w, 3); box(MOSS[grain(x, y + n, 25) > 0.5 ? 2 : 1], i, j - h, w, 2); box(STONE[2], i, j - h + 3, w, h + 1); };
+  if (!u && !head) { kerb(1, 2, 6, 1); kerb(9, 2, 6, 2); }
+  if (!l) { box(STONE[0], 0, 0, 1, 16); kerb(0, 5, 3, 3); kerb(0, 13, 3, 4); }
+  if (!r) { box(STONE[0], 15, 0, 1, 16); kerb(13, 5, 3, 5); kerb(13, 13, 3, 6); }
+  // its side, down to the grass
+  if (!l && !d) box(STONE[0], 0, 16, 1, LIFT);
+  if (!r && !d) box(STONE[0], 15, 16, 1, LIFT);
+}
+
+// Wide steps, with the light on the front of every tread. `rock` is the
+// colour of whatever they were cut out of.
+const CUT = { stone: ["#2c3a38", "#5c6c62", "#94a28c", "#c6d0b6"], pink: ["#5a2430", "#a8545a", "#eab084", "#ffe0b0"] };
+export function steps(ctx, a, b, p, x, y, rock = "stone") {
+  const at = (i, j) => (p.t[y + j] || [])[x + i];
+  const c = CUT[rock];
+  const [left, right] = [at(-1, 0) !== "I", at(1, 0) !== "I"];
+  const box = (k, i, j, w, h) => { ctx.fillStyle = k; ctx.fillRect(a + i, b + j, w, h); };
+  const behind = at(0, 1) === "A";
+  const [top, end] = rock === "pink" ? [at(0, -1) === "I" ? 0 : -8, 16] : behind ? [-2, 6] : [-LIFT + 4, 16];
+  const [i, w] = [left ? 1 : 0, 16 - (left ? 1 : 0) - (right ? 1 : 0)];
+  box(c[0], left ? 0 : 0, top, 16, end - top);
+  for (let j = top; j < end; j += 4) { box(c[2], i, j, w, 2); box(c[3], i, j, w, 1); box(c[1], i, j + 2, w, 1); }
+}
 // A tile of an old wall: never the same height twice, moss on top, and it
 // tails off where it ends.
 export function wall(ctx, a, b, p, x, y) {

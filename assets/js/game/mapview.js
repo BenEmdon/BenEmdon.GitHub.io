@@ -22,7 +22,9 @@ function mist(r) {
   if (!mists.has(r)) { const c = document.createElement("canvas"); c.width = r * 2; c.height = 30; const x = c.getContext("2d"); x.fillStyle = "#eef4f8"; for (let j = 0; j < 30; j += 1) for (let i = 0; i < r * 2; i += 1) { const d = ((i - r) / r) ** 2 + ((j - 15) / (13 + Math.sin(i / 7) * 2)) ** 2; if (d < 1 && bayer(i, j) < 3.6 * (1 - d)) x.fillRect(i, j, 1, 1); } mists.set(r, c); }
   return mists.get(r);
 }
-const PX = 6;
+// A computer sees further to the sides than a phone does, so there has to be
+// something there. The bigger picture costs memory, so phones don't get it.
+const PX = typeof screen !== "undefined" && Math.max(screen.width, window.innerWidth) > 1000 ? 11 : 6;
 const PY = 9;
 const DIR = { u: "up", d: "down", l: "left", r: "right" };
 const FOE = { ogre: "dune-ogre", crab: "teapot-crab", sandgolem: "sand-golem", cavewolf: "cave-wolf", woodwolf: "wood-wolf", crow: "storm-crow", boiler: "boiler-golem", longshadow: "long-shadow", nightwatch: "night-watch", lampmoths: "lamp-moths" };
@@ -139,8 +141,8 @@ export class MapView {
       const k = p.t[y][x];
       if (k === "o" || k === "b") { const n = nameAt(p, x, y); if (n) thing(n, x, y, 1, 1, null, { gx: x, gy: y }); } else if (k === "K") list.push({ y: Y(y), z: 0, paint: () => Stand.wall(ctx, (x + PX) * T, (y + PY) * T, p, x, y) });
       else if (k === "I" && p.way === "treetops") list.push({ y: Y(y), z: p.t[y + 1][x] === "A" ? -2 : -13, paint: () => Stand.climb(ctx, (x + PX) * T, (y + PY) * T, p, x, y) });
-      else if (k === "I") put("prop/rungs", X(x), Y(y) + 3, { gx: x, gy: y }, -13);
-      else if (k === "A") list.push({ y: Y(y), z: 6, paint: () => Stand.deck(ctx, (x + PX) * T, (y + PY) * T, p, x, y) });
+      else if (k === "I") list.push({ y: Y(y), z: p.way === "arches" && p.t[y + 1][x] === "A" ? -2 : -13, paint: () => Stand.steps(ctx, (x + PX) * T, (y + PY) * T, p, x, y, p.way === "arches" ? "stone" : "pink") });
+      else if (k === "A") list.push({ y: Y(y), z: 6, paint: () => (p.way === "treetops" ? Stand.deck : Stand.walk)(ctx, (x + PX) * T, (y + PY) * T, p, x, y) });
       else if (p.grown.includes(k)) thing("bramble", x, y, 1, 1, null, { gx: x, gy: y });
       else if ("pqyz".includes(k)) put("prop/thorns", X(x), Y(y), { gx: x, gy: y }, -14);
       else if (k === "G" || (!p.wet && (k === "1" || k === "2"))) thing("gate", x, y, 1, 1, tileAt(p, x, y) === "G" ? "shut" : "open");
@@ -196,7 +198,7 @@ export class MapView {
       if (run && run.torch && run.torchUp) gear.push("torch");
       const x = Math.round(hx + PX * T + T / 2);
       const y = Math.round(hy + (PY + 1) * T - 3);
-      put(`map/hero-${run && run.who === "her" ? "her" : "him"}`, x, y, { act, dir: DIR[hero.dir], up: hero.up ? 12 : p.way === "treetops" && tileAt(p, hero.x, hero.y) === "I" ? 6 : 0, t: hero.since ? t - hero.since : t, gear, neck: run ? run.neck : undefined, flash: hero.flash > 0 ? "hit" : null }, hero.up ? 9 : 1);
+      put(`map/hero-${run && run.who === "her" ? "her" : "him"}`, x, y, { act, dir: DIR[hero.dir], up: hero.up ? 12 : ["treetops", "arches"].includes(p.way) && tileAt(p, hero.x, hero.y) === "I" ? 6 : 0, t: hero.since ? t - hero.since : t, gear, neck: run ? run.neck : undefined, flash: hero.flash > 0 ? "hit" : null }, hero.up ? 9 : 1);
       if (hero.held) put(`prop/${hero.held}`, x, y - 28, {}, 40);
     }
     if (g.bird) put("prop/bird", g.bird.x + PX * T, g.bird.y + PY * T, { flip: g.bird.vx > 0, frame: Math.floor(tick / 6) % 2 }, 60);

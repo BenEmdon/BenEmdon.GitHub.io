@@ -150,7 +150,7 @@ const HIGHCLIFFS = [
 ];
 
 const CLIFFS = [
-  { mood: "One step up in the pink rock, two ladders, and a gull who thinks it owns both.", map: [
+  { mood: "One step up in the pink rock, two lots of steps, and a gull who thinks it owns both.", map: [
     "......,......",
     "3...........3",
     ".............",
@@ -178,7 +178,7 @@ const CLIFFS = [
     ".............",
     "......:......",
   ] },
-  { mood: "Two steps up, a ladder at each end. Whoever cut them wanted you to see the view on the way.", map: [
+  { mood: "Two steps up, and then two more. Whoever cut them wanted you to see the view on the way.", map: [
     "...,.........",
     "3...........3",
     ".............",
@@ -194,7 +194,7 @@ const CLIFFS = [
     "......:......",
     "......:......",
   ] },
-  { mood: "A long pink wall with the wind going along it, and a ladder at either end.", map: [
+  { mood: "A long pink wall with the wind going along it, and steps at either end.", map: [
     ".............",
     "..,.......,..",
     "3.....e.....3",

@@ -60,7 +60,7 @@ const NAMES = {
   tide: ["The Flat Beach", "Gull Island", "The Rock Pools", "The Ribs", "Three Headlands"],
   caravan: ["The Cart Track", "A Lift to the Edge", "The Long Flat Bit", "Tea at the Bones", "The Turned-Round Sign"],
   highcliffs: ["The First Step", "Gull Street", "The High Path"],
-  cliffs: ["The First Step", "Gull Street", "The High Path", "Somebody's Bench", "Pink Ladders"],
+  cliffs: ["The First Step", "Gull Street", "The High Path", "Somebody's Bench", "Pink Steps"],
   treetops: ["The Low Bridge", "The Sagging Bridge", "Four Ways Over", "The Oldest Tree", "Over Their Heads"],
   arches: ["The Fallen Hall", "Moss and Company", "The Gatehouse", "Nobody's Front Room", "The Old Court"],
   shore: ["The Long Beach", "Between Two Seas", "The Shining Bit", "Not Quite an Island", "Where the Boat Stopped"],
