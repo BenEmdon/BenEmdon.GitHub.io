@@ -281,10 +281,29 @@ export const beat = (rows, own = {}) => (room) => {
 
 // How long each sort of player's notes last, in seconds, if they don't last
 // as long as they're written.
-const FADES = { drum: 0.05, marimba: 0.12, pizz: 0.12, glass: 0.25, kettle: 0.2, tower: 0.7, lute: 0.4, oud: 0.3, cittern: 0.4, harp: 0.45, piano: 0.6, oldpiano: 0.6, dulcimer: 0.4, bass: 0.45 };
+const FADES = { drum: 0.05, marimba: 0.12, pizz: 0.12, glass: 0.25, kettle: 0.2, tower: 0.7, lute: 0.4, guitar: 0.6, felt: 0.8, oud: 0.3, cittern: 0.4, harp: 0.45, piano: 0.6, oldpiano: 0.6, dulcimer: 0.4, bass: 0.45 };
 const CAP = 1.4; // but with only a few of them, nobody's pushed further than this
 const LEVEL = 1.45; // the whole band beside whoever has the tune, in power
 const push = (on, notes, tempo) => notes.reduce((e, n) => e + (n.vol / 10) ** 2 * Math.min((n.len * (n.short ? 0.45 : 1) * 15) / tempo, FADES[on] || 99), 0);
+
+// Two notes next door to each other, held, are what makes a quiet tune
+// itch. Whoever matters less moves to the nearest note of the chord that
+// isn't next door to anybody, or sits that one out.
+const RANK = { bass: 1, cello: 2, strings: 4, ghosts: 4, choir: 4, harp: 5, guitar: 5, felt: 5, oud: 5 };
+function settle(said, room) {
+  const done = [];
+  const next = (p, n) => done.some((o) => Math.min(o.step + o.len, n.step + n.len) - Math.max(o.step, n.step) >= 2 && [1, 11, 13].includes(Math.abs(o.midi - p)) && !(Math.abs(o.midi - p) === 11 && Math.min(o.midi, p) > 57));
+  const order = [...said].sort((a, b) => (a.lead ? 0 : a.rank) - (b.lead ? 0 : b.rank));
+  for (const part of order) {
+    part.notes = part.notes.map((n) => {
+      if (part.lead || part.drum || !next(n.midi, n)) return n;
+      const { tones } = room.at(n.step);
+      for (let d = 1; d <= 5; d += 1) for (const p of [n.midi - d, n.midi + d]) if (tones.includes(mod(p)) && !next(p, n) && !part.notes.some((o) => o !== n && o.step === n.step && o.midi === p)) return { ...n, midi: p };
+      return null;
+    }).filter(Boolean);
+    if (!part.drum) done.push(...part.notes);
+  }
+}
 
 // form: a list of sections. Each has its chords, one bar to a word, or
 // "A,B" for two to a bar, and a band: { who: [how loud, what] }. The first
@@ -306,10 +325,16 @@ function take({ form, bar, mode, level, cap = 9, ...about }) {
     const spans = [];
     list.forEach((w, b) => w.forEach((c, i) => { const last = spans[spans.length - 1]; const step = b * bar + (i * bar) / w.length; if (last && last.c === c && i) last.len += bar / w.length; else spans.push({ step, len: bar / w.length, c }); }));
     const room = { bar, bars, steps: bars * bar, at, spans, lead: [], scale: (sec.mode || mode).split(" ").map((n) => mod(rootOf(n) + up)), after: first(form[k + 1] || form[home]) };
-    Object.entries(sec.band).forEach(([name, [vol, what]], i) => {
-      const said = typeof what === "string" ? line(what, up, bar) : what(room);
-      if (said.steps !== room.steps) throw new Error(`${about.name}, section ${k}: ${name} has ${said.steps} steps, not ${room.steps}`);
+    const all = Object.entries(sec.band).map(([name, [, what]], i) => {
+      const said = { ...(typeof what === "string" ? line(what, up, bar) : what(room)) };
       if (!i && !sec.intro) room.lead = said.notes;
+      const on = name.replace(/\d$/, "");
+      return Object.assign(said, { lead: !i && !sec.intro, drum: on === "drum", rank: RANK[on] || 3 });
+    });
+    if (about.settled) settle(all, room);
+    Object.entries(sec.band).forEach(([name, [vol]], i) => {
+      const said = all[i];
+      if (said.steps !== room.steps) throw new Error(`${about.name}, section ${k}: ${name} has ${said.steps} steps, not ${room.steps}`);
       if (!parts.has(name)) parts.set(name, { on: name.replace(/\d$/, ""), notes: [] });
       for (const n of said.notes) parts.get(name).notes.push({ ...n, step: n.step + from, vol: vol * (n.by || 1) * (sec.intro ? 0.8 : 1), lead: !i && !sec.intro });
     });
@@ -333,7 +358,7 @@ function take({ form, bar, mode, level, cap = 9, ...about }) {
 }
 
 // The least there can be: the tune, and the one part that holds it up.
-const HOLDS = ["piano2", "harp", "lute", "dulcimer", "marimba", "oud", "cittern", "pizz", "cello", "strings", "bass"];
+const HOLDS = ["felt2", "felt", "piano2", "harp2", "harp", "guitar2", "guitar", "lute", "dulcimer", "marimba", "oud", "cittern", "pizz", "cello", "strings", "bass"];
 const hush = (few) => few.map((sec) => {
   const [first, ...rest] = Object.keys(sec.band);
   const other = !sec.intro && HOLDS.find((h) => rest.includes(h));
@@ -385,6 +410,88 @@ export function song({ full, few, near, close, dark, ...about }) {
   if (near) takes.push(take({ ...about, form: near, level: 1, cap: dark ? CAP : 9 }), take({ ...about, form: close, level: 1.35 }));
   return { ...takes[2], takes };
 }
+
+// With the pedal down: every note of a strum or a roll goes on ringing until
+// the chord changes, or it's played again.
+export const held = (what) => (room) => {
+  const { notes, steps } = what(room);
+  const ends = (step) => { const h = room.spans.find((x) => step >= x.step && step < x.step + x.len); return h.step + h.len; };
+  return { steps, notes: notes.map((n) => { const again = notes.find((o) => o.step > n.step && o.midi === n.midi); return { ...n, short: false, len: Math.min(again ? again.step : steps, ends(n.step)) - n.step }; }) };
+};
+
+// The same tune with nothing clipped or skipped: short notes run on to the
+// next one, and the quickest are left out.
+export const ease = (text) => {
+  const bars = text.split("|").map((bar) => {
+    const out = [];
+    for (const t of bar.trim().split(/\s+/)) {
+      const [who, len] = t.split("/");
+      const n = parseFloat(len);
+      const last = out[out.length - 1];
+      if (last && last[0] !== "-" && (n === 1 || (who === "-" && (n <= 2 || last[2])))) last[1] += n;
+      else out.push([who, n, len.endsWith("'")]);
+    }
+    return out;
+  });
+  // A note that gets left out might have been the one that said which octave.
+  let oct = 4;
+  const had = text.split("|").map((bar) => bar.trim().split(/\s+/).filter((t) => t[0] !== "-").map((t) => { const m = t.match(/^([a-g][#b]?)(\d)?/); if (m[2]) oct = Number(m[2]); return [m[1], oct]; }));
+  return bars.map((bar, b) => { let i = 0; const src = had[b]; return bar.map(([who, n]) => { if (who === "-") return `-/${n}`; const name = who.replace(/\d$/, ""); while (src[i][0] !== name) i += 1; const said = `${name}${src[i][1]}/${n}`; i += 1; return said; }).join(" "); }).join(" | ");
+};
+
+/*
+  How a place sounds with nothing much the matter. A tune on something
+  soft, one instrument rolling its chords underneath with the pedal down,
+  and everybody else holding long notes. No drums. Four or five notes a
+  second between them, which is what the quiet songs on the music page
+  have, and nobody short.
+
+  Each verse says who has the tune (by) and who might keep them company
+  (and). roll is who rolls, and how. pad is who holds the chords.
+*/
+export function calm({ intro, verses, roll: [who, bars, reach = {}], pad: [on, lo = 55, hi = 72] = ["strings"], low = ["R/16"], dark, ...about }) {
+  const rolls = (own) => held(play(own || bars, {}, reach));
+  const other = (name, taken) => (taken.includes(name) ? `${name}2` : name);
+  const few = []; const full = [];
+  if (intro) {
+    few.push({ ...intro, intro: true, band: { [who]: [8, rolls(intro.roll)] } });
+    full.push({ ...intro, intro: true, band: { [who]: [8, rolls(intro.roll)], [on]: [5, pad(lo, hi, 2)] } });
+  }
+  verses.forEach(({ tune, by, and, loud = 10, roll, ...sec }, k) => {
+    const me = other(who, [by]);
+    const deep = by === "cello" ? "viola" : "cello";
+    const last = k === verses.length - 1;
+    const back = { [me]: [7, rolls(roll)] };
+    few.push({ ...sec, band: k % 2
+      ? { [by]: [loud, tune], ...back, [other(on, [by])]: [6, pad(lo, hi, 2)], bass: [6, bass(low, {}, { calm: true })] }
+      : { [by]: [loud, tune], ...back, [deep]: [6, thread(48, 60)] } });
+    full.push({ ...sec, band: {
+      [by]: [loud, tune], ...(and ? { [other(and[0], [by])]: [6, and[1]] } : {}), ...back,
+      [other(on, [by])]: [6, pad(lo, hi, 3)], [deep]: [6, thread(48, 60)], bass: [7, bass(low, {}, { calm: true })],
+      ...(last && on !== "choir" ? { choir: [3, pad(55, 70, 2)] } : {}),
+    } });
+  });
+  return song({ ...about, ...(dark ? { dark: { ...dark, parts: dark.parts.map(([tune, ...rest]) => [ease(tune), ...rest]) } } : {}), calm: true, settled: true, full, few });
+}
+
+// A fight that doesn't shout. Same tune, same pulse, but the brass is a
+// horn, the bright strings are a guitar, the reedy ones have gone home, and
+// whoever's on the drums has put a cloth over them.
+const SOFTER = { trumpet: "horn", whistle: "flute", shawm: "clarinet", cittern: null, chip: null, squeeze: null, lute: "guitar" };
+const cloth = (what) => (room) => { const { notes, steps } = what(room); return { steps, notes: notes.filter((n) => !("hro".includes(n.hit) && n.step % 2) && !(n.hit === "h" && n.step % 4 === 0)).map((n) => ({ ...n, by: n.by * 0.6 })) }; };
+export const softly = (form) => form.map((sec) => {
+  const band = {};
+  for (const [name, [vol, what]] of Object.entries(sec.band)) {
+    const on = name.replace(/\d$/, "");
+    let to = on in SOFTER ? SOFTER[on] : name;
+    if (!to && Object.keys(band).length) continue;
+    to ||= "clarinet";
+    if (to in band || (to !== name && to in sec.band)) to = `${to}2`;
+    if (to in band) continue;
+    band[to] = [vol, on === "drum" ? cloth(what) : what];
+  }
+  return { ...sec, band };
+});
 
 // Tunes are worked out the first time somebody asks for them.
 export function shelf(list) {

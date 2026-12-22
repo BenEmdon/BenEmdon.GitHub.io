@@ -326,9 +326,11 @@ export const BAND = {
   cello: { from: "cello", pan: 0.08, room: 0.25, legato: 0.96 },
   harp: { from: "harp", pan: -0.3, room: 0.3, legato: 1, ring: 0.5 },
   piano: { from: "piano", pan: -0.04, room: 0.36, legato: 1, ring: 0.7 },
+  felt: { from: "piano", pan: -0.06, room: 0.4, legato: 1, ring: 1.1, tame: 1500 }, // the same one with a blanket in it
   oldpiano: { from: "piano", pan: -0.1, room: 0.5, legato: 1, ring: 0.8, sour: 0.045 }, // nobody's tuned it since
   dulcimer: { from: "piano", pan: 0.32, room: 0.3, legato: 1, ring: 0.35 },
   lute: { play: (m, s) => pluck(m, s, { bright: 0.86, ring: 3.4, soften: 4200, pick: 0.17, body: LUTE_BODY, rel: 0.22 }), pan: -0.28, room: 0.16, legato: 1, strum: 0.012 },
+  guitar: { play: (m, s) => pluck(m, s, { bright: 0.72, ring: 3.6, soften: 2100, pick: 0.23, body: [[110, 1.3, 3], [230, 1.5, 3], [2600, 1, -4]], rel: 0.45 }), pan: -0.24, room: 0.26, legato: 1, strum: 0.012 },
   oud: { play: (m, s) => pluck(m, s, { bright: 0.8, ring: 2, soften: 3400, pick: 0.13, body: [[150, 1.2, 5], [330, 1.5, 4]], rel: 0.14 }), pan: -0.2, room: 0.2, legato: 0.98, strum: 0.012 },
   bass: { play: (m, s) => pluck(m, s, { bright: 0.6, ring: 3, soften: 1900, pick: 0.24, body: [[110, 1.2, 3], [240, 1.5, 2]], rel: 0.1 }), pan: 0, room: 0.08, legato: 0.94 },
   pizz: { play: (m, s) => pluck(m, Math.min(s, 0.36), { bright: 0.7, ring: 0.95, soften: 2300, pick: 0.27, body: [[280, 1.2, 4]], rel: 0.12 }), pan: 0.24, room: 0.26, legato: 1 },
@@ -339,6 +341,8 @@ export const BAND = {
   choir: { play: (m, s) => blow(m, s, { dark: aah, att: 0.12, rel: 0.22, vib: 16, late: 0.1, sag: 1, many: [[0, 4.9, 0], [-13, 5.4, 1.7, 0.4], [12, 5.1, 3.9, 0.4], [21, 4.6, 5.2, 0.2]] }), pan: -0.08, room: 0.5, legato: 1 },
   ghosts: { play: (m, s) => blow(m, s, { dark: ooh, att: 0.2, rel: 0.3, vib: 22, late: 0, sag: 1, many: [[0, 4.1, 0], [-15, 4.6, 2.2, 0.4], [14, 3.7, 4.1, 0.35]] }), pan: -0.1, room: 0.6, legato: 1 },
   fiddle: { play: (m, s) => blow(m, s, { dark: (k, f) => (1 / k ** 0.95) * (0.35 + bump(f, 480, 200, 0.7) + bump(f, 1300, 450, 0.8) + bump(f, 2900, 700, 0.7)) / (1 + (f / 5200) ** 4), att: 0.045, rel: 0.09, vib: 15, late: 0.16, scoop: 18 }), pan: -0.16, room: 0.3, legato: 0.98 },
+  viola: { play: (m, s) => blow(m, s, { dark: (k, f) => (1 / k ** 1.25) * (0.4 + bump(f, 420, 220, 0.8) + bump(f, 1100, 420, 0.4)) / (1 + (f / 2600) ** 3), att: 0.1, rel: 0.2, vib: 10, late: 0.3, sag: 0.95 }), pan: -0.16, room: 0.36, legato: 1 },
+  clarinet: { play: (m, s) => blow(m, s, { dark: (k, f) => (k % 2 ? 1 / k ** 1.25 : 0.1 / k) / (1 + (f / 2000) ** 3), breath: 0.015, att: 0.045, rel: 0.12, vib: 4, late: 0.4, sag: 0.95 }), pan: 0.12, room: 0.34, legato: 1 },
   whistle: { play: (m, s) => blow(m, s, { dark: pipe([1, 0.22, 0.1, 0.03]), breath: 0.07, att: 0.018, rel: 0.05, vib: 11, late: 0.2, scoop: 14 }), pan: 0.14, room: 0.34, legato: 0.94 },
   pan: { play: (m, s) => blow(m, s, { dark: pipe([1, 0.05, 0.2, 0.02, 0.06]), breath: 0.2, att: 0.03, rel: 0.1, vib: 10, late: 0.25, sag: 0.7 }), pan: 0.2, room: 0.4, legato: 0.93 },
   squeeze: { play: (m, s) => blow(m, s, { dark: (k, f) => (1 / k ** 0.7) * (0.3 + bump(f, 800, 500, 0.8) + bump(f, 2100, 700, 0.5)) / (1 + (f / 3400) ** 4), att: 0.035, rel: 0.06, vib: 0, sag: 0.95, many: [[0, 5, 0], [11, 5, 1.1, 0.7]] }), pan: 0.26, room: 0.22, legato: 0.95 },
@@ -507,6 +511,7 @@ function sound({ on, midi, hit, secs }, sets) {
     const two = recorded(who.from, sets[who.from], midi - who.sour * 2, secs, who.ring);
     for (let i = 0; i < d.length; i += 1) d[i] += two[i] * 0.8;
   }
+  if (who.tame) filter(d, biquad("low", who.tame, 0.6));
   return level(d);
 }
 
