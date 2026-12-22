@@ -26,6 +26,8 @@ function tinted(sheet, how) {
   else { const n = parseInt(how.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, D = x.getImageData(0, 0, c.width, c.height), d = D.data; for (let i = 0; i < d.length; i += 4) { if (d[i] === 217 && d[i + 1] === 89 && d[i + 2] === 76) { d[i] = r; d[i + 1] = g; d[i + 2] = b; } else if (d[i] === 168 && d[i + 1] === 58 && d[i + 2] === 66) { d[i] = r * 0.74; d[i + 1] = g * 0.68; d[i + 2] = b * 0.78; } } x.putImageData(D, 0, 0); }
   tints.set(k, c); return c;
 }
+const coming = {};
+const fetchSheet = (n) => (coming[n] ||= image(new URL(n + ".png?v=" + V, BASE)).then((i) => { sheets[n] = i; }, () => {}));
 const ROW = { down: 0, up: 1, right: 2, left: 2 };
 
 export const Look = {
@@ -33,10 +35,12 @@ export const Look = {
   load() {
     return (ready ||= (async () => {
       atlas = await (await fetch(new URL("atlas.json?v=" + V, BASE))).json();
-      const names = [...new Set(Object.values(atlas).map((a) => a.s))];
-      await Promise.all(names.map(async (n) => { sheets[n] = await image(new URL(n + ".png?v=" + V, BASE)); }));
+      const names = [...new Set(Object.values(atlas).filter((a) => a.k !== "b").map((a) => a.s))];
+      await Promise.all(names.map(fetchSheet));
     })());
   },
+  // Fight figures are big, so each comes in when it's first wanted. Ask early: Look.want(["fight/vulture", ...]) resolves when they're here.
+  want: (names) => Promise.all(names.flatMap((n) => { const a = atlas[n]; return a ? [fetchSheet(a.s)] : []; })),
   has: (name) => !!atlas[name],
   size(name) { const a = atlas[name]; if (a) return { w: a.w, h: a.h, ax: a.ax, ay: a.ay }; return standIn(name); },
   // How long an act runs, in ms
@@ -44,6 +48,7 @@ export const Look = {
   draw(ctx, name, x, y, o = {}) {
     x = Math.round(x); y = Math.round(y); const a = atlas[name], act = o.act || "stand", t = o.t || 0;
     if (!a) return stub(ctx, name, x, y, o);
+    if (a.k !== "p" && name[0] === "m" && o.dir === "right") o = { ...o, flip: !o.flip }; // creatures are drawn looking left
     let fr = 0, row = 0, flip = !!o.flip, up = 0, cut = 0;
     if (a.k === "p") {
       row = ROW[o.dir || "down"]; if (o.dir === "left") flip = !flip;
@@ -59,6 +64,13 @@ export const Look = {
     else if (a.f > 1) fr = Math.floor((t / 1000) * 6) % a.f;
     if (typeof o.frame === "number") fr = Math.min((a.k === "p" ? 4 : a.f) - 1, o.frame);
     const put = (b, tint) => {
+      if (!sheets[b.s]) { fetchSheet(b.s); return; }
+      if (b.q) { // trimmed frames
+        const [qx, qy, qw, qh, ox, oy] = b.q[Math.min(fr, b.q.length - 1)], im = tint ? tinted(b.s, tint) : sheets[b.s];
+        if (flip) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(im, qx, qy, qw, qh, ox - b.ax, y - b.ay + oy, qw, qh); ctx.restore(); }
+        else ctx.drawImage(im, qx, qy, qw, qh, x - b.ax + ox, y - b.ay + oy, qw, qh);
+        return;
+      }
       const im = tint ? tinted(b.s, tint) : sheets[b.s], sx = b.x + fr * b.w, sy = b.y + row * b.h, h = b.h - cut;
       if (flip) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(im, sx, sy, b.w, h, -b.ax, y - b.ay - up, b.w, h); ctx.restore(); }
       else ctx.drawImage(im, sx, sy, b.w, h, x - b.ax, y - b.ay - up, b.w, h);
