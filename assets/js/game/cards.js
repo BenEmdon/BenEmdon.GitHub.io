@@ -215,7 +215,7 @@ export const CARDS = {
   everybody: { name: "Everybody In", kind: "artifact", cost: [1, 0], rare: 4, theme: "friends", icon: "banner", ops: [{ do: "place", n: 1, text: () => "Room for five summons, and whoever joins attacks at once. Brings a cat." }, { ...give("ally", "cat"), quiet: true }] },
   oldstorm: { name: "The Old Storm", type: "storm", kind: "artifact", cost: [1, 0], rare: 4, theme: "flood", icon: "vane", ops: [{ do: "place", n: 1, text: () => "Every second card you play makes all your hits 1 bigger, for the whole fight." }] },
   deadwinter: { name: "Dead of Winter", type: "frost", kind: "artifact", cost: [1, 0], rare: 4, theme: "cold", icon: "window", ops: [{ do: "place", n: 1, text: () => "Chill stays. At 6 an enemy freezes: it loses a turn, and the next hit does triple." }] },
-  rosequeen: { name: "The Rose Queen", type: "root", kind: "artifact", cost: [1, 0], rare: 4, theme: "thorns", icon: "hedge", ops: [{ do: "place", n: 1, text: () => "Your thorns hit every enemy, every time. Gain 4 thorns." }, give("thorns", 4)] },
+  rosequeen: { name: "The Rose Queen", type: "root", kind: "artifact", cost: [1, 0], rare: 4, theme: "thorns", icon: "hedge", ops: [{ do: "place", n: 1, text: () => "Your thorns hit every enemy, every time. Gain 4 thorns." }, { ...give("thorns", 4), quiet: true }] },
   perfectplan: { name: "The Perfect Plan", kind: "artifact", cost: [1, 0], rare: 4, theme: "traps", icon: "trapmap", ops: [{ do: "place", n: 1, text: () => "The first trap to go off each turn sets itself again." }] },
   oldsword: { name: "Grandmother's Sword", kind: "strike", cost: 1, rare: 4, theme: "power", icon: "sword", ops: [hit([14, 19]), { do: "fx", text: () => "Each enemy it finishes off makes it 3 stronger, for good.", go: (f, c, t) => { if (f.lastFell) { c.grown = (c.grown || 0) + 3; f.grew = (f.grew || 0) + 3; } void t; } }] },
   badcompany: { name: "Bad Company", type: "shadow", kind: "artifact", cost: [1, 0], rare: 4, theme: "curses", icon: "darklamp", ops: [{ do: "place", n: 1, text: () => "Your hits do 3 more for every curse in your bag. Curses cost nothing, and draw a card." }] },
@@ -306,25 +306,22 @@ export const aims = (c) => CARDS[c.id].ops.some((o) => ["hit", "burn", "chill", 
 export const numOf = (n, c) => num(n, c);
 export const friendOf = (id, up) => allyStats(id, up);
 
-// The two or three words that fit on a small card.
-export function shortOf(c) {
-  const d = CARDS[c.id];
-  if (d.kind === "junk") return "in the way";
-  if (["artifact", "curse", "charm"].includes(d.kind)) return d.kind;
-  const out = [];
-  for (const o of d.ops) {
-    const n = typeof o.n === "function" ? null : num(o.n, c);
-    if (o.do === "hit") out.push(o.nText ? (c.id === "bash" ? "damage = block" : `${{ freeze: c.up ? 13 : 10, creep: c.up ? 8 : 6 }[c.id]}+ damage`) : `${n + (c.grown || 0)}${o.timesText ? " x cards" : o.times ? ` x${o.times}` : ""} damage${o.all ? " all" : ""}`);
-    else if (o.do === "set") out.push(n ? `trap, ${n}` : "trap");
-    else if (o.do === "ally") { const a = allyStats(o.n, c.up); out.push(`${a.atk} damage, ${a.hp} HP`); }
-    else if (o.do === "energy") out.push(`+${n} energy`);
-    else if (o.do === "draw") out.push(`draw ${n}`);
-    else if (["block", "heal", "burn", "chill", "shock", "thorns"].includes(o.do)) out.push(`${n} ${o.do}`);
-  }
-  if (!out.length) return { stoke: "more burn", smoke: "skip a turn", encore: "x2 next", whistle: "friends attack", firewater: `+${c.up ? 5 : 3} this turn` }[c.id] || "";
-  if (c.id === "whistle") return "friends attack";
-  return out.slice(0, 2).join(", ");
-}
+// What a phone card says when the whole text won't fit. The numbers are on the
+// card already, and the whole text shows when you lift it.
+const LITTLE = {
+  bruise: "Just in the way.", kindling: "On fire already? Draw a card.", brazier: "Every turn, burn them all.", forge: "Fire or Stone card: block.", bonfire: "Hits everybody. Burns them too.",
+  acorn: "Grows each time you play it.", clap: "Hits once for every card this turn.", vane: "Every third card zaps somebody.", snowball: "Makes a copy of itself.", freeze: "Chilled? Twice as hard.", blizzard: "Everybody, twice. Chills them.",
+  hedgehog: "Hurts whoever hits it.", imp: "Its hits burn.", snowman: "Its hits chill.", squire: "Gives you block every turn.", smoke: "They skip a turn. Once a fight.", prism: "First attack is always double.", cairn: "Guard cards throw a stone.", gnome: "Gives you block every turn.",
+  dazzle: "Hits everybody. Chills them.", beacon: "Hits somebody every turn.", creep: "More for burn, chill and shock.", nightfall: "Hits everybody. Shocks them.", urn: "One falls: energy and 2 cards.", bat: "Heals you when it bites.",
+  bucket: "Next to attack gets soaked.", rug: "Next to attack falls over.", cracker: "On the next attack, bang.", vines: "Next to attack gets thorns.", boots: "Your front summon, stronger.", holy: "Shakes off curses and ailments.", longburn: "Burn grows, not shrinks.",
+  keep: "Your block hits everybody.", everybody: "Five summons, and they rush in.", oldstorm: "Every 2nd card, hits grow by 1.", deadwinter: "Chill stays, then freezes.", rosequeen: "Your thorns hit everybody.", perfectplan: "First trap resets every turn.", oldsword: "Finish one off, it grows for good.",
+  badcompany: "Curses make you hit harder.", royalecho: "Every card twice this turn.", goldgoose: "A third of your coins, as damage.", coldfeet: "Less block while you hold it.", heavyheart: "Held: you lose 3 HP.", butter: "Drawn: drop another card.", doubt: "Drawn: lose 1 energy.",
+  torch: "Burns them too.", overgrow: "Hits everybody. You get block.", hedge: "More thorns every turn.", greatoak: "Heals you half of it.", static: "Shocks them too.", bash: "Hits as hard as your block.", armour: "Block every turn.", flurry: "Five hits, anybody.",
+  icicle: "Chills them too.", snap: "Chills everybody.", window: "Block stays, up to 8.", cloud: "Hits everybody every turn.", whistle: "Summons attack right now.", plan: "+1 energy next turn.", encore: "Your next card happens twice.", gravel: "Three hits, anybody.",
+  rampart: "+1 energy next turn.", dawn: "Hits everybody. Heals you.", pinch: "Takes 3 coins off them.", bargain: "Costs you 4 HP.", jaws: "Next to attack gets bitten.", tinhat: "Your front summon, tougher.", collar: "Your front summon hits back.", breakfast: "Another turn. Once a fight.",
+  loud: "They see you from further off.", penny: "Every fight costs 10 coins.", jinx: "Held: you hit a third softer.",
+};
+export const littleOf = (c) => LITTLE[c.id] || textOf(c);
 
 // The keywords a card leans on, for the small print.
 export function wordsOf(c) {
