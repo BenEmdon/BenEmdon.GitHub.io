@@ -128,6 +128,14 @@ export function plan(run) {
     rows.push([at({ type: "lair", boss: leg.boss, name: FOES[leg.boss].name })]);
   });
   rows.forEach((row, y) => row.forEach((s, i) => { s.row = y; s.id = `${y}.${i}`; }));
+  // Sunny or spooky, and nothing in between. Spooky places have mist, crooked
+  // trees and somebody watching. Everywhere else, the sun's out.
+  const eerie = stream(seed, "spooky");
+  for (const o of rows.flat()) {
+    const toss = eerie() < 0.5;
+    o.spooky = o.type === "cave" || (o.type === "lair" && o.boss !== "landlord") || o.area === "cellars" || (o.area === "dawnspire" && o.type !== "quiet") || (o.type === "danger" && (["brambles", "candles"].includes(o.way) || (toss && ["arches", "treetops", "barley", "lamps"].includes(o.way))));
+    o.hour = o.type === "home" ? "day" : OUT.has(o.area) ? (o.spooky ? "night" : o.step >= 3 ? "sunset" : "day") : o.hour;
+  }
   // Two side trips, wherever there's a dangerous room to hide one in.
   const s = stream(seed, "secret/where");
   const spots = s.shuffle(rows.flat().filter((o) => o.type === "danger" && o.step < 4));
@@ -177,14 +185,15 @@ export const following = (road, stop) => road.rows[stop.row + 1] || [];
 const TALL = new Set(["house", "bakery", "shed", "palace", "wreck", "stall", "cart", "waterfall", "inn"]);
 const FLAT = new Set(["plate", "window", "steps", "paperbird"]);
 const LINKS = "jklmn";
+const SPOOKED = new Set(["forest", "field"]);
 const OUT = new Set(["wick", "desert", "seaside", "forest", "field"]);
 export const SPOILS = { cards: { icon: "deck" }, coins: { icon: "coin" }, heart: { icon: "heart" }, anvil: { icon: "hammer" }, purge: { icon: "scissors" }, keep: { icon: "gift" } };
 
 // One floor, from letters to a place things can stand in.
-function floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id, bend }) {
+function floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id, bend, spooky = false }) {
   const danger = !!NAMES[way] && !(spec.people || []).length;
   // Out of doors, the ruler comes out of it first.
-  if (bend && !spec.dark && OUT.has(spec.look || look) && !(way === "chimes" && spec.map[0].length === 15)) spec = shape(spec, bend, { exits: exits.length || 1, road: (spec.look || look) !== "seaside" && way !== "arches", shift: danger, tidy: danger && !["arches", "shore", "treetops", "barley", "chimes"].includes(way), area: spec.look || look, dense: way === "beam", most: way === "cliffs" ? 2 : undefined, ...(spec.shape || {}) });
+  if (bend && !spec.dark && OUT.has(spec.look || look) && !(way === "chimes" && spec.map[0].length === 15)) spec = shape(spec, bend, { exits: exits.length || 1, road: (spec.look || look) !== "seaside" && way !== "arches", shift: danger, tidy: danger && !["arches", "shore", "treetops", "barley", "chimes"].includes(way), area: spooky && SPOOKED.has(spec.look || look) ? `spooky-${spec.look || look}` : spec.look || look, dense: way === "beam", most: way === "cliffs" ? 2 : undefined, ...(spec.shape || {}) });
   const turn = { l: "r", r: "l", u: "u", d: "d", "/": "\\", "\\": "/" };
   const rows = spec.map.map((r) => (flip ? [...r].reverse().map((c) => (c === "/" || c === "\\" ? turn[c] : c)).join("") : r));
   const iw = rows[0].length;
@@ -199,7 +208,7 @@ function floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id,
   const X = (x, n = 1) => (flip ? iw - x - n : x) + OX;
   const mid = (w - 1) >> 1;
   const p = {
-    id, look: spec.look || look, area, way, hour, mood: spec.mood || "", name: spec.name, w, h, t, start: [mid, h - 2], stamp: 0, tick: 0,
+    id, look: spec.look || look, area, way, hour, spooky: spooky && !["town", "inside"].includes(spec.look), mood: spec.mood || "", name: spec.name, w, h, t, start: [mid, h - 2], stamp: 0, tick: 0,
     dark: !!spec.dark, under: !!spec.dark, wet: !!spec.wet, grown: [], glim: false, beam: null, torchAt: null, foes: [], things: [], people: [], exits: [], links: {}, boats: [], as: {}, gone: [], smashed: [], lever: 0, lamps: 0, opened: false, steps: 0, marks: {}, sun: null, eye: null, tide: null, gust: null,
   };
   for (const [name, x, y, bw, bh, more] of (spec.put || []).map((o) => [o.name, o.x, o.y, o.w, o.h, o])) {
@@ -273,7 +282,7 @@ export function room(run, road, stop) {
   const { seed } = run;
   const rng = stream(seed, `rooms/one/${stop.id}`);
   const next = following(road, stop);
-  const base = { look: stop.area, area: stop.area, hour: stop.hour, way: stop.way, rng, id: stop.id };
+  const base = { look: stop.area, area: stop.area, hour: stop.hour, way: stop.way, rng, id: stop.id, spooky: !!stop.spooky };
   const bend = ["danger", "home", "town", "quiet", "lair"].includes(stop.type) ? stream(seed, `shape/${stop.id}`) : null;
   const spec = {
     home: () => R.WICK, danger: () => { const m = R.ROOMS[stop.area][stop.way]; return plainer((stop.top !== undefined && tall(m[stop.map], m[stop.top])) || m[stop.map]); }, town: () => R.TOWNS[stop.area], quiet: () => R.QUIET[stop.area],

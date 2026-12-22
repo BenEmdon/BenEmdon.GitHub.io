@@ -250,7 +250,8 @@ export class Game {
     clearTimeout(this.tuning);
     this.tuning = setTimeout(() => {
       if (!this.place || this.mode === "title") return;
-      this.band("night", ["night", "deep"].includes(this.place.hour) ? 1 : 0);
+      this.band("night", this.place.spooky || ["night", "deep"].includes(this.place.hour) ? 1 : 0);
+    this.band("spooky", this.place.spooky ? 1 : 0);
       this.band("scene", this.tuneName());
       this.listen();
     }, 40);
@@ -321,7 +322,7 @@ export class Game {
     const P = Road.PLACES[next.area];
     if (["danger", "town", "lair"].includes(next.type)) this.ui.along = true;
     if (next.first) this.ui.banner(P.name, this.stop.step === 1 && this.road.odd ? `${Road.ODD[this.road.odd].name}. ${Road.ODD[this.road.odd].line}` : P.line);
-    else this.ui.banner(next.name);
+    else this.ui.banner(next.name, next.spooky && next.type === "danger" ? this.stream(`lines/spooky/${next.id}`).pick(S.SPOOKY) : "");
     if (next.type === "danger") {
       this.tip("sight");
       if (p.gust) this.soon("gust");

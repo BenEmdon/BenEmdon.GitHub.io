@@ -82,6 +82,17 @@ const SHAPES = {
   peek: (act) => box(9, 5, (s) => { s.rect(0, 0, 9, 5, "ink"); if (act !== "shut") { s.rect(2, 1, 2, 2, "white"); s.rect(6, 1, 2, 2, "white"); } }),
   bramble: () => box(20, 22, (s) => { s.oval(10, 13, 10, 9, "ink"); s.oval(10, 13, 9, 8, "leaf1"); for (let i = 0; i < 6; i += 1) { s.line(2 + i * 3, 21, 16 - i * 2, 4 + (i % 3) * 3, "leaf2"); s.set(4 + i * 2, 7 + ((i * 5) % 11), "leaf4"); } s.set(6, 9, "pink3"); s.set(13, 13, "pink3"); s.set(9, 16, "pink4"); }),
   thorns: () => box(16, 12, (s) => { for (const [a, b, c, d] of [[0, 9, 8, 3], [15, 10, 7, 5], [2, 11, 13, 7], [1, 5, 6, 10]]) { s.line(a, b + 1, c, d + 1, "ink"); s.line(a, b, c, d, "leaf2"); } for (const [x, y] of [[4, 5], [11, 6], [8, 9]]) { s.rect(x - 1, y - 1, 3, 3, "ink"); s.rect(x - 1, y - 1, 2, 2, "pink3"); } }),
+  // A crooked tree with a face you can only see if you're already worried.
+  "tree-dead": () => box(38, 44, (s) => {
+    const limb = (x, y, a, b, w) => { for (let i = 0; i < w; i += 1) s.line(x + i, y, a + (i >> 1), b, i === 0 ? "bark2" : i === w - 1 ? "bark4" : "bark3"); };
+    s.oval(19, 41, 9, 2, "ink");
+    const edge = (x, y, a, b, w) => { s.line(x - 1, y, a - 1, b, "ink"); s.line(x + w, y, a + (w >> 1) + 1, b, "ink"); };
+    for (const f of [edge, limb]) { f(15, 41, 17, 24, 8); f(17, 25, 13, 13, 5); f(13, 14, 5, 9, 3); f(14, 14, 15, 3, 3); f(20, 24, 27, 14, 4); f(27, 15, 35, 11, 2); f(27, 15, 28, 5, 2); f(6, 9, 2, 14, 2); f(34, 11, 35, 17, 2); }
+    s.rect(17, 29, 2, 3, "ink"); s.rect(22, 29, 2, 3, "ink"); s.rect(18, 35, 5, 2, "ink"); s.set(19, 34, "ink"); s.set(22, 34, "ink");
+    s.rect(33, 7, 4, 3, "ink"); s.rect(35, 5, 3, 3, "ink"); s.set(36, 6, "gold4");
+  }),
+  headstone: () => box(14, 17, (s) => { s.oval(7, 7, 6, 6, "ink"); s.rect(1, 7, 13, 9, "ink"); s.oval(7, 7, 5, 5, "wall3"); s.rect(2, 7, 11, 8, "wall3"); s.oval(6, 6, 3, 3, "wall4"); s.rect(4, 7, 6, 1, "wall1"); s.rect(4, 9, 5, 1, "wall1"); s.rect(4, 11, 3, 1, "wall1"); s.rect(1, 13, 4, 3, "leaf2"); s.rect(10, 14, 4, 2, "leaf3"); }),
+  glowcap: () => box(16, 14, (s) => { for (const [x, y, r] of [[5, 6, 4], [11, 9, 3]]) { s.rect(x - 1, y, 3, 13 - y, "ink"); s.rect(x, y, 1, 12 - y, "bone4"); s.oval(x, y - 1, r + 1, r - 1, "ink"); s.oval(x, y - 1, r, r - 2, "ice3"); s.set(x - 1, y - 2, "white"); s.set(x + 1, y - 1, "ice4"); } s.set(4, 9, "ink"); s.set(6, 9, "ink"); }),
   shell: () => box(9, 8, (s) => { s.oval(4, 4, 4, 3, "ink"); s.oval(4, 4, 3, 2, "pink4"); s.set(3, 3, "bone4"); s.set(5, 5, "pink3"); }),
   bottle: () => box(14, 8, (s) => { s.rect(0, 2, 10, 5, "ink"); s.rect(1, 3, 8, 3, "leaf4"); s.rect(3, 3, 4, 2, "bone4"); s.rect(10, 3, 4, 3, "ink"); s.rect(10, 4, 2, 1, "leaf3"); s.rect(12, 4, 1, 1, "orange3"); }),
   tray: () => box(18, 12, (s) => { s.oval(9, 9, 8, 3, "ink"); s.oval(9, 8, 7, 2, "bone3"); for (const x of [5, 9, 13]) { s.rect(x - 1, 2, 3, 5, "ink"); s.rect(x, 3, 1, 3, "gold4"); } }),

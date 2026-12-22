@@ -21,6 +21,7 @@ export const pickOf = (list, x, y) => list[Math.floor(grain(x, y, 9) * list.leng
 // What stands on a tile that's in the way, by place.
 const TALLS = { wick: ["tree", "fruit", "tree"], desert: ["bigrock", "palm", "bigrock"], seaside: ["rock-pink", "palm"], forest: ["tree-deep", "tree"], field: ["tree-autumn", "haystack"], cave: ["rock-grey", "rock"], ruins: ["pillar", "rock-grey"], inside: ["bookcase"], halls: ["pillar"], cellars: ["barrel"], spire: ["pillar"], dawnspire: ["pillar"] };
 const LOWS = { wick: ["crate", "barrel"], desert: ["pot"], seaside: ["lobster-pot", "barrel"], forest: ["stump", "bush"], field: ["crate", "bush2"], cave: ["rock"], ruins: ["pot"], inside: ["crate"], halls: ["table"], cellars: ["barrel", "crate"], dawnspire: ["table"] };
+const EERIE = { forest: [["tree-dead", "tree-deep"], ["headstone", "glowcap"]], field: [["tree-dead", "haystack"], ["headstone"]], cave: [["rock-grey"], ["glowcap"]] };
 const INDOORS = new Set(["halls", "dawnspire", "spire"]);
 
 export function nameAt(p, x, y) {
@@ -28,8 +29,8 @@ export function nameAt(p, x, y) {
   const as = p.as && p.as[y * p.w + x];
   if (as) return k === "b" && tileAt(p, x, y) !== "b" ? null : as;
   // A row of things in a library is shelves. One on its own holds the roof up.
-  if (k === "o") return INDOORS.has(p.look) && (p.t[y][x - 1] === "o" || p.t[y][x + 1] === "o") ? "bookcase" : pickOf(TALLS[p.look] || TALLS.wick, x, y);
-  if (k === "b") return tileAt(p, x, y) === "b" ? pickOf(LOWS[p.look] || LOWS.wick, x, y) : null;
+  if (k === "o") return INDOORS.has(p.look) && (p.t[y][x - 1] === "o" || p.t[y][x + 1] === "o") ? "bookcase" : pickOf((p.spooky && EERIE[p.look] && EERIE[p.look][0]) || TALLS[p.look] || TALLS.wick, x, y);
+  if (k === "b") return tileAt(p, x, y) === "b" ? pickOf((p.spooky && EERIE[p.look] && EERIE[p.look][1]) || LOWS[p.look] || LOWS.wick, x, y) : null;
   if (k === "K") return "ruin";
   if (tileAt(p, x, y) === "~") return "water";
   return null;
@@ -40,6 +41,9 @@ export const TOUCH = {
   fruit: { kind: "tap", move: "sway", puff: "#8fbc5e", noise: "leaves", drops: "apple", says: ["Two apples. You keep the good one."] },
   "tree-deep": { kind: "tap", move: "sway", puff: "#3e7452", noise: "leaves", drops: "bird", says: ["Somebody lives up there, and now they're awake."] },
   "tree-autumn": { kind: "tap", move: "sway", puff: "#e4a83c", noise: "leaves", drops: "apple", says: ["Half the leaves come down. The tree looks relieved."] },
+  "tree-dead": { kind: "tap", move: "sway", puff: "#5a5068", noise: "creaky", drops: "bird", says: ["The crow was only resting. So was the tree.", "It leans in. You lean out."] },
+  headstone: { kind: "tap", move: "none", puff: "#98a4bc", noise: "stonetap", says: ["HERE LIES BOB. Underneath: BACK SOON.", "It says SHHH. So you do.", "It's got your name on it. Somebody's spelled it wrong, so it can't be you."] },
+  glowcap: { kind: "pass", move: "hop", puff: "#a8f0c8", noise: "boing", says: ["It giggles."] },
   palm: { kind: "tap", move: "sway", puff: "#a8c46a", noise: "leaves", drops: "coconut", far: 6, says: ["A coconut. Everybody heard that."] },
   haystack: { kind: "tap", move: "shake", puff: "#f4cc64", noise: "brush", drops: "needle", says: ["You found the needle. Nobody's ever going to believe you."] },
   bush: { kind: "pass", move: "shake", puff: "#6ca05c", noise: "leaves", drops: "coin", says: ["Berries. And somebody's change."] },

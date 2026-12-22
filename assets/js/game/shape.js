@@ -34,6 +34,14 @@ const SETS = {
     { tall: true, soft: true, map: ["T ", ",,"], T: "tree-deep" }, { tall: true, map: ["T,"], T: "tree" }, { soft: true, map: [" ,,", ",, "] },
     { map: ["b,"], b: "stump" }, { soft: true, map: [",,", ", "] }, { map: ["b"], b: "bush" },
   ],
+  // Three things that go together: a crooked tree, a stone, and mushrooms lit from inside.
+  "spooky-forest": [
+    { tall: true, soft: true, map: ["T ", ",,"], T: "tree-dead" }, { map: ["b "], b: "headstone" }, { tall: true, map: ["T"], T: "tree-dead" },
+    { map: ["b"], b: "glowcap" }, { soft: true, map: [",b", ", "], b: "glowcap" }, { map: ["b,"], b: "headstone" },
+  ],
+  "spooky-field": [
+    { tall: true, map: ["T "], T: "tree-dead" }, { soft: true, map: [",,,", " , "] }, { map: ["b"], b: "headstone" }, { tall: true, map: ["H,"], H: "haystack" }, { map: ["b,"], b: "headstone" },
+  ],
   field: [
     { tall: true, map: ["H "], H: "haystack" }, { tall: true, soft: true, map: ["T ", ",,"], T: "tree-autumn" }, { soft: true, map: [" ,,", ",, "] },
     { tall: true, map: ["H ", ".b"], H: "haystack", b: "crate" }, { soft: true, map: [",,,", " , "] }, { tall: true, map: ["H,"], H: "haystack" },
