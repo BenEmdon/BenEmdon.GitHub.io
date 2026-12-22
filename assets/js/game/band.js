@@ -301,6 +301,7 @@ export const BAND = {
   strings: { from: "strings", pan: 0.22, room: 0.35, legato: 1 },
   cello: { from: "cello", pan: 0.08, room: 0.25, legato: 0.96 },
   harp: { from: "harp", pan: -0.3, room: 0.3, legato: 1, ring: 0.5 },
+  piano: { from: "piano", pan: -0.04, room: 0.36, legato: 1, ring: 0.7 },
   dulcimer: { from: "piano", pan: 0.32, room: 0.3, legato: 1, ring: 0.35 },
   lute: { play: (m, s) => pluck(m, s, { bright: 0.86, ring: 3.4, soften: 4200, pick: 0.17, body: LUTE_BODY, rel: 0.22 }), pan: -0.28, room: 0.16, legato: 1, strum: 0.012 },
   oud: { play: (m, s) => pluck(m, s, { bright: 0.8, ring: 2, soften: 3400, pick: 0.13, body: [[150, 1.2, 5], [330, 1.5, 4]], rel: 0.14 }), pan: -0.2, room: 0.2, legato: 0.98, strum: 0.012 },

@@ -279,7 +279,7 @@ export const beat = (rows, own = {}) => (room) => {
 
 // How long each sort of player's notes last, in seconds, if they don't last
 // as long as they're written.
-const FADES = { drum: 0.05, marimba: 0.12, pizz: 0.12, glass: 0.25, kettle: 0.2, tower: 0.7, lute: 0.4, oud: 0.3, cittern: 0.4, harp: 0.45, dulcimer: 0.4, bass: 0.45 };
+const FADES = { drum: 0.05, marimba: 0.12, pizz: 0.12, glass: 0.25, kettle: 0.2, tower: 0.7, lute: 0.4, oud: 0.3, cittern: 0.4, harp: 0.45, piano: 0.6, dulcimer: 0.4, bass: 0.45 };
 const LEVEL = 1.45; // the whole band beside whoever has the tune, in power
 const push = (on, notes, tempo) => notes.reduce((e, n) => e + (n.vol / 10) ** 2 * Math.min((n.len * (n.short ? 0.45 : 1) * 15) / tempo, FADES[on] || 99), 0);
 
@@ -330,7 +330,7 @@ function take({ form, bar, mode, level, ...about }) {
 }
 
 // The least there can be: the tune, and the one part that holds it up.
-const HOLDS = ["harp", "lute", "dulcimer", "marimba", "oud", "cittern", "pizz", "cello", "strings", "bass"];
+const HOLDS = ["piano2", "harp", "lute", "dulcimer", "marimba", "oud", "cittern", "pizz", "cello", "strings", "bass"];
 const hush = (few) => few.map((sec) => {
   const [first, ...rest] = Object.keys(sec.band);
   const other = !sec.intro && HOLDS.find((h) => rest.includes(h));

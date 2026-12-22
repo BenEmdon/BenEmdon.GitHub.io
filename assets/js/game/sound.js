@@ -26,7 +26,7 @@
   the rest is made ahead and waits.
 */
 
-import { TUNES } from "./tunes.js?v=m8";
+import { TUNES } from "./tunes.js?v=m9";
 
 const AUDIO = new URL("../../audio/", import.meta.url).href;
 const FILES = {
@@ -91,7 +91,7 @@ async function recordings() {
 async function hire() {
   const raw = await recordings();
   try {
-    const worker = new Worker(new URL("./band-worker.js?v=m8", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./band-worker.js?v=m9", import.meta.url), { type: "module" });
     await new Promise((yes, no) => {
       const late = setTimeout(() => no(new Error("no answer")), 8000);
       worker.onerror = (e) => { clearTimeout(late); no(e); };
@@ -104,7 +104,7 @@ async function hire() {
     worker.onerror = () => { for (const w of waiting.values()) w.no(new Error("the band stopped")); waiting.clear(); };
     return (id, take) => new Promise((yes, no) => { job += 1; waiting.set(job, { yes, no }); worker.postMessage({ job, id, take }); });
   } catch {
-    const { perform, tuneUp } = await import("./band.js?v=m8");
+    const { perform, tuneUp } = await import("./band.js?v=m9");
     const sets = tuneUp(raw);
     return async (id, take) => perform(TUNES[id].takes[take], sets);
   }

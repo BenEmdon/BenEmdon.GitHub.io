@@ -1,7 +1,7 @@
 /*
   The Long Road to Dawnspire: the music.
 
-  Nineteen tunes. One is Greensleeves, which has been everybody's since
+  Twenty tunes. One is Greensleeves, which has been everybody's since
   about 1580. The rest are new.
 
   The tunes follow the rules that ones people can hum tend to: one short
@@ -28,7 +28,7 @@
   score.js explains the shorthand.
 */
 
-import { song, shelf, play, pad, bass, under, same, thread, answer, beat, tuneSteps } from "./score.js?v=m8";
+import { song, shelf, play, pad, bass, under, same, thread, answer, beat, tuneSteps } from "./score.js?v=m9";
 
 export { tuneSteps };
 
@@ -329,6 +329,61 @@ const field = () => {
       { chords: CB, mode: "D E F G A B C", band: { flute: [10, B], harp: [8, play(RUN)], strings: [7, pad(57, 74)], bass: [8, bass(["R/12 w/4"], { 8: "R/4 R/4 V/4 w/4" })] } },
       { chords: FIELD_CA, band: { trumpet: [10, FIELD_A], fiddle: [7, under(4, { least: 2 })], lute: [8, play(GALLOP, {}, { n: 3 })], strings: [6, pad(57, 74)], bass: [9, bass(["R/6 R/2 V/4 w/4"])], drum: [5, beat([FEW_KIT, "--h---h---h---h-"], { 1: "z---n---k-k-n---", 8: "k---n-----------" })] } },
       { chords: CC, mode: "D E F# G A B C#", band: { ocarina: [10, C], harp: [8, play(["0/2 1/2 2/2 3/2 4/2 5/2 4/2 3/2", "0/2 2/2 3/2 5/2 6/2 5/2 3/2 2/2"])], cello: [7, thread(50, 62)] } },
+    ],
+  });
+};
+
+/* ---------- the big field again, slower: a waltz in F, with room in it ----------
+   One to hold up beside Big Sky Road. A piano on its own to begin with,
+   strings and a flute later, and a beat of nothing where a singer would
+   breathe. It goes somewhere sadder for eight bars, and comes back. */
+
+const meadow = () => {
+  const HEAD = "a5/8 bb/2 a/2 | g/4 d/8 | c/4 d/4 g/4 | a/8 -/4 | bb/8 c6/2 bb5/2 | a/4 e/8 | f/4 a/4 c6/4 | g5/8 -/4";
+  const TOP = "a5/8 bb/2 a/2 | g/4 d/8 | f/4 bb/4 c6/4 | d6/8 -/4 | c6/6 a5/2 f/4 | g/8 d/4";
+  const END = `${TOP} | e5/8 g/4 | f/8 -/4`;
+  const B = "f5/8 e/2 d/2 | g/6 f/2 e/4 | c/2 f/2 a/8 | a/2 g/2 d/4 -/4 | bb4/2 d5/2 f/8 | g/4 e/4 c/4 | d/2 f/2 bb/8 | c6/4 bb5/4 -/4";
+  const C = "ab5/8 bb/2 ab/2 | g/4 eb/8 | f/4 ab/4 bb/4 | c6/8 -/4 | bb5/6 a/2 g/4 | c/4 f/4 a/4 | bb/4 a/4 d/4 | g/8 -/4";
+  const CHEAD = "Fadd9 Bb6 F/A Bbmaj7 | Gm7 Am7 Dm7 Cadd9";
+  const CTOP = "Fadd9 Ebmaj7 Bbadd9 Gm7 F/C Gm7";
+  const CEND = `${CTOP} C7 Fadd9`;
+  const CB = "Dm7 C/E Fmaj7 Bbmaj7 | Gm7 Am7 Bb6 C7sus4,C7sus4,C7";
+  const CC = "Dbmaj7 Ebadd9 Bbm7 Ab | Gm7 F/A Bb6 C7sus4,C7sus4,C7";
+  // The left hand, all written out: with nobody on the bass, it has to say
+  // where home is. It lets go wherever the tune does.
+  const LH = "f2/2 c3/2 g/2 a/2 g/2 c/2 | bb2/2 f3/2 d4/8 | a2/2 f3/2 c4/2 f3/2 a/2 c4/2 | bb2/2 f3/2 d4/4 -/4 | g2/2 d3/2 bb/2 f/2 bb/2 d/2 | a2/2 e3/2 c4/8 | d3/2 a/2 f/2 c4/2 a3/2 f/2 | c3/2 g/2 e4/4 -/4";
+  const LT = "f2/2 c3/2 g/2 a/2 g/2 c/2 | eb2/2 bb/2 g3/8 | bb2/2 f3/2 c4/2 d/2 c/2 f3/2 | g2/2 d3/2 bb/4 -/4 | c3/2 a/2 f4/2 c/2 a3/2 c4/2 | g2/2 d3/2 bb/8";
+  const LE = `${LT} | c3/2 bb/2 e4/8 | f2/2 c3/2 a/4 -/4`;
+  const LB = "d2/2 a/2 f3/8 | e2/2 c3/2 g/8 | f2/2 c3/2 a/8 | bb2/2 f3/2 a/4 -/4 | g2/2 d3/2 f/8 | a2/2 e3/2 g/8 | bb2/2 d3/2 f/8 | c3/2 g/2 f/4 -/4";
+  const LC = "db3/2 ab/2 c4/2 f/2 c/2 ab3/2 | eb3/2 bb/2 f4/2 g/2 f/2 bb3/2 | bb2/2 f3/2 db4/2 ab/2 db/2 f3/2 | ab2/2 eb3/2 c4/4 -/4 | g2/2 d3/2 bb/2 f4/2 d/2 bb3/2 | a2/2 f3/2 c4/2 f/2 c/2 f3/2 | bb2/2 f3/2 d4/2 g3/2 d4/2 f3/2 | c3/2 g/2 f4/4 e/4";
+  const LI = "f2/2 c3/2 g/2 a/2 g/2 c/2 | bb2/2 f3/2 d4/8 | f2/2 c3/2 g/2 a/2 g/2 c/2 | bb2/2 f3/2 d4/4 -/4";
+  const one = { chords: `${CHEAD} | ${CTOP} Bbmaj7 C7sus4` };
+  const ONE = `${HEAD} | ${TOP} | f5/8 d/4 | g/8 -/4`; // left open the first time
+  const L1 = `${LH} | ${LT} | bb2/2 f3/2 d4/8 | c3/2 g/2 bb/4 -/4`;
+  const two = { chords: `${CHEAD} | ${CEND}` };
+  const TWO = `${HEAD} | ${END}`;
+  const L2 = `${LH} | ${LE}`;
+  const SAD = "F G Ab Bb C Db Eb E A D";
+  const ROOTS = bass(["R/12", "R/8 w/4"]);
+  const HUSH = { 4: "-/12", 8: "-/12", 12: "-/12", 16: "-/12" };
+  const DROPS = ["-/6 4/2 5/2 6/2", "-/6 6/2 5/2 4/2"];
+  return song({
+    name: "The Grass Goes On", where: "The big field too, in no hurry. One to compare", by: "New", tempo: 92, bar: 12, mode: "F G A Bb C D E", hall: 1.35, fight: "fight",
+    full: [
+      { intro: true, chords: "Fadd9 Bb6 Fadd9 Bb6", band: { piano2: [8, LI] } },
+      { ...one, band: { piano: [10, ONE], piano2: [8, L1], cello: [6, thread(50, 62)], strings: [5, pad(57, 72)] } },
+      { ...two, band: { flute: [10, TWO], fiddle: [6, under(4, { least: 4 })], piano2: [8, L2], harp: [6, play(DROPS, HUSH)], strings: [7, pad(57, 74, 4)], horn: [6, thread(52, 64)], bass: [8, ROOTS], drum: [2, beat(["K-----------", "----h---h---"], { 8: "K-----------", 16: "K-----------" })] } },
+      { chords: CB, band: { cello: [11, low(B)], piano2: [7, LB], strings: [7, pad(60, 76)], bass: [7, ROOTS], drum: [2, beat(["K-----------", "----h---h---"], { 4: "K-----------", 8: "K-----------" })] } },
+      { chords: CC, mode: SAD, band: { fiddle: [10, C], flute: [6, under(3, { least: 4 })], harp: [7, LC], strings: [8, pad(57, 74, 4)], cello: [7, thread(48, 60)], bass: [8, ROOTS], drum: [2, beat("K-----------", { 7: "K-------d---", 8: "K---d---d-d-" })] } },
+      { chords: CEND, band: { fiddle: [10, END], horn: [7, same(-12)], piano2: [8, LE], harp: [6, play(DROPS, { 4: "-/12", 8: "-/12" })], strings: [8, pad(57, 74, 4)], bass: [9, bass(["R/8 V/4", "R/8 w/4"], { 8: "R/12" })], drum: [3, beat(["K---d---d---", "----h---h---"], { 1: ["K---d---d---", "y-----------"], 8: "K-----------" })] } },
+    ],
+    few: [
+      { intro: true, chords: "Fadd9 Bb6 Fadd9 Bb6", band: { piano2: [8, LI] } },
+      { ...one, band: { piano: [10, ONE], piano2: [8, L1], cello: [6, thread(50, 62)] } },
+      { ...two, band: { flute: [10, TWO], piano2: [8, L2], strings: [7, pad(57, 72)], bass: [7, ROOTS] } },
+      { chords: CB, band: { cello: [11, low(B)], piano2: [8, LB], strings: [6, pad(60, 76)] } },
+      { chords: CC, mode: SAD, band: { fiddle: [10, C], harp: [8, LC], strings: [7, pad(57, 72)], bass: [7, ROOTS] } },
+      { chords: CEND, band: { fiddle: [10, END], horn: [6, same(-12)], piano2: [8, LE], strings: [7, pad(57, 72)], bass: [8, ROOTS] } },
     ],
   });
 };
@@ -678,6 +733,6 @@ const won = () => {
    In the order you'd meet them. `fight` names the tune for a fight there;
    the bosses don't have one, because they are one. */
 
-export const TUNES = shelf({ title, story, kingdom, town, seaside, desert, forest, field, fight, grounds, halls, cellars, tower, duel, boss, umber, camp, roof, won });
+export const TUNES = shelf({ title, story, kingdom, town, seaside, desert, forest, field, meadow, fight, grounds, halls, cellars, tower, duel, boss, umber, camp, roof, won });
 
 export const TUNE_IDS = Object.keys(TUNES);

@@ -10,11 +10,11 @@
 */
 
 import { setUpPage, themeWatchers } from "./game/page.js?v=k1";
-import { Sound } from "./game/sound.js?v=m8";
-import { TUNES, tuneSteps } from "./game/tunes.js?v=m8";
+import { Sound } from "./game/sound.js?v=m9";
+import { TUNES, tuneSteps } from "./game/tunes.js?v=m9";
 
 const GROUPS = [
-  ["the road", ["kingdom", "town", "seaside", "desert", "forest", "field"]],
+  ["the road", ["kingdom", "town", "seaside", "desert", "forest", "field", "meadow"]],
   ["the castle", ["grounds", "halls", "cellars", "tower"]],
   ["fights", ["fight", "duel", "boss", "umber"]],
   ["the story", ["title", "story", "camp", "roof", "won"]],
