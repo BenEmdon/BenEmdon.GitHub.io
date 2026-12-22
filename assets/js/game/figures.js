@@ -32,6 +32,59 @@ const FIG = {
 export const artName = (id) => `fight/${FIG[id] ? FIG[id][0] : id}`;
 export const TALL = (id) => ({ landlord: 128, tangle: 140, captain: 140, undertow: 140, umber: 150, pondman: 150, shade: 56, crab: 74, jelly: 78, toadstool: 84 }[id] || 100);
 
+/* ---------- how big everybody is, next to everybody else ---------- */
+
+// Heights in dots, standing, all to one scale: a cat's a cat and an ogre's an ogre.
+export const HIGH = {
+  cat: 18, hedgehog: 17, imp: 27, gnome: 26, bear: 52, squire: 32, snowman: 33, firefly: 20, bat: 21, gargoyle: 42, cloud: 22,
+  crow: 26, toadstool: 25, jelly: 29, crab: 30, torchbearer: 38, vulture: 34, cavewolf: 34, woodwolf: 36, deadwood: 38, halberdier: 48, ogre: 58, sandgolem: 60, paperwork: 30, snuffer: 44, boiler: 60, echo: 40,
+  longshadow: 56, nightwatch: 50, lampmoths: 28, shade: 24, landlord: 98, tangle: 100, captain: 92, undertow: 96, umber: 104, pondman: 130,
+};
+
+// A drawing that's bigger than that is made smaller here, dot by dot: each new dot
+// takes the nearest of the drawing's own colours, and the edge stays ink. One that's
+// already the right height goes on as it is.
+const tmp = {};
+const paper = (n) => { const c = (tmp[n] ||= make(420, 320)); const x = (c.x2 ||= c.getContext("2d", { willReadFrequently: true })); x.clearRect(0, 0, 420, 320); return x; };
+const inks = new Map();
+function lessen(name, k, draw) {
+  const x = paper("a");
+  draw(x, 210, 300);
+  const d = x.getImageData(0, 0, 420, 320).data;
+  let [l, rt, top, low] = [420, -1, 320, -1];
+  for (let j = 0; j < 320; j += 1) for (let i = 0; i < 420; i += 1) if (d[(j * 420 + i) * 4 + 3] > 200) { if (i < l) l = i; if (i > rt) rt = i; if (j < top) top = j; if (j > low) low = j; }
+  if (rt < l) return null;
+  if (!inks.has(name)) {
+    const n = new Map();
+    for (let j = top; j <= low; j += 1) for (let i = l; i <= rt; i += 1) { const o = (j * 420 + i) * 4; if (d[o + 3] > 200) { const c = (d[o] << 16) | (d[o + 1] << 8) | d[o + 2]; n.set(c, (n.get(c) || 0) + 1); } }
+    const all = [...n].filter((e) => e[1] > 6).map(([c]) => [c >> 16, (c >> 8) & 255, c & 255]).sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]);
+    const ink = all[0];
+    inks.set(name, { ink, lit: all.filter((c) => c[0] + c[1] + c[2] > ink[0] + ink[1] + ink[2] + 90) });
+  }
+  const { ink, lit } = inks.get(name);
+  const x0 = Math.floor((l - 210) / k); const x1 = Math.ceil((rt + 1 - 210) / k); const y0 = Math.floor((top - 300) / k); const y1 = Math.ceil((low + 1 - 300) / k);
+  const w = x1 - x0; const h = y1 - y0;
+  const px = new Uint8Array(w * h * 4);
+  const on = (i, j) => i >= 0 && j >= 0 && i < w && j < h && px[(j * w + i) * 4 + 3];
+  for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) {
+    const [a0, a1, b0, b1] = [Math.round(210 + (x0 + i) * k), Math.round(210 + (x0 + i + 1) * k), Math.round(300 + (y0 + j) * k), Math.round(300 + (y0 + j + 1) * k)];
+    let [n, m, cr, cg, cb] = [0, 0, 0, 0, 0];
+    for (let b = b0; b < b1; b += 1) for (let a = a0; a < a1; a += 1) { const o = (b * 420 + a) * 4; if (d[o + 3] <= 200) continue; n += 1; if (Math.abs(d[o] - ink[0]) + Math.abs(d[o + 1] - ink[1]) + Math.abs(d[o + 2] - ink[2]) > 70) { m += 1; cr += d[o]; cg += d[o + 1]; cb += d[o + 2]; } }
+    if (n < (a1 - a0) * (b1 - b0) * 0.5) continue;
+    let c = ink;
+    if (m >= n * 0.34) { let best = 1e9; cr /= m; cg /= m; cb /= m; for (const e of lit) { const z = (e[0] - cr) ** 2 + (e[1] - cg) ** 2 + (e[2] - cb) ** 2; if (z < best) { best = z; c = e; } } }
+    const o = (j * w + i) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255;
+  }
+  const out = make(w, h);
+  const y = out.getContext("2d");
+  const im = y.createImageData(w, h);
+  for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) { if (!on(i, j)) continue; const o = (j * w + i) * 4; const c = on(i - 1, j) && on(i + 1, j) && on(i, j - 1) && on(i, j + 1) ? [px[o], px[o + 1], px[o + 2]] : ink; im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = 255; }
+  y.putImageData(im, 0, 0);
+  return { img: out, ox: -x0, oy: -y0 };
+}
+const FLAT = { white: "#fff6e0", dark: "#1c1636", hit: "#e4564e" };
+const flat = (c, k) => { const o = make(c.width, c.height); const x = o.getContext("2d"); x.drawImage(c, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = FLAT[k]; x.fillRect(0, 0, o.width, o.height); return o; };
+
 /* ---------- a drawing turned into something a canvas can stamp ---------- */
 
 const [, , LIT] = tables({ look: "field", cloak: "cobalt" });
@@ -49,7 +102,7 @@ function kept(key, fn) {
   if (v) { shelf.delete(key); shelf.set(key, v); return v; }
   v = fn();
   shelf.set(key, v);
-  if (shelf.size > 420) shelf.delete(shelf.keys().next().value);
+  if (shelf.size > 900) shelf.delete(shelf.keys().next().value);
   return v;
 }
 const q = (v, n = 5) => Math.round((v || 0) * n) / n;
@@ -107,7 +160,12 @@ function person(p, who, gear, scale) {
 // feet, and how tall. Measured from the drawing itself, once.
 const sizes = new Map();
 export function body(kind, id, who) {
-  const name = kind === "hero" ? `fight/hero-${who}` : artName(id);
+  const b = whole(kind, id, who);
+  const k = HIGH[id] ? Math.max(1, b.tall / HIGH[id]) : 1;
+  return k < 1.12 ? b : { l: Math.round(b.l / k), r: Math.round(b.r / k), tall: Math.round(b.tall / k), k };
+}
+function whole(kind, id, who) {
+  const name = kind === "hero" ? `fight/hero-${who}` : kind === "pal" ? `fight/${id}` : artName(id);
   const drawn = has(name);
   const key = `${name}${drawn}`;
   if (sizes.has(key)) return sizes.get(key);
@@ -137,6 +195,22 @@ export function body(kind, id, who) {
 export function one(ctx, o, x, y) {
   const { kind, id, act = "idle", t = 0, tint = null, gone = 0, alpha = 1, k = 1 } = o;
   const name = kind === "hero" ? `fight/hero-${o.who}` : kind === "pal" ? `fight/${id}` : artName(id);
+  const small = kind !== "hero" && body(kind, id).k;
+  if (has(name) && small) {
+    const state = o.state ? Object.values(o.state).map((v) => (v ? 1 : 0)).join("") : "";
+    const step = act === "idle" ? t % 3200 : t;
+    const key = `small${name}|${act}|${Math.floor(step / 80)}|${o.mad ? 1 : 0}${o.charging ? 1 : 0}${state}`;
+    const s = shelf.get(key) || lessen(name, small, (x, a, b) => Look.draw(x, name, a, b, { act, t: Math.floor(step / 80) * 80, charging: o.charging, mad: o.mad, state: o.state }));
+    if (!s) return HIGH[id]; // still on its way
+    if (!shelf.has(key)) kept(key, () => s);
+    const how = tint ? (tint === "ink" ? "dark" : kind === "foe" ? "white" : "hit") : null;
+    const img = how ? kept(`${key}${how}`, () => flat(s.img, how)) : s.img;
+    ctx.save();
+    ctx.globalAlpha = alpha * (1 - gone);
+    ctx.drawImage(img, Math.round(x) - s.ox, Math.round(y) - s.oy);
+    ctx.restore();
+    return HIGH[id];
+  }
   if (has(name)) {
     ctx.save();
     ctx.globalAlpha = alpha * (1 - gone);
@@ -150,9 +224,9 @@ export function one(ctx, o, x, y) {
   const s = kept(`${kind}${id}${o.who || ""}${k}${tint || ""}${Object.values(p).join()}`, () => {
     let d;
     if (kind === "hero") d = person(p, o.who, o.gear, 1.12 * k);
-    else if (kind === "pal") d = drawPal(PALS[id] ? id : "cat", p, 0.86 * k);
+    else if (kind === "pal") d = drawPal(PALS[id] ? id : "cat", p, 0.86 * k * 0.5);
     else if (id === "pondman") d = hill(p);
-    else d = draw(FIG[id][1], p, FIG[id][2] * k);
+    else d = draw(FIG[id][1], p, FIG[id][2] * k * Math.min(1, (HIGH[id] || 100) / TALL(id)));
     let top = d.h;
     for (let i = 0; i < d.px.length; i += 1) if (d.px[i]) { top = Math.floor(i / d.w); break; }
     return { img: stamp(d, tint), ox: d.ox, oy: d.oy, tall: d.oy - top };

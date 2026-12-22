@@ -333,7 +333,7 @@ export class Fight {
           if (c.id === "prism") this.prisms += n;
           break;
         case "set": for (let k = 0; k < (this.has("toolbox") ? 2 : 1); k += 1) this.traps.push({ id: c.id, n, up: c.up }); this.say("set", { id: c.id }); break;
-        case "charm": if (this.allies[0]) { o.go(this, this.allies[0], n); this.say("charm", { uid: this.allies[0].uid, id: c.id }); } break;
+        case "charm": if (this.allies[0]) { o.go(this, this.allies[0], n); (this.allies[0].charms ||= []).push(c.id); this.say("charm", { uid: this.allies[0].uid, id: c.id }); } break;
         case "fx": o.go(this, c, this.foe(t && t.uid)); break;
         default:
       }
@@ -775,7 +775,8 @@ export class Fight {
     f.finish();
     let [hits, lost] = [0, 0];
     for (const e of f.log) { if (e.type === "turn") break; if (e.type === "ouch") { hits += e.all; lost += e.n; } }
-    return { hits, lost, last: f.over === "lost" || f.run.caught !== caught };
+    const pals = new Map(this.allies.map((a) => [a.uid, (f.allies.find((o) => o.uid === a.uid) || { hp: 0 }).hp]));
+    return { hits, lost, pals, last: f.over === "lost" || f.run.caught !== caught };
   }
 
   planOf(f) {
