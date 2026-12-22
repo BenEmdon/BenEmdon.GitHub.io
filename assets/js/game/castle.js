@@ -19,8 +19,15 @@ export const boatAt = (p, x, y) => p.boats.find((b) => b.y === y && x >= b.x && 
 export const underWater = (p, x, y) => !!p.tide && p.tide.level > 0 && (p.tide.far.get(y * p.w + x) ?? 99) <= p.tide.level;
 
 export const cartAt = (p, x, y) => !!p.cart && y === p.cart.y && x >= p.cart.x && x < p.cart.x + 2;
-// Up on the bridges, or down with everybody else. Ladders are both.
-export const joins = (p, x, y, nx, ny) => { const [a, b] = [(p.t[y] || [])[x], (p.t[ny] || [])[nx]]; return a === "I" || b === "I" || (a === "A") === (b === "A"); };
+// Up on a bridge, or down underneath it with everybody else. A ladder is
+// both. up: which one you are now. Says which you'd be, or null for neither.
+export function level(p, x, y, nx, ny, up) {
+  const [a, b] = [(p.t[y] || [])[x], (p.t[ny] || [])[nx]];
+  if (b === "A") return a === "I" ? true : a === "A" ? !!up : p.way === "treetops" ? false : null;
+  if (b === "I") return a === "A" && !up ? null : false;
+  return a === "A" && up ? null : false;
+}
+export const joins = (p, x, y, nx, ny, up = false) => level(p, x, y, nx, ny, up) !== null;
 
 export function tileAt(p, x, y) {
   if (cartAt(p, x, y)) return "H";
@@ -31,14 +38,15 @@ export function tileAt(p, x, y) {
   if (k === "p" || k === "q" || k === "y" || k === "z") return p.grown.includes(k) ? "H" : ".";
   if (k === "G") return p.opened ? "." : "G";
   if (k === "%" && p.gone.includes(y * p.w + x)) return "~";
+  if (k === "b" && p.smashed.includes(y * p.w + x)) return ".";
   if (k === "S") return "~";
   if (k === "~") return boatAt(p, x, y) ? "=" : "~";
   if (k === "w") return underWater(p, x, y) ? "~" : ".";
   if (k === "L") { const l = linkAt(p, x, y); return l && l.shut ? "b" : "L"; }
   return k;
 }
-const SOLID = new Set(["#", "o", "b", "~", "X", "G", "H"]);
-const BLIND = new Set(["#", "o", "D", "H", "G", "A", "I"]);
+const SOLID = new Set(["#", "o", "b", "~", "X", "G", "H", "K"]);
+const BLIND = new Set(["#", "o", "D", "H", "G", "A", "I", "K"]);
 export const solid = (p, x, y) => SOLID.has(tileAt(p, x, y));
 export const linkAt = (p, x, y) => Object.values(p.links).find((l) => l.x === x && l.y === y);
 // Whoever's hiding doesn't count until they've jumped out.
@@ -115,12 +123,16 @@ function push(h, o) { let i = h.length; h.push(o); while (i) { const j = (i - 1)
 function pull(h) { const out = h[0]; const o = h.pop(); const n = h.length; if (n) { let i = 0; for (;;) { let j = i * 2 + 1; if (j >= n) break; if (j + 1 < n && h[j + 1][0] < h[j][0]) j += 1; if (h[j][0] >= o[0]) break; h[i] = h[j]; i = j; } h[i] = o; } return out; }
 const WAYS = Object.values(FACE);
 
-export function route(p, from, to, { avoid = null, near = false, foes = true, ladders = false } = {}) {
+export function route(p, from, to, { avoid = null, near = false, foes = true, ladders = false, up = null } = {}) {
   const { w: W } = p;
-  const size = W * p.h;
+  // up: whether you're on a bridge, if it's you. Everybody else stays down.
+  const tier = W * p.h;
+  const high = up !== null && (p.t[to[1]] || [])[to[0]] === "A" && !near;
+  const size = up === null ? tier : tier * 2;
+  const wary = p.tide && p.tide.surf ? 2 : 0;
   const cost = new Float64Array(size).fill(Infinity);
   const back = new Int32Array(size).fill(-1);
-  const first = from[1] * W + from[0];
+  const first = from[1] * W + from[0] + (up ? tier : 0);
   // Whoever's standing about, once, instead of asking after each tile.
   const taken = new Set();
   const beasts = new Set();
@@ -130,44 +142,49 @@ export function route(p, from, to, { avoid = null, near = false, foes = true, la
     for (const o of p.animals || []) if (!o.off) { beasts.add(o.y * W + o.x); if (o.go > 0) beasts.add(o.fy * W + o.fx); }
   }
   cost[first] = 0;
-  const open = [[0, from[0], from[1]]];
+  const open = [[0, from[0], from[1], !!up]];
   while (open.length) {
-    const [c, x, y] = pull(open);
-    const at = y * W + x;
+    const [c, x, y, on] = pull(open);
+    const at = y * W + x + (on ? tier : 0);
     if (c > cost[at]) continue;
-    if (near ? Math.abs(x - to[0]) + Math.abs(y - to[1]) === 1 : x === to[0] && y === to[1]) {
+    if (near ? Math.abs(x - to[0]) + Math.abs(y - to[1]) === 1 && !on : x === to[0] && y === to[1] && (!high || on)) {
       const path = [];
-      for (let k = at; k !== first && k >= 0; k = back[k]) path.unshift([k % W, Math.floor(k / W)]);
+      for (let k = at; k !== first && k >= 0; k = back[k]) path.unshift([k % W, Math.floor((k % tier) / W)]);
       return path;
     }
     for (const [dx, dy] of WAYS) {
       const nx = x + dx;
       const ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= W || ny >= p.h) continue;
-      const n = ny * W + nx;
+      const next = level(p, x, y, nx, ny, on);
+      if (next === null || (next && up === null)) continue;
+      const n = ny * W + nx + (next ? tier : 0);
       if (cost[n] <= c + 1) continue;
       const k = tileAt(p, nx, ny);
       const end = nx === to[0] && ny === to[1];
-      if (SOLID.has(k) || !joins(p, x, y, nx, ny) || ((k === "D" || (k === "L" && !ladders)) && !end)) continue;
+      if (SOLID.has(k) || ((k === "D" || (k === "L" && !ladders)) && !end)) continue;
       if (taken.has(n)) continue;
-      const nc = c + 1 + (k === "%" ? 4 : 0) + (k === "=" && boatAt(p, nx, ny) ? 1 : 0) + (avoid && avoid.has(n) ? 6 : 0) + (beasts.has(n) ? 5 : 0) + 0.001 * Math.abs(dx);
-      if (nc < cost[n]) { cost[n] = nc; back[n] = at; push(open, [nc, nx, ny]); }
+      const nc = c + 1 + (k === "%" ? 4 : 0) + (k === "=" && boatAt(p, nx, ny) ? 1 : 0) + (avoid && avoid.has(n) ? 6 : 0) + (beasts.has(n) ? 5 : 0) + (wary && (p.t[ny] || [])[nx] === "w" ? wary : 0) + 0.001 * Math.abs(dx);
+      if (nc < cost[n]) { cost[n] = nc; back[n] = at; push(open, [nc, nx, ny, next]); }
     }
   }
   return null;
 }
 
-export function reachable(p, from) {
+export function reachable(p, from, up = false) {
   const out = new Map([[from[1] * p.w + from[0], 0]]);
-  let edge = [from];
+  const seen = new Set([`${from}${up}`]);
+  let edge = [[...from, up]];
   while (edge.length) {
     const next = [];
-    for (const [x, y] of edge) for (const [dx, dy] of Object.values(FACE)) {
+    for (const [x, y, on] of edge) for (const [dx, dy] of Object.values(FACE)) {
       const [nx, ny] = [x + dx, y + dy];
       const k = ny * p.w + nx;
-      if (out.has(k) || solid(p, nx, ny) || !joins(p, x, y, nx, ny) || tileAt(p, nx, ny) === "D" || tileAt(p, nx, ny) === "L" || personAt(p, nx, ny)) continue;
-      out.set(k, out.get(y * p.w + x) + 1);
-      next.push([nx, ny]);
+      const lv = level(p, x, y, nx, ny, on);
+      if (lv === null || seen.has(`${nx},${ny}${lv}`) || solid(p, nx, ny) || tileAt(p, nx, ny) === "D" || tileAt(p, nx, ny) === "L" || personAt(p, nx, ny)) continue;
+      seen.add(`${nx},${ny}${lv}`);
+      if (!out.has(k)) out.set(k, out.get(y * p.w + x) + 1);
+      next.push([nx, ny, lv]);
     }
     edge = next;
   }
@@ -181,7 +198,7 @@ export const dirTo = (f, [x, y]) => (x > f.x ? "r" : x < f.x ? "l" : y > f.y ? "
 export const STEP = 26; // frames for somebody on their rounds to cross a tile
 const LOOK = 34;
 
-const mayStand = (p, f, x, y, hero) => !solid(p, x, y) && !["D", "L", "A", "I"].includes(tileAt(p, x, y)) && !boatAt(p, x, y) && !p.foes.some((o) => o !== f && !o.gone && !o.watcher && o.x === x && o.y === y) && !personAt(p, x, y) && !(hero && hero[0] === x && hero[1] === y);
+const mayStand = (p, f, x, y, hero) => !solid(p, x, y) && !["D", "L", "I", ...(p.way === "treetops" ? [] : ["A"])].includes(tileAt(p, x, y)) && !boatAt(p, x, y) && !p.foes.some((o) => o !== f && !o.gone && !o.watcher && o.x === x && o.y === y) && !personAt(p, x, y) && !(hero && !hero[2] && hero[0] === x && hero[1] === y);
 
 // One frame of it. hero is the tile you're on.
 export function stepFoe(p, f, hero) {
@@ -255,6 +272,7 @@ const CALM = 420; // frames between one gust and the next
 const WARN = 80;
 const BLOW = 210;
 const TIDE = { low: 400, bell: 110, step: 26, high: 220 };
+const SURF = { calm: 150, pull: 46, step: 7, high: 30, back: 10, reach: [2, 2, 3, 2, 4] };
 const BEAT = 30; // a boat crosses one tile
 
 // One frame of everything in a room that moves by itself. Says what
@@ -273,7 +291,13 @@ export function weather(p) {
     }
   }
   const t = p.tide;
-  if (t) {
+  if (t && t.surf) {
+    // One wave after another, and every fifth one means it. It draws back
+    // first, so you can always see it coming.
+    t.clock += 1;
+    const go = (state) => { t.state = state; t.clock = 0; };
+    if (t.state === "low" && t.clock > SURF.calm) { go("bell"); t.reach = Math.min(t.most, SURF.reach[(t.n = (t.n || 0) + 1) % 5]); news.push("draws"); } else if (t.state === "bell" && t.clock > SURF.pull) { go("in"); news.push("tide"); } else if (t.state === "in" && t.clock > SURF.step) { t.clock = 0; t.level += 1; p.stamp += 1; if (t.level >= t.reach) t.state = "high"; } else if (t.state === "high" && t.clock > SURF.high) go("out"); else if (t.state === "out" && t.clock > SURF.back) { t.clock = 0; t.level -= 1; p.stamp += 1; if (t.level <= 0) { t.level = 0; t.state = "low"; news.push("left"); } }
+  } else if (t) {
     t.clock += 1;
     if (t.state === "low" && t.clock > TIDE.low) { t.state = "bell"; t.clock = 0; news.push("bell"); } else if (t.state === "bell" && t.clock > TIDE.bell) { t.state = "in"; t.clock = 0; news.push("tide"); } else if (t.state === "in" && t.clock > TIDE.step) { t.clock = 0; t.level += 1; p.stamp += 1; news.push("wave"); if (t.level >= t.most) t.state = "high"; } else if (t.state === "high" && t.clock > TIDE.high) { t.state = "out"; t.clock = 0; } else if (t.state === "out" && t.clock > TIDE.step) { t.clock = 0; t.level -= 1; p.stamp += 1; if (t.level <= 0) { t.level = 0; t.state = "low"; } }
   }
@@ -343,15 +367,15 @@ export function sunbeam(p) {
     y += FACE[dir][1];
     const o = thingAt(p, x, y);
     if (o && o.name === "mirror") { tiles.push([x, y, dir]); dir = bend[o.turn][dir]; continue; }
-    if (o && o.name === "eye") { tiles.push([x, y, dir]); return { tiles, hit: true }; }
-    if (["#", "o", "H", "G", "X", "b"].includes(tileAt(p, x, y))) break;
+    if (o && (o.name === "eye")) { tiles.push([x, y, dir]); return { tiles, hit: true }; }
+    if (["#", "o", "H", "G", "X", "b", "K"].includes(tileAt(p, x, y))) break;
     tiles.push([x, y, dir]);
   }
   return { tiles, hit: false };
 }
 
 // What the art calls each tile.
-const KINDS = { "#": "edge", ".": "floor", ":": "path", ",": "hide", "~": "water", "=": "pier", w: "wet", D: "path", L: "floor", H: "house", o: "floor", b: "floor", X: "floor", "%": "floor", G: "floor", 1: "floor", 2: "floor", I: "edge", A: "floor" };
+const KINDS = { "#": "edge", ".": "floor", ":": "path", ",": "hide", "~": "water", "=": "pier", w: "wet", D: "path", L: "floor", H: "house", o: "floor", b: "floor", X: "floor", "%": "floor", G: "floor", 1: "floor", 2: "floor", I: "edge", A: "floor", K: "floor", ";": "floor" };
 // flood: how it looks with the tide all the way in.
 export function kinds(p, flood = false) {
   return p.t.map((row, y) => [...row].map((c, x) => {
@@ -359,8 +383,9 @@ export function kinds(p, flood = false) {
     if (c === "X" && p.tide && p.tide.far.has(y * p.w + x)) return flood ? "water" : "wet";
     if (c === "~") return "water";
     if (p.wet && (c === "1" || c === "2")) return tileAt(p, x, y) === "=" ? "pier" : "water";
-    if (c === "w") return flood ? "water" : "wet";
-    if (c === "I" && p.way === "treetops") return "floor";
+    // On the long beach only the sand the sea can lick is wet, so it's one band and not a bog.
+    if (c === "w") return flood ? "water" : p.tide && p.tide.surf && (p.tide.far.get(y * p.w + x) || 0) > 1 ? "floor" : "wet";
+    if (c === "I" && ["treetops", "arches"].includes(p.way)) return "floor";
     if (c === "%") return p.gone.includes(y * p.w + x) ? "hole" : "floor";
     if (c === "#" && (p.under || ["halls", "cellars", "dawnspire", "inside"].includes(p.look))) return "wall";
     return KINDS[c] || "floor";

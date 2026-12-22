@@ -23,15 +23,15 @@ export const DRAFT = ["Dear Mum, don't be cross.", "Dear Mum, I hope you're sitt
 export const HOME = {
   plate: "Yesterday's plate. Somebody's washed it.",
   baker: { call: "Morning! It's still warm!", first: ["That's ten I've made her now.", "One doesn't like to stop."], more: [["Cheese. She only likes the end bit."], ["Straight up the road and on her step. You know the way."]] },
-  queen: [["queen", "I can't wake four hundred people over a bird, dear."], ["guard", "Nine nights dark? I've had longer naps."], ["queen", "You're having one now."]],
+  queen: [["queen", "I can't wake four hundred people over a bird, dear."], ["queen", "Nine nights dark? I've had longer naps."]],
   queenMore: [["She did write. Look.", "\"Having a lovely time. Do not come. Yours, The Princess.\""], ["She's never once called herself The Princess."]],
   guardMore: [["That hill? That's always been there."], ["I'm not asleep. This is how I stand."]],
   smith: { first: ["You're going WHERE?", "Take something off the wall."], more: [["Whatever it does to you, it did to me first."], ["No refunds. Mostly because nobody's come back to ask."]] },
   pip: [["pip", "I ate the rolls. I washed the plate so you'd think she was back."], ["pip", "I believe you. I also believe in the pond man."]],
   pipMore: [["He's real. He's enormous. He's got a bell."], ["The map's right except for the bits I made up."]],
-  pipEarly: { roll: "Is that a roll? Where are you taking the roll?", bird: "You can't go yet. Nothing's happened.", bag: "You can't fight things with your hands. Ask the smith." },
+  pipEarly: { roll: "Is that a roll? Where are you taking the roll?", bird: "You can't go yet. Nothing's happened.", bag: "You can't fight things with your hands. Look on the shed wall." },
   osk: [["I'd come with you, but I've got a thing.", "The thing is that I don't want to."], ["Say hello to my sister. Say I was busy."], ["I've been standing here looking brave since breakfast."]],
-  lamp: "There's a nest in it.", sign: "DAWNSPIRE: that way. Quite far that way.", house: "They're asleep. You can hear them.", hers: "Her door. Still got her boots outside it.", palace: "Four hundred people, all asleep in there. You can hear that too.", bed: "Your bed. You've made it. Of course you've made it.", table: "Breakfast for one. You wash up.", window: "Nice day for it.", well: "You drop a penny in. After a while, something says thank you.", bakery: "Warm. Smells like every morning you've ever had.", pond: "A round pond, with four small ones along one side.",
+  lamp: "There's a nest in it.", sign: "DAWNSPIRE: that way. Quite far that way.", house: "They're asleep. You can hear them.", hers: "Her door. Still got her boots outside it.", palace: "Four hundred people, all asleep in there. You can hear that too.", bed: "Your bed. You've made it. Of course you've made it.", table: "Breakfast for one. You wash up.", window: "Nice day for it.", well: "You drop a penny in. After a while, something says thank you.", bakery: "Warm. Smells like every morning you've ever had.", pond: "It's a pond. It's got four little bays along the top, like toes.",
 };
 export const REMEMBER = {
   baker: [["You look carried."], ["Back already? I've made her another."], ["Eleven. I've stopped counting. It's eleven."]],
@@ -93,24 +93,30 @@ export const JOBS = {
 
 export const HEARD = ["It said something. You're not sure it was hello.", "Something heard that."];
 export const SEEN = { behind: "You got there first.", seen: "Seen!", ambush: "It was in the grass the whole time." };
+// Under the name of anywhere the sun doesn't get to.
+export const SPOOKY = ["Something giggled. It wasn't you.", "Nobody's here. They're all being very quiet about it.", "Even the goose won't come in here.", "Somebody's humming. They stop when you do."];
+export const SPOOKY_TOO = { forest: ["The trees were further apart a minute ago.", "Mind the mushrooms. They mind you."], field: ["The scarecrow waved. There isn't a scarecrow."], halls: ["Forty chairs. One of them's warm."], cellars: ["Drip. Drip. \"Drip,\" says somebody."], dawnspire: ["The stairs creak before you step on them."] };
+
 export const TIPS = {
-  sight: "The gold floor's where it's looking. Stay off it.", behind: "It hasn't seen you. Walk into its back and you go first.", grass: "Tall grass. Nobody sees you in there unless they're right on top of you.", pebble: "Throw a pebble and it'll go and look.",
+  sight: "The gold floor's where it's looking. Stay off it.", behind: "It hasn't seen you. Walk into its back and you go first.", grass: "Tall grass. Nobody sees you in there unless they step on you.", pebble: "Throw a pebble and it'll go and look.",
   gust: "When the wind blows, nobody can see a thing. Go!", tide: "That's the bell. The sea's on its way back.", boats: "Step on when it comes past.", sand: "The wind digs one door out and buries the other.", watcher: "The big eye can't touch you. It just tells everybody.", dark: "You can't see much. Nor can they.", torch: "Torch up, you can see, and so can they. Put it away to creep.", mirror: "Turn the mirrors. That stone eye wants the sun.", lamps: "Light every stand and the gate goes up.", fork: "Two ways on. The signs say what's what.",
-  briar: "Two ways round. Step on one and the other grows shut.", chimes: "Every way out looks the same. Only the right ones ring.", beam: "The light from the castle finds you, and then everybody does. Get behind something.", barley: "You can't see them and they can't see you. Watch for the barley moving.",
-  candles: "Snuff the candles. They can only see what's lit.", glim: "Light's the danger up here. Keep to the dark, and put your torch away.", tray: "Take the tray. Nobody looks twice at somebody with a tray. Keep moving, though.", levers: "The lever moves the water. Crates float up in one place and go under in another.",
-  caravan: "Nothing to hide behind but the cart. Climb in the back.", cart: "Nobody looks in the cart. Except when he stops for tea. Then get out and hide.", cliffs: "Keep off the nests. Gulls tell everybody.", nest: "That's the whole bay told.", treetops: "Up a ladder and over their heads. Walk, don't run. It creaks.", creak: "Creak. They heard that.", river: "The rafts go round and round. Tap one to get on, and tap the bank to get off.",
+  briar: "Two ways round. Step on one and the other grows shut.", chimes: "Every way out looks the same. Only the right ones ring.", beam: "If the light finds you, everybody does. Get behind something.", barley: "You can't see them, they can't see you. Watch the barley move.",
+  candles: "Snuff the candles. They can only see what's lit.", glim: "Up here, light's the danger. Keep to the dark, torch away.", tray: "Nobody looks twice at somebody with a tray. Keep moving, though.", levers: "The lever moves the water. Crates float up in one place and go under in another.",
+  surf: "The sea's drawing back. Here it comes. Off the wet sand!", shell: "The sea leaves things. It wants them back, so be quick.", arches: "Old doors in here open for light. Turn the mirrors till it lands on the stone eye.", shore: "The waves reach the wet sand. The dry bit in the middle's safe.", caravan: "Nothing to hide behind but the cart. Climb in the back.", cart: "Nobody looks in the cart. Except when he stops for tea. Then get out and hide.", cliffs: "Keep off the nests. Gulls tell everybody.", nest: "That's the whole bay told.", treetops: "Up a ladder and over their heads. They walk about underneath. Walk, don't run: it creaks.", creak: "Creak. They heard that.", river: "The rafts go round and round. Tap one to get on, and tap the bank to get off.",
   wolf: "Your hands go straight through it. There's a light at the far end.",
 };
+export const SURF = { coins: ["The sea's had three coins off you. It says thanks.", "Three more. It's saving up for something.", "The sea again. You're practically married."], pebble: "It took your pebble. It's got loads.", nothing: "It went through your pockets and gave up.", bottle: ["A bottle, with a note in it: \"WRONG BOTTLE, SORRY.\" And some coins.", "A bottle, with a note in it: \"If found, please throw back harder.\"", "A bottle. The note says \"HELP\", then underneath, \"never mind.\""] };
 export const FINDS = {
+  lid: "Somebody's awake.",
   chest: { coins: "Coins. Slightly damp.", heart: "A pie. Still warm. Best not to ask.", cards: "Something for your deck.", keep: "Somebody was keeping this.", wear: "Clothes! And they fit.", rare: "Oh, that's a good one." },
   hum: "It's humming. Something nearby is humming the same tune.", hummed: "It stops humming. Everybody else starts.", torch: ["You found a torch! It's on fire.", "That's the good part."], wolf: "It goes straight through him. He doesn't go straight through you.",
-  wrong: ["The same clearing. That tree was on the left. There's a coin or two in the moss, though.", "This again.", "You wave at the tree. It's been a while.", "Definitely not that one, then."],
+  wrong: ["The same clearing. That tree was on the left. Coins in the moss, though.", "This again.", "You wave at the tree. It's been a while.", "Definitely not that one, then."],
   woke: "The light wakes somebody up. Somebody was having a lovely sleep.", tray: "A tray of drinks. You work here now.", drink: "Is that for me?",
-  statue: ["You leave a coin at its feet.", "It's holding your coin. It wasn't holding anything before.", "A small stone figure with its hands in its lap. It looks like it's waiting to be asked."],
+  statue: ["You leave a coin at its feet.", "It's holding your coin. It wasn't holding anything before.", "A small stone figure, hands in its lap. Waiting to be asked."],
   swim: "You swim back. Your boots will never be the same.", soup: ["The soup's hot. Nobody's here.", "You have the soup. You leave a coin."], toe: "It's a toe-print. You could park a cart in it.", marbles: "A great many marbles. Somebody's been missing these.", hatch: "It's tidier than it looks from outside. He's got curtains.",
 };
-export const SIT = { desert: "You sit on the steps. A ball of fluff sits down too.", seaside: "You sit. A boat goes by with somebody asleep in it.", forest: "You sit. Fireflies come up out of the pool, one at a time, to have a look at you.", field: "You sit. The whole field breathes in, and out.", halls: "You sit. Nobody asks. It's the nicest chair you've sat in all day.", cellars: "You sit. A lost boot floats past. Then the other one.", dawnspire: "You sit, and count the lamps you lit, all the way back.", done: "You've had your sit. The road's still there." };
-export const POST = { ask: "The owl will take one card home for you. It won't be in your deck any more.", open: [["Letters? Parcels? Regrets?"], ["I can take one thing home for you.", "Just the one. I've got a system."], ["Hoo. Sorry. Who. Who's it for?"]], done: [["It'll be on your doormat when you get back."], ["Second class. I'll walk."]] };
+export const SIT = { desert: "You sit on the steps. A ball of fluff sits down too.", seaside: "You sit. A boat goes by with somebody asleep in it.", forest: "You sit. Fireflies come up, one at a time, to have a look at you.", field: "You sit. The whole field breathes in, and out.", halls: "You sit. Nobody asks. It's the nicest chair you've sat in all day.", cellars: "You sit. A lost boot floats past. Then the other one.", dawnspire: "You sit, and count the lamps you lit, all the way back.", done: "You've had your sit. The road's still there." };
+export const POST = { ask: "The owl can take one card home. It leaves your deck for good.", open: [["Letters? Parcels? Regrets?"], ["I can take one thing home for you.", "Just the one. I've got a system."], ["Hoo. Sorry. Who. Who's it for?"]], done: [["It'll be on your doormat when you get back."], ["Second class. I'll walk."]] };
 
 export const LAIR = {
   landlord: { desert: ["There was a sea when I bought it.", "And that's MY sand on your boots."], seaside: ["That's MY sand on your boots.", "I'll have it back."] },
@@ -137,7 +143,7 @@ export const ENDS = {
 };
 
 export const CARRIED = ["Something picks you up.", "Very carefully."];
-export const WAKE = ["Your own bed. There's grass on the blanket.", "Your own bed. Somebody's put your boots together, neatly.", "Your own bed. The whole room smells of rain.", "Your own bed. There's a very large, very round dent in the garden."];
+export const WAKE = ["Your own bed. There's grass on the blanket.", "Your own bed. Somebody's put your boots together, neatly.", "Your own bed. The whole room smells of rain.", "Your own bed. There's a very large, round dent in the garden."];
 export const STRETCH = { name: "The sun's gone down", lines: ["That's as far as the road goes today."] };
 export const BIRD = ["A paper bird. It got lost on the way to you.", "Another one of hers."];
 export const HOUSE = ["Nobody in. Something smells good, though.", "\"We're not in!\" says somebody.", "Locked. There's a note: BACK IN A MINUTE. It's very old.", "They've left the washing-up. You look away."];
