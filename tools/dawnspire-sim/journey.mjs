@@ -32,7 +32,7 @@ export function journey(word, { mode = "normal", bot = "sensible", bag = null, s
   // The seed decides the road, the monsters and the offers. The salt is only what you do about it.
   const st = (name) => mulberry32(hash(`${word}/${name}`));
   const rng = mulberry32(hash(`${word}/choices/${salt}`));
-  const bagId = bag || BAGS[(hash(`${word}/bag`) + salt) % BAGS.length];
+  const bagId = bag || R.bagsFor(word)[(hash(`${word}/bag`) + salt) % 3];
   const B = K.BAGS[bagId];
   const max = Math.round(B.hp * M.startHp);
   let uid = 0;
