@@ -145,7 +145,7 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
         if (s.type === "lair") { const b = p.foes[0]; if (b && !b.gone) { await go(b, true); if (!b.gone && idle()) g.strike(b); if (!await until(() => (b.gone && idle()) || out.over, 8000)) out.stuck.push(`boss: ${what}`); } }
         // Side trips first, then out, then whichever ladder's been used least.
         const L = Object.entries(p.links).filter(([, l]) => l.to && !l.shut && way(l)).sort((a, b) => (been.get(f + a[0]) || 0) - (been.get(f + b[0]) || 0));
-        const side = L.find(([k, l]) => l.to === "secret" && !been.has(f + k));
+        const side = L.find(([k, l]) => ["secret", "side"].includes(l.to) && !been.has(f + k));
         const out2 = async () => { const E = p.exits; for (let k = 0; k < E.length; k += 1) { const e = E[(n + k) % E.length]; if (!e.shut && await reach(e)) { if (await until(left, 1200)) return true; } } return false; };
         if (!side && f === "main" && (been.size || !L.length || s.type !== "danger") && await out2()) break;
         // Shut out by the water: pull whichever lever you haven't lately.

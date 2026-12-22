@@ -110,3 +110,11 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 
 @media (max-height: 460px) { .dw-bar { padding-block: 5px; } .dw-bar .lf-btn { min-height: 34px; } }
 @media (prefers-reduced-motion: reduce) { .dw *, .dw *::before, .dw *::after { animation: none !important; transition: none !important; } }
+
+/* The road, in dots, with the tower at the end of it. */
+.dw-road { display: flex; justify-content: center; align-items: flex-end; gap: 3px; margin-top: 8px; height: 22px; }
+.dw-road b { width: 5px; height: 5px; background: #55497e; }
+.dw-road b.is-new { margin-left: 6px; }
+.dw-road b.is-done { background: #c79a3c; }
+.dw-road b.is-here { width: 9px; height: 9px; background: var(--sun); }
+.dw-road em { width: 8px; height: 18px; margin-left: 6px; background: #8c80ac; border-top: 4px solid #a04858; box-shadow: inset 0 3px 0 #1c1830; }

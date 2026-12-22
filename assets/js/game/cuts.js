@@ -177,6 +177,7 @@ function walking(ctx, x, y, r, c, s, face = 1) {
 // You light the lamp. The hills go gold, one after another, all the way
 // home. Then one of them stands up.
 function stands(view, cut) {
+  if (own("stands", view, cut)) return;
   const { ctx, w, h } = view;
   const t = cut.age;
   const m = Math.min(w, h);
@@ -217,6 +218,7 @@ const CAST = ["queen", "pip", "baker", "guard", "osk", "smith"];
 
 // Sun up. He's gone round once and lain down, and he fits.
 function asleep(view, cut, g) {
+  if (own("asleep", view, cut)) return;
   const { ctx, w, h } = view;
   const t = cut.age;
   const ms = (t * 1000) / 60;
@@ -269,6 +271,7 @@ function asleep(view, cut, g) {
 
 // He goes. Everybody cheers, except Becalyn.
 function driven(view, cut, g) {
+  if (own("driven", view, cut)) return;
   const { ctx, w, h } = view;
   const t = cut.age;
   const ms = (t * 1000) / 60;

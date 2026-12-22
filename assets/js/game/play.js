@@ -25,7 +25,7 @@ const Fights = F.Fights || F.default || F;
 const { T, FACE } = C;
 const SAVE = "dawnspire-run";
 const PAST = "dawnspire-past";
-const VERSION = 1;
+const VERSION = 2;
 const WALK = 11; // frames to a tile
 const RUN = 7;
 const OIL = 35;
@@ -152,7 +152,8 @@ export class Game {
     const { run } = this;
     this.stop = stop;
     run.step = stop.step;
-    this.room = Road.room(run, this.road, stop);
+    this.room = (this.ahead && this.ahead.get(stop.id)) || Road.room(run, this.road, stop);
+    this.ahead = new Map();
     for (const [name, p] of Object.entries(this.room.floors)) { const d = saved && saved.floors && saved.floors[name]; if (d) this.putBack(p, d); }
     this.room.at = (saved && saved.floor) || (stop.type === "home" && !this.past.wokeOnce ? "house" : "main");
     this.place = this.room.floors[this.room.at];
@@ -241,7 +242,7 @@ export class Game {
     this.busy = true;
     const key = Object.keys(this.place.links).find((k) => this.place.links[k] === l);
     this.halt();
-    this.noise(l.name === "door" || l.name === "house-door" ? "door" : "climb");
+    this.noise(l.name === "gap" ? "rustle" : l.name === "door" || l.name === "house-door" ? "door" : "climb");
     await this.fadeTo(16);
     const other = this.room.floors[l.to];
     const end = other.links[key];
@@ -272,13 +273,18 @@ export class Game {
     this.noise("door");
     const from = this.stop;
     this.past3(this.place);
-    await this.fadeTo(16);
-    if (from.type === "home" && !this.w.flags.road) { this.w.flags.road = true; await this.show("road", 260); }
-    this.enter(next, true);
+    const inside = (s) => ["halls", "cellars", "dawnspire"].includes(s.area) || s.type === "cave";
+    if (from.type !== "home" && from.type !== "cave" && next.type !== "cave" && inside(from) === inside(next) && !this.ui.reduced && this.view.snap) await this.slideTo(next);
+    else {
+      await this.fadeTo(16);
+      if (from.type === "home" && !this.w.flags.road) { this.w.flags.road = true; await this.show("road", 260); }
+      this.enter(next, true);
+      await this.fadeTo(0);
+    }
     const p = this.place;
-    await this.fadeTo(0);
     this.busy = false;
     const P = Road.PLACES[next.area];
+    if (["danger", "town", "lair"].includes(next.type)) this.ui.along = true;
     if (next.first) this.ui.banner(P.name, this.stop.step === 1 && this.road.odd ? `${Road.ODD[this.road.odd].name}. ${Road.ODD[this.road.odd].line}` : P.line);
     else this.ui.banner(next.name);
     if (next.type === "danger") {
@@ -297,6 +303,30 @@ export class Game {
     if (next.way === "barley") this.soon("barley");
     if (next.type === "danger" && ["caravan", "cliffs", "treetops", "river"].includes(next.way)) this.soon(next.way);
     if (p.exits.length > 1 && !p.chimes) this.soon("fork");
+  }
+
+  // Off the top of one and in at the bottom of the next, without a blink.
+  async slideTo(next) {
+    const h = this.hero;
+    h.off = true;
+    this.draw();
+    const old = this.view.snap();
+    this.enter(next, true);
+    this.slide = { old, u: 0 };
+    const goal = this.cam.y;
+    for (let k = 1; k <= 34; k += 1) { const u = k / 34; this.slide.u = u * u * (3 - 2 * u); await this.frames(1); }
+    this.slide = null;
+    this.cam.y = goal;
+  }
+
+  // While you're standing about, the next room gets painted.
+  lookAhead() {
+    if (!this.view.snap || this.busy || this.goal || this.keys.length) return;
+    const next = Road.following(this.road, this.stop).find((s) => !(this.ahead = this.ahead || new Map()).has(s.id));
+    if (!next) return;
+    const room = Road.room(this.run, this.road, next);
+    this.ahead.set(next.id, room);
+    this.view.ready(room.floors.main);
   }
 
   // Loud Shoes wear out once you've crept past three of them.
@@ -374,7 +404,7 @@ export class Game {
     if (this.mode === "title") { x = W0 / 2 + Math.sin(this.tick / 900) * 30; y = H0 * 0.42 + Math.sin(this.tick / 700) * 70; }
     const low = this.ui.foot || 0; // what the buttons cover
     const cx = W0 <= w ? (W0 - w) / 2 : Math.max(0, Math.min(W0 - w, x + 8 - w / 2));
-    const cy = H0 + low <= h ? (H0 + low - h) / 2 : Math.max(-14, Math.min(H0 - h + low, y - (h - low) * 0.56));
+    const cy = H0 + low <= h ? (H0 + low - h) / 2 : Math.max(this.stop && this.stop.type !== "side" && !this.place.under ? -44 : -14, Math.min(H0 - h + low, y - (h - low) * 0.68));
     return [Math.round(cx), Math.round(cy)];
   }
 
@@ -1030,6 +1060,7 @@ export class Game {
     this.w.stats.ticks += 1;
     const p = this.place;
     this.idle = this.hero.go > 0 ? 0 : (this.idle || 0) + 1;
+    if (this.idle === 40 || this.idle === 90) this.lookAhead();
     if (p.glim) p.torchAt = this.run.torchUp ? [this.hero.x, this.hero.y] : null;
     if (this.plank) this.holding();
     if (p.chimes && this.tick % 96 === 0) this.ring(p);

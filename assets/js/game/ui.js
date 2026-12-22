@@ -104,11 +104,19 @@ export class UI {
   }
 
   banner(name, line = "") {
-    this.el.banner.innerHTML = `<strong>${esc(name)}</strong>${line ? `<span>${esc(line)}</span>` : ""}`;
+    this.el.banner.innerHTML = `<strong>${esc(name)}</strong>${line ? `<span>${esc(line)}</span>` : ""}${this.along ? this.roadBar() : ""}`;
+    this.along = false;
     this.el.banner.hidden = false;
     this.speakUp(`${name}. ${line}`);
     clearTimeout(this.bannerTimer);
     this.bannerTimer = setTimeout(() => { this.el.banner.hidden = true; }, line ? 3600 : 2000);
+  }
+
+  // How far along the road you are: a dot for every stop, and the tower.
+  roadBar() {
+    const { road, stop } = this.game;
+    const n = road.rows.length;
+    return `<i class="dw-road" role="img" aria-label="${stop.row} of ${n - 1} stops along the road">${road.rows.map(([s], i) => `<b class="${i < stop.row ? "is-done" : i === stop.row ? "is-here" : ""}${i && s.area !== road.rows[i - 1][0].area ? " is-new" : ""}"></b>`).join("")}<em></em></i>`;
   }
 
   flash(text) {
