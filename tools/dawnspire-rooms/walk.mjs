@@ -128,7 +128,7 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
         if (!g.w.flags.bird) { await go({ x: d.x, y: d.y + 1 }); await until(() => g.w.flags.bird, 1200); }
         await go(who("pip"), true);
         await until(() => g.w.flags.map, 600);
-        await until(() => !g.place.exits[0].shut, 400);
+        await until(() => !g.place.exits[0].shut, 4000);
       }
       const did = new Set();
       const been = new Map();
