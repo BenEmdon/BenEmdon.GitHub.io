@@ -19,7 +19,7 @@ import { Fight } from "./fight.js?v=k2";
 import { FOES, POWER } from "./foes.js?v=k2";
 
 export const TURNS = 5;
-export const LAMP = { hp: 25, hit: 0.2, throw: 40, block: 16 };
+export const LAMP = { hp: 25, hit: 0.09, throw: 45, block: 20 };
 export const FLINCH = 0.5;
 
 export class Roof extends Fight {
@@ -33,6 +33,8 @@ export class Roof extends Fight {
     this.target = this.alive()[0].uid;
   }
 
+  // The great lamp's burning, so anything can hit a shadow up here.
+  isLit() { return true; }
   get him() { return this.foes[0]; }
   alive() { return this.foes.filter((f, i) => i > 0 && f.hp > 0); }
   get aim() { return this.foe(this.target) || this.alive()[0] || null; }

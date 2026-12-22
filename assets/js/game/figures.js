@@ -56,6 +56,15 @@ const q = (v, n = 5) => Math.round((v || 0) * n) / n;
 const ease = (t) => t * t * (3 - 2 * t);
 const seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 
+// Fight drawings are big, so they load when somebody's about to need one.
+// Never keeps anybody waiting: after two seconds the stand-ins go on.
+export async function want(who, foes = []) {
+  await loadLook();
+  if (!Look || !Look.want) return;
+  const names = [`fight/hero-${who}`, ...foes.map(artName)];
+  try { await Promise.race([Look.want(names), new Promise((r) => { setTimeout(r, 2000); })]); } catch { /* the stand-ins will do */ }
+}
+
 // How long each act runs, in ms, and what the old drawings make of it.
 const LONG = { idle: 1600, wind: 260, attack: 420, swing: 420, cast: 420, guard: 380, hurt: 380, trick: 560, fall: 700, ult: 1700, win: 1600, low: 1600 };
 export const long = (id, act) => (has(artName(id)) && Look.long ? Look.long(artName(id), act) || LONG[act] : LONG[act] || 500);

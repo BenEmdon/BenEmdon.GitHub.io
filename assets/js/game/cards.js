@@ -228,13 +228,13 @@ export const CARDS = {
   cheeseroll: { name: "The Last Cheese Roll", kind: "potion", cost: 0, rare: 5, icon: "helping", once: true, ops: [{ do: "fx", text: () => "Back to full HP. Once a run.", go: (f) => { f.heal(999); f.ate = true; } }] },
 
   // curses. They come with bad luck, and with bad ideas.
-  coldfeet: { name: "Cold Feet", kind: "curse", cost: 2, rare: 0, icon: "coldfeet", ops: [], text: () => "While you're holding it, everything gives you 3 less block. Pay 2 to be rid of it this fight." },
-  heavyheart: { name: "Heavy Heart", kind: "curse", cost: 2, rare: 0, icon: "heavyheart", ops: [], text: () => "End a turn holding it and lose 3 HP. Pay 2 to be rid of it this fight." },
-  butter: { name: "Butterfingers", kind: "curse", cost: 1, rare: 0, icon: "butter", ops: [], text: () => "When you draw it, you drop another card. Pay 1 to be rid of it this fight." },
-  doubt: { name: "Second Thoughts", kind: "curse", cost: 1, rare: 0, icon: "doubt", ops: [], text: () => "When you draw it, lose 1 energy. Pay 1 to be rid of it this fight." },
-  loud: { name: "Loud Shoes", kind: "curse", cost: 1, rare: 0, icon: "loud", ops: [], text: () => "While it's in your deck, everybody sees 1 tile further. Pay 1 to be rid of it this fight." },
-  penny: { name: "Bad Penny", kind: "curse", cost: 1, rare: 0, icon: "penny", ops: [], text: () => "Every fight costs you 10 coins. It always turns up. Pay 1 to be rid of it this fight." },
-  jinx: { name: "Jinx", kind: "curse", cost: 2, rare: 0, icon: "jinx", ops: [], text: () => "While you're holding it, your hits do a third less. Pay 2 to be rid of it this fight." },
+  coldfeet: { name: "Cold Feet", kind: "curse", cost: 2, rare: 0, icon: "coldfeet", ops: [], text: () => "While you hold it, 3 less block from everything. Win a fight without playing a Guard and it's gone for good." },
+  heavyheart: { name: "Heavy Heart", kind: "curse", cost: 2, rare: 0, icon: "heavyheart", ops: [], text: () => "End a turn holding it and lose 3 HP. Heal 15 in one fight and it's gone for good." },
+  butter: { name: "Butterfingers", kind: "curse", cost: 1, rare: 0, icon: "butter", ops: [], text: () => "When you draw it, you drop another card. Empty your hand three times in a fight and it's gone for good." },
+  doubt: { name: "Second Thoughts", kind: "curse", cost: 1, rare: 0, icon: "doubt", ops: [], text: () => "When you draw it, lose 1 energy. End three turns with energy left over and it's gone for good." },
+  loud: { name: "Loud Shoes", kind: "curse", cost: 1, rare: 0, icon: "loud", ops: [], text: () => "While it's in your deck, everybody sees 1 tile further. Sneak past three of them and it's gone for good." },
+  penny: { name: "Bad Penny", kind: "curse", cost: 1, rare: 0, icon: "penny", ops: [], text: () => "Every fight costs you 10 coins. Spend down to nothing and it's gone for good." },
+  jinx: { name: "Jinx", kind: "curse", cost: 2, rare: 0, icon: "jinx", ops: [], text: () => "While you're holding it, your hits do a third less. Land three double hits while you do and it's gone for good." },
 };
 export const CURSES = Object.keys(CARDS).filter((id) => CARDS[id].kind === "curse");
 
@@ -335,13 +335,13 @@ export function wordsOf(c) {
 
 // A run starts by taking one. Each is good at something and pays for it.
 export const BAGS = {
-  candle: { name: "The candle bag", icon: "match", plan: "Fire. Set things alight and let them get on with it.", catch: "Hardly any block.", hp: 68, coins: 0, pebbles: 2, keeps: ["matchbox"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "match", "match", "coals", "imp"] },
+  candle: { name: "The candle bag", icon: "match", plan: "Fire. Set things alight and let them get on with it.", catch: "Hardly any block.", hp: 74, coins: 0, pebbles: 2, keeps: ["matchbox"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "match", "match", "coals", "imp"] },
   tin: { name: "The tin bag", icon: "buckler", plan: "Stone. Big block, and a shield you can hit people with.", catch: "It clanks. Starts with Loud Shoes in the deck.", hp: 80, coins: 0, pebbles: 2, keeps: ["thimble"], deck: ["shove", "shove", "duck", "duck", "duck", "sword", "sword", "parry", "bash", "buckler", "loud"] },
-  wriggling: { name: "The wriggling bag", icon: "ally:hedgehog", plan: "Friends. They stand in front and do the hitting.", catch: "You've no stamina. 56 HP.", hp: 56, coins: 0, pebbles: 2, keeps: ["treats"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "cat", "hedgehog", "gnome", "whistle"] },
+  wriggling: { name: "The wriggling bag", icon: "ally:hedgehog", plan: "Friends. They stand in front and do the hitting.", catch: "You've no stamina at all.", hp: 56, coins: 0, pebbles: 2, keeps: ["treats"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "cat", "hedgehog", "gnome", "whistle"] },
   humming: { name: "The humming bag", icon: "static", plan: "Storm. Lots of small cards, all at once.", catch: "Every hit is a little one.", hp: 64, coins: 0, pebbles: 2, keeps: ["candle"], deck: ["shove", "shove", "duck", "duck", "duck", "duck", "spark", "static", "quick", "quick"] },
   trapper: { name: "The trapper's bag", icon: "jaws", plan: "Traps. Set them, look innocent, let them walk in.", catch: "Weak if they never swing.", hp: 68, coins: 0, pebbles: 5, keeps: ["mapkit"], deck: ["shove", "shove", "shove", "duck", "duck", "bucket", "bucket", "cracker", "rug", "cobble"] },
   stolen: { name: "Somebody else's bag", icon: "bargain", plan: "120 coins, a rare card, and a guilty conscience.", catch: "Starts with Heavy Heart in the deck.", hp: 84, coins: 120, pebbles: 2, keeps: ["cork"], deck: ["shove", "duck", "duck", "duck", "pinch", "sword", "heavy", "whetstone", "sword", "encore", "fizz", "heavyheart"] },
-  none: { name: "No bag at all", icon: "acorn", plan: "Five cards in your pockets, and 1 more energy every turn.", catch: "62 HP, and it only works while your deck stays small.", hp: 62, coins: 0, pebbles: 3, keeps: ["pocket"], deck: ["shove", "shove", "duck", "duck", "acorn"] },
+  none: { name: "No bag at all", icon: "acorn", plan: "Five cards in your pockets, and 1 more energy every turn.", catch: "It only works while your deck stays small.", hp: 62, coins: 0, pebbles: 3, keeps: ["pocket"], deck: ["shove", "shove", "duck", "duck", "acorn"] },
 };
 
 // Then the gardener lets you have one thing out of the shed.
@@ -365,7 +365,7 @@ export const KEEPS = {
   bell: { name: "Cat Bell", tier: 1, icon: "copper", text: "Start every fight with a Stray Cat." },
   coin: { name: "Lucky Coin", tier: 1, icon: "coin", text: "Half as many coins again from everything." },
   lens: { name: "Magnifying Glass", tier: 1, icon: "lens", text: "The first super effective hit each turn draws a card." },
-  slippers: { name: "Felt Slippers", tier: 1, icon: "slippers", text: "Everybody sees one tile less far." },
+  slippers: { name: "Felt Slippers", tier: 1, icon: "slippers", slot: "feet", text: "Everybody sees one tile less far." },
   shell: { name: "Snail Shell", tier: 1, icon: "shell", text: "20 more max HP." },
   matchbox: { name: "Matchbox", tier: 1, icon: "matchbox", text: "Any burn you give is 2 bigger." },
   tray: { name: "Ice Cube", tier: 1, icon: "cube", text: "Any chill you give is 1 bigger." },
@@ -384,8 +384,8 @@ export const KEEPS = {
   hourglass: { name: "Cracked Hourglass", tier: 2, icon: "hourglass", text: "The first card you play each turn happens twice. Draw 1 fewer card." },
   bells: { name: "Jester's Bells", tier: 2, icon: "jester", text: "Every fourth card you play costs nothing." },
   glass: { name: "Stained Glass", tier: 2, icon: "stained", text: "Super effective hits do half as much again. Resisted hits do nothing." },
-  crown: { name: "Paper Crown", tier: 2, icon: "crown", text: "Your summons attack twice. Your own hits do 2 less." },
-  cloak: { name: "Heavy Cloak", tier: 2, icon: "hood", text: "You keep all your block between turns. Draw 1 fewer card." },
+  crown: { name: "Paper Crown", tier: 2, icon: "crown", slot: "head", text: "Your summons attack twice. Your own hits do 2 less." },
+  cloak: { name: "Heavy Cloak", tier: 2, icon: "hood", slot: "back", text: "You keep all your block between turns. Draw 1 fewer card." },
   pocket: { name: "Hole in the Pocket", tier: 2, icon: "pocket", text: "While your deck is 12 cards or fewer, have 1 more energy every turn." },
   heart: { name: "Glass Heart", tier: 2, icon: "glassheart", text: "All your damage goes up by half. You have a third less max HP." },
   key: { name: "Skeleton Key", tier: 2, icon: "skeleton", text: "Attacks with no type count as something the enemy is weak to." },
@@ -395,8 +395,12 @@ export const KEEPS = {
   drum: { name: "Tin Drum", tier: 2, icon: "drum", text: "If you play 5 cards in a turn, every enemy takes 12." },
   ledger: { name: "Ledger", tier: 2, icon: "ledger", text: "Start every fight with 1 power for every 60 coins you're carrying." },
   settings: { name: "Table Settings", tier: 2, icon: "settings", text: "Play three different kinds of card in a turn and gain 2 energy. Once a turn." },
-  hat: { name: "Magician's Hat", tier: 2, icon: "hat", text: "Every third Spell you cast happens twice." },
-  toolbox: { name: "Toolbox", tier: 2, icon: "toolbox", text: "Traps go off twice. Charms cost nothing." },
+  hat: { name: "Magician's Hat", tier: 2, icon: "hat", slot: "head", text: "Every third Spell you cast happens twice." },
+  toolbox: { name: "Trapper's Gloves", tier: 2, icon: "toolbox", slot: "hands", text: "Traps go off twice. Charms cost nothing." },
+  veil: { name: "Black Veil", tier: 2, icon: "jinx", slot: "head", text: "Curses cost nothing to play, and draw a card." },
+  bramblecape: { name: "Bramble Cape", tier: 2, icon: "bramble", slot: "back", text: "Your thorns count double while you've no block." },
+  mothcape: { name: "Moth Cape", tier: 2, icon: "wing", slot: "back", text: "Draw 2 more cards on the first turn. Everybody sees you from one tile further." },
+  oddgloves: { name: "Odd Gloves", tier: 2, icon: "shove", slot: "hands", text: "Your first Strike each turn costs nothing." },
   mirror: { name: "Hand Mirror", tier: 2, icon: "handmirror", text: "Card rewards show 2 more cards." },
 };
 

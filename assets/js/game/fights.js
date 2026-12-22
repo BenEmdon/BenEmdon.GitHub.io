@@ -15,7 +15,7 @@ import * as L from "./loot.js?v=k2";
 import { MODES, canPost, needs } from "./run.js?v=k2";
 import { FOES } from "./foes.js?v=k2";
 import { FightView, layout, hue } from "./fightview.js?v=k2";
-import { loadLook, picture, long, portrait } from "./figures.js?v=k2";
+import { loadLook, want, picture, long, portrait } from "./figures.js?v=k2";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const el = (tag, cls = "", html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
@@ -68,7 +68,7 @@ export function cardHtml(c, { tag = "button", attrs = "", cost = null, badge = "
   return `<${tag} ${tag === "button" ? 'type="button"' : ""} class="lf-card lf-c-${tone(c)} lf-r${bad ? 0 : d.rare}${c.up ? " is-up" : ""}" ${attrs} aria-label="${esc(`${K.nameOf(c)}. ${line.join(", ")}. ${bad ? "" : `${RARE[d.rare] || "Basic"}. `}Costs ${shown}. ${K.textOf(c)}`)}">
     <span class="lf-card__cost">${shown}</span><span class="lf-card__name">${esc(K.nameOf(c))}</span>
     <span class="lf-card__art">${pic(`card:${c.id}`)}</span>
-    <span class="lf-card__line">${d.type && !bad ? pic(`small:${d.type}`) : ""}${line.map(esc).join(" · ")}</span>
+    <span class="lf-card__line">${d.type && !bad ? pic(`small:${d.type}`) : ""}${line.filter((x) => !d.type || bad || x !== K.TYPES[d.type].name).map((x) => `<span>${esc(x)}</span>`).join("")}</span>
     <span class="lf-card__text">${esc(K.textOf(c))}</span>${badge}${foot}
   </${tag}>`;
 }
@@ -216,7 +216,7 @@ export async function post(run) {
 export async function keep(run, { tier = 1, name = `keep${run.keeps.length}`, title = "Take one" } = {}) {
   const ids = L.keeps(run, name, tier);
   if (!ids.length) return null;
-  const s = sheet("lf-pick lf-pick--keep", `<h2>${esc(title)}</h2><div class="lf-row">${ids.map((id) => `<button type="button" class="lf-keep lf-keep--pick lf-keep--${tier}" data-take="${id}">${pic(`keep:${K.KEEPS[id].icon}`)}<b>${esc(K.KEEPS[id].name)}</b><span>${esc(K.KEEPS[id].text)}</span></button>`).join("")}</div>`);
+  const s = sheet("lf-pick lf-pick--keep", `<h2>${esc(title)}</h2><div class="lf-row">${ids.map((id) => `<button type="button" class="lf-keep lf-keep--pick lf-keep--${tier}" data-take="${id}">${pic(`keep:${K.KEEPS[id].icon}`)}<b>${esc(K.KEEPS[id].name)}</b><span>${esc(K.KEEPS[id].text)}</span>${K.KEEPS[id].slot ? `<em>to wear${L.swaps(run, id) ? `, instead of the ${esc(L.swaps(run, id))}` : ""}</em>` : ""}</button>`).join("")}</div>`);
   noise("prize");
   const b = await choice(s, "take");
   L.takeKeep(run, b.dataset.take);
@@ -285,10 +285,11 @@ function purse(run, bits) {
   return choice(s, "shut").then(() => close(s));
 }
 
-export async function prizes(run, { gift = "cards", foes, boss = false, name }) {
+export async function prizes(run, { lifted = [], gift = "cards", foes, boss = false, name }) {
   const n = foes.length;
   const stop = run.step;
   const list = [];
+  for (const id of lifted) { list.push(`${pic(`mini:${K.CARDS[id].icon}`)}${esc(K.CARDS[id].name)} is gone for good`); noise("cleanse"); }
   if (boss) {
     list.push(`${pic("mini:coin")}${L.earn(run, L.PAY.boss(stop))} coins`);
     const h = L.heal(run, run.max * MODES[run.mode].heal);
@@ -321,7 +322,7 @@ class Screen {
     this.boss = boss;
     this.root = el("div", `lf${boss ? " lf--boss" : ""}`, `
       <div class="lf-stage"><canvas aria-hidden="true"></canvas><div class="lf-plates"></div><div class="lf-pops" aria-hidden="true"></div><div class="lf-banner" hidden></div></div>
-      <div class="lf-top"><div class="lf-mine"></div><div class="lf-tools"><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="throw" hidden>Throw everything</button><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="holdup" hidden>Hold the roof</button><button type="button" class="lf-btn lf-btn--sm" data-do="torch" hidden>${pic("small:light")}Torch</button><button type="button" class="lf-btn lf-btn--sm" data-do="bag">Bag</button><button type="button" class="lf-btn lf-btn--sm" data-do="run">Run</button></div></div>
+      <div class="lf-top"><div class="lf-mine"></div><div class="lf-tools"><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="throw" hidden>Throw everything</button><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="holdup" hidden>Hold the roof</button><button type="button" class="lf-btn lf-btn--sm" data-do="pay" hidden>Pay him 60</button><button type="button" class="lf-btn lf-btn--sm" data-do="torch" hidden>${pic("small:light")}Torch</button><button type="button" class="lf-btn lf-btn--sm" data-do="bag">Bag</button><button type="button" class="lf-btn lf-btn--sm" data-do="run">Run</button></div></div>
       <div class="lf-desk">
         <div class="lf-me"><span class="lf-energy" title="Energy. Cards cost it, and it comes back every turn."><b></b></span><span class="lf-hp"><span class="lf-bar"><i></i><b></b></span><span class="lf-marks"></span></span><span class="lf-works"></span><button type="button" class="lf-btn lf-btn--go lf-end" data-do="end">End turn</button></div>
         <div class="lf-hand" role="group" aria-label="Your hand"></div>
@@ -330,7 +331,7 @@ class Screen {
       <div class="lf-live sr-only" aria-live="polite"></div>`);
     host.append(this.root);
     const q = (c) => this.root.querySelector(c);
-    this.e = { stage: q(".lf-stage"), plates: q(".lf-plates"), pops: q(".lf-pops"), banner: q(".lf-banner"), mine: q(".lf-mine"), energy: q(".lf-energy b"), hp: q(".lf-hp"), marks: q(".lf-marks"), works: q(".lf-works"), hand: q(".lf-hand"), note: q(".lf-note"), live: q(".lf-live"), torch: q("[data-do=torch]"), end: q("[data-do=end]"), flee: q("[data-do=run]"), towns: [q("[data-do=throw]"), q("[data-do=holdup]")] };
+    this.e = { stage: q(".lf-stage"), plates: q(".lf-plates"), pops: q(".lf-pops"), banner: q(".lf-banner"), mine: q(".lf-mine"), energy: q(".lf-energy b"), hp: q(".lf-hp"), marks: q(".lf-marks"), works: q(".lf-works"), hand: q(".lf-hand"), note: q(".lf-note"), live: q(".lf-live"), torch: q("[data-do=torch]"), end: q("[data-do=end]"), flee: q("[data-do=run]"), pay: q("[data-do=pay]"), towns: [q("[data-do=throw]"), q("[data-do=holdup]")] };
     this.view = new FightView(q("canvas"));
     this.plates = new Map();
     this.queue = [];
@@ -470,6 +471,7 @@ class Screen {
     if (what === "bag") { if (!host.querySelector(".lf-sheet")) { noise("tap"); await bag(this.run); } return; }
     if (this.busy) return;
     if (what === "end") { this.pick(-1); noise("pick"); this.f.finish(); this.drain(); }
+    if (what === "pay" && this.f.payUp()) this.drain();
     if ((what === "throw" || what === "holdup") && this.f.towns && this.f.towns.length && this.f.sent !== this.f.turn) { this.f.sent = this.f.turn; this.f.town(what === "throw"); this.drain(); }
     if (what === "torch" && this.f.raise()) this.drain();
     if (what === "run") {
@@ -498,6 +500,7 @@ class Screen {
     const c = this.f.hand[i];
     if (!c) return;
     if (!this.f.canPlay(c)) { noise("no"); this.pick(i); this.nudge(i); this.note(this.f.why(c)); return; }
+    if (K.aims(c) && !uid && !this.f.aim) { noise("no"); this.pick(i); this.note("There's only him left. Tap him if you mean it."); return; }
     this.armed = null;
     this.root.classList.remove("is-armed");
     this.picked = -1;
@@ -679,6 +682,7 @@ class Screen {
         return 16;
       }
       case "charge": { const o = foe(e.uid); act(o, "trick"); noise("gather"); voice(o.id, "g"); this.say(`${o.name} is gathering something`, `Do ${e.n} damage before it lands and it's half as big.`); return 50; }
+      case "paid": { const o = foe(e.uid); noise("coins", 6); noise("fizzle"); this.pop(o, "Paid in full. For now.", "is-good"); return 30; }
       case "broken": { const o = foe(e.uid); noise("fizzle"); shake(10); act(o, "hurt"); this.pop(o, "Broken!", "is-super"); return 26; }
       case "ult": { const o = foe(e.uid); act(o, "ult"); m.ult = { id: o.id, age: 0, for: 102 }; noise("ult", 0, o.id); shake(24); this.say(e.name, e.broken ? "Half as big as it wanted to be." : ""); this.after(48, () => { shake(26); flash(12); }); return 62; }
       case "rage": { const o = foe(e.uid); act(o, "trick"); noise("rage"); voice(o.id, "a"); shake(18); flash(8, "red3"); this.spray(o.x, o.mid, 50, ["red3", "red2", "ember3"], { speed: 2.4, up: 1, g: -0.01 }); this.say(`${o.name} has had enough`); tell("energy", 2); return 46; }
@@ -764,7 +768,7 @@ class Screen {
       this.bar(foot.children[1], o.hp, o.max, o.charge ? null : null);
       const weak = K.weakTo(o.types);
       this.put(foot.children[2], `${(o.types || []).filter((t) => t !== "plain" || o.types.length === 1).map((t) => `<span class="lf-dot lf-t-${t}" title="${K.TYPES[t].name}">${pic(`small:${t}`)}</span>`).join("")}${weak.length ? `<span class="lf-weak">weak ${weak.slice(0, 3).map((t) => `<span class="lf-dot lf-t-${t}" title="${K.TYPES[t].name}">${pic(`small:${t}`)}</span>`).join("")}</span>` : ""}`);
-      this.put(foot.children[3], this.marks(o) + (o.charge > 0 ? `<span class="lf-mark lf-mark--charge">break: ${o.charge}</span>` : ""));
+      this.put(foot.children[3], this.marks(o) + (o.charge > 0 ? `<span class="lf-mark lf-mark--charge">break: ${o.charge}</span>` : "") + (o.coat ? `<span class="lf-mark" title="${o.coat === "lit" ? "He takes half as much again and hits softly" : "He takes a quarter less and hits hard"}">${o.coat === "lit" ? "lit side: hit him" : "dark side: block"}</span>` : "") + (o.wary ? `<span class="lf-mark" title="He takes half from this type until you hit him with another">ready for ${K.TYPES[o.wary].name}</span>` : "") + (o.holding ? `<span class="lf-mark" title="Hurt him enough and you get it back">has ${o.holding} of your cards</span>` : ""));
       p.setAttribute("aria-label", `${o.name}, ${(o.types || []).map((t) => K.TYPES[t].name).join(" and ")}, ${o.hp} of ${o.max} HP. ${plan ? plan.text : ""} ${weak.length ? `Weak to ${weak.map((t) => K.TYPES[t].name).join(", ")}.` : ""}`);
     });
     m.pals.forEach((o, i) => {
@@ -782,6 +786,7 @@ class Screen {
     this.put(this.e.marks, this.marks({ ...m.me, block: m.block }));
     this.put(this.e.works, f.works.map((o) => `<span class="lf-mini" title="${esc(`${K.CARDS[o.id].name}: ${K.textOf(o.card)}`)}">${pic(`mini:${K.CARDS[o.id].icon}`)}</span>`).join(""));
     for (const b of this.e.towns) { b.hidden = !(f.towns && f.towns.length); b.disabled = !calm || f.sent === f.turn; }
+    this.e.pay.hidden = !f.rent; this.e.pay.disabled = !calm;
     this.e.torch.hidden = !this.run.torch;
     this.e.torch.disabled = !calm || !f.canRaise;
     this.e.flee.hidden = !f.canFlee && !f.over;
@@ -866,17 +871,20 @@ export async function start(a, b) {
   if (big) tell("scene", MUSIC[list[0]] || "boss"); else tell("heat", 1);
   tell("energy", 1);
   tell("danger", 0);
+  await want(run.who, big ? [...list, "shade", "halberdier"] : list);
   // Ours has its own words for these.
   const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk" }[how] || "seen");
   const result = await run_(run, f, { area: where, boss: big ? list[0] : null, how });
   for (const id of f.hexed) L.put(run, { id });
+  const lifted = f.lifted;
+  run.deck = run.deck.filter((c) => !lifted.includes(c.id));
   if (f.ate) run.deck = run.deck.filter((c) => c.id !== "cheeseroll");
   if (f.grew) { const s = run.deck.find((c) => c.id === "oldsword"); if (s) s.grown = (s.grown || 0) + f.grew; }
   if (!big) tell("heat", 0);
   if (result === "won") {
     tell("jingle", "cheer");
     if (run.keeps.includes("mug")) L.heal(run, 5);
-    if (prize) await prizes(run, { gift, foes: list, boss: big, name });
+    if (prize) await prizes(run, { lifted, gift, foes: list, boss: big, name });
   }
   ui.end();
   ui = null;
@@ -886,6 +894,7 @@ export async function start(a, b) {
 export async function roof({ run }) {
   tell("scene", "pondman");
   tell("energy", run.lamps.length > 1 ? 2 : 1);
+  await want(run.who, ["pondman", "shade"]);
   const f = new Roof(run, L.stream(run, "roof"), run.lamps);
   const result = await run_(run, f, { area: "roof", boss: "pondman", how: "seen", him: true });
   ui.end();

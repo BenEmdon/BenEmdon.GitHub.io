@@ -73,7 +73,7 @@ export const FOES = {
   },
   pondman: {
     name: "The Pond Man", types: ["plain"], boss: true, hp: 140, gentle: true,
-    turns: [hit(6, { all: true, name: "has a look at you" }), hit(9, { all: true, name: "leans in" }), hit(3, { times: 4, all: true, name: "shakes off the rain" }), hit(15, { all: true, name: "turns round" }), hit(20, { all: true, name: "lies down" })],
+    turns: [hit(8, { all: true, name: "has a look at you" }), hit(11, { all: true, name: "leans in" }), hit(4, { times: 4, all: true, name: "shakes off the rain" }), hit(19, { all: true, name: "turns round" }), hit(24, { all: true, name: "lies down" })],
   },
   shade: { name: "Leftover", family: "wolf", types: ["shadow"], hp: 12, turns: [hit(4), hit(2, { times: 2 })], home: [] },
 };

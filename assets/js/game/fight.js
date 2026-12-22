@@ -14,6 +14,7 @@ import { MODES, typesOf } from "./run.js?v=k2";
 
 export const HAND = 9;
 export const FRONT = 3;
+export const RENT = 60;
 export const RAISE = 3; // turns before the torch can go up again
 
 export class Fight {
@@ -79,7 +80,7 @@ export class Fight {
 
   // Everything the screen needs, as it stood when this happened.
   say(type, data = {}) {
-    const s = (o) => ({ uid: o.uid, hp: o.hp, max: o.max, block: o.block || 0, burn: o.burn || 0, chill: o.chill || 0, shock: o.shock || 0, power: o.power || 0, thorns: o.thorns || 0, stun: o.stun || 0, type: o.type, types: o.types, charge: o.charge || 0, raging: !!o.raging, guard: !!o.guard, asleep: o.asleep || 0, up: !!o.up, eaten: o.eaten || 0, lit: this.isLit(o) });
+    const s = (o) => ({ uid: o.uid, hp: o.hp, max: o.max, block: o.block || 0, burn: o.burn || 0, chill: o.chill || 0, shock: o.shock || 0, power: o.power || 0, thorns: o.thorns || 0, stun: o.stun || 0, type: o.type, types: o.types, charge: o.charge || 0, raging: !!o.raging, guard: !!o.guard, asleep: o.asleep || 0, up: !!o.up, eaten: o.eaten || 0, lit: this.isLit(o), coat: o.def.coat && o.raging ? (o.step % 2 === 0 ? "lit" : "dark") : null, wary: o.def.drill ? o.drilled || null : null, holding: o.id === "landlord" ? this.held.length : 0 });
     this.log.push({ type, ...data, now: { hp: this.run.hp, me: { ...this.me }, foes: this.foes.map(s), allies: this.allies.map(s), traps: this.traps.map((t) => t.id) } });
   }
 
@@ -101,6 +102,7 @@ export class Fight {
     me.nextEnergy = 0;
     me.played = 0;
     this.reset = false;
+    this.struck = false;
     me.encore = 0;
     me.surge = 0;
     me.kinds = [];
@@ -116,7 +118,7 @@ export class Fight {
     for (const a of this.allies) if (a.def.guard) this.shield(a.def.guard);
     this.settle();
     if (this.over) return;
-    let n = 5 + (first && this.has("wing") ? 2 : 0) + (first ? { ambush: 2, lurk: -2 }[this.how] || 0 : 0);
+    let n = 5 + (first && this.has("wing") ? 2 : 0) + (first && this.has("mothcape") ? 2 : 0) + (first ? { ambush: 2, lurk: -2 }[this.how] || 0 : 0);
     if (this.has("hourglass")) n -= 1;
     if (this.has("cloak")) n -= 1;
     n += this.me.nextDraw || 0;
@@ -198,7 +200,8 @@ export class Fight {
   costNow(c) {
     if (this.has("bells") && this.me.total % 4 === 3) return 0;
     if (this.has("toolbox") && CARDS[c.id].kind === "charm") return 0;
-    if (CARDS[c.id].kind === "curse" && this.works_("badcompany")) return 0;
+    if (CARDS[c.id].kind === "curse" && (this.works_("badcompany") || this.has("veil"))) return 0;
+    if (CARDS[c.id].kind === "strike" && this.has("oddgloves") && !this.struck) return 0;
     return Math.max(0, costOf(c) + (this.tied && this.tied === c.uid ? 1 : 0) - (this.has("lantern") && CARDS[c.id].kind === "artifact" ? 1 : 0));
   }
 
@@ -233,9 +236,11 @@ export class Fight {
     if (d.kind === "spell" && (me.spells += 1) % 3 === 0 && this.has("hat")) times += 1;
     if (!me.kinds.includes(d.kind)) me.kinds.push(d.kind);
     this.say("play", { card: c });
+    if (d.kind === "strike") this.struck = true;
+    if (d.kind === "guard") this.guarded = true;
     this.pushed = false;
     if (this.works_("oldstorm") && me.played % 2 === 0) me.power += 1;
-    if (d.kind === "curse" && this.works_("badcompany")) this.draw(1);
+    if (d.kind === "curse" && (this.works_("badcompany") || this.has("veil"))) this.draw(1);
     for (let k = 0; k < times && !this.over; k += 1) this.resolve(c, d);
     if (d.kind === "artifact" && this.has("lantern")) this.draw(1);
     if (d.kind === "potion" && this.has("cork") && !this.corked) { this.corked = true; this.gone.push(c); } else if (["summon", "artifact", "charm", "curse", "potion"].includes(d.kind) || d.once) this.out.push(c);
@@ -246,6 +251,7 @@ export class Fight {
       if (w.id === "vane" && me.played % 3 === 0 && this.alive().length) this.strike(this.rng.pick(this.alive()), w.n, { type: "storm", flat: true });
       if (w.id === "cairn" && d.kind === "guard" && this.alive().length) this.strike(this.rng.pick(this.alive()), w.n, { type: "stone", flat: true });
     }
+    if (!this.hand.length) this.emptied = (this.emptied || 0) + 1;
     if (this.has("drum") && me.played === 5) for (const f of this.alive()) this.strike(f, 12, { flat: true });
     this.settle();
     return true;
@@ -299,6 +305,7 @@ export class Fight {
   // End your turn: allies go, then everybody else.
   finish() {
     if (this.over) return;
+    if (this.me.energy > 0) this.spare = (this.spare || 0) + 1;
     this.alliesStrike();
     if (this.works_("keep") && this.me.block > 0) for (const f of this.alive()) this.strike(f, this.me.block, { type: "stone", flat: true, all: true });
     for (const w of this.works) if (w.id === "hedge") { this.me.thorns += w.n; this.say("thorns", { n: w.n }); }
@@ -333,6 +340,25 @@ export class Fight {
       this.settle();
     }
     if (!this.over) this.begin();
+  }
+
+  // A curse has a way out besides paying somebody. The ones you've just earned.
+  get lifted() {
+    if (this.over !== "won") return [];
+    const done = { coldfeet: !this.guarded, heavyheart: (this.healed || 0) >= 15, butter: (this.emptied || 0) >= 3, doubt: (this.spare || 0) >= 3, jinx: (this.unlucky || 0) >= 3, penny: this.run.coins <= 0 };
+    return [...new Set(this.run.deck.map((c) => c.id))].filter((id) => done[id]);
+  }
+
+  // The Landlord will take money instead.
+  get rent() { const f = this.alive().find((o) => o.id === "landlord" && o.charge > 0); return f && !this.over && this.run.coins >= RENT ? f : null; }
+  payUp() {
+    const f = this.rent;
+    if (!f) return false;
+    this.run.coins -= RENT;
+    f.charge = 0;
+    f.step += 1;
+    this.say("paid", { uid: f.uid, n: RENT });
+    return true;
   }
 
   // Run for it. Everybody still standing gets one go at you on the way out.
@@ -417,6 +443,7 @@ export class Fight {
     if (f.def.drill && how.type && how.mine !== false && !how.flat) f.drilled = how.type;
     if (f.def.tide && x > 1 && !this.pushed && this.water > 0) { this.pushed = true; this.water -= 1; this.say("water", { uid: f.uid, n: this.water }); }
     if (f.asleep && (f.woken -= lost) <= 0) { f.asleep = 0; this.say("wakes", { uid: f.uid }); }
+    if (x > 1 && !how.flat && this.holding("jinx")) this.unlucky = (this.unlucky || 0) + 1;
     if (f.heldAt && f.hp <= f.heldAt) this.giveBack(f);
     this.say("hit", { uid: f.uid, n: v, lost, x, kind: how.type || null, by: how.by });
     if (f.charge > 0 && lost > 0) { f.charge = Math.max(0, f.charge - lost); if (f.cuts) f.quarters = Math.floor(4 * (1 - f.charge / f.full)); if (!f.charge) { f.broken = true; this.say("broken", { uid: f.uid }); } }
@@ -497,6 +524,7 @@ export class Fight {
   heal(n) {
     const v = Math.min(n, this.run.max - this.run.hp);
     this.run.hp += v;
+    this.healed = (this.healed || 0) + v;
     this.say("heal", { n: v });
   }
 
@@ -648,7 +676,8 @@ export class Fight {
     me.block = Math.max(0, me.block - n);
     this.run.hp = Math.max(0, this.run.hp - through);
     this.say("ouch", { n: through, all: n, from: f && f.uid });
-    if (f && me.thorns && f.hp > 0) { if (this.works_("rosequeen")) for (const o of this.alive()) this.prick(o, me.thorns); else this.prick(f, me.thorns); }
+    const sharp = me.thorns * (this.has("bramblecape") && me.block <= 0 ? 2 : 1);
+    if (f && sharp && f.hp > 0) { if (this.works_("rosequeen")) for (const o of this.alive()) this.prick(o, sharp); else this.prick(f, sharp); }
     if (through > 0 && this.has("rosethorn")) for (const o of this.alive()) this.strike(o, 6, { flat: true });
     this.fallen();
   }
