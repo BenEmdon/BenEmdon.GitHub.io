@@ -106,7 +106,10 @@ export function heap(W, H, mask, { r = 8, seed = 1, calm = 0, lift = () => 0 } =
   const gx = r * 1.25, gy = r * 0.86, own = new Int32Array(W * H).fill(-1), balls = [];
   for (let j = -1; j * gy < H + r; j += 1) for (let i = -1; i * gx < W + r; i += 1) {
     const k = r * (0.82 + grain(i, j, seed + 2) * 0.42), x = (i + 0.5 + (j & 1) * 0.5 + (grain(i, j, seed) - 0.5) * 0.5) * gx, y = (j + 0.5 + (grain(i, j, seed + 1) - 0.5) * 0.45) * gy;
-    if (mask(x, y + k * 0.35) > 0.5) balls.push([x, y, k]);
+    if (mask(x, y + k * 0.35) <= 0.5) continue;
+    // Smaller by the edge, so no leaf hangs out over ground you can stand on.
+    let q = k; while (q > 3 && [[1.05, 0], [-1.05, 0], [0, 0.9], [0, -0.9], [0.75, 0.65], [-0.75, 0.65], [0.75, -0.65], [-0.75, -0.65]].some(([a, b]) => mask(x + a * q, y + b * q) <= 0.42)) q -= 1;
+    if (q > 3) balls.push([x, y, q]);
   }
   balls.sort((a, b) => a[1] - b[1]);
   const near = (n, x, y) => { const [bx, by, k] = balls[n], u = (x + 0.5 - bx) / (k * 1.12), v = (y + 0.5 - by) / k; return u * u + v * v; };

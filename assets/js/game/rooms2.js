@@ -621,10 +621,10 @@ export const QUIET2 = {
     "......:......",
   ], put: [P("statue", 9, 4, 1, 1, { coin: true }), P("steps", 8, 5, 3, 2, { sit: true })], people: [["owl", 7, 8]] },
   halls: { mood: "A kitchen at midnight. One pan on, one cook, and a table with a chair pulled out for you.", map: [
+    "oo........ooo",
     ".............",
-    ".oo.......oo.",
     ".............",
-    "....bb.bb....",
+    "....bbbb.....",
     ".............",
     ".,.........,.",
     ".............",
@@ -633,7 +633,7 @@ export const QUIET2 = {
     ".............",
     ".............",
     "......:......",
-  ], put: [P("fire", 6, 1, 1, 1), P("window", 3, 0, 1, 1, { flat: true, yard: true }), P("bench", 8, 7, 2, 1, { sit: true })], people: [["cook", 5, 2, "d"], ["owl", 11, 9]] },
+  ], put: [P("fire", 9, 0, 1, 1), P("window", 3, 0, 1, 1, { flat: true, yard: true }), P("bench", 8, 7, 2, 1, { sit: true })], people: [["cook", 9, 1, "d"], ["owl", 11, 9]] },
   cellars: { mood: "Behind a waterfall, dry and quite warm, with a lost boot going round and round in the pool.", dark: 1, map: [
     ".............",
     ".o.........o.",
@@ -709,7 +709,7 @@ export const TOWNS2 = {
       "......::.......",
       ".,....::.....,.",
     ],
-    put: [P("inn", 8, 4, 4, 3), P("cart", 2, 4, 2, 1), P("lamp", 5, 8, 1, 1, { town: "field" }), P("stall", 10, 9, 2, 1), P("barrel", 12, 6, 1, 1), P("barrel", 3, 9, 1, 1)],
+    put: [P("inn", 8, 4, 4, 3), P("cart", 2, 4, 2, 1), P("lamp", 5, 8, 1, 1, { town: "field" }), P("stall", 10, 10, 2, 1), P("barrel", 12, 6, 1, 1), P("barrel", 3, 9, 1, 1)],
     people: [["innkeeper", 9, 8], ["gardener", 4, 6], ["old-lord", 5, 10]], spots: [[2, 6], [12, 8]],
   },
 };

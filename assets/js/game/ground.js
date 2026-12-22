@@ -40,8 +40,11 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
   const kind = (x, y) => room.grid[Math.max(0, Math.min(room.h - 1, y))][Math.max(0, Math.min(room.w - 1, x))];
   const laid = look.kind || 'lawn', brick = look.wall === 'brick', soft = brick ? 0 : 1;
   // How much of a kind a dot belongs to: smooth between the middles of the squares, so corners come out round.
-  const field = (test, wob = 0.16, sc = 13) => { const c = []; for (let y = -1; y <= room.h; y++) { c.push([]); for (let x = -1; x <= room.w; x++) c[y + 1].push(test(kind(x, y), x, y) ? 1 : 0); }
-    const f = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const gx = (x + 0.5) / T + 0.5, gy = (y + 0.5) / T + 0.5, i = Math.floor(gx), j = Math.floor(gy), u = gx - i, v = gy - j; const a = c[j][i], b = c[j][i + 1] ?? a, d = (c[j + 1] || c[j])[i], e = (c[j + 1] || c[j])[i + 1] ?? d; f[y * W + x] = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + e * u) * v + (wob ? (noise(x / sc, y / sc, S) - 0.5) * wob : 0); } return f; };
+  const field = (test, wob = 0.16, sc = 13, firm = 0) => { const c = []; for (let y = -1; y <= room.h; y++) { c.push([]); for (let x = -1; x <= room.w; x++) c[y + 1].push(test(kind(x, y), x, y) ? 1 : 0); }
+    const f = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const gx = (x + 0.5) / T + 0.5, gy = (y + 0.5) / T + 0.5, i = Math.floor(gx), j = Math.floor(gy), u = gx - i, v = gy - j; const a = c[j][i], b = c[j][i + 1] ?? a, d = (c[j + 1] || c[j])[i], e = (c[j + 1] || c[j])[i + 1] ?? d; let q = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + e * u) * v + (wob ? (noise(x / sc, y / sc, S) - 0.5) * wob : 0);
+      // What you can't walk on keeps to its own squares: it may round a corner, but only just.
+      if (firm) { const cx = Math.floor(x / T), cy = Math.floor(y / T), on = (m, n) => (c[n + 1] || c[cy + 1])[m + 1] ?? 0; if (!on(cx, cy)) { const [l, r, t, o] = [on(cx - 1, cy) ? x % T : 9, on(cx + 1, cy) ? 15 - (x % T) : 9, on(cx, cy - 1) ? y % T : 9, on(cx, cy + 1) ? 15 - (y % T) : 9]; q -= firm * Math.min(1, Math.min(l, r, t, o) / 3); } }
+      f[y * W + x] = q; } return f; };
   const square = (test) => { const f = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) f[y * W + x] = test(kind(Math.floor(x / T), Math.floor(y / T))) ? 1 : 0; return f; };
   const at = (f, x, y) => { x = Math.floor(x); y = Math.floor(y); return f[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))]; };
   const tone = (x, y, v, tones, k = 1) => tones[Math.max(0, Math.min(tones.length - 1, Math.floor(v * tones.length + dith(x, y) * k)))];
@@ -59,7 +62,7 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
     else if (laid === 'flags') { const r = Math.floor(y / 12), o = (r % 2) * 9, i = (x + o) % 18, j = y % 12, v = hash(Math.floor((x + o) / 18), r, S); c = tone(x, y, 0.5 + (v - 0.5) * 0.5 + (i / 18 + j / 12 - 1) * 0.22, F, 1); if (j === 11 || i === 17) c = mk; }
     p.set(x, y, c);
   }
-  const path = field((k) => k === 'path' || k === 'pier', 0.14 * soft), water = field((k) => k === 'water', 0.14), solid = brick ? square((k) => SOLID[k]) : field((k) => SOLID[k], look.leafy ? 0.22 : 0.14, look.leafy ? 9 : 14), hide = field((k) => k === 'hide', 0.2, 8), wet = field((k) => k === 'wet' || k === 'water', 0.12);
+  const path = field((k) => k === 'path' || k === 'pier', 0.14 * soft), water = field((k) => k === 'water', 0.14, 13, 0.14), solid = brick ? square((k) => SOLID[k]) : field((k) => SOLID[k], look.leafy ? 0.22 : 0.14, look.leafy ? 9 : 14, look.leafy ? 0.2 : 0.14), hide = field((k) => k === 'hide', 0.2, 8), wet = field((k) => k === 'wet' || k === 'water', 0.12);
   const pier = (x, y) => kind(Math.floor(x / T), Math.floor(y / T)) === 'pier';
   const edgy = [];
   const free = (x, y) => at(path, x, y) < 0.36 && at(water, x, y) < 0.3 && at(solid, x, y) < 0.34 && at(solid, x, y - 6) < 0.34 && at(hide, x, y) < 0.4 && at(wet, x, y) < 0.3;
@@ -92,8 +95,10 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
   // ---- what can't be walked on: a top, a lip, and a front you can see. Hedges and woods are heaps of leaves.
   const FH = brick ? 14 : 17, woods = look.leafy ? heap(W, H, (x, y) => at(solid, x, y), { r: look.woods ? 13 : 9, seed: S % 97, calm: 1, lift: (x, y) => { let k = 1; while (k < 9 && at(solid, x, y + k) > 0.5) k++; let u = 1; while (u < 7 && at(solid, x, y - u) > 0.5) u++; return (k < 9 ? -0.3 + k * 0.03 : 0) + (u < 7 ? 0.16 : 0); } }) : null;
   const inS = woods ? (x, y) => y >= H || woods[Math.max(0, y) * W + Math.max(0, Math.min(W - 1, x))] >= 0 : (x, y) => y >= H ? true : at(solid, x, y) > 0.5;
+  // For the checks: which dots are drawn as something you can't stand on (tools/dawnspire-rooms/steps.mjs).
+  if (room.probe) { const m = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) m[y * W + x] = inS(x, y) ? 1 : wmask[y * W + x] ? 2 : 0; return { mask: m, W, H }; }
   // A strip of rock with ground above it and ground below it is a step up: all of it is the front, and the ground above ends at its lip.
-  const STEP = 44, riser = (x, y) => { let u = 1; while (u < STEP && inS(x, y - u)) u++; if (u >= STEP || y - u < 0) return 0; let d = 1; while (u + d <= STEP && inS(x, y + d)) d++; return u + d <= STEP && y + d < H ? [u, d] : 0; };
+  const STEP = 52, riser = (x, y) => { let u = 1; while (u < STEP && inS(x, y - u)) u++; if (u >= STEP || y - u < 0) return 0; let d = 1; while (u + d <= STEP && inS(x, y + d)) d++; return u + d <= STEP && y + d < H ? [u, d] : 0; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!inS(x, y)) { let d = 0; for (let k = 1; k <= 6; k++) if (inS(x - (k >> 1), y - k)) { d = k; break; } if (d && dith(x, y) > (d - 4.5) / 4) p.set(x, y, at(path, x, y) > 0.5 ? P[2] : laid === 'lawn' ? mk : at(water, x, y) > 0.5 ? Q[0] : mk); continue; }
     if (woods) { p.set(x, y, E[woods[y * W + x]]); continue; }
