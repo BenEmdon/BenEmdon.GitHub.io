@@ -51,11 +51,8 @@ const own = (id, view, cut) => { const f = Look.backs && Look.backs[id]; if (!f)
 function road(view, cut, g) {
   const { ctx, w, h } = view;
   const t = cut.age;
-  Look.title(ctx, (t * 1000) / 60, { w, h, logo: t > 80, hero: (c, x, y) => {
-    // Up the road from the bottom of the picture, getting nowhere fast.
-    const u = Math.min(1, t / 330);
-    hero(c, g, Math.round(x - 24 + Math.sin(u * 1.5) * 26), Math.round(y + 38 - u * 46), u < 1 ? "walk" : "stand", "up", (t * 1000) / 60);
-  } });
+  const u = Math.min(1, t / 330); // up the road from the bottom of the picture, getting nowhere fast
+  Look.title(ctx, (t * 1000) / 60, { w, h, logo: t > 80, at: -0.2 + u * 0.94, hero: (c, x, y) => hero(c, g, x, y, u < 1 ? "walk" : "stand", "up", (t * 1000) / 60) });
 }
 
 function carried(view, cut) {
@@ -134,6 +131,9 @@ export function TITLE(view, g) {
   ctx.imageSmoothingEnabled = false;
   const past = g.past || {};
   Look.title(ctx, (g.tick * 1000) / 60, { w, h, logo: true, hero: (c, x, y) => Look.draw(c, `map/hero-${past.who === "him" ? "him" : "her"}`, x, y, { act: "stand", dir: "up", t: 0, neck: past.neck }) });
+  // The buttons sit under the name, wherever that landed.
+  const p = Look.titlePlan(w, h), key = `${w}x${h}`;
+  if (g.ui && g.ui.root && g.ui.titledAt !== key + g.ui.scale) { g.ui.titledAt = key + g.ui.scale; g.ui.root.style.setProperty("--tx", `${p.logo[0] * g.ui.scale}px`); g.ui.root.style.setProperty("--ty", `${(p.logo[1] + 50) * g.ui.scale}px`); }
   view.fade(g.fade || 0);
 }
 
