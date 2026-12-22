@@ -149,6 +149,7 @@
 .lf-card__text { flex: 1 1 auto; min-height: 0; padding: 4px 4px; border-radius: 6px; background: var(--cream); font-size: 11.5px; line-height: 1.22; overflow: hidden; display: grid; place-content: center; }
 .lf-card__text.is-long { font-size: 11.5px !important; line-height: 1.16; }
 .lf-hand .lf-card__text.is-long { font-size: 10px !important; }
+.lf-card__little { display: none; flex: 1 1 auto; min-height: 0; padding: 7px 1px 1px; border-radius: 5px; background: var(--cream); font-size: 9.6px; line-height: 1.12; text-align: center; overflow: hidden; place-content: center; }
 .lf-card__x { position: absolute; right: -7px; top: -9px; padding: 1px 6px; border-radius: 9px; border: 2px solid var(--ink); font-weight: 700; font-size: 13px; }
 .lf-card__x.is-good { background: var(--mint); color: #fff; }
 .lf-card__x.is-bad { background: #cfc8e2; }
@@ -241,10 +242,10 @@
   .lf-mine { max-width: 100%; flex-wrap: wrap-reverse; justify-content: flex-end; gap: 2px; }
   .lf-tally { right: 9px; bottom: 32px; } .lf-tally b { font-size: 22px; } .lf-tally span { font-size: 11px; }
   .lf-note { flex-direction: column; flex-wrap: nowrap; min-height: 68px; margin-top: 4px; gap: 1px; font-size: 13.5px; line-height: 1.24; } .lf-note__word { font-size: 12px; }
-  .lf-hand { height: 150px; padding-top: 18px; }
-  .lf-hand .lf-card { flex-basis: 78px; width: 78px; height: 126px; margin: 0 -1px; padding: 3px; border-radius: 9px; }
-  .lf-hand .lf-card__text, .lf-hand .lf-card__line { display: none; }
-  .lf-hand .lf-card__chips { flex: 1 1 auto; height: auto; flex-wrap: wrap; align-content: center; gap: 2px; } .lf-hand .lf-chip { margin: 0; height: 22px; gap: 2px; padding: 0 3px; font-size: 14px; }
+  .lf-hand { height: 164px; padding-top: 18px; }
+  .lf-hand .lf-card { flex-basis: 86px; width: 86px; height: 140px; margin: 0 -1px; padding: 3px; border-radius: 9px; }
+  .lf-hand .lf-card__text, .lf-hand .lf-card__line { display: none; } .lf-hand .lf-card__little { display: grid; }
+  .lf-hand .lf-card__chips { gap: 2px; } .lf-hand .lf-chip { margin-top: -15px; height: 21px; gap: 2px; padding: 0 3px; font-size: 13.5px; }
   .lf-hand .lf-card.is-picked { transform: translateY(-8px) scale(1.06); }
   .lf-hand .lf-card__name { height: 26px; padding: 0 3px 0 19px; font-size: 10px; line-height: 11.5px; white-space: normal; display: grid; place-content: center; }
   .lf-pick .lf-card__text.is-long { font-size: 10px !important; }

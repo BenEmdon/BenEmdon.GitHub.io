@@ -88,7 +88,7 @@ export function cardHtml(c, { tag = "button", attrs = "", cost = null, badge = "
     <span class="lf-card__cost">${shown}</span><span class="lf-card__name">${esc(K.nameOf(c))}</span>
     <span class="lf-card__art">${pic(`card:${c.id}`)}</span>${q === undefined ? "" : `<span class="lf-card__chips">${chips(c, q)}</span>`}
     <span class="lf-card__line">${d.type && !bad ? pic(`small:${d.type}`) : ""}${line.filter((x) => !d.type || bad || x !== K.TYPES[d.type].name).map((x) => `<span>${esc(x)}</span>`).join("")}</span>
-    <span class="lf-card__text${K.textOf(c).length > 54 ? " is-long" : ""}">${esc(K.textOf(c))}</span>${badge}${foot}
+    <span class="lf-card__text${K.textOf(c).length > 54 ? " is-long" : ""}">${esc(K.textOf(c))}</span>${q === undefined ? "" : `<span class="lf-card__little" aria-hidden="true">${esc(K.littleOf(c))}</span>`}${badge}${foot}
   </${tag}>`;
 }
 
