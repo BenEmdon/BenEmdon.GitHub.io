@@ -5,11 +5,11 @@
   taps, and runs its clock. The game itself is in assets/js/game/.
 */
 
-import { Game } from "./game/play.js?v=k2";
-import * as F from "./game/fights.js?v=k2";
-import { Look } from "./game/look.js?v=k2";
-import { Sound } from "./game/sound.js?v=k2";
-import { Sfx } from "./game/sfx.js?v=k2";
+import { Game } from "./game/play.js?v=k3";
+import * as F from "./game/fights.js?v=k3";
+import { Look } from "./game/look.js?v=k3";
+import { Sound } from "./game/sound.js?v=k3";
+import { Sfx } from "./game/sfx.js?v=k3";
 
 const Fights = F.Fights || F.default || F;
 const root = document.querySelector("[data-game]");
@@ -23,18 +23,22 @@ const sfx = new Sfx(band);
 // One thing to call for both: noises from one, everything about tunes from the other.
 const both = new Proxy(sfx, { get: (o, k) => { const v = k in o ? o[k] : band[k]; return typeof v === "function" ? v.bind(k in o ? o : band) : v; } });
 
-await Promise.all([Look.load(), Fights.mount(root, { sound: both })]);
+await Promise.all([Look.load(), Look.wantBack("title"), Fights.mount(root, { sound: both })]);
 const game = new Game(root, { band, sfx });
 
 /* ---------- the picture ---------- */
 
 // A whole number of screen pixels to each of ours, as big as leaves
-// eleven tiles across and twelve down.
+// eleven tiles across and twelve down. The painted scenes are drawn finer.
+const painted = () => game.mode === "title" || !!game.cut;
+let was = null;
 const fit = () => {
+  was = painted();
   const [w, h] = [stage.clientWidth, stage.clientHeight];
   if (!w || !h) return;
   const dpr = window.devicePixelRatio || 1;
-  const n = Math.max(1, Math.floor(Math.min((w * dpr) / 176, (h * dpr) / 192)));
+  const [a, b] = was ? [190, 330] : [176, 192];
+  const n = Math.max(1, Math.floor(Math.min((w * dpr) / a, (h * dpr) / b)), was ? Math.ceil((w * dpr) / 720) : 1);
   const [vw, vh] = [Math.ceil((w * dpr) / n), Math.ceil((h * dpr) / n)];
   const scale = n / dpr;
   if (game.view.w === vw && game.view.h === vh && game.ui.scale === scale) return;
@@ -100,6 +104,7 @@ let owed = 0;
 const loop = (now) => {
   requestAnimationFrame(loop);
   if (document.hidden) { last = now; return; }
+  if (painted() !== was) fit();
   owed = Math.min(owed + now - (last || now), FRAME * 6);
   last = now;
   let moved = false;

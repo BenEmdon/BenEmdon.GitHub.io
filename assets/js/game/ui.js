@@ -7,11 +7,11 @@
   The fights and everything about cards draw themselves (fights.js).
 */
 
-import { Look } from "./look.js?v=k2";
-import * as S from "./story.js?v=k2";
-import * as F from "./fights.js?v=k2";
-import { PLACES, HOUR_WORD, ODD } from "./road.js?v=k2";
-import { T } from "./castle.js?v=k2";
+import { Look } from "./look.js?v=k3";
+import * as S from "./story.js?v=k3";
+import * as F from "./fights.js?v=k3";
+import { PLACES, HOUR_WORD, ODD } from "./road.js?v=k3";
+import { T } from "./castle.js?v=k3";
 
 const Fights = F.Fights || F.default || F;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -178,7 +178,6 @@ export class UI {
       const w = g.cut.words;
       const n = w ? Math.min(w.length, Math.floor((g.cut.age - 40) / 90) + 1) : 0;
       if (n !== this.said) { this.said = n; this.el.words.hidden = n < 1; if (n > 0) { this.el.words.innerHTML = w.slice(0, n).map((t) => `<span>${esc(t)}</span>`).join(""); this.speakUp(w[n - 1]); } }
-      this.el.titled.hidden = !(g.cut.id === "road" && g.cut.age > 70);
     } else { this.said = -1; if (!this.el.words.hidden) this.el.words.hidden = true; if (!this.el.titled.hidden) this.el.titled.hidden = true; }
   }
 
@@ -274,9 +273,8 @@ export class UI {
   title(past, saved) {
     this.root.classList.add("is-titled");
     const first = !past.tries;
-    this.sheet(`<h1 class="dw-name"><small>The Long Road to</small>Dawnspire</h1>
-      <div class="dw-list">${saved ? `<button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>Carry on</button>` : ""}<button type="button" class="lf-btn ${saved ? "" : "lf-btn--go"}" data-act="1" ${saved ? "" : "data-first"}>${first ? "Get up" : "A new morning"}</button></div>
-      <p class="dw-hint">${saved ? `${esc(PLACES[(saved.run.road.steps[saved.run.step] || {}).area || "wick"].name)}, ${saved.run.hp} HP.` : first ? "It's early. Somebody's baking." : `${past.tries} ${past.tries === 1 ? "try" : "tries"} so far.`}</p>`, null, "is-title");
+    this.sheet(`<h1 class="sr-only">The Long Road to Dawnspire</h1>
+      <div class="dw-list">${saved ? `<button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>Carry on <small>${esc(PLACES[(saved.run.road.steps[saved.run.step] || {}).area || "wick"].name)}, ${saved.run.hp} HP</small></button>` : ""}<button type="button" class="lf-btn ${saved ? "" : "lf-btn--go"}" data-act="1" ${saved ? "" : "data-first"}>${first ? "Get up" : "A new morning"}</button></div>`, null, "is-title");
     this.root.classList.add("is-titled");
     this.acts = [() => { this.game.noise("yes"); this.game.resume(); }, () => { this.game.noise("yes"); this.who(past); }];
   }

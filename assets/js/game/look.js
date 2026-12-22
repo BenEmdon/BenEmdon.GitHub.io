@@ -3,7 +3,7 @@
 import { T, Px, paintGround, noise, rnd } from "./ground.js";
 
 const BASE = new URL("../../img/game/", import.meta.url);
-const V = "d2";
+const V = "k3";
 let atlas = {}, sheets = {}, ready = null;
 const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const image = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
@@ -135,14 +135,14 @@ export const Look = {
   },
   // Backdrops for fights and scenes: painted 520 x 320 with the floor line at 190. Any window up to that size gets a cut from the middle.
   // o: { w, h, floor } is the window, and where the ground should start in it.
-  back(ctx, name, t = 0, o = {}) { const w = o.w || 320, h = o.h || 180, n = BACKS[name] ? name : "wick"; const f = Look.backs[n]; if (f) f(ctx, t, { floor: Math.round(h * 0.62), ...o, w, h }); },
+  back(ctx, name, t = 0, o = {}) { const w = o.w || 320, h = o.h || 180, n = Look.backs[name] ? name : "wick"; const f = Look.backs[n]; if (f) f(ctx, t, { floor: Math.round(h * 0.62), ...o, w, h }); },
   backs: {},
   // The title picture, 720 x 430, stood on the bottom edge. o: { w, h, logo, hero }. Everything in it moves a little.
   title(ctx, t = 0, o = {}) { titlePicture(ctx, t, { w: 480, h: 320, ...o }); },
   pic(ctx, name, x, y, o = {}) { const a = atlas[name]; if (a) { ctx.drawImage(sheets[a.s], a.x + (o.frame || 0) * a.w, a.y, a.w, a.h, x, y, a.w, a.h); return true; } const s = standIn(name); let n = 0; for (const c of name) n = (n * 31 + c.charCodeAt(0)) % 360; ctx.fillStyle = `hsl(${n} 35% 42%)`; ctx.fillRect(x, y, s.w, s.h); ctx.fillStyle = `hsl(${n} 45% 62%)`; ctx.fillRect(x + (s.w >> 2), y + (s.h >> 2), s.w >> 1, s.h >> 1); return false; },
 };
 const HOURS = { day: null, sunset: "#ffc8a0", night: "#7c88cc", deep: "#5c64a8", dawn: "#d8b4d0" };
-const GLOW = { "prop/lamp": { act: "lit", up: 16, r: 44 }, "prop/fire": { up: 5, r: 40 }, "prop/torch-stand": { act: "lit", up: 12, r: 40 }, "prop/candle": { act: "lit", up: 8, r: 28 }, "prop/brazier": { act: "lit", up: 10, r: 46 } };
+const GLOW = { "prop/lamp": { act: "lit", up: 16, r: 44 }, "prop/fire": { up: 5, r: 40 }, "prop/torch": { up: 18, r: 40 }, "prop/torch-stand": { act: "lit", up: 12, r: 40 }, "prop/candle": { act: "lit", up: 8, r: 28 }, "prop/brazier": { act: "lit", up: 10, r: 46 } };
 const css = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
 function disc(x, cx, cy, r) { cx = Math.round(cx); cy = Math.round(cy); for (let y = -Math.floor(r); y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); x.fillRect(cx - w, cy + y, w * 2, 1); } }
 // Where a thing stands: x, y is its top left tile, w x h its base. Its feet are the middle of the bottom edge.
@@ -159,8 +159,10 @@ if (typeof window !== "undefined") window.Look = Look;
 // ---- backdrops
 const BACKS = { wick: 1, desert: 1, seaside: 1, cave: 1, forest: 1, field: 1, halls: 1, cellars: 1, spire: 1, roof: 1, ruins: 1 };
 const big = {}, top = {};
-const bigPic = (n) => { if (big[n] === undefined) { big[n] = null; image(new URL(n + ".png?v=" + V, BASE)).then((i) => { const c = canvas(1, 1), x = c.getContext("2d"); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, 1, 1).data; top[n] = `rgb(${d[0]},${d[1]},${d[2]})`; big[n] = i; }, () => {}); } return big[n]; };
-Look.wantBack = (n) => (n === "title" ? LAYERS.map((l) => bigPic("title-" + l)) && bigPic("logo") : bigPic("back-" + n));
+const bigPic = (n) => { if (big[n] === undefined) { big[n] = null; waits[n] = image(new URL(n + ".png?v=" + V, BASE)).then((i) => { const c = canvas(1, 1), x = c.getContext("2d"); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, 1, 1).data; top[n] = `rgb(${d[0]},${d[1]},${d[2]})`; big[n] = i; }, () => {}); } return big[n]; };
+const ALIAS = { dawnspire: "spire", home: "wick", town: "wick", tower: "spire" };
+Look.wantBack = (n) => (n === "title" ? Promise.all([...LAYERS.map((l) => "title-" + l), "logo"].map(soon)) : soon("back-" + (ALIAS[n] || n)));
+const soon = (n) => { bigPic(n); return waits[n]; }, waits = {};
 for (const n in BACKS) Look.backs[n] = (ctx, t, { w, h, floor }) => {
   const im = bigPic("back-" + n); if (!im) { ctx.fillStyle = "#2c2448"; ctx.fillRect(0, 0, w, h); return; }
   const ox = Math.round((w - 520) / 2), oy = Math.round(floor - 190);
@@ -170,6 +172,7 @@ for (const n in BACKS) Look.backs[n] = (ctx, t, { w, h, floor }) => {
   const dot = (x, y, c, a = 1, b = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x) + ox + 100, Math.round(y) + oy + 74, a, b); };
   LIFE[n](dot, t / 1000);
 };
+for (const a in ALIAS) Look.backs[a] = Look.backs[ALIAS[a]];
 const R = (i, s = 1) => noise(i * 7.31 + 0.5, s * 3.77 + 0.5, 11);
 const wrap = (v, a, b) => a + ((((v - a) % (b - a)) + b - a) % (b - a));
 const birds = (dot, t, n, y, c) => { for (let i = 0; i < n; i++) { const x = wrap(R(i) * 900 + t * (9 + i * 2), -110, 430), v = y + R(i, 2) * 30 + Math.sin(t * 0.7 + i) * 3, up = Math.sin(t * 7 + i * 2) > 0; dot(x, v, c); dot(x - 1, v - (up ? 1 : 0), c); dot(x + 1, v - (up ? 1 : 0), c); dot(x - 2, v - (up ? 1 : -1), c); dot(x + 2, v - (up ? 1 : -1), c); } };
@@ -204,6 +207,6 @@ function titlePicture(ctx, t, { w, h, logo, hero, floor }) {
   const look = s % 34; if (look > 21 && look < 26 && !(look > 23 && look < 23.2)) { const gx = look > 23.2 ? 1 : 0; for (const x of [106, 120]) { dot(x, 214 - b, "#1c2c44", 5, 4); dot(x + 1 + gx, 215 - b, "#ffe08c", 2, 2); } } else for (const x of [106, 120]) dot(x, 216 - b, "#1f4452", 5, 1);
   put("near2", 0); for (let i = 0; i < 3; i++) for (let k = 0; k < 7; k++) { const u = (s * 0.14 + k / 7 + i * 0.3) % 1; dot([339, 366, 388][i] + Math.sin(u * 5 + i) * (2 + u * 5), 234 - u * 26, u > 0.6 ? "#b89cb8" : "#dcc4cc", u < 0.75 ? 2 : 1, u < 0.6 ? 2 : 1); }
   put("front", 0); for (let i = 0; i < 18; i++) { const a = Math.sin(s * 1.3 + i * 1.9); if (a > 0) dot(-110 + R(i) * 700 + Math.sin(s * 0.5 + i) * 8, 250 + R(i, 2) * 60 + Math.cos(s * 0.6 + i) * 5, a > 0.7 ? "#fff8c0" : "#e8c878"); }
-  if (hero) hero(ctx, mid + 120 + 238, oy + 110 + 306, s);
+  if (hero) hero(ctx, mid + 120 + 266, oy + 110 + 288, s);
   if (logo && L.logo) { const lx = Math.round(w / 2 - 107), room = oy + 110 + 62, ly = Math.max(-6, Math.min(Math.round(room / 2 - 30), room - 58)); ctx.drawImage(L.logo, lx, typeof logo === "number" ? logo : ly); }
 }

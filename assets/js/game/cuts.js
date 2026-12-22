@@ -6,7 +6,7 @@
   (Look.backs.road and so on) that's used instead.
 */
 
-import { Look } from "./look.js?v=k2";
+import { Look } from "./look.js?v=k3";
 
 const grain = (x, y, s = 1) => { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const wave = (x, s) => Math.sin(x / 47 + s) * 0.5 + Math.sin(x / 19 + s * 2.3) * 0.2 + Math.sin(x / 83 + s * 0.7) * 0.6;
@@ -47,30 +47,15 @@ function pondman(x, cx, cy, r, [dark, mid, light], breath = 0) {
 const hero = (ctx, g, x, y, act, dir, t, more = {}) => { const r = g.run || {}; Look.draw(ctx, `map/hero-${r.who === "him" ? "him" : "her"}`, x, y, { act, dir, t, gear: [...(r.wear || []), ...(more.gear || [])], neck: r.neck }); };
 const own = (id, view, cut) => { const f = Look.backs && Look.backs[id]; if (!f) return false; f(view.ctx, (cut.age * 1000) / 60, { w: view.w, h: view.h, floor: Math.round(view.h * 0.7) }); return true; };
 
+// The long road, at first light. The title, and the picture you leave home on.
 function road(view, cut, g) {
   const { ctx, w, h } = view;
   const t = cut.age;
-  if (!own("road", view, cut)) {
-    const horizon = Math.round(h * 0.56);
-    ctx.drawImage(still("road", w, h, (x) => {
-      bands(x, w, h, ["#5fa8dc", "#79bbe6", "#97cdee", "#b8def2", "#dcedec", "#f7efd8"], horizon + 20);
-      cloud(x, w * 0.6, h * 0.3, Math.min(w, h) * 0.17, ["#c9dcec", "#eaf3f7", "#ffffff"]);
-      cloud(x, w * 0.12, h * 0.42, Math.min(w, h) * 0.06, ["#cfe0ee", "#eef6f8", "#ffffff"]);
-      tower(x, Math.round(w * 0.3), horizon + 2, Math.round(h * 0.13), "#8fb0c8", false);
-      hill(x, w, h, horizon, h * 0.03, 2, ["#6f9fae", "#84b2b4", "#9cc4b8"]);
-      hill(x, w, h, horizon + h * 0.05, h * 0.045, 5, ["#5f9a72", "#76b07c", "#94c688"]);
-    }), 0, 0);
-    // The hill behind the houses. It breathes, about twice a minute.
-    pondman(ctx, w * 0.8, horizon + h * 0.13, Math.min(w, h) * 0.19, ["#4c8a52", "#66a85a", "#8cc468"], Math.round(Math.sin(t / 90)));
-    ctx.drawImage(still("road2", w, h, (x) => {
-      hill(x, w, h, horizon + h * 0.16, h * 0.03, 9, ["#4d8c4a", "#6cae50", "#a0cc5c"]);
-      // The road: wide here, a thread by the time it gets there.
-      for (let y = horizon + Math.round(h * 0.13); y < h; y += 1) { const u = (y - horizon - h * 0.13) / (h * 0.31); const mid = w * 0.42 + Math.sin(u * 4.4) * w * 0.14 * (1 - u * 0.5); const q = 1 + u * u * w * 0.1; x.fillStyle = "#c69a68"; x.fillRect(Math.round(mid - q - 1), y, Math.round(q * 2 + 2), 1); x.fillStyle = "#e8cc98"; x.fillRect(Math.round(mid - q), y, Math.round(q * 2), 1); }
-      for (let i = 0; i < w / 5; i += 1) { const [a, b] = [Math.floor(grain(i, 1) * w), Math.floor(h * 0.78 + grain(i, 2) * h * 0.22)]; x.fillStyle = ["#fff6d8", "#f2b0a0", "#ffe07a"][i % 3]; x.fillRect(a, b, 2, 1); x.fillStyle = "#3f7a40"; x.fillRect(a, b + 1, 1, 2); }
-    }), 0, 0);
-    const u = Math.max(0, 1 - t / 420);
-    hero(ctx, g, w * 0.42 + Math.sin((0.42 + u * 0.4) * 4.4) * w * 0.12, h * (0.76 + u * 0.16), "walk", "up", (t * 1000) / 60);
-  }
+  Look.title(ctx, (t * 1000) / 60, { w, h, logo: t > 80, hero: (c, x, y) => {
+    // Up the road from the bottom of the picture, getting nowhere fast.
+    const u = Math.min(1, t / 330);
+    hero(c, g, Math.round(x - 24 + Math.sin(u * 1.5) * 26), Math.round(y + 38 - u * 46), u < 1 ? "walk" : "stand", "up", (t * 1000) / 60);
+  } });
 }
 
 function carried(view, cut) {
@@ -140,6 +125,16 @@ function sundown(view, cut, g) {
   pondman(ctx, w * 0.87, low + h * 0.12, Math.min(w, h) * 0.17, ["#2c2446", "#3c3054", "#5c4464"], Math.round(Math.sin(t / 90)));
   ctx.drawImage(still("sundown2", w, h, (x) => hill(x, w, h, low + h * 0.2, h * 0.03, 11, ["#241c3c", "#2e2446", "#4c3854"])), 0, 0);
   hero(ctx, g, w * 0.34 + t * 0.05, low + h * 0.21, "walk", "right", (t * 1000) / 60, { gear: g.run && g.run.torch ? ["torch"] : [] });
+}
+
+// The title: the same road, with somebody stood at the bottom of it.
+export function TITLE(view, g) {
+  const { ctx, w, h } = view;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  const past = g.past || {};
+  Look.title(ctx, (g.tick * 1000) / 60, { w, h, logo: true, hero: (c, x, y) => Look.draw(c, `map/hero-${past.who === "him" ? "him" : "her"}`, x, y, { act: "stand", dir: "up", t: 0, neck: past.neck }) });
+  view.fade(g.fade || 0);
 }
 
 // Words over a picture are ui.js's. Out of the dark and back into it is here.

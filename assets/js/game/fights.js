@@ -8,14 +8,14 @@
   noise and the numbers landing together.
 */
 
-import { Fight } from "./fight.js?v=k2";
-import { Roof } from "./roof.js?v=k2";
-import * as K from "./cards.js?v=k2";
-import * as L from "./loot.js?v=k2";
-import { MODES, canPost, needs } from "./run.js?v=k2";
-import { FOES } from "./foes.js?v=k2";
-import { FightView, layout, hue } from "./fightview.js?v=k2";
-import { loadLook, want, picture, long, portrait } from "./figures.js?v=k2";
+import { Fight } from "./fight.js?v=k3";
+import { Roof } from "./roof.js?v=k3";
+import * as K from "./cards.js?v=k3";
+import * as L from "./loot.js?v=k3";
+import { MODES, canPost, needs } from "./run.js?v=k3";
+import { FOES } from "./foes.js?v=k3";
+import { FightView, layout, hue } from "./fightview.js?v=k3";
+import { loadLook, want, picture, long, portrait } from "./figures.js?v=k3";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const el = (tag, cls = "", html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
@@ -871,7 +871,7 @@ export async function start(a, b) {
   if (big) tell("scene", MUSIC[list[0]] || "boss"); else tell("heat", 1);
   tell("energy", 1);
   tell("danger", 0);
-  await want(run.who, big ? [...list, "shade", "halberdier"] : list);
+  await want(run.who, big ? [...list, "shade", "halberdier"] : list, m && m.area);
   // Ours has its own words for these.
   const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk" }[how] || "seen");
   const result = await run_(run, f, { area: where, boss: big ? list[0] : null, how });

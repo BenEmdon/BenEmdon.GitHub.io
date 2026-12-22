@@ -6,18 +6,18 @@
   nothing here changes when it does.
 */
 
-import { Surface, paint, tables, IDX, bayer } from "./pixels.js?v=k2";
-import { draw, drawPal, PALS } from "./beasts.js?v=k2";
-import { drawSmall, setHero } from "./people.js?v=k2";
-import { thing, panel } from "./pictures.js?v=k2";
-import { small } from "./icons.js?v=k2";
+import { Surface, paint, tables, IDX, bayer } from "./pixels.js?v=k3";
+import { draw, drawPal, PALS } from "./beasts.js?v=k3";
+import { drawSmall, setHero } from "./people.js?v=k3";
+import { thing, panel } from "./pictures.js?v=k3";
+import { small } from "./icons.js?v=k3";
 
 let Look = null;
 let backdrop = null; // the old painted places, until the new ones land
 export async function loadLook() {
   if (Look !== null) return;
-  try { ({ backdrop } = await import("./scenes.js?v=k2")); } catch { backdrop = null; }
-  try { const m = await import("./look.js?v=k2"); Look = m.Look || m; if (Look.load) await Look.load(); } catch { Look = false; }
+  try { ({ backdrop } = await import("./scenes.js?v=k3")); } catch { backdrop = null; }
+  try { const m = await import("./look.js?v=k3"); Look = m.Look || m; if (Look.load) await Look.load(); } catch { Look = false; }
 }
 const has = (name) => !!Look && (Look.has ? Look.has(name) : true);
 
@@ -58,11 +58,12 @@ const seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 
 // Fight drawings are big, so they load when somebody's about to need one.
 // Never keeps anybody waiting: after two seconds the stand-ins go on.
-export async function want(who, foes = []) {
+export async function want(who, foes = [], area = "") {
   await loadLook();
   if (!Look || !Look.want) return;
   const names = [`fight/hero-${who}`, ...foes.map(artName)];
-  try { await Promise.race([Look.want(names), new Promise((r) => { setTimeout(r, 2000); })]); } catch { /* the stand-ins will do */ }
+  const ready = Promise.all([Look.want(names), area && Look.wantBack ? Look.wantBack(area) : 0]);
+  try { await Promise.race([ready, new Promise((r) => { setTimeout(r, 2000); })]); } catch { /* the stand-ins will do */ }
 }
 
 // How long each act runs, in ms, and what the old drawings make of it.
@@ -139,6 +140,11 @@ export function one(ctx, o, x, y) {
 /* ---------- where it's happening ---------- */
 
 const PLACE = { wick: "kingdom", desert: "desert", seaside: "seaside", cave: "cellars", forest: "forest", field: "field", halls: "halls", cellars: "cellars", dawnspire: "tower", spire: "tower", roof: "tower" };
+// Art's places move, so they're drawn fresh every frame.
+export function place(ctx, area, w, h, floor, t) {
+  if (Look && Look.backs && Look.backs[area]) { Look.back(ctx, area, t, { w, h, floor }); return; }
+  ctx.drawImage(ground(area, w, h, floor), 0, 0);
+}
 export function ground(area, w, h, floor) {
   if (Look && Look.backs && Look.backs[area]) return kept(`look${area}${w}x${h}${floor}`, () => { const c = make(w, h); Look.back(c.getContext("2d"), area, 0, { w, h, floor }); return c; });
   return kept(`back${area}${w}x${h}${floor}`, () => { if (backdrop) return stamp(backdrop(PLACE[area] || "field", w, h, floor)); const c = make(w, h); const x = c.getContext("2d"); x.fillStyle = "#9fd0e8"; x.fillRect(0, 0, w, floor); x.fillStyle = "#8fc27a"; x.fillRect(0, floor, w, h - floor); return c; });
