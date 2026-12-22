@@ -110,39 +110,53 @@ export function seenBy(p, f, less = 0) {
 
 // Shortest way from a to b, going round what's in the way, and rather
 // not through anybody's view. Returns the tiles, without the first.
+// Nearest first: a small heap.
+function push(h, o) { let i = h.length; h.push(o); while (i) { const j = (i - 1) >> 1; if (h[j][0] <= o[0]) break; h[i] = h[j]; i = j; } h[i] = o; }
+function pull(h) { const out = h[0]; const o = h.pop(); const n = h.length; if (n) { let i = 0; for (;;) { let j = i * 2 + 1; if (j >= n) break; if (j + 1 < n && h[j + 1][0] < h[j][0]) j += 1; if (h[j][0] >= o[0]) break; h[i] = h[j]; i = j; } h[i] = o; } return out; }
+const WAYS = Object.values(FACE);
+
 export function route(p, from, to, { avoid = null, near = false, foes = true, ladders = false } = {}) {
   const { w: W } = p;
-  const key = (x, y) => y * W + x;
-  const cost = new Map([[key(...from), 0]]);
-  const back = new Map();
+  const size = W * p.h;
+  const cost = new Float64Array(size).fill(Infinity);
+  const back = new Int32Array(size).fill(-1);
+  const first = from[1] * W + from[0];
+  // Whoever's standing about, once, instead of asking after each tile.
+  const taken = new Set();
+  const beasts = new Set();
+  if (foes) {
+    for (const f of p.foes) if (!f.gone && f.state !== "lurk" && !f.watcher) { taken.add(f.y * W + f.x); if (f.go > 0) taken.add(f.fy * W + f.fx); }
+    for (const o of p.people) if (!o.off) taken.add(o.y * W + o.x);
+    for (const o of p.animals || []) if (!o.off) { beasts.add(o.y * W + o.x); if (o.go > 0) beasts.add(o.fy * W + o.fx); }
+  }
+  cost[first] = 0;
   const open = [[0, from[0], from[1]]];
-  const done = (x, y) => (near ? Math.abs(x - to[0]) + Math.abs(y - to[1]) === 1 : x === to[0] && y === to[1]);
   while (open.length) {
-    let bi = 0;
-    for (let i = 1; i < open.length; i += 1) if (open[i][0] < open[bi][0]) bi = i;
-    const [c, x, y] = open.splice(bi, 1)[0];
-    if (c > cost.get(key(x, y))) continue;
-    if (done(x, y)) {
+    const [c, x, y] = pull(open);
+    const at = y * W + x;
+    if (c > cost[at]) continue;
+    if (near ? Math.abs(x - to[0]) + Math.abs(y - to[1]) === 1 : x === to[0] && y === to[1]) {
       const path = [];
-      let k = key(x, y);
-      while (back.has(k)) { path.unshift([k % W, Math.floor(k / W)]); k = back.get(k); }
+      for (let k = at; k !== first && k >= 0; k = back[k]) path.unshift([k % W, Math.floor(k / W)]);
       return path;
     }
-    for (const [dx, dy] of Object.values(FACE)) {
+    for (const [dx, dy] of WAYS) {
       const nx = x + dx;
       const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= p.h) continue;
+      const n = ny * W + nx;
+      if (cost[n] <= c + 1) continue;
       const k = tileAt(p, nx, ny);
       const end = nx === to[0] && ny === to[1];
       if (SOLID.has(k) || !joins(p, x, y, nx, ny) || ((k === "D" || (k === "L" && !ladders)) && !end)) continue;
-      if (foes && (foeAt(p, nx, ny) || personAt(p, nx, ny))) continue;
-      const nc = c + 1 + (k === "%" ? 4 : 0) + (k === "=" && boatAt(p, nx, ny) ? 1 : 0) + (avoid && avoid.has(key(nx, ny)) ? 6 : 0) + (foes && beastAt(p, nx, ny) ? 5 : 0) + 0.001 * Math.abs(dx);
-      if (nc < (cost.get(key(nx, ny)) ?? Infinity)) { cost.set(key(nx, ny), nc); back.set(key(nx, ny), key(x, y)); open.push([nc, nx, ny]); }
+      if (taken.has(n)) continue;
+      const nc = c + 1 + (k === "%" ? 4 : 0) + (k === "=" && boatAt(p, nx, ny) ? 1 : 0) + (avoid && avoid.has(n) ? 6 : 0) + (beasts.has(n) ? 5 : 0) + 0.001 * Math.abs(dx);
+      if (nc < cost[n]) { cost[n] = nc; back[n] = at; push(open, [nc, nx, ny]); }
     }
   }
   return null;
 }
 
-// Everywhere you could walk to from here, as it is now.
 export function reachable(p, from) {
   const out = new Map([[from[1] * p.w + from[0], 0]]);
   let edge = [from];
