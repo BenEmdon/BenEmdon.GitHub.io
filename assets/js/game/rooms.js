@@ -29,7 +29,7 @@ const P = (name, x, y, w = 1, h = 1, more = {}) => ({ name, x, y, w, h, ...more 
 /* ---------- home ---------- */
 
 export const HOME = {
-  look: "wick", mood: "Early sun through one window onto a set table, a made bed and a satchel on a chair. Nothing is happening and it's lovely.",
+  look: "inside", mood: "Early sun through one window onto a set table, a made bed and a satchel on a chair. Nothing is happening and it's lovely.",
   map: [
     "ooo....",
     ".......",
@@ -252,7 +252,7 @@ const RUINS = [
     floors: { below: { look: "ruins", dark: 1, sun: "r", map: [
       "###########",
       "#k#C....E.#",
-      "#G#.##.##.#",
+      "#G#.##.#..#",
       "#.........#",
       "#.,.o.o.,.#",
       "#*....../.#",
@@ -395,8 +395,8 @@ const WATER = [
     "......:......",
   ], boats: [[2, 8, "u..d.."], [4, 5, "rrr..lll.."], [9, 7, "d..u.."], [9, 2, "d..u.."], [2, 3, "u..d.."]] },
   { mood: "The whole village's washing hung between two masts, over deep green water.", map: [
-    "3.....C.....3",
-    ".,...###...,.",
+    "3...........3",
+    ".,.C.....o.,.",
     ".............",
     "~~~~~~~~~~~~~",
     "~~~~~~~~~~~~~",
@@ -494,7 +494,7 @@ export const TOWNS = {
       ".......:.......",
       ".,.....:.....,.",
     ],
-    put: [P("house", 1, 1, 3, 2, { tone: 1 }), P("house", 11, 2, 3, 2, { tone: 3 }), P("house", 1, 5, 3, 2, { tone: 0 }), P("house", 12, 8, 3, 2, { tone: 1 }), P("stall", 2, 11, 2, 1), P("lamp", 8, 9, 1, 1, { town: "seaside" }), P("boat", 9, 7, 2, 1, { tied: true })],
+    put: [P("house", 1, 1, 3, 2, { tone: 1 }), P("house", 11, 1, 3, 2, { tone: 3 }), P("house", 1, 5, 3, 2, { tone: 0 }), P("house", 12, 8, 3, 2, { tone: 1 }), P("stall", 2, 11, 2, 1), P("lamp", 8, 9, 1, 1, { town: "seaside" }), P("boat", 9, 7, 2, 1, { tied: true })],
     people: [["harbourmaster", 5, 3, "r"], ["fisher", 13, 4, "d"], ["bait-seller", 4, 11, "r"], ["net-mender", 10, 6, "l"]], spots: [[13, 10, "l"], [3, 7, "r"], [5, 9, "r"]], fish: [13, 4],
   },
 };
@@ -538,13 +538,27 @@ export const LAIRS = {
     "......:......",
     "......:......",
   ], put: [P("wreck", 0, 1, 5, 4), P("sign", 8, 8, 1, 1)] },
+  any: { mood: "A wide clear place with four tall stones and one very large somebody in the middle of it.", map: [
+    "......:......",
+    "......:......",
+    "..o.......o..",
+    ".............",
+    "......B......",
+    ".............",
+    ".,.........,.",
+    ".............",
+    "..o.......o..",
+    ".............",
+    "......:......",
+    "......:......",
+  ] },
 };
 
 /* ---------- down there: side trips ---------- */
 
 // A paper bird on the ground says there's one of these.
 export const SECRETS = {
-  soup: { name: "Somebody's House", mood: "One warm room with nobody in it, soup on the table, and a chair pulled out.", look: "home", in: "house-door", map: [
+  soup: { name: "Somebody's House", mood: "One warm room with nobody in it, soup on the table, and a chair pulled out.", look: "inside", in: "house-door", map: [
     "ooo..bb",
     ".......",
     "...b...",
