@@ -94,7 +94,7 @@ export function heap(W, H, mask, { r = 8, seed = 1, calm = 0, lift = () => 0 } =
     let l = 0.52 - u * 0.24 - v * 0.42 + lift(x, y); l = 0.46 + (l - 0.46) * (1 - m * 0.72);
     const notch = grain(x >> 1, y >> 1, seed + 5); if (notch > 0.82) l += 0.2 * (1 - m); else if (notch < 0.14) l -= 0.18 * (1 - m);
     const dn = at(x, y + 1), rt = at(x + 1, y); let q = Math.max(1, Math.min(5, 1 + Math.floor(l * 5 + half(x, y) * 0.9)));
-    if (((dn !== n && dn >= 0) || (rt !== n && rt > n)) && u + v > -0.1) q = Math.max(1, q - (m > 0.4 ? 1 : 2)); // a dark line only on the shadow side
+    if ((dn !== n && dn >= 0) || (rt !== n && rt > n)) q = Math.max(1, q - 2);
     tone[y * W + x] = q;
   }
   return tone;

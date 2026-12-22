@@ -24,30 +24,34 @@ export function room(foes, shape) {
   const b = bodies(foes);
   const wide = b.reduce((n, o) => n + o.l + o.r, 0);
   const tall = Math.max(...b.map((o) => (o.tall > 140 ? Math.min(o.tall, 160) - 24 : o.tall))); // big ones may fill the sky
-  // On a tall screen they stand behind you and may overlap a little.
-  return shape < 1.05 ? [b.length === 1 ? Math.min(195, wide * 0.94) : wide * 0.72, tall + 110] : [104 + wide * 0.86 + 10, tall + 30];
+  // On a tall screen they may overlap a little.
+  return shape < 1.05 ? [b.length === 1 ? Math.min(190, wide * 0.94) : wide * (b.length > 2 ? 0.64 : 0.72), tall + 56] : [10 + wide * 0.94, tall + 26];
 }
 
 // under: how many cells to leave below their feet for a name and a bar.
-export function layout(w, h, foes, boss = false, under = 30) {
+// Nobody else is drawn. The room belongs to them, and to whoever you've brought.
+export function layout(w, h, foes, boss = false, under = 30, pals = 0) {
   const tall = h > w * 0.95;
   const b = bodies(foes);
-  const left = tall ? 4 : Math.max(104, Math.round(w * 0.22));
+  const left = tall ? 4 : 10;
   const right = w - (tall ? 4 : 10);
   const wide = b.reduce((n, o) => n + o.l + o.r, 0);
   // Side by side if there's room, closer together if there isn't.
   const space = right - left;
   const slack = space - wide;
-  const between = b.length > 1 ? Math.min(26, slack / (b.length - 1)) : 0;
-  let x = b.length > 1 ? (slack > 0 ? right - wide - between * (b.length - 1) - (tall ? Math.max(0, slack - between * (b.length - 1)) / 2 : Math.max(0, slack - between * (b.length - 1)) * 0.35) : left) : Math.max(left, tall ? w * 0.6 - wide / 2 : left + slack * 0.6);
+  const between = b.length > 1 ? Math.min(30, slack / (b.length - 1)) : 0;
+  const all = wide + between * (b.length - 1);
+  let x = slack > 0 ? left + (space - all) * 0.5 : left;
+  if (b.length === 1 && tall) x = Math.max(left, Math.min(right - wide, w * 0.5 - wide / 2));
   if (b.length === 1 && x + wide > right) x = right - wide;
   const most = Math.max(...b.map((o) => o.tall));
-  const y = tall ? Math.max(most + 26, Math.min(Math.round(h * 0.55), h - under - 90)) : h - under - 2;
+  const y = tall ? Math.max(Math.min(most + 24, h - under - 4), Math.min(Math.round(h * 0.7), h - under - (pals ? 46 : 14))) : h - under - 2;
   const at = b.map((o, i) => { const c = x + o.l; x += o.l + o.r + between; return [Math.round(c), y - (b.length > 1 && i % 2 === 0 ? (tall ? 10 : 7) : 0)]; });
   const gap = b.length > 1 ? Math.min(...at.slice(1).map((p, i) => p[0] - at[i][0])) : 200;
-  const floor = Math.round(tall ? Math.min(h * 0.42, y - 34) : Math.min(h * 0.54, y - 30));
-  if (tall) return { tall, floor, gap, foes: at, hero: [Math.round(w * 0.19), h - 5], pals: [0.42, 0.58, 0.74, 0.9, 0.5].map((a, i) => [Math.round(w * a), h - (i === 4 ? 26 : 8 + (i % 2) * 7)]) };
-  return { tall, floor, gap, foes: at, hero: [Math.round(Math.min(w * 0.13, 70)), h - 10], pals: [0.25, 0.33, 0.41, 0.29, 0.37].map((a, i) => [Math.round(w * a), h - 10 - (i > 2 ? 22 : (i % 2) * 7)]) };
+  const floor = Math.round(tall ? Math.min(h * 0.44, y - 34) : Math.min(h * 0.54, y - 30));
+  const hero = [Math.round(w / 2), h];
+  if (tall) return { tall, floor, gap, foes: at, hero, pals: [0.14, 0.33, 0.52, 0.71, 0.88].map((a, i) => [Math.round(w * a), h - 21 - (i % 2) * 6]) };
+  return { tall, floor, gap, foes: at, hero, pals: [0.06, 0.13, 0.2, 0.27, 0.34].map((a, i) => [Math.round(w * a) + 8, h - 12 - (i % 2) * 7]) };
 }
 
 export class FightView {
@@ -81,7 +85,7 @@ export class FightView {
 
   draw(m, tick) {
     const { ctx, w, h } = this;
-    const at = layout(w, h, m.foes, m.boss, m.under);
+    const at = layout(w, h, m.foes, m.boss, m.under, m.pals.filter((o) => !o.gone).length);
     m.at = at;
     const sh = m.shake > 0 ? Math.min(6, Math.ceil(m.shake / 3)) : 0;
     const jx = sh ? Math.round(Math.sin(tick * 2.3) * sh) : 0;
@@ -100,9 +104,9 @@ export class FightView {
     if (m.water > 0) this.tide(m, tick, at);
 
     m.foes.forEach((f, i) => this.foe(m, f, i, at, tick));
-    (m.traps || []).slice(0, 6).forEach((id, i) => { const c = picture(`mini:${(CARDS[id] && CARDS[id].icon) || "snare"}`); const x = Math.round(at.hero[0] + (at.tall ? 20 : 34) + i * 15); const y = at.hero[1] - 58 - ((tick >> 5) + i) % 2; ctx.drawImage(c, x, at.tall ? y : at.hero[1] - 4 - c.height); });
+    (m.traps || []).slice(0, 6).forEach((id, i) => { const c = picture(`mini:${(CARDS[id] && CARDS[id].icon) || "snare"}`); const x = 8 + i * 15; const y = h - 6 - c.height - ((tick >> 5) + i) % 2; ctx.drawImage(c, x, y); });
     m.pals.forEach((o, i) => this.pal(o, at.pals[i] || at.pals[4], tick, i));
-    this.hero(m, at, tick);
+    this.you(m, tick);
 
     for (const b of m.beams) { // something thrown, and what it leaves behind it
       const t = 1 - b.left / b.for;
@@ -119,6 +123,7 @@ export class FightView {
       this.octx.putImageData(this.img, 0, 0);
       ctx.drawImage(this.over, 0, 0);
     }
+    if (m.line) this.line(m.line, tick);
     for (const n of m.floats) this.number(n);
     if (m.hurt > 0) { ctx.fillStyle = `rgba(201,52,60,${Math.min(0.5, m.hurt / 30).toFixed(2)})`; const e = Math.round(8 + m.hurt / 2); ctx.fillRect(-8, -8, w + 16, e + 8); ctx.fillRect(-8, h - e, w + 16, e + 8); ctx.fillRect(-8, 0, e + 8, h); ctx.fillRect(w - e, 0, e + 8, h); }
     if (m.white > 0) { ctx.globalAlpha = Math.min(0.75, m.white / 12); ctx.fillStyle = col(m.whiteKey || "bone4"); ctx.fillRect(-8, -8, w + 16, h + 16); ctx.globalAlpha = 1; }
@@ -137,7 +142,9 @@ export class FightView {
 
   foe(m, f, i, at, tick) {
     const { ctx } = this;
-    const [bx, by] = at.foes[Math.min(i, at.foes.length - 1)];
+    const [bx, wy] = at.foes[Math.min(i, at.foes.length - 1)];
+    f.stood = f.stood === undefined ? wy : f.stood + (wy - f.stood) * 0.2;
+    const by = Math.round(f.stood);
     if (f.shown === undefined) f.shown = bx;
     f.shown += (bx - f.shown) * 0.2;
     const x0 = f.shown;
@@ -154,7 +161,7 @@ export class FightView {
       if (act === "wind") push = 5 * u;
       if (act === "attack") {
         const go = (1 - Math.max(0, (u - 0.4) / 0.6)) * (u < 0.12 ? u / 0.12 : 1);
-        if (at.tall) { push = Math.max(-14, Math.min(14, (at.hero[0] - x0) / 5)) * go; lift += 20 * go; } else push = -18 * go;
+        push = Math.max(-14, Math.min(14, (at.hero[0] - x0) / 5)) * go; lift += (at.tall ? 20 : 14) * go; // out of the picture, at you
       }
       if (act === "hurt") push = 6 * (1 - u) + (u < 0.5 && (tick >> 1) % 2 ? 2 : 0);
       if (act === "ult") push = -10 * Math.sin(u * Math.PI);
@@ -188,29 +195,37 @@ export class FightView {
 
   ring(x, y, rx, ry, tick, a, b) { for (let i = 0; i < 84; i += 1) { if ((i + (tick >> 2)) % 6 === 0) continue; const z = (i / 84) * Math.PI * 2; this.rect(x + Math.cos(z) * rx, y + Math.sin(z) * ry, 2, 2, i % 5 < 3 ? a : b); } }
 
-  hero(m, at, tick) {
-    const { ctx } = this;
-    const [hx, hy] = at.hero;
-    const a = m.anim;
-    const ms = a ? a.age * 16.67 : 0;
-    const u = a ? Math.min(1, ms / (a.long || 1)) : 0;
-    const act = a ? a.act : m.hp < m.max * 0.34 ? "low" : "idle";
-    let push = 0;
-    if (act === "swing") push = 14 * Math.sin(Math.min(1, u * 1.1) * Math.PI);
-    if (act === "hurt") push = -7 * (1 - u) + (u < 0.5 && (tick >> 1) % 2 ? 2 : 0);
-    m.hx = hx;
-    m.hy = hy;
-    this.shade(hx, hy, 22);
-    const sway = a ? 0 : Math.round(Math.sin(tick / 30) * 0.7);
-    const more = { kind: "hero", id: "hero", who: m.who, gear: m.gear, neck: m.neck, act, t: a ? ms : tick * 16.67, blink: tick % 190 < 6 };
-    const tall = one(ctx, more, hx + push + sway, hy);
-    m.tall = m.tall || Math.min(120, tall);
-    if (act === "hurt" && a.age < 5) one(ctx, { ...more, tint: "red3" }, hx + push, hy);
-    if (m.lit) { const y = hy - m.tall * 0.75; for (let n = 0; n < 12; n += 1) { const v = ((tick + n * 9) % 40) / 40; this.rect(hx + 24 + Math.sin(n * 2 + tick / 9) * (5 - v * 4), y - v * 24, v < 0.5 ? 4 : 2, v < 0.5 ? 4 : 2, v < 0.3 ? "glow4" : v < 0.6 ? "ember4" : "ember2"); } this.rect(hx + 24, y, 3, 22, "bark1"); }
-    if (m.block) this.ring(hx, hy - m.tall * 0.5, 28 + Math.min(8, m.block / 4), m.tall * 0.58, tick, "ice3", "ice4");
+  // You're the one looking, so there's nobody to draw. What lands on you
+  // lands on the bottom of the picture, in the middle.
+  you(m, tick) {
+    const { w, h } = this;
+    m.hx = Math.round(w / 2);
+    m.hy = h;
+    m.tall = 56;
+    if (m.lit) for (let n = 0; n < 22; n += 1) { const v = ((tick + n * 9) % 46) / 46; this.rect((n * 47) % w, h - v * 34, v < 0.5 ? 4 : 2, v < 0.5 ? 4 : 2, v < 0.3 ? "glow4" : v < 0.6 ? "ember4" : "ember2"); }
+    if (m.block) { // a low wall of light between you and them
+      const n = 8 + Math.min(12, m.block / 2);
+      for (let x = 0; x < w; x += 1) { const y = h - n * (1 - ((x / w) * 2 - 1) ** 2 * 0.55); for (let k = 0; k < 3; k += 1) if ((x + k + (tick >> 3)) % (k ? 4 : 9)) this.rect(x, y + k * 2, 1, k ? 1 : 2, k ? "ice3" : "ice4"); }
+    }
     const me = m.me || {};
-    if (me.burn || me.chill || me.shock) this.ills({ burn: me.burn, chill: me.chill, shock: me.shock }, hx, hy, m.tall, tick);
-    if (me.power) for (let n = 0; n < Math.min(10, me.power); n += 1) { const v = ((tick + n * 11) % 50) / 50; this.rect(hx - 18 + ((n * 13) % 36), hy - v * m.tall, 2, 3, v < 0.5 ? "red3" : "red4"); }
+    for (const [n, a, b, up] of [[me.burn, "ember4", "ember2", 1], [me.chill, "ice4", "ice3", 0], [me.shock, "gold4", "purple4", 1], [me.power, "red4", "red3", 1]]) {
+      for (let i = 0; i < Math.min(14, (n || 0) * 2); i += 1) { const v = ((tick + i * 13) % 52) / 52; this.rect((i * 61 + (n || 0) * 7) % w, up ? h - v * 26 : h - 26 + v * 26, 2, 3, v < 0.5 ? a : b); }
+    }
+  }
+
+  // From the card you're holding to whoever's getting it.
+  line(l, tick) {
+    const { ctx } = this;
+    const [mx, my] = [(l.x0 + l.x1) / 2 + (l.x1 - l.x0) * 0.1, Math.min(l.y0, l.y1) - 26];
+    for (let n = 0; n <= 16; n += 1) {
+      const u = (n + (tick % 12) / 12) / 17;
+      const x = (1 - u) ** 2 * l.x0 + 2 * (1 - u) * u * mx + u * u * l.x1;
+      const y = (1 - u) ** 2 * l.y0 + 2 * (1 - u) * u * my + u * u * l.y1;
+      const z = 2 + Math.round(u * 3);
+      ctx.fillStyle = col("ink"); ctx.fillRect(Math.round(x) - z / 2 - 1, Math.round(y) - z / 2 - 1, z + 2, z + 2);
+      ctx.fillStyle = col(l.on ? l.k || "gold4" : "bone3"); ctx.fillRect(Math.round(x) - z / 2, Math.round(y) - z / 2, z, z);
+    }
+    if (l.on) for (let n = 0; n < 24; n += 1) { const z = (n / 24) * 6.283 + tick / 20; if (n % 3) this.rect(l.x1 + Math.cos(z) * 13, l.y1 + Math.sin(z) * 13, 2, 2, l.k || "gold4"); }
   }
 
   pal(o, [x, y], tick, i) {

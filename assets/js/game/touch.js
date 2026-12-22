@@ -25,6 +25,8 @@ const INDOORS = new Set(["halls", "dawnspire", "spire"]);
 
 export function nameAt(p, x, y) {
   const k = (p.t[y] || [])[x];
+  const as = p.as && p.as[y * p.w + x];
+  if (as) return k === "b" && tileAt(p, x, y) !== "b" ? null : as;
   // A row of things in a library is shelves. One on its own holds the roof up.
   if (k === "o") return INDOORS.has(p.look) && (p.t[y][x - 1] === "o" || p.t[y][x + 1] === "o") ? "bookcase" : pickOf(TALLS[p.look] || TALLS.wick, x, y);
   if (k === "b") return tileAt(p, x, y) === "b" ? pickOf(LOWS[p.look] || LOWS.wick, x, y) : null;

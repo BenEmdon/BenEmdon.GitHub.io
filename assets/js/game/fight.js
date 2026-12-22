@@ -17,6 +17,20 @@ export const FRONT = 3;
 export const RENT = 60;
 export const RAISE = 3; // turns before the torch can go up again
 
+// A whole copy, to try things on. Its luck is always the first thing in the bag.
+const PLAIN = { pick: (l) => l[0], int: () => 0, chance: () => false, shuffle: (l) => l };
+function twin(o, done = new Map(), key = "") {
+  if (key === "rng") return Object.assign(() => 0.5, PLAIN);
+  if (o === null || typeof o !== "object" || ["def", "mode", "road"].includes(key)) return o;
+  if (done.has(o)) return done.get(o);
+  if (o instanceof Set) return new Set(o);
+  if (o instanceof Map) return new Map(o);
+  const c = Array.isArray(o) ? [] : Object.create(Object.getPrototypeOf(o));
+  done.set(o, c);
+  for (const k of Object.keys(o)) c[k] = twin(o[k], done, k);
+  return c;
+}
+
 export class Fight {
   // run: { hp, max, deck, keeps, coins, step, mode, torch }.
   // how: "seen", "ambush" (you jumped out) or "lurk" (they did).
@@ -584,7 +598,9 @@ export class Fight {
     let v = n;
     if (p.echo) v = Math.max(n, Math.min(18, Math.round(this.last * 0.6)));
     if (f.def.family === "gang") v += (this.mode.tricks < 1 ? 1 : 2) * (this.alive().length - 1);
-    v = Math.round((v + f.power) * f.soft * POWER.hit[this.step] * this.mode.hit);
+    // The big one is already big: the area's extra bite only goes so far on it.
+    const bite = this.mode[f.def.boss ? "bosses" : "walkers"][this.step];
+    v = Math.round((v + f.power) * f.soft * POWER.hit[this.step] * this.mode.hit * (p.ult ? Math.min(1.25, bite) : bite));
     if (p.ult) v = Math.round(v * this.mode.ult);
     if (f.def.coat && f.raging) v = Math.round(v * (f.step % 2 === 0 ? 0.85 : 1.2));
     if (p.ult && f.quarters) v = Math.round(v * (1 - f.quarters * 0.2));
@@ -723,6 +739,20 @@ export class Fight {
   /* ---------- in words ---------- */
 
   // The plan over somebody's head: what kind, how much, and a sentence.
+  // If you ended your turn now, how much of you would be left out of it.
+  // Not a guess: the monsters' turn, played out on a copy. Only what luck
+  // decides (who a random curse picks, say) can come out differently.
+  coming() {
+    const f = twin(this);
+    f.ghost = true;
+    f.log = [];
+    const { caught } = f.run;
+    f.finish();
+    let [hits, lost] = [0, 0];
+    for (const e of f.log) { if (e.type === "turn") break; if (e.type === "ouch") { hits += e.all; lost += e.n; } }
+    return { hits, lost, last: f.over === "lost" || f.run.caught !== caught };
+  }
+
   planOf(f) {
     if (f.asleep) return { icon: "sleep", short: `${f.asleep}`, text: `${f.name} is asleep for ${f.asleep} more ${f.asleep === 1 ? "turn" : "turns"}, unless you wake it.` };
     if (f.stun) return { icon: "stun", short: "skips", text: `${f.name} skips this turn.` };

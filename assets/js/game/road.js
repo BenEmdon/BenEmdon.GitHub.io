@@ -148,7 +148,7 @@ export const SPOILS = { cards: { icon: "deck" }, coins: { icon: "coin" }, heart:
 function floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id, bend }) {
   const danger = !!NAMES[way] && !(spec.people || []).length;
   // Out of doors, the ruler comes out of it first.
-  if (bend && !spec.dark && OUT.has(spec.look || look) && !(way === "chimes" && spec.map[0].length === 15)) spec = shape(spec, bend, { exits: exits.length || 1, road: (spec.look || look) !== "seaside" && way !== "arches", shift: danger, ...(spec.shape || {}) });
+  if (bend && !spec.dark && OUT.has(spec.look || look) && !(way === "chimes" && spec.map[0].length === 15)) spec = shape(spec, bend, { exits: exits.length || 1, road: (spec.look || look) !== "seaside" && way !== "arches", shift: danger, tidy: danger && !["arches", "shore", "treetops", "barley", "chimes"].includes(way), area: spec.look || look, dense: way === "beam", ...(spec.shape || {}) });
   const turn = { l: "r", r: "l", u: "u", d: "d", "/": "\\", "\\": "/" };
   const rows = spec.map.map((r) => (flip ? [...r].reverse().map((c) => (c === "/" || c === "\\" ? turn[c] : c)).join("") : r));
   const iw = rows[0].length;
@@ -164,7 +164,7 @@ function floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id,
   const mid = (w - 1) >> 1;
   const p = {
     id, look: spec.look || look, area, way, hour, mood: spec.mood || "", name: spec.name, w, h, t, start: [mid, h - 2], stamp: 0, tick: 0,
-    dark: !!spec.dark, under: !!spec.dark, wet: !!spec.wet, grown: [], glim: false, beam: null, torchAt: null, foes: [], things: [], people: [], exits: [], links: {}, boats: [], gone: [], smashed: [], lever: 0, lamps: 0, opened: false, steps: 0, marks: {}, sun: null, eye: null, tide: null, gust: null,
+    dark: !!spec.dark, under: !!spec.dark, wet: !!spec.wet, grown: [], glim: false, beam: null, torchAt: null, foes: [], things: [], people: [], exits: [], links: {}, boats: [], as: {}, gone: [], smashed: [], lever: 0, lamps: 0, opened: false, steps: 0, marks: {}, sun: null, eye: null, tide: null, gust: null,
   };
   for (const [name, x, y, bw, bh, more] of (spec.put || []).map((o) => [o.name, o.x, o.y, o.w, o.h, o])) {
     const o = { ...more, name, x: X(x, bw), y: y + OY, w: bw, h: bh };
@@ -186,6 +186,8 @@ function floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id,
     else if (k === "E") { thing("eye"); p.eye = [x, y]; } else if (k === "/" || k === "\\") thing("mirror", { turn: k });
     else if (k === "*") { p.sun = { x, y, dir: flip ? turn[spec.sun || "d"] : spec.sun || "d", beam: !!spec.sun }; t[y][x] = "."; } else if (LINKS.includes(k)) { p.links[k] = { x, y, name: (spec.links || {})[k] || "ladder", shut: false }; t[y][x] = "L"; } else if (k === "x" || k === "B" || k === "c" || k === "9" || k === "Z" || whose(k)) { (p.marks[k] = p.marks[k] || []).push([x, y]); t[y][x] = k === "9" ? "," : k === "Z" ? ";" : "."; }
   }
+  // What the shaping put where, by name.
+  for (const [x, y, name] of spec.as || []) p.as[(y + OY) * w + X(x)] = name;
   for (const [who, x, y, dir] of spec.people || []) p.people.push({ who, x: X(x), y: y + OY, dir: "d", rest: dir ? (flip ? turn[dir] : dir) : "d" });
   if (spec.sand) p.sand = spec.sand.slice();
   if (p.sand) p.links[p.sand[1]].shut = true;
@@ -246,8 +248,8 @@ export function room(run, road, stop) {
   for (const [name, f] of Object.entries(spec.floors || {})) floors[name] = floor(f, { ...base, flip: !!stop.flip });
   if (stop.type === "home") {
     floors.house = floor(R.HOME, { ...base });
-    main.start = [main.X(4), 24 + OY];
-    link(main, "a", main.X(4), 23 + OY, "door", "house");
+    main.start = [main.X(4), 30 + OY];
+    link(main, "a", main.X(4), 29 + OY, "door", "house");
     floors.house.links.a = { x: floors.house.start[0], y: floors.house.h - 2, name: "door", to: "main", shut: false };
     floors.house.t[floors.house.h - 2][floors.house.start[0]] = "L";
     floors.house.start = [floors.house.X(4), 1 + OY];
@@ -270,10 +272,14 @@ export function room(run, road, stop) {
   if (stop.type === "danger" && road.odd === "washing") sheets(main, rng);
   if (stop.type === "danger" && road.odd === "goose" && !main.animals) { const at = spotFor(main, rng, 1, 1); if (at) main.animals = [{ who: "goose", x: at[0], y: at[1], fx: at[0], fy: at[1], go: 0, dir: "d", wait: 40 }]; }
   if (stop.type === "town") {
-    // One or two people passing through, never the same ones twice in a run.
+    // Two of them are out today, and whoever's got the job. The rest are in.
+    const job1 = { desert: "hat-seller", seaside: "harbourmaster", forest: "carpenter", field: "innkeeper" }[stop.area];
+    const others = rng.shuffle(main.people.filter((o) => o.who !== job1));
+    main.people = main.people.filter((o) => o.who === job1 || o === others[0]);
+    // One person passing through, never the same one twice in a run.
     const roam = stream(seed, "people/passing").shuffle(["witch", "peddler", "old-knight", "beekeeper", "osk"]);
     const at = rng.shuffle((spec.spots || []).slice());
-    [...roam, roam[0]].slice((stop.step - 1) * 2, stop.step * 2).slice(0, 1 + rng.int(2)).forEach((who, i) => { if (at[i]) main.people.push({ who, x: main.X(at[i][0]), y: at[i][1] + OY, dir: "d", rest: "d" }); });
+    [...roam, roam[0]].slice((stop.step - 1) * 2, stop.step * 2).slice(0, 1).forEach((who, i) => { if (at[i]) main.people.push({ who, x: main.X(at[i][0]), y: at[i][1] + OY, dir: "d", rest: "d" }); });
     const [w, job] = { desert: ["hat-seller", "cat"], seaside: ["harbourmaster", "permit"], forest: ["carpenter", "plank"], field: ["innkeeper", "goose"] }[stop.area];
     const j = main.people.find((o) => o.who === w);
     if (j) j.job = job;

@@ -23,15 +23,15 @@ export const DRAFT = ["Dear Mum, don't be cross.", "Dear Mum, I hope you're sitt
 export const HOME = {
   plate: "Yesterday's plate. Somebody's washed it.",
   baker: { call: "Morning! It's still warm!", first: ["That's ten I've made her now.", "One doesn't like to stop."], more: [["Cheese. She only likes the end bit."], ["Straight up the road and on her step. You know the way."]] },
-  queen: [["queen", "I can't wake four hundred people over a bird, dear."], ["guard", "Nine nights dark? I've had longer naps."], ["queen", "You're having one now."]],
+  queen: [["queen", "I can't wake four hundred people over a bird, dear."], ["queen", "Nine nights dark? I've had longer naps."]],
   queenMore: [["She did write. Look.", "\"Having a lovely time. Do not come. Yours, The Princess.\""], ["She's never once called herself The Princess."]],
   guardMore: [["That hill? That's always been there."], ["I'm not asleep. This is how I stand."]],
   smith: { first: ["You're going WHERE?", "Take something off the wall."], more: [["Whatever it does to you, it did to me first."], ["No refunds. Mostly because nobody's come back to ask."]] },
   pip: [["pip", "I ate the rolls. I washed the plate so you'd think she was back."], ["pip", "I believe you. I also believe in the pond man."]],
   pipMore: [["He's real. He's enormous. He's got a bell."], ["The map's right except for the bits I made up."]],
-  pipEarly: { roll: "Is that a roll? Where are you taking the roll?", bird: "You can't go yet. Nothing's happened.", bag: "You can't fight things with your hands. Ask the smith." },
+  pipEarly: { roll: "Is that a roll? Where are you taking the roll?", bird: "You can't go yet. Nothing's happened.", bag: "You can't fight things with your hands. Look on the shed wall." },
   osk: [["I'd come with you, but I've got a thing.", "The thing is that I don't want to."], ["Say hello to my sister. Say I was busy."], ["I've been standing here looking brave since breakfast."]],
-  lamp: "There's a nest in it.", sign: "DAWNSPIRE: that way. Quite far that way.", house: "They're asleep. You can hear them.", hers: "Her door. Still got her boots outside it.", palace: "Four hundred people, all asleep in there. You can hear that too.", bed: "Your bed. You've made it. Of course you've made it.", table: "Breakfast for one. You wash up.", window: "Nice day for it.", well: "You drop a penny in. After a while, something says thank you.", bakery: "Warm. Smells like every morning you've ever had.", pond: "A round pond, with four small ones along one side.",
+  lamp: "There's a nest in it.", sign: "DAWNSPIRE: that way. Quite far that way.", house: "They're asleep. You can hear them.", hers: "Her door. Still got her boots outside it.", palace: "Four hundred people, all asleep in there. You can hear that too.", bed: "Your bed. You've made it. Of course you've made it.", table: "Breakfast for one. You wash up.", window: "Nice day for it.", well: "You drop a penny in. After a while, something says thank you.", bakery: "Warm. Smells like every morning you've ever had.", pond: "It's a pond. It's got four little bays along the top, like toes.",
 };
 export const REMEMBER = {
   baker: [["You look carried."], ["Back already? I've made her another."], ["Eleven. I've stopped counting. It's eleven."]],

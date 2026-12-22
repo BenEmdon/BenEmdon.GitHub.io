@@ -19,7 +19,28 @@ const walks = (k) => WALK.has(k) || mark(k);
 const RING = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
 const SIDES = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
-export function shape(spec, rng, { exits = 1, road = true, edge = true, shift = true, grow = true } = {}) {
+// Small arrangements, each one thought about: a letter's a thing, a comma's
+// long grass. Mirrored now and then, never closer than four squares.
+const SETS = {
+  desert: [
+    { tall: true, soft: true, map: ["T.", ",,"], T: "palm" }, { tall: true, map: ["R,", " ,"], R: "bigrock" }, { soft: true, map: [",, ", " ,,"] },
+    { tall: true, map: ["T ", ".b"], T: "palm", b: "pot" }, { soft: true, map: [" ,", ",,", ", "] }, { tall: true, map: ["R"], R: "bigrock" },
+  ],
+  seaside: [
+    { tall: true, soft: true, map: ["T,", " ,"], T: "palm" }, { tall: true, map: ["R,,"], R: "rock-pink" }, { soft: true, map: [",, ", " ,,"] },
+    { map: ["b."], b: "lobster-pot" }, { soft: true, map: [",,", " ,"] }, { tall: true, map: ["R"], R: "rock-pink" },
+  ],
+  forest: [
+    { tall: true, soft: true, map: ["T ", ",,"], T: "tree-deep" }, { tall: true, map: ["T,"], T: "tree" }, { soft: true, map: [" ,,", ",, "] },
+    { map: ["b,"], b: "stump" }, { soft: true, map: [",,", ", "] }, { map: ["b"], b: "bush" },
+  ],
+  field: [
+    { tall: true, map: ["H "], H: "haystack" }, { tall: true, soft: true, map: ["T ", ",,"], T: "tree-autumn" }, { soft: true, map: [" ,,", ",, "] },
+    { tall: true, map: ["H ", ".b"], H: "haystack", b: "crate" }, { soft: true, map: [",,,", " , "] }, { tall: true, map: ["H,"], H: "haystack" },
+  ],
+};
+
+export function shape(spec, rng, { exits = 1, road = true, edge = true, shift = true, tidy = false, area = "wick", dense = false } = {}) {
   const g = spec.map.map((r) => [...r]);
   const [W, H] = [g[0].length, g.length];
   const mid = ((W + 1) >> 1) - 1;
@@ -134,8 +155,13 @@ export function shape(spec, rng, { exits = 1, road = true, edge = true, shift = 
     if (dx && dy && at(x + dx, y + dy) === "#" && at(x - dx, y - dy) !== "#" && !["C", "U", "X"].includes(at(x + dx * 2, y)) && at(x, y + dy * 2) === "#" && at(x + dx * 2, y) === "#") g[y][x] = ".";
   }
 
+  // ---- take the furniture out, and remember roughly where it was
+  const spots = [];
+  const as = [];
+  if (tidy) g.forEach((r, y) => r.forEach((k, x) => { if (k === "o" || k === "b" || k === ",") { if (!held(x, y)) spots.push([x, y, k]); r[x] = "."; } }));
+
   // ---- trees and rocks set out in pairs: each takes a step somewhere
-  if (shift) for (const [x, y] of rng.shuffle(g.flatMap((r, j) => r.map((k, i) => [i, j, k])).filter(([, , k]) => k === "o" || k === "b"))) {
+  if (shift && !tidy) for (const [x, y] of rng.shuffle(g.flatMap((r, j) => r.map((k, i) => [i, j, k])).filter(([, , k]) => k === "o" || k === "b"))) {
     if (rng() < 0.35 || held(x, y) || SIDES.some(([a, b]) => ["o", "b", "#"].includes(at(x + a, y + b)))) continue;
     const [a, b] = rng.pick([...SIDES, [1, 1], [-1, 1], [1, -1], [-1, -1]]);
     const [i, j] = [x + a, y + b];
@@ -191,12 +217,6 @@ export function shape(spec, rng, { exits = 1, road = true, edge = true, shift = 
     }
   }
 
-  // ---- grass in clumps, not dots
-  if (grow) for (const [x, y] of g.flatMap((r, j) => r.map((k, i) => [i, j, k])).filter(([, , k]) => k === "," || k === "9")) {
-    let n = RING.filter(([a, b]) => at(x + a, y + b) === ",").length;
-    for (const [a, b] of rng.shuffle(RING.slice())) { if (n >= 2) break; const [i, j] = [x + a, y + b]; if (at(i, j) === "." && !held(i, j) && (SIDES.some(([c, d]) => at(i + c, j + d) === ",") || !a || !b)) { g[j][i] = ","; n += 1; } }
-  }
-
   // ---- the road, two wide, never quite straight
   // And a bit of one to every door in a town.
   const homes = (spec.put || []).filter((o) => ["house", "bakery", "stall", "inn", "shed"].includes(o.name)).map((o) => [o.x + (o.w >> 1), o.y + o.h]).filter(([x, y]) => walks(at(x, y)));
@@ -227,5 +247,35 @@ export function shape(spec, rng, { exits = 1, road = true, edge = true, shift = 
     const side = rng() < 0.5 ? 1 : -1;
     for (const [x, y] of way) for (const [i, j] of home ? [[x, y], [x, y + 1]] : [[x, y], [x + side, y], [x, y - 1]]) if (at(i, j) === ".") g[j][i] = ":";
   }
-  return { ...spec, map: g.map((r) => r.join("")) };
+
+  // ---- and put a few things back, each one set out by hand
+  if (tidy) {
+    const put = [];
+    const gap = dense ? 3 : 4;
+    const most = Math.round((H / 12) * (dense ? 6 : 4));
+    const sets = rng.shuffle((SETS[area] || SETS.wick).slice());
+    for (const [x0, y0, k] of rng.shuffle(spots)) {
+      if (put.length >= most) break;
+      if (put.some(([a, b]) => Math.max(Math.abs(a - x0), Math.abs(b - y0)) < gap)) continue;
+      // The next one that suits: something tall where there was something tall.
+      const n = sets.findIndex((s) => (k === "o" ? s.tall : k === "," ? s.soft : true));
+      const [set] = sets.splice(n < 0 ? 0 : n, 1);
+      sets.push(set);
+      const rows = rng() < 0.5 ? set.map : set.map.map((r) => [...r].reverse().join(""));
+      let done = false;
+      for (const [dx, dy] of [[0, 0], [-1, 0], [0, -1], [1, 0], [0, 1], [-1, -1], [1, 1], [-2, 0], [2, 0]]) {
+        const cells = rows.flatMap((r, j) => [...r].map((c, i) => [x0 + dx + i, y0 + dy + j, c])).filter(([, , c]) => c !== " ");
+        if (!cells.every(([x, y]) => at(x, y) === "." && !held(x, y) && x >= 0 && y > 0 && x < W && y < H - 1)) continue;
+        const hard = cells.filter(([, , c]) => c !== ",");
+        // Room to walk all the way round anything solid.
+        if (!hard.every(([x, y]) => RING.every(([a, b]) => walks(at(x + a, y + b))))) continue;
+        for (const [x, y, c] of cells) { g[y][x] = c === "," ? "," : c === "b" ? "b" : "o"; if (c !== ",") as.push([x, y, set[c]]); }
+        put.push([x0 + dx, y0 + dy]);
+        done = true;
+        break;
+      }
+      if (!done && k === "," && at(x0, y0) === "." && !held(x0, y0)) { for (const [a, b] of [[0, 0], [1, 0], [0, 1]]) if (at(x0 + a, y0 + b) === "." && !held(x0 + a, y0 + b)) g[y0 + b][x0 + a] = ","; put.push([x0, y0]); }
+    }
+  }
+  return { ...spec, as, map: g.map((r) => r.join("")) };
 }
