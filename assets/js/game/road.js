@@ -408,7 +408,7 @@ function people(p, rng, run, stop, under = false) {
   const list = Object.keys(p.marks).filter(whose).sort();
   const far = list.filter((k) => k > "9");
   const near = list.filter((k) => k <= "9");
-  const most = under ? 9 : SIMPLE ? (stop.first && stop.step === 1 ? 2 : 3) : stop.top === undefined ? (stop.step === 1 && stop.first ? 2 : 9) : [9, 3, 4, 5, 5, 3][stop.step];
+  const most = under ? (SIMPLE ? 3 : 9) : SIMPLE ? (stop.first && stop.step === 1 ? 2 : 3) : stop.top === undefined ? (stop.step === 1 && stop.first ? 2 : 9) : [9, 3, 4, 5, 5, 3][stop.step];
   const order = [];
   while (near.length || far.length) { if (near.length) order.push(near.shift()); if (far.length) order.push(far.shift()); }
   for (const k of order) {
@@ -421,7 +421,7 @@ function people(p, rng, run, stop, under = false) {
     f.dir = (f.round[0] || "d").toLowerCase().replace(".", "d");
     f.face = f.dir;
   }
-  for (const [x, y] of p.marks[9] || []) if (rng() < 0.75) foe(p, x, y, party(rng, run.road, stop.step).slice(0, 1), rng.pick(["anvil", "heart", "coins"]), { state: "lurk", sight: 0 });
+  for (const [x, y] of p.marks[9] || []) if (rng() < 0.75 && !(SIMPLE && p.foes.length >= 4)) foe(p, x, y, party(rng, run.road, stop.step).slice(0, 1), rng.pick(["anvil", "heart", "coins"]), { state: "lurk", sight: 0 });
   // Fast asleep, on top of something good.
   for (const [x, y] of p.marks.Z || []) foe(p, x, y, party(rng, run.road, stop.step).slice(0, 1), "keep", { state: "asleep", heavy: true });
   for (const [x, y] of p.marks.x || []) foe(p, x, y, ["watcher"], null, { watcher: true, sight: 3, all: true, round: "" });

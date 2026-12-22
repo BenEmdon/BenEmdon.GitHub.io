@@ -1226,7 +1226,7 @@ export class Game {
     if (!how) return;
     this.wob = this.wob || new Map();
     this.wob.set(`${x},${y}`, [this.tick, how.move]);
-    if (name === "water") { this.rings.push([x, y, this.tick]); this.noise("splash"); return; }
+    if (name === "water") { this.rings.push([x, y, this.tick]); this.noise("plop"); return; }
     if (how.puff) this.puff(x, y - (["sway"].includes(how.move) ? 1 : 0), how.puff, how.kind === "show" ? 3 : 6);
     if (how.noise && !o) this.noise(how.noise);
   }
@@ -1247,7 +1247,7 @@ export class Game {
     if (how.far && (how.breaks ? n >= how.breaks : n === 1) && !this.quiet) C.noise(p, x, y, how.far);
     if (how.breaks && n >= how.breaks) {
       p.smashed.push(key);
-      this.noise("crumble");
+      this.noise(how.broke || "crumble");
       this.puff(x, y, how.puff, 16);
       if (luck < 0.5) { this.coins(1 + Math.floor(luck * 8)); tell(); }
       this.save();
@@ -1268,7 +1268,15 @@ export class Game {
       const [x, y] = [h.x + dx, h.y + dy];
       const name = nameAt(p, x, y);
       if (!name) continue;
-      if (name === "water") { if (chance(x + this.tick, y, 2) < 0.12) { this.rings.push([x, y, this.tick]); if (chance(x, y + this.tick, 4) < 0.4) this.noise("splash"); } } else if (TOUCH[name] && TOUCH[name].kind === "pass") { this.wob = this.wob || new Map(); if (this.tick - ((this.wob.get(`${x},${y}`) || [-99])[0]) > 60) this.nudge(x, y); }
+      if (name === "water") { if (chance(x + this.tick, y, 2) < 0.12) { this.rings.push([x, y, this.tick]); if (chance(x, y + this.tick, 4) < 0.4) this.noise("plop"); } } else if (TOUCH[name] && TOUCH[name].kind === "pass") { this.wob = this.wob || new Map(); if (this.tick - ((this.wob.get(`${x},${y}`) || [-99])[0]) > 60) this.nudge(x, y); }
+    }
+    // Washing you brush past, a pot you clip.
+    for (const o of p.things) {
+      if (o.off || !TOUCH[o.name] || TOUCH[o.name].kind !== "pass" || o.name === "nest") continue;
+      if (h.x < o.x - 1 || h.x > o.x + (o.w || 1) || Math.abs(h.y - o.y) > 1) continue;
+      this.wob = this.wob || new Map();
+      this.wob.set(`${o.x},${o.y}`, [this.tick, TOUCH[o.name].move]);
+      if (this.tick - (o.brushed || -99) > 40) { o.brushed = this.tick; this.noise(TOUCH[o.name].noise); }
     }
   }
 

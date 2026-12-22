@@ -104,6 +104,22 @@ export function walk(room, { torch = true } = {}) {
   return seen;
 }
 
+// How much there is to look at in one screenful. The calm is the point.
+const MOST = { people: 3, foes: 4, things: 14 };
+const SHELVES = new Set(["halls", "cellars", "dawnspire"]);
+function crowd({ floors, stop }) {
+  if (!Road.SIMPLE) return;
+  for (const [n, p] of Object.entries(floors)) {
+    const all = [...p.people.map((o) => [o.x, o.y, "people"]), ...p.foes.map((o) => [o.x, o.y, "foes"]), ...p.things.map((o) => [o.x, o.y, "things"])];
+    if (!SHELVES.has(p.look) && p.look !== "inside") p.t.forEach((r, y) => r.forEach((k, x) => { if (k === "o" || k === "b") all.push([x, y, "things"]); }));
+    for (let y = 0; y <= Math.max(0, p.h - 14); y += 1) for (let x = 0; x <= Math.max(0, p.w - 11); x += 1) {
+      const c = { people: 0, foes: 0, things: 0 };
+      for (const [a, b, k] of all) if (a >= x && a < x + 11 && b >= y && b < y + 14) c[k] += 1;
+      for (const k of Object.keys(MOST)) if (c[k] > MOST[k]) say(`${stop.area} ${stop.way || stop.type} map ${stop.map}/${n}: ${c[k]} ${k} in one screenful`, "crowd");
+    }
+  }
+}
+
 const many = Number(process.argv[2]) || 300;
 let rooms = 0;
 let secrets = 0;
@@ -120,6 +136,7 @@ for (let i = from; i < from + many; i += 1) {
     if (stop.secret) secrets += 1;
     shapes.add(`${stop.type}${stop.area}${stop.way}${stop.map}${stop.top ?? ""}${stop.flip}${stop.byway ?? ""}`);
     walk(r);
+    crowd(r);
   }
 }
 console.log(`${many} roads, ${rooms} rooms, ${shapes.size} different ones, ${secrets} side trips`);
