@@ -128,10 +128,10 @@ export const Look = {
     const all = [...lights]; for (const q of room.things || []) { const e = GLOW[q.name]; if (e && (!e.act || (q.act || "lit") === e.act)) { const s = place(q); all.push({ x: s.x, y: s.y - e.up, r: e.r, c: e.c }); } }
     if (dark) {
       const m = (g.dark ||= canvas(W, h)), x = m.getContext("2d"); x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, W, h); x.fillStyle = "rgba(12,10,34," + (dark === true ? 0.88 : dark) + ")"; x.fillRect(0, 0, W, h); x.globalCompositeOperation = "destination-out";
-      for (const l of all) for (const [k, a] of [[1, 0.3], [0.86, 0.4], [0.7, 0.6], [0.5, 1]]) { x.fillStyle = `rgba(0,0,0,${a})`; disc(x, l.x, l.y, l.r * k + Math.sin(t / 160 + k * 9) * 1.2); }
+      for (const l of all) for (const [k, a] of [[1, 0.22], [0.9, 0.3], [0.78, 0.45], [0.64, 0.7], [0.5, 1]]) { x.fillStyle = `rgba(0,0,0,${a})`; disc(x, l.x, l.y, l.r * k + Math.sin(t / 160 + k * 9) * 1.2); }
       ctx.drawImage(m, 0, 0);
     }
-    if ((H && room.hour !== "day") || dark) { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) for (const [k, a] of [[1, 0.035], [0.8, 0.04], [0.6, 0.05], [0.38, 0.06]]) { ctx.fillStyle = (l.c || "rgba(255,176,84,A)").replace("A", a); disc(ctx, l.x, l.y, l.r * k + Math.sin(t / 170 + k * 7) * 0.8); } ctx.restore(); }
+    if ((H && room.hour !== "day") || dark) { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.c || l.r > 60) for (const [k, a] of [[1, 0.035], [0.8, 0.04], [0.6, 0.05], [0.38, 0.06]]) { ctx.fillStyle = (l.c || "rgba(255,176,84,A)").replace("A", a); disc(ctx, l.x, l.y, l.r * k + Math.sin(t / 170 + k * 7) * 0.8); } ctx.restore(); }
   },
   // Backdrops for fights and scenes: painted 520 x 320 with the floor line at 190. Any window up to that size gets a cut from the middle.
   // o: { w, h, floor } is the window, and where the ground should start in it.
@@ -168,7 +168,7 @@ for (const n in BACKS) Look.backs[n] = (ctx, t, { w, h, floor }) => {
   const ox = Math.round((w - 520) / 2), oy = Math.round(floor - 190);
   if (oy > 0) { ctx.fillStyle = top["back-" + n]; ctx.fillRect(0, 0, w, oy); }
   ctx.drawImage(im, ox, oy);
-  if (w > 520 || oy + 320 < h) { if (oy + 320 < h) ctx.drawImage(im, 0, 300, 520, 20, ox, oy + 320, 520, h - oy - 320); if (w > 520) { ctx.drawImage(im, 0, 0, 4, 320, 0, oy, ox + 1, 320); ctx.drawImage(im, 516, 0, 4, 320, ox + 519, oy, ox + 1, 320); } }
+  if (w > 520 || oy + 320 < h) { for (let y = oy + 320; y < h; y += 80) ctx.drawImage(im, 0, 236, 520, 80, ox, y, 520, 80); if (w > 520) { ctx.drawImage(im, 0, 0, 4, 320, 0, oy, ox + 1, 320); ctx.drawImage(im, 516, 0, 4, 320, ox + 519, oy, ox + 1, 320); } }
   const dot = (x, y, c, a = 1, b = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x) + ox + 100, Math.round(y) + oy + 74, a, b); };
   LIFE[n](dot, t / 1000);
 };
