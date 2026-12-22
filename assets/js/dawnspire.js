@@ -35,18 +35,21 @@ const painted = () => game.mode === "title" || !!game.cut;
 let was = null;
 const fit = () => {
   was = painted();
-  const [w, h] = [stage.clientWidth, stage.clientHeight];
-  if (!w || !h) return;
-  game.ui.wide = w;
-  game.ui.tall = h;
+  // The dot's size comes from the whole page, never from what the bar leaves: the bar is
+  // made of dots too, and the two would keep nudging each other.
+  let [w, h] = [root.clientWidth, root.clientHeight];
+  if (!w || !h || !stage.clientHeight) return;
   const dpr = window.devicePixelRatio || 1;
   // A big window shows more of the place, not bigger dots: about a whole room.
   const big = w > 900 && h > 600 && !was;
   const n = Math.max(1, big ? Math.max(Math.ceil((w * dpr) / 584), Math.floor(Math.min((w * dpr) / 352, (h * dpr) / 256))) : Math.floor(Math.min((w * dpr) / 176, (h * dpr) / 192)));
-  const [vw, vh] = [Math.ceil((w * dpr) / n), Math.ceil((h * dpr) / n)];
   const scale = n / dpr;
   // The words are made of the same dots. A fight has its own, so they come back after it.
   if (!root.querySelector(".lf") && root.style.getPropertyValue("--d") !== `${scale}px`) kit(root, { k: n });
+  [w, h] = [stage.clientWidth, stage.clientHeight];
+  game.ui.wide = w;
+  game.ui.tall = h;
+  const [vw, vh] = [Math.ceil((w * dpr) / n), Math.ceil((h * dpr) / n)];
   if (game.view.w === vw && game.view.h === vh && game.ui.scale === scale) return;
   game.view.size(vw, vh);
   game.ui.scale = scale;

@@ -133,7 +133,8 @@ export class Game {
     this.ui.shut();
     this.fade = this.fadeGoal = 16;
     this.enter(this.road.rows[0][0], true);
-    this.dry().then(() => this.fadeTo(0));
+    // The picture you leave home on is painted now, while it's dark, not when you step out of the gate.
+    this.dry().then(() => { if (this.view.warm) this.view.warm(); this.fadeTo(0); });
     this.wake();
   }
 

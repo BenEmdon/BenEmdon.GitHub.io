@@ -58,6 +58,7 @@ const LINK = { ladder: "ladder", roof: "buried-roof", door: "door", well: "well"
 
 const keep = (p, key, value) => Object.defineProperty(p, key, { value, enumerable: false, configurable: true, writable: true });
 
+const LAPS = [0.3, 0.7, 1.1, 1.5]; // how far up the sand the sea gets between waves
 const dusk = []; // the dark coming in, a dot at a time
 
 export class MapView {
@@ -123,7 +124,15 @@ export class MapView {
   }
 
   // Paint it before anybody's looking, so walking in doesn't stutter.
-  ready(p, now = false) { return Promise.all([Look.prepare(this.room(p), now), p.tide ? Look.prepare(this.room(p, true), now) : null]); }
+  ready(p, now = false) {
+    const dry = Promise.all([Look.prepare(this.room(p), now), p.tide ? Look.prepare(this.room(p, true), now) : null]);
+    if (!p.tide || !p.tide.surf || p.floods) return dry;
+    // The edge of the sea has four pictures. One at a time, with a breath between.
+    return dry.then(async () => { for (const at of LAPS) { if (!p.seen || !p.seen2) return; this.flood(p, at); await new Promise((r) => { setTimeout(r, now ? 0 : 60); }); } });
+  }
+
+  // The title picture at this window's size, ready for when it's wanted.
+  warm() { const c = document.createElement("canvas"); c.width = this.w; c.height = this.h; Look.title(c.getContext("2d"), 0, { w: c.width, h: c.height }); }
 
   // A room you've left: its paint can go.
   forget(p) { for (const key of ["seen", "seen2", "seenNext", "seen2Next"]) if (p[key]) { Look.forget(p[key]); keep(p, key, null); } }
@@ -168,16 +177,31 @@ export class MapView {
       if (!order && Look.has(`prop/${name}`)) room.things.push({ name: `prop/${name}`, x: x + PX + sx / T, y: y + PY + sy / T, w: tw, h: th, act, ...o });
       else put(`prop/${Look.has(`prop/${name}`) ? name : id}`, Math.round((x + PX + tw / 2) * T) + sx, Y(y + th - 1) + sy, { act, t, frame: act === "open" || act === "on" || act === "lit" ? 1 : 0, ...o }, order);
     };
+    // Walls, walks and steps never move, so a row of them is painted once and kept.
+    if (!p.built || p.built.stamp !== room.stamp) keep(p, "built", { stamp: room.stamp, rows: new Map() });
+    const rows = new Map();
+    const built = (y, z, how, x, ...more) => { const key = `${y},${z}`; if (!rows.has(key)) rows.set(key, [y, z, []]); rows.get(key)[2].push([how, x, more]); };
     for (let y = 0; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) {
       const k = p.t[y][x];
-      if (k === "o" || k === "b") { const n = nameAt(p, x, y); if (n) thing(n, x, y, 1, 1, null, { gx: x, gy: y }); } else if (k === "K") list.push({ y: Y(y), z: 0, paint: () => Stand.wall(ctx, (x + PX) * T, (y + PY) * T, p, x, y) });
-      else if (k === "I" && p.way === "treetops") list.push({ y: Y(y), z: p.t[y + 1][x] === "A" ? -2 : -13, paint: () => Stand.climb(ctx, (x + PX) * T, (y + PY) * T, p, x, y) });
-      else if (k === "I") list.push({ y: Y(y), z: p.way === "arches" && p.t[y + 1][x] === "A" ? -2 : -13, paint: () => Stand.steps(ctx, (x + PX) * T, (y + PY) * T, p, x, y, p.way === "arches" ? "stone" : "pink") });
-      else if (k === "A") list.push({ y: Y(y), z: 6, paint: () => (p.way === "treetops" ? Stand.deck : Stand.walk)(ctx, (x + PX) * T, (y + PY) * T, p, x, y) });
+      if (k === "o" || k === "b") { const n = nameAt(p, x, y); if (n) thing(n, x, y, 1, 1, null, { gx: x, gy: y }); } else if (k === "K") built(y, 0, Stand.wall, x);
+      else if (k === "I" && p.way === "treetops") built(y, p.t[y + 1][x] === "A" ? -2 : -13, Stand.climb, x);
+      else if (k === "I") built(y, p.way === "arches" && p.t[y + 1][x] === "A" ? -2 : -13, Stand.steps, x, p.way === "arches" ? "stone" : "pink");
+      else if (k === "A") built(y, 6, p.way === "treetops" ? Stand.deck : Stand.walk, x);
       else if (p.grown.includes(k)) thing("bramble", x, y, 1, 1, null, { gx: x, gy: y });
       else if ("pqyz".includes(k)) put("prop/thorns", X(x), Y(y), { gx: x, gy: y }, -14);
       else if (k === "G" || (!p.wet && (k === "1" || k === "2"))) thing("gate", x, y, 1, 1, tileAt(p, x, y) === "G" ? "shut" : "open");
     }
+    for (const [key, [y, z, tiles]] of rows) list.push({ y: Y(y), z, paint: () => {
+      let c = p.built.rows.get(key);
+      if (!c) {
+        c = document.createElement("canvas");
+        c.width = (p.w + 4) * T; c.height = T * 5;
+        const x2 = c.getContext("2d");
+        for (const [how, x, more] of tiles) how(x2, (x + 2) * T, T * 3, p, x, y, ...more);
+        p.built.rows.set(key, c);
+      }
+      ctx.drawImage(c, (PX - 2) * T, (y + PY - 3) * T);
+    } });
     // Out past the edge, where nobody goes, something's still growing.
     for (const [name, x, y] of this.beyond(p)) thing(name, x, y, 1, 1, null, { gx: x + 40, gy: y + 40 });
     if (p.chimes) for (const e of p.exits) put("prop/chime", X(e.x), Y(e.y) - 2, { up: 6, act: e.rings ? "swinging" : "still", t: e.rings ? t : 0, frame: e.rings ? undefined : 0, flip: e.rings && Math.floor(tick / 14) % 2 === 0 }, 8);
@@ -233,7 +257,7 @@ export class MapView {
     }
     if (g.bird) put("prop/bird", g.bird.x + PX * T, g.bird.y + PY * T, { flip: g.bird.vx > 0, frame: Math.floor(tick / 6) % 2 }, 60);
 
-    Look.scene(ctx, room, t, list, { floor: () => { this.under(g, p, tick); if (p.look === "inside") this.walls(p); else if (CASTLE[p.look]) this.castle(p, t); this.water(p, t); this.sights(g, p, tick); this.beam(p, tick); this.going(g, tick); }, lights: this.lights(g, p, tick) });
+    Look.scene(ctx, room, t, list, { top: PY * T + cy, end: PY * T + cy + h, floor: () => { this.under(g, p, tick); if (p.look === "inside") this.walls(p); else if (CASTLE[p.look]) this.castle(p, t); this.water(p, t); this.sights(g, p, tick); this.beam(p, tick); this.going(g, tick); }, lights: this.lights(g, p, tick) });
 
     // Behind a tree you can still make yourself out.
     if (!hero.off && !hero.up && [1, 2].some((d) => [-1, 0, 1].some((e) => tileAt(p, hero.x + e, hero.y + d) === "o" && (d === 1 || !e)))) {
@@ -372,7 +396,7 @@ export class MapView {
   // Between waves the edge still comes and goes, and the wet sand shines.
   lap(p, t) {
     const { ctx } = this;
-    if (p.tide.level <= 0 && p.tide.state !== "in") ctx.drawImage(this.flood(p, [0.3, 0.7, 1.1, 1.5][Math.round(1.5 + Math.sin(t / 900) * 1.5)]), PX * T, PY * T);
+    if (p.tide.level <= 0 && p.tide.state !== "in") ctx.drawImage(this.flood(p, LAPS[Math.round(1.5 + Math.sin(t / 900) * 1.5)]), PX * T, PY * T);
     ctx.fillStyle = "rgba(255,255,246,.8)";
     for (const [k, d] of p.tide.far) if (d === 1 && grain(k % p.w, Math.floor(k / p.w), 41) < 0.6) {
       const [x, y] = [k % p.w, Math.floor(k / p.w)];
@@ -393,11 +417,19 @@ export class MapView {
       for (let q = 0; q < 2; q += 1) { const was = m.map((r) => r.slice()); m.forEach((r, y) => r.forEach((v, x) => { let [sum, by] = [0, 0]; for (let j = -1; j <= 1; j += 1) for (let i = -1; i <= 1; i += 1) { const o = (was[y + j] || [])[x + i]; if (o === undefined) continue; const w = (i ? 1 : 2) * (j ? 1 : 2); sum += o * w; by += w; } r[x] = sum / by; })); }
       const f = new Float32Array(W * H);
       const get = (x, y) => m[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))];
-      for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
-        const [gx, gy] = [(x + 0.5) / T - 0.5, (y + 0.5) / T - 0.5];
-        const [i, j] = [Math.floor(gx), Math.floor(gy)];
-        const [u, v] = [gx - i, gy - j];
-        f[y * W + x] = (get(i, j) * (1 - u) + get(i + 1, j) * u) * (1 - v) + (get(i, j + 1) * (1 - u) + get(i + 1, j + 1) * u) * v + Math.sin(x / 9 + y / 13) * 0.16 + Math.sin(y / 7 - x / 17) * 0.12;
+      const [lefts, us] = [new Int16Array(W), new Float32Array(W)];
+      for (let x = 0; x < W; x += 1) { const gx = (x + 0.5) / T - 0.5; lefts[x] = Math.floor(gx) + 1; us[x] = gx - Math.floor(gx); }
+      const [over, below] = [new Float32Array(p.w + 2), new Float32Array(p.w + 2)];
+      for (let y = 0; y < H; y += 1) {
+        const gy = (y + 0.5) / T - 0.5;
+        const row = Math.floor(gy);
+        const v = gy - row;
+        for (let q = 0; q < p.w + 2; q += 1) { over[q] = get(q - 1, row); below[q] = get(q - 1, row + 1); }
+        for (let x = 0; x < W; x += 1) {
+          const a = lefts[x];
+          const u = us[x];
+          f[y * W + x] = (over[a] * (1 - u) + over[a + 1] * u) * (1 - v) + (below[a] * (1 - u) + below[a + 1] * u) * v + Math.sin(x / 9 + y / 13) * 0.16 + Math.sin(y / 7 - x / 17) * 0.12;
+        }
       }
       p.floods.far = f;
       if (p.tide.surf) p.floods.low = Look.ground(this.room(p)).getContext("2d", { willReadFrequently: true }).getImageData(PX * T, PY * T, W, H).data;
@@ -407,21 +439,22 @@ export class MapView {
     c.width = W; c.height = H;
     const x2 = c.getContext("2d");
     const img = x2.createImageData(W, H);
+    const out = new Uint32Array(img.data.buffer);
     const { far, deep, low } = p.floods;
     const line = at / 3 + 0.5;
+    const ink = (r, g, b) => (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
+    const [WET, WETTER, FOAM, SHALLOW, SEA] = [ink(216, 176, 124), ink(204, 160, 112), ink(244, 252, 250), ink(150, 214, 228), ink(36, 112, 180)];
     for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
       const k = y * W + x;
       const d = line - far[k];
-      const tile = p.t[y >> 4][x >> 4];
-      if (tile === "#") continue;
+      if (d < -1.4 || p.t[y >> 4][x >> 4] === "#") continue;
+      const o = k * 4;
       if (d < 0) {
         // Any corner of the sea that pokes out past the curve is wet sand instead.
-        if (low && low[k * 4 + 2] > low[k * 4] - 24 && d > -1.4) img.data.set((x + y) % 2 ? [216, 176, 124, 255] : [204, 160, 112, 255], k * 4);
-        continue;
-      }
-      const foam = d < 0.1 || (d > 0.24 && d < 0.3 && (x + (y >> 1)) % 11 < 7);
-      const [r, g, b] = foam ? [244, 252, 250] : d < 0.24 && (x + y) % 2 ? [150, 214, 228] : deep[k * 4] > deep[k * 4 + 2] - 30 ? [36, 112, 180] : [deep[k * 4], deep[k * 4 + 1], deep[k * 4 + 2]];
-      img.data.set([r, g, b, 255], k * 4);
+        if (low && low[o + 2] > low[o] - 24) out[k] = (x + y) % 2 ? WET : WETTER;
+      } else if (d < 0.1 || (d > 0.24 && d < 0.3 && (x + (y >> 1)) % 11 < 7)) out[k] = FOAM;
+      else if (d < 0.24 && (x + y) % 2) out[k] = SHALLOW;
+      else out[k] = deep[o] > deep[o + 2] - 30 ? SEA : ink(deep[o], deep[o + 1], deep[o + 2]);
     }
     x2.putImageData(img, 0, 0);
     p.floods.set(at, c);

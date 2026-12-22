@@ -50,7 +50,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-name--road { position: absolute; z-index: 5; left: 0; right: 0; top: 14%; pointer-events: none; }
 
 .kit .dw-sound { position: absolute; z-index: 6; right: calc(var(--d) * 4); top: calc((var(--d) * 4) + env(safe-area-inset-top)); color: #cfd6ff; }
-.dw-home { display: inline-block; margin-top: calc(var(--d) * 6); padding: calc(var(--d) * 1) calc(var(--d) * 2); color: var(--cream); text-decoration: none; }
+.dw-home { display: inline-block; margin-top: calc(var(--d) * 6); padding: calc(var(--d) * 1) calc(var(--d) * 2); color: var(--cream); text-decoration: none; background: #161a4e; text-shadow: none; }
 .dw-home:hover, .dw-home:focus-visible { color: #ffd98a; }
 .dw:has(.lf) .dw-sound { display: none; }
 
@@ -74,7 +74,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-sheet.is-title .dw-sheet__in { position: absolute; left: var(--tx, 50%); top: var(--ty, 40%); width: min(calc(var(--d) * 140), calc(100% - (var(--d) * 16))); transform: translateX(-50%); }
 .dw-list { display: flex; flex-direction: column; align-items: center; gap: calc(var(--d) * 4); margin-top: calc(var(--d) * 6); }
 .is-title .dw-list { margin-top: 0; align-items: stretch; }
-.is-title .lf-btn { justify-content: space-between; padding: 0 calc(var(--d) * 6) calc(var(--d) * 1); }
+.is-title .lf-btn { flex-direction: column; gap: 0; padding: calc(var(--d) * 1) calc(var(--d) * 6) calc(var(--d) * 2); }
 .is-title .lf-btn small { font: calc(var(--d) * 10)/calc(var(--d) * 10) "Dawnspire Small", monospace; }
 .dw-hint { margin-top: calc(var(--d) * 6) !important; color: #cfd6ff; }
 .dw-big { font: calc(var(--d) * 12)/calc(var(--d) * 15) "Dawnspire Big", monospace; text-wrap: balance; }
