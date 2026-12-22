@@ -8,6 +8,7 @@
   picture, square by square.
 */
 
+import { push, pull } from "./castle.js?v=k3";
 import { nameAt } from "./touch.js?v=k3";
 
 const SHUT = new Set(["#", "o", "b", "~", "S", "X", "H", "K"]);
@@ -23,7 +24,8 @@ export const OVER = {
   house: wide(3, 2), bakery: wide(3, 2), stall: wide(2, 1), inn: wide(4, 3), shed: wide(2, 2), palace: wide(5, 3), gatehouse: [...wide(3, 2), [0, 3], [2, 3]], door: [[0, 1]],
 };
 
-export function footing(p, { hide = true, road = false } = {}) {
+// Everything at once, or a piece at a time with a breath in between (road.js).
+export function* footing(p, { hide = true, road = false } = {}) {
   const { w: W, h: H, t } = p;
   const at = (x, y) => (t[y] && t[y][x]) || "#";
   const opens = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !SHUT.has(at(x, y));
@@ -68,40 +70,54 @@ export function footing(p, { hide = true, road = false } = {}) {
   // One step, without climbing up the side of a wall.
   const steps = (x, y, a, b) => opens(a, b) && ((at(x, y) === "A") === (at(a, b) === "A") || at(x, y) === "I" || at(a, b) === "I");
   const four = (x, y) => [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]];
-  // Up on a wall and down beside it aren't the same place, except where there are steps.
-  const block = (x, y) => { const c = four(x, y); if (!c.every(([a, b]) => opens(a, b))) return false; const k = c.map(([a, b]) => at(a, b)); return !k.includes("A") || k.every((q) => q === "A" || q === "I"); };
   const of = (x, y) => [[x, y], [x - 1, y], [x, y - 1], [x - 1, y - 1]];
+  // Up on a wall and down beside it aren't the same place, except where there are steps.
+  // The squares of a block of four, as steps from its top left one.
+  const Q = [0, 1, W, W + 1];
+  const S4 = [W, 1, -1, -W];
+  const NEW = [[W, W + 1], [1, W + 1], [0, W], [0, 1]]; // the two it gains going each way
+  const blocks = () => {
+    const out = new Uint8Array(W * H);
+    const kind = new Uint8Array(W * H); // 1 open, 2 up on a wall, 3 steps
+    for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) { const k = t[y][x]; kind[y * W + x] = SHUT.has(k) ? 0 : k === "A" ? 2 : k === "I" ? 3 : 1; }
+    for (let y = 0; y < H - 1; y += 1) for (let x = 0; x < W - 1; x += 1) {
+      const n = y * W + x;
+      const [a, b, c, d] = [kind[n], kind[n + 1], kind[n + W], kind[n + W + 1]];
+      if (a && b && c && d) { const up = a === 2 || b === 2 || c === 2 || d === 2; out[n] = !up || (a > 1 && b > 1 && c > 1 && d > 1) ? 1 : 0; }
+    }
+    return out;
+  };
   // Every block of four you can get to from the way in, a square at a time.
   const held = () => {
-    const first = of(...p.start).find(([a, b]) => block(a, b));
+    const B = blocks();
     const seen = new Set();
+    const first = of(...p.start).find(([a, b]) => a >= 0 && b >= 0 && B[b * W + a]);
     if (!first) return seen;
-    const edge = [first];
     seen.add(first[1] * W + first[0]);
-    while (edge.length) { const [a, b] = edge.pop(); for (const [c, d] of SIDES) { const k = (b + d) * W + a + c; if (a + c >= 0 && !seen.has(k) && block(a + c, b + d)) { seen.add(k); edge.push([a + c, b + d]); } } }
+    for (const n of seen) for (let i = 0; i < 4; i += 1) { const k = n + S4[i]; if (B[k]) seen.add(k); }
     return seen;
   };
   // The cheapest way for somebody two wide to get to one of these blocks.
   const dig = (goals, most) => {
-    const from = of(...p.start);
-    const cost = new Map();
-    const back = new Map();
-    const open = [];
-    const sum = (x, y) => four(x, y).reduce((n, [a, b]) => n + price(a, b), 0);
-    for (const [a, b] of from) { const c = sum(a, b); if (c < Infinity) { cost.set(b * W + a, c); open.push([c, a, b]); } }
+    const P = new Float64Array(W * H);
+    for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) P[y * W + x] = price(x, y);
+    const inside = (n) => n >= 0 && n % W < W - 1 && n < W * (H - 1);
+    const cost = new Float64Array(W * H).fill(Infinity);
+    const back = new Int32Array(W * H).fill(-1);
+    const heap = [];
+    const start = (n) => { if (!inside(n)) return; let c = 0; for (const q of Q) c += P[n + q]; if (c < Infinity) { cost[n] = c; push(heap, [c, n]); } };
+    for (const [a, b] of of(...p.start)) if (a >= 0 && b >= 0) start(b * W + a);
     const want = new Set(goals.map(([a, b]) => b * W + a));
-    while (open.length) {
-      let q = 0;
-      for (let i = 1; i < open.length; i += 1) if (open[i][0] < open[q][0]) q = i;
-      const [c, x, y] = open.splice(q, 1)[0];
-      if (c > cost.get(y * W + x)) continue;
+    while (heap.length) {
+      const [c, n] = pull(heap);
+      if (c > cost[n]) continue;
       if (c > most) return false;
-      if (want.has(y * W + x)) { for (let k = y * W + x; k !== undefined; k = back.get(k)) for (const [a, b] of four(k % W, Math.floor(k / W))) clear(a, b); return true; }
-      for (const [a, b] of SIDES) {
-        const [i, j] = [x + a, y + b];
-        const now = four(x, y).map(String);
-        const n = c + 0.01 + four(i, j).filter((s) => !now.includes(String(s))).reduce((m, [e, f]) => m + price(e, f), 0);
-        if (n < (cost.get(j * W + i) ?? Infinity)) { cost.set(j * W + i, n); back.set(j * W + i, [y * W + x][0]); open.push([n, i, j]); }
+      if (want.has(n)) { for (let k = n; k >= 0; k = back[k]) for (const q of Q) clear((k + q) % W, Math.floor((k + q) / W)); return true; }
+      for (let i = 0; i < 4; i += 1) {
+        const k = n + S4[i];
+        if (!inside(k)) continue;
+        const m = c + 0.01 + P[k + NEW[i][0]] + P[k + NEW[i][1]];
+        if (m < cost[k]) { cost[k] = m; back[k] = n; push(heap, [m, k]); }
       }
     }
     return false;
@@ -113,7 +129,7 @@ export function footing(p, { hide = true, road = false } = {}) {
     ...p.people, ...Object.values(p.marks).flat().map(([x, y]) => ({ x, y, on: true })),
     ...t.flatMap((r, y) => r.map((k, x) => ({ x, y, k, on: true })).filter((o) => o.k === "I" || o.k === "=")),
   ];
-  const widen = () => {
+  const widen = function* widen() {
     let seen = held();
     for (const o of wanted()) {
       let goals;
@@ -128,7 +144,7 @@ export function footing(p, { hide = true, road = false } = {}) {
         const step = o.on ? [] : front.flatMap(([x, y]) => SIDES.map(([a, b]) => [x + a, y + b])).filter(([x, y]) => opens(x, y));
         goals = [...front, ...step].flatMap(([x, y]) => of(x, y));
       }
-      if (!goals.some(([a, b]) => seen.has(b * W + a)) && dig(goals, 60)) seen = held();
+      if (!goals.some(([a, b]) => seen.has(b * W + a)) && dig(goals, 60)) { seen = held(); yield; }
     }
   };
   // Little nooks nobody could turn round in fill up with whatever's next to them.
@@ -198,16 +214,16 @@ export function footing(p, { hide = true, road = false } = {}) {
       }
     }
   };
-  widen(); move();
-  for (let i = 0; i < 6 && tidy(); i += 1);
+  yield; yield* widen(); move(); yield;
+  for (let i = 0; i < 6 && tidy(); i += 1) yield;
 
   // ---- behind a roof, or up under a tree, is nowhere to be
   if (hide) {
     const cover = (name, x, y, who) => { for (const [i, up] of OVER[name] || []) { const [a, b] = [x + i, y - up]; if (b > 1 && [".", ",", ":", ";", "="].includes(at(a, b)) && ![...p.people, ...(p.animals || [])].some((o) => o.x === a && o.y === b)) { t[b][a] = at(a, b) === "=" ? "H" : "X"; if (who !== undefined) lid.set(b * W + a, who); } } };
     for (const o of p.things) cover(o.name, o.x, o.y + o.h - 1);
     for (let y = 2; y < H; y += 1) for (let x = 0; x < W; x += 1) if (t[y][x] === "o") cover(nameAt(p, x, y), x, y, y * W + x);
-    widen(); move();
-    for (let i = 0; i < 6 && tidy(); i += 1);
+    yield; yield* widen(); move(); yield;
+    for (let i = 0; i < 6 && tidy(); i += 1) yield;
   }
   // ---- a hedge that shuts behind you is only fun if there's another way on
   for (const pair of ["pq", "yz"]) {
