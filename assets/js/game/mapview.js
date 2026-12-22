@@ -105,6 +105,7 @@ export class MapView {
     const x = Math.round((PX + p.w / 2) * T);
     const y = (PY + 1) * T - 2;
     const base = room;
+    if (Look.has("prop/tower")) return { name: "prop/tower", x, y, z: 1 - y };
     return { name: null, x, y: 1, z: 0, paint: (ctx) => {
       const box = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y - b, w, h); };
       box("#3c3458", -wide - 1, n, wide * 2 + 2, n); box("#6c6090", -wide, n - 1, wide * 2, n - 1); box("#8c80ac", -wide, n - 1, Math.ceil(wide * 0.7), n - 1);
