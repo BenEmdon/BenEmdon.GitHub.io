@@ -16,6 +16,26 @@ import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds } from "./ca
 
 // Ground painted past the edge of the map, for windows wider than a room.
 // Mist in the same dots as everything else, thinner towards its edges.
+// Where somebody's looking: a patch of warm dots that thins out the further
+// off it is and towards its own edges. No box round it.
+const glints = new Map();
+function glint(how, d) {
+  const key = how + d;
+  if (glints.has(key)) return glints.get(key);
+  const c = document.createElement("canvas");
+  c.width = T; c.height = T;
+  const x2 = c.getContext("2d");
+  const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  x2.fillStyle = { look: "#ffa62e", eye: "#c48cff", hunt: "#ff6a50" }[how];
+  const full = { 1: 0.62, 2: 0.46, 3: 0.3 }[d] + (how === "hunt" ? 0.14 : 0);
+  for (let y = 0; y < T; y += 1) for (let x = 0; x < T; x += 1) {
+    const r = Math.hypot((x - 7.5) / 9.5, (y - 7.5) / 9.5);
+    if ((B[((y & 3) << 2) | (x & 3)] + 0.5) / 16 < full * Math.min(1, 1.5 - r)) x2.fillRect(x, y, 1, 1);
+  }
+  glints.set(key, c);
+  return c;
+}
+
 const mists = new Map();
 const OUTSIDE = new Set(["desert", "seaside", "forest", "field"]);
 function mist(r) {
@@ -87,7 +107,7 @@ export class MapView {
       const at = (a, b) => (grid[b + PY] && grid[b + PY][a + PX] !== undefined ? grid[b + PY][a + PX] : null), here = at(x, y), road = here === "pier" ? "pier" : p.look === "seaside" || p.look === "cave" ? "floor" : "path";
       for (let n = 0; n <= Math.max(PX, PY); n += 1) for (let q = -1; q <= 1; q += 1) { const off = n ? [0, 1, 1, 1, 0, 0, 0, 1][(n - 1) % 8] * (x > p.w / 2 ? -1 : 1) : 0; const [a, b] = [x + dx * n + (dy ? q + off : 0), y + dy * n + (dx ? q + off : 0)]; const was = at(a, b); if (was === null || ["water", "pier"].includes(was)) continue; if (n === 0 && !q && !["edge", "wall"].includes(was)) continue; if (["edge", "wall"].includes(was) || !q) grid[b + PY][a + PX] = q ? "floor" : road; }
     }
-    const o = { id: p.id, seed: p.id, look: LOOKS[p.look] ? p.look : p.look === "inside" ? "halls" : p.look === "dawnspire" ? "spire" : "wick", hour: p.under || p.look === "inside" || p.glim ? "day" : p.way === "party" ? "sunset" : p.hour, dark: p.under ? 0.9 : p.glim ? 0.62 : p.spooky && !CASTLE[p.look] ? 0.3 : 0, w: p.w + PX * 2, h: p.h + PY * 2, kinds: grid, stamp, things: [] };
+    const o = { id: p.id, seed: p.id, look: LOOKS[p.look] ? p.look : p.look === "inside" ? "halls" : p.look === "dawnspire" ? "spire" : "wick", hour: p.under || p.look === "inside" || p.glim ? "day" : p.way === "party" ? "sunset" : p.hour, dark: p.under ? 0.9 : p.glim ? 0.62 : p.spooky && !CASTLE[p.look] ? 0.12 : 0, w: p.w + PX * 2, h: p.h + PY * 2, kinds: grid, stamp, things: [] };
     return o;
   }
 
@@ -100,25 +120,6 @@ export class MapView {
   // What's on the screen, kept, for sliding away.
   snap() { const c = document.createElement("canvas"); c.width = this.w; c.height = this.h; c.getContext("2d").drawImage(this.canvas, 0, 0); return c; }
 
-  // The road ahead, over the trees: the tower, a bit bigger each time.
-  tower(g, p, room) {
-    if (p.under || p.type === "side" || p.type === "cave" || !["wick", "desert", "seaside", "forest", "field"].includes(p.look) || !g.road) return null;
-    const u = g.stop.row / Math.max(1, g.road.rows.length - 8);
-    const n = Math.round(26 + Math.min(1, u) * 40);
-    const wide = Math.max(3, Math.round(n * 0.13));
-    const x = Math.round((PX + p.w / 2) * T);
-    const y = (PY + 1) * T - 2;
-    const base = room;
-    if (Look.has("prop/tower")) return { name: "prop/tower", x, y, z: 1 - y };
-    const key = `ahead${n}`;
-    if (!mists.has(key)) { const c = new Sheet(wide * 2 + 14, n + 26), m = wide + 7; stone(c, m - wide, 22, wide * 2, n + 4, false); stone(c, m - wide - 2, 18, wide * 2 + 4, 6); c.rect(m - wide + 1, 8, wide * 2 - 2, 8, "N"); for (let q = m - wide + 1; q < m + wide; q += 4) c.rect(q, 8, 1, 8, "v"); roof(c, m - wide - 2, 0, wide * 2 + 4, 9); for (let b = 32; b < n + 12; b += 14) slot(c, m - 1, b, false); mists.set(key, c.canvas()); }
-    return { name: null, x, y: 1, z: 0, paint: (ctx) => {
-      const c = mists.get(key);
-      ctx.drawImage(c, x - (c.width >> 1), y - c.height + 2);
-      // Whatever grows here grows in front of it.
-      ctx.drawImage(Look.ground(base), x - wide - 8, y - 9, wide * 2 + 16, 9, x - wide - 8, y - 9, wide * 2 + 16, 9);
-    } };
-  }
 
   draw(g) {
     const { ctx, w, h } = this;
@@ -143,8 +144,6 @@ export class MapView {
 
     Look.ground(room);
     const list = [];
-    const far = this.tower(g, p, room);
-    if (far) list.push(far);
     room.things = [];
     const put = (name, x, y, o = {}, order = 0) => {
       if (Look.has(name)) list.push({ name, x, y, z: order, t, ...o });
@@ -207,8 +206,7 @@ export class MapView {
       // In the barley, all you get is the barley moving.
       if (p.way === "barley" && ["round", "asleep", "back", "heard"].includes(f.state) && tileAt(p, f.x, f.y) === "," && Math.abs(f.x - hero.x) + Math.abs(f.y - hero.y) > 2) { f.hid = true; if (f.go > 0) list.push({ y: Y(fy), z: 2, paint: () => this.rustle(X(fx), Y(fy), tick) }); return; }
       f.hid = false;
-      const back = FACE[f.face] || [0, 1];
-      f.party.slice(1).forEach((id, i) => put(mapName(id), X(fx) - back[0] * 9 + (back[1] ? (i ? 9 : -9) : 0), Y(fy) - 3 - back[1] * 4, { act, dir: DIR[f.face], t: t + i * 400 }));
+      // One of them stands for the lot. The rest turn up in the fight.
       put(mapName(f.lead), X(fx), Y(fy), { act, dir: DIR[f.face], up: f.watcher ? 8 + Math.round(Math.sin(tick / 20) * 2) : 0 });
       marks.push([f, X(fx), Y(fy)]);
     });
@@ -340,7 +338,9 @@ export class MapView {
   // through up to a line that curves, with foam along it. Three pictures to
   // every tile it comes in, made the first time each is wanted.
   water(p, t) {
-    if (!p.tide || (p.tide.level <= 0 && p.tide.state !== "in")) return;
+    if (!p.tide) return;
+    if (p.tide.surf) this.lap(p, t);
+    if (p.tide.level <= 0 && p.tide.state !== "in") return;
     const { tide } = p;
     const pace = tide.surf ? { in: 7, out: 10 } : { in: 26, out: 26 };
     const part = tide.state === "in" ? Math.min(1, tide.clock / pace.in) : tide.state === "out" ? 1 - Math.min(1, tide.clock / pace.out) : 0;
@@ -351,6 +351,18 @@ export class MapView {
     void t;
   }
 
+  // Between waves the edge still comes and goes, and the wet sand shines.
+  lap(p, t) {
+    const { ctx } = this;
+    if (p.tide.level <= 0 && p.tide.state !== "in") ctx.drawImage(this.flood(p, [0.3, 0.7, 1.1, 1.5][Math.round(1.5 + Math.sin(t / 900) * 1.5)]), PX * T, PY * T);
+    ctx.fillStyle = "rgba(255,255,246,.8)";
+    for (const [k, d] of p.tide.far) if (d === 1 && grain(k % p.w, Math.floor(k / p.w), 41) < 0.6) {
+      const [x, y] = [k % p.w, Math.floor(k / p.w)];
+      const beat = (t / 16 + grain(x, y, 42) * 300) % 300;
+      if (beat < 50) ctx.fillRect((x + PX) * T + 3 + Math.floor(grain(x, y, 43) * 8), (y + PY) * T + 3 + Math.floor(grain(x, y, 44) * 9), beat > 12 && beat < 38 ? 3 : 1, 1);
+    }
+  }
+
   flood(p, at) {
     if (!p.floods) Object.defineProperty(p, "floods", { value: new Map(), enumerable: false });
     if (p.floods.has(at)) return p.floods.get(at);
@@ -359,6 +371,8 @@ export class MapView {
       // How far from the sea every dot is, smooth between the middles of the tiles.
       const n = Array.from({ length: p.h }, (_, y) => Array.from({ length: p.w }, (_2, x) => p.tide.far.get(y * p.w + x) ?? (p.t[y][x] === "~" ? 0 : 99)));
       const m = n.map((r, y) => r.map((v, x) => (v < 99 ? v : Math.min(p.tide.most + 2, 1 + Math.min(...[[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => (n[y + b] || [])[x + a] ?? 99))))));
+      // Once round with a soft brush, so the waterline runs in curves and not from square to square.
+      for (let q = 0; q < 2; q += 1) { const was = m.map((r) => r.slice()); m.forEach((r, y) => r.forEach((v, x) => { let [sum, by] = [0, 0]; for (let j = -1; j <= 1; j += 1) for (let i = -1; i <= 1; i += 1) { const o = (was[y + j] || [])[x + i]; if (o === undefined) continue; const w = (i ? 1 : 2) * (j ? 1 : 2); sum += o * w; by += w; } r[x] = sum / by; })); }
       const f = new Float32Array(W * H);
       const get = (x, y) => m[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))];
       for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
@@ -368,21 +382,27 @@ export class MapView {
         f[y * W + x] = (get(i, j) * (1 - u) + get(i + 1, j) * u) * (1 - v) + (get(i, j + 1) * (1 - u) + get(i + 1, j + 1) * u) * v + Math.sin(x / 9 + y / 13) * 0.16 + Math.sin(y / 7 - x / 17) * 0.12;
       }
       p.floods.far = f;
+      if (p.tide.surf) p.floods.low = Look.ground(this.room(p)).getContext("2d", { willReadFrequently: true }).getImageData(PX * T, PY * T, W, H).data;
       p.floods.deep = Look.ground(this.room(p, true)).getContext("2d", { willReadFrequently: true }).getImageData(PX * T, PY * T, W, H).data;
     }
     const c = document.createElement("canvas");
     c.width = W; c.height = H;
     const x2 = c.getContext("2d");
     const img = x2.createImageData(W, H);
-    const { far, deep } = p.floods;
+    const { far, deep, low } = p.floods;
     const line = at / 3 + 0.5;
     for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
       const k = y * W + x;
       const d = line - far[k];
       const tile = p.t[y >> 4][x >> 4];
-      if (d < 0 || d > line - 0.1 || tile === "S" || tile === "~" || tile === "#") continue;
+      if (tile === "#") continue;
+      if (d < 0) {
+        // Any corner of the sea that pokes out past the curve is wet sand instead.
+        if (low && low[k * 4 + 2] > low[k * 4] - 24 && d > -1.4) img.data.set((x + y) % 2 ? [216, 176, 124, 255] : [204, 160, 112, 255], k * 4);
+        continue;
+      }
       const foam = d < 0.1 || (d > 0.24 && d < 0.3 && (x + (y >> 1)) % 11 < 7);
-      const [r, g, b] = foam ? [244, 252, 250] : d < 0.24 && (x + y) % 2 ? [150, 214, 228] : [deep[k * 4], deep[k * 4 + 1], deep[k * 4 + 2]];
+      const [r, g, b] = foam ? [244, 252, 250] : d < 0.24 && (x + y) % 2 ? [150, 214, 228] : deep[k * 4] > deep[k * 4 + 2] - 30 ? [36, 112, 180] : [deep[k * 4], deep[k * 4 + 1], deep[k * 4 + 2]];
       img.data.set([r, g, b, 255], k * 4);
     }
     x2.putImageData(img, 0, 0);
@@ -394,24 +414,19 @@ export class MapView {
   sights(g, p, tick) {
     const { ctx } = this;
     const less = g.unseenBy();
+    const h = g.hero;
     const on = new Map();
+    const add = (o, x, y, how) => { const k = y * p.w + x; const d = Math.min(3, Math.max(1, Math.round(Math.hypot(x - o.x, y - o.y)))); const was = on.get(k); if (!was || how === "hunt" || d < was[1]) on.set(k, [how, d]); };
     for (const f of p.foes) {
       if (f.gone || f.state === "alert" || f.hid) continue;
-      for (const [x, y] of seenBy(p, f, less)) on.set(y * p.w + x, f.watcher ? "eye" : f.state === "hunt" ? "hunt" : on.get(y * p.w + x) || "look");
+      // Only once you're near enough to care.
+      if (Math.abs(f.x - h.x) + Math.abs(f.y - h.y) > 8 && f.state !== "hunt") continue;
+      for (const [x, y] of seenBy(p, f, less)) add(f, x, y, f.watcher ? "eye" : f.state === "hunt" ? "hunt" : "look");
     }
-    for (const b of p.animals || []) if (b.key && !b.off) for (const [x, y] of seenBy(p, { ...b, face: b.dir, sight: 4, wide: true, state: "round" })) if (!on.has(y * p.w + x)) on.set(y * p.w + x, "look");
-    const beat = 0.2 + Math.sin(tick / 16) * 0.05;
-    for (const [k, how] of on) {
-      const [x, y] = [((k % p.w) + PX) * T, (Math.floor(k / p.w) + PY) * T];
-      const c = { look: "255,222,110", eye: "190,120,255", hunt: "255,96,72" }[how];
-      ctx.fillStyle = `rgba(${c},${beat + (how === "look" ? 0.12 : 0.14)})`;
-      ctx.fillRect(x, y, T, T);
-      ctx.fillStyle = `rgba(${how === "look" ? "214,150,30" : c},.8)`;
-      if (!on.has(k - 1)) ctx.fillRect(x, y, 1, T);
-      if (!on.has(k + 1)) ctx.fillRect(x + T - 1, y, 1, T);
-      if (!on.has(k - p.w)) ctx.fillRect(x, y, T, 1);
-      if (!on.has(k + p.w)) ctx.fillRect(x, y + T - 1, T, 1);
-    }
+    for (const b of p.animals || []) if (b.key && !b.off) for (const [x, y] of seenBy(p, { ...b, face: b.dir, sight: 4, wide: true, state: "round" })) add(b, x, y, "look");
+    ctx.globalAlpha = 0.62 + Math.sin(tick / 18) * 0.12;
+    for (const [k, [how, d]] of on) ctx.drawImage(glint(how, d), ((k % p.w) + PX) * T, (Math.floor(k / p.w) + PY) * T);
+    ctx.globalAlpha = 1;
   }
 
   going(g, tick) {
