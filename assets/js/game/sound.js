@@ -64,6 +64,10 @@ const PLACES = {
   landlord: "boss", captain: "boss", tangle: "boss", undertow: "boss", pond: "pondman", asleep: "rest", driven: "gone", ending: "won",
 };
 
+// Somewhere to put a tune once it's played. Needs no clock, so it can be
+// ready before anybody's pressed anything.
+const sheet = (ctx, frames, rate) => (ctx ? ctx.createBuffer(2, frames, rate) : new AudioBuffer({ numberOfChannels: 2, length: frames, sampleRate: rate }));
+
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 
 /* ---------- what the noises are made of ---------- */
@@ -153,13 +157,14 @@ export class Sound {
     this.band = null;
     this.bits = new Map(); // the short ones, ready to go
     this.late = 0; // how much of a night it is
+    this.short = null; // which one was last, and until when
     this.last = {};
     this.log = []; // every start and stop, for checking
   }
 
   // From a press: browsers want one. Safe to call on every single press.
   wake() {
-    if (this.quiet) return;
+    if (this.quiet || (this.keeps && !this.pressed)) return; // nobody's touched anything yet
     if (!this.ctx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -191,7 +196,7 @@ export class Sound {
   attach(root = document) {
     this.keeps = true;
     try { this.quiet = localStorage.getItem(MUTED) === "1"; } catch { /* default */ }
-    const press = () => this.wake();
+    const press = () => { this.pressed = true; this.wake(); };
     for (const kind of ["pointerup", "touchend", "click", "keydown"]) root.addEventListener(kind, press, { passive: true });
     document.addEventListener("visibilitychange", () => this.look(document.hidden));
     window.addEventListener("pagehide", () => this.look(true));
@@ -239,6 +244,15 @@ export class Sound {
     this.hot = 0;
     this.fresh();
     if (this.on) this.follow();
+    else this.warm();
+  }
+
+  // Work out the first tune while they're still looking at the title, so
+  // the first press gets music and not a pause.
+  warm() {
+    if (!this.keeps || this.quiet || this.pressed || typeof AudioBuffer === "undefined") return;
+    const id = this.want();
+    if (id) this.make(id, this.take()).catch(() => {});
   }
 
   area(place) { this.scene(place); }
@@ -258,6 +272,7 @@ export class Sound {
 
   heat(v) {
     if (!!v === !!this.hot) return;
+    if (v) this.shush("find"); // there was something in the chest, and it wasn't pleased
     this.hot = v;
     this.fresh();
     if (this.on) this.follow();
@@ -329,7 +344,7 @@ export class Sound {
       if (!this.near(id)) throw new Error("not wanted now");
       return this.band || hire();
     }).then((play) => play(id, take)).then(({ chans, frames, rate, from, to }) => {
-      const buffer = this.ctx.createBuffer(2, frames, rate);
+      const buffer = sheet(this.ctx, frames, rate);
       chans.forEach((d, c) => buffer.getChannelData(c).set(d));
       return { buffer, from, to };
     });
@@ -531,9 +546,12 @@ export class Sound {
   async jingle(id) {
     if (!this.on || !JINGLES[id]) return;
     const asked = this.ctx.currentTime;
+    this.short = { id, till: asked + 2 };
+    const mine = this.short;
+    if (id === "cheer" && this.name && this.bossy()) this.go(null); // no boss, no boss music
     let bit;
     try { bit = await this.bit(id); } catch { return; }
-    if (!this.on || this.ctx.currentTime - asked > 2) return; // too late to mean anything
+    if (!this.on || mine.off || this.ctx.currentTime - asked > 2) return; // too late to mean anything
     const { ctx } = this;
     const t = ctx.currentTime + 0.02;
     const long = bit.duration;
@@ -548,15 +566,29 @@ export class Sound {
     src.connect(this.solo);
     src.start(t);
     this.over = src;
+    mine.till = t + long;
     this.log.push(["jingle", id]);
     await new Promise((yes) => { setTimeout(yes, (long - 2) * 1000); });
+  }
+
+  bossy() { return ["boss", "umber"].includes(this.name); }
+
+  // Cut one off, if it's that one.
+  shush(id) {
+    const b = this.short;
+    if (!b || b.id !== id || b.off || !this.ctx || b.till < this.ctx.currentTime) return;
+    b.off = true;
+    const t = this.ctx.currentTime;
+    if (this.over) try { this.over.stop(t + 0.03); } catch { /* already gone */ }
+    this.under.gain.cancelScheduledValues(t);
+    this.under.gain.setTargetAtTime(1, t, 0.05);
   }
 
   bit(id) {
     if (!this.bits.has(id)) {
       if (!this.band) { this.band = hire(); this.band.catch(() => { this.band = null; }); }
       const p = this.band.then((play) => play(id, 0)).then(({ chans, frames, rate }) => {
-        const buffer = this.ctx.createBuffer(2, frames, rate);
+        const buffer = sheet(this.ctx, frames, rate);
         chans.forEach((d, c) => buffer.getChannelData(c).set(d));
         return buffer;
       });
@@ -577,7 +609,10 @@ export class Sound {
     if (!this.on || !this.ctx || this.ctx.state !== "running") return;
     const { ctx, deck } = this;
     let at = ctx.currentTime + 0.05;
-    let root = 2; // a D, if nobody's playing
+    const b = this.short;
+    const over = b && !b.off && b.till > ctx.currentTime ? b.id : null;
+    if (over === "carried") return; // it has his bell in it already
+    let root = over ? JINGLES[over].sections[0].at(0).bass : 2; // a D, if nobody's playing
     if (deck && deck.now) {
       const t = TUNES[deck.id];
       at = this.next(deck, (t.bar * 15) / t.tempo);
