@@ -42,6 +42,8 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
   // How much of a kind a dot belongs to: smooth between the middles of the squares, so corners come out round.
   const field = (test, wob = 0.16, sc = 13) => { const c = []; for (let y = -1; y <= room.h; y++) { c.push([]); for (let x = -1; x <= room.w; x++) c[y + 1].push(test(kind(x, y), x, y) ? 1 : 0); }
     const f = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const gx = (x + 0.5) / T + 0.5, gy = (y + 0.5) / T + 0.5, i = Math.floor(gx), j = Math.floor(gy), u = gx - i, v = gy - j; const a = c[j][i], b = c[j][i + 1] ?? a, d = (c[j + 1] || c[j])[i], e = (c[j + 1] || c[j])[i + 1] ?? d; f[y * W + x] = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + e * u) * v + (wob ? (noise(x / sc, y / sc, S) - 0.5) * wob : 0); } return f; };
+  // Nothing out of doors runs dead straight: the same shape, leaning in and out a few dots.
+  const wander = (f, by, sd) => { const o = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) o[y * W + x] = at(f, x + (noise(x / 58, y / 34, S + sd) - 0.5) * by, y + (noise(x / 34, y / 58, S + sd + 1) - 0.5) * by); return o; };
   const square = (test) => { const f = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) f[y * W + x] = test(kind(Math.floor(x / T), Math.floor(y / T))) ? 1 : 0; return f; };
   const at = (f, x, y) => { x = Math.floor(x); y = Math.floor(y); return f[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))]; };
   const tone = (x, y, v, tones, k = 1) => tones[Math.max(0, Math.min(tones.length - 1, Math.floor(v * tones.length + dith(x, y) * k)))];
@@ -61,7 +63,7 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
   }
   const lane = field((k) => k === 'path' || k === 'pier', 0.1 * soft), path = brick || look.planks ? lane : new Float32Array(W * H); // it wanders a little between its squares
   if (path !== lane) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) path[y * W + x] = at(lane, x + (noise(x / 60, y / 26, S + 21) - 0.5) * 17, y + (noise(x / 26, y / 60, S + 22) - 0.5) * 15) + (noise(x / 9, y / 9, S + 23) - 0.5) * 0.16;
-  const water = field((k) => k === 'water', 0.14), solid = brick ? square((k) => SOLID[k]) : field((k) => SOLID[k], look.leafy ? 0.22 : 0.14, look.leafy ? 9 : 14), hide = field((k) => k === 'hide', 0.2, 8), wet = field((k) => k === 'wet' || k === 'water', 0.12);
+  const water = wander(field((k) => k === 'water', 0.14), 9, 41), solid = brick ? square((k) => SOLID[k]) : wander(field((k) => SOLID[k], look.leafy ? 0.22 : 0.14, look.leafy ? 9 : 14), 11, 31), hide = field((k) => k === 'hide', 0.2, 8), wet = field((k) => k === 'wet' || k === 'water', 0.12);
   const pier = (x, y) => kind(Math.floor(x / T), Math.floor(y / T)) === 'pier';
   const edgy = [];
   const free = (x, y) => at(path, x, y) < 0.36 && at(water, x, y) < 0.3 && at(solid, x, y) < 0.34 && at(solid, x, y - 6) < 0.34 && at(hide, x, y) < 0.4 && at(wet, x, y) < 0.3;
