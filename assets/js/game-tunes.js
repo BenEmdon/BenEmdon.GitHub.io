@@ -6,8 +6,8 @@
 */
 
 import { setUpPage, themeWatchers } from "./game/page.js?v=k1";
-import { Sound } from "./game/sound.js?v=m1";
-import { TUNES, tuneSteps } from "./game/tunes.js?v=m1";
+import { Sound } from "./game/sound.js?v=m2";
+import { TUNES, tuneSteps } from "./game/tunes.js?v=m2";
 
 const GROUPS = [
   ["the road", ["kingdom", "seaside", "desert", "forest", "field"]],

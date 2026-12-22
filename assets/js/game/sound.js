@@ -17,7 +17,7 @@
   fight to is played ahead, so it's there when you need it.
 */
 
-import { TUNES } from "./tunes.js?v=m1";
+import { TUNES } from "./tunes.js?v=m2";
 
 const AUDIO = new URL("../../audio/", import.meta.url).href;
 const FILES = {
@@ -79,7 +79,7 @@ async function recordings() {
 async function hire() {
   const raw = await recordings();
   try {
-    const worker = new Worker(new URL("./band-worker.js?v=m1", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./band-worker.js?v=m2", import.meta.url), { type: "module" });
     await new Promise((yes, no) => {
       const late = setTimeout(() => no(new Error("no answer")), 8000);
       worker.onerror = (e) => { clearTimeout(late); no(e); };
@@ -92,7 +92,7 @@ async function hire() {
     worker.onerror = () => { for (const w of waiting.values()) w.no(new Error("the band stopped")); waiting.clear(); };
     return (id) => new Promise((yes, no) => { job += 1; waiting.set(job, { yes, no }); worker.postMessage({ job, id }); });
   } catch {
-    const { perform, tuneUp } = await import("./band.js?v=m1");
+    const { perform, tuneUp } = await import("./band.js?v=m2");
     const sets = tuneUp(raw);
     return async (id) => perform(TUNES[id], sets);
   }
