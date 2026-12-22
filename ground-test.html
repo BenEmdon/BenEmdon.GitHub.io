@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Ground test</title>
+<style>body{margin:0;background:#1a1c30}canvas{image-rendering:pixelated;display:block}</style><canvas id="c"></canvas><pre id="e" style="color:#fff"></pre>
+<script type="module">
+import { Look } from "./assets/js/game/look.js?v=k3";
+const q = new URLSearchParams(location.search), c = document.getElementById("c"), x = c.getContext("2d"), z = +q.get("z") || 3;
+const K = { ".": "floor", ",": "path", "#": "edge", "~": "water", '"': "hide", "=": "pier", "%": "wet" };
+const M = {
+  land: ["######,,######", "####..,,..####", "###...,,....##", '#"....,,.....#', '""...,,,.....#', '"....,,..##...', "....,,,..###..", ".~~..,,....#..", "~~~~.,,,......", "~~~~..,,...\"\"#", "#~~...,,..\"\"\"#", "###...,,..\"###"],
+  sea: ["######..######", "#####....#####", "###........###", "#...........##", "............\"#", "..........\"\"\"\"", ".............\"", "%%%...........", "~~%%%%%.......", "~~~~~~%%%%%%%%", "~~~~~~~~~~~~~~", "~~~~~~~~~~~~~~"],
+};
+await Look.load().catch((e) => { document.getElementById("e").textContent = e.stack; });
+const area = q.get("area") || "wick", m = M[area === "seaside" ? "sea" : "land"], W = m[0].length, H = m.length;
+const room = { id: "g" + area, seed: q.get("seed") || "g1", look: area, hour: q.get("hour") || "day", w: W, h: H, kinds: m.map((r) => [...r].map((k) => K[k] === "path" && q.get("nopath") ? "floor" : K[k])), things: [] };
+const who = (q.get("who") || "map/hero-her:104:96:up").split(",").map((s) => { const [name, a, b, dir] = s.split(":"); return { name, x: +a, y: +b, dir: dir || "down", act: "stand", t: 0 }; });
+c.width = W * 16; c.height = H * 16; c.style.width = c.width * z + "px"; Look.scene(x, room, 900, who); window.ok = 1;
+</script>
