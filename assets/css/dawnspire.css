@@ -34,7 +34,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-banner strong { display: block; font-size: 24px; color: var(--sun); }
 .dw-banner span { color: #e4dcf8; }
 .dw-flash { position: absolute; z-index: 5; left: 0; right: 0; top: 34%; text-align: center; font-size: clamp(26px, 7vw, 44px); font-weight: 700; color: var(--cream); -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; pointer-events: none; animation: dw-pop 0.14s steps(3); }
-.dw-words { position: absolute; z-index: 5; left: 0; right: 0; bottom: 12%; text-align: center; font-size: clamp(18px, 4.6vw, 28px); pointer-events: none; }
+.dw-words { position: absolute; z-index: 5; left: 0; right: 0; bottom: 5%; text-align: center; font-size: clamp(18px, 4.6vw, 28px); pointer-events: none; }
 .dw-words span { display: block; -webkit-text-stroke: 5px #0b0a14; paint-order: stroke fill; animation: dw-pop 0.14s steps(3); }
 
 .dw-name { font-size: clamp(44px, 13vw, 96px); line-height: 0.95; font-weight: 700; letter-spacing: -0.02em; text-align: center; color: var(--cream); -webkit-text-stroke: 10px var(--ink); paint-order: stroke fill; }

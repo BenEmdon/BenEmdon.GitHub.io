@@ -176,8 +176,9 @@ export class UI {
     this.signs();
     if (g.cut) {
       const w = g.cut.words;
-      const n = w ? Math.min(w.length, Math.floor((g.cut.age - 40) / 90) + 1) : 0;
-      if (n !== this.said) { this.said = n; this.el.words.hidden = n < 1; if (n > 0) { this.el.words.innerHTML = w.slice(0, n).map((t) => `<span>${esc(t)}</span>`).join(""); this.speakUp(w[n - 1]); } }
+      const each = w && w.length > 2 ? 116 : 90;
+      const n = w ? Math.min(w.length, Math.floor((g.cut.age - 40) / each) + 1) : 0;
+      if (n !== this.said) { this.said = n; this.el.words.hidden = n < 1; if (n > 0) { this.el.words.innerHTML = w.slice(w.length > 2 ? n - 1 : 0, n).map((t) => `<span>${esc(t)}</span>`).join(""); this.speakUp(w[n - 1]); } }
     } else { this.said = -1; if (!this.el.words.hidden) this.el.words.hidden = true; if (!this.el.titled.hidden) this.el.titled.hidden = true; }
   }
 

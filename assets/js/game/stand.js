@@ -70,7 +70,7 @@ const SHAPES = {
   door: () => box(18, 22, (s) => { slab(s, 0, 0, 18, 22, "bark"); s.set(13, 12, "gold4"); }),
   waterfall: () => box(34, 46, (s) => { for (let x = 0; x < 34; x += 1) for (let y = 0; y < 46; y += 1) s.set(x, y, (x * 7 + y * 2) % 11 < 3 ? "ice4" : "ice3"); }),
   bramble: () => box(20, 22, (s) => { s.oval(10, 13, 10, 9, "ink"); s.oval(10, 13, 9, 8, "leaf1"); for (let i = 0; i < 6; i += 1) { s.line(2 + i * 3, 21, 16 - i * 2, 4 + (i % 3) * 3, "leaf2"); s.set(4 + i * 2, 7 + ((i * 5) % 11), "leaf4"); } s.set(6, 9, "pink3"); s.set(13, 13, "pink3"); s.set(9, 16, "pink4"); }),
-  thorns: () => box(14, 8, (s) => { s.line(1, 7, 6, 2, "leaf1"); s.line(13, 7, 8, 3, "leaf1"); s.set(4, 3, "leaf3"); s.set(10, 4, "leaf3"); s.set(6, 1, "pink3"); }),
+  thorns: () => box(16, 12, (s) => { for (const [a, b, c, d] of [[0, 9, 8, 3], [15, 10, 7, 5], [2, 11, 13, 7], [1, 5, 6, 10]]) { s.line(a, b + 1, c, d + 1, "ink"); s.line(a, b, c, d, "leaf2"); } for (const [x, y] of [[4, 5], [11, 6], [8, 9]]) { s.rect(x - 1, y - 1, 3, 3, "ink"); s.rect(x - 1, y - 1, 2, 2, "pink3"); } }),
   tray: () => box(18, 12, (s) => { s.oval(9, 9, 8, 3, "ink"); s.oval(9, 8, 7, 2, "bone3"); for (const x of [5, 9, 13]) { s.rect(x - 1, 2, 3, 5, "ink"); s.rect(x, 3, 1, 3, "gold4"); } }),
   bucket: () => box(12, 12, (s) => slab(s, 0, 1, 12, 11, "bark")),
   chime: (act) => box(12, 16, (s) => { s.rect(1, 0, 10, 2, "bark2"); for (let i = 0; i < 3; i += 1) s.rect(2 + i * 3 + (act === "swinging" && i === 1 ? 1 : 0), 2, 1, 7 + i * 2, "gold4"); }),

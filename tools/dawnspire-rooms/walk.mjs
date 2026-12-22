@@ -148,7 +148,7 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
         const out2 = async () => { const E = p.exits; for (let k = 0; k < E.length; k += 1) { const e = E[(n + k) % E.length]; if (!e.shut && await reach(e)) { if (await until(left, 1200)) return true; } } return false; };
         if (!side && f === "main" && (been.size || !L.length || s.type !== "danger") && await out2()) break;
         // Shut out by the water: pull whichever lever you haven't lately.
-        const V = p.things.filter((q) => q.name === "lever" && way(q, true)).sort((a, b) => (been.get(`v${a.x},${a.y}`) || 0) - (been.get(`v${b.x},${b.y}`) || 0))[0];
+        const V = p.things.filter((q) => q.name === "lever" && way(q, true)).sort((a, b) => (been.get(`v${a.x},${a.y}`) || 0) - (been.get(`v${b.x},${b.y}`) || 0) || a.y - b.y)[0];
         if (p.wet && V) { been.set(`v${V.x},${V.y}`, (been.get(`v${V.x},${V.y}`) || 0) + 1); if (await go(V, true)) { g.use(V); await upd(20); } continue; }
         const pick = side || L[0];
         if (!pick) { await upd(150); continue; }

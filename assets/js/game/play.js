@@ -845,7 +845,7 @@ export class Game {
     this.band("jingle", "lamp");
     await this.frames(60);
     await this.fadeTo(16);
-    await this.show("stands", 420, { words: S.TOP.stands });
+    await this.show("stands", 540, { words: S.TOP.stands });
     this.band("bell", 1);
     this.mode = "fight";
     this.ui.quietly(true);
@@ -1509,7 +1509,9 @@ export class Game {
       case "shed": this.shed(); break;
       case "bench": case "steps": if (o.sit) this.sit(o); else if (o.palace) this.ui.toast(H.palace); break;
       case "house": this.ui.toast(this.stop.type === "home" ? (o.hers ? H.hers : o.mine ? "Home. You've only just left it." : H.house) : r.pick(S.HOUSE)); this.noise("knock"); break;
-      case "bakery": case "bed": case "window": case "sign": this.ui.toast(H[o.name] || "It's a sign."); break;
+      case "window": if (o.view || o.yard) { const n = this.run.lamps.length; this.ui.toast(o.yard ? "The courtyard's got a round pond in it, with four small ones along one side." : n ? `The whole road, down there in the dark. ${n === 1 ? "One light on it." : `${n} lights on it.`}` : "The whole road, down there in the dark. All of it dark."); break; }
+      // falls through
+      case "bakery": case "bed": case "sign": this.ui.toast(H[o.name] || "It's a sign."); break;
       case "table": if (o.soup && !o.used) { o.used = true; this.ui.toast(S.FINDS.soup.join(" ")); this.heal(10); this.run.coins = Math.max(0, this.run.coins - 1); this.save(); } else this.ui.toast(o.soup ? "An empty bowl, and your coin." : H.table); break;
       case "well": if (!this.w.flags.penny && this.run.coins > 0) { this.w.flags.penny = true; this.coins(-1); this.noise("splash"); this.ui.toast(H.well); } else this.ui.toast("It's a well. It goes down."); break;
       default:
