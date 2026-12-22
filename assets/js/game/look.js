@@ -124,7 +124,7 @@ export const Look = {
   // The whole map picture in the right order: floor, water, things, tall grass and people, front to back.
   // actors: [{name, x, y, act, dir, t, gear, neck, flash, alpha, up}] in map pixels. marks: drawn on the floor, under everybody.
   scene(ctx, room, t = 0, actors = [], o = {}) {
-    Look.ground(ctx, room, t);
+    Look.ground(ctx, room, t, o);
     if (o.floor) o.floor(ctx);
     const g = room._look, L = [];
     for (const b of g.still) L.push([b.y, b, 0]);
@@ -132,7 +132,9 @@ export const Look = {
     for (const q of room.things || []) { const s = place(q); L.push([s.y, { ...q, ...s }, 2]); }
     for (const q of actors) L.push([q.y + (q.z || 0), q, 3]);
     L.sort((a, b) => a[0] - b[0]);
-    for (const [, q, k] of L) {
+    const { top = -1e4, end = 1e4 } = o;
+    for (const [at, q, k] of L) {
+      if (at < top - 24 || at > end + 120) continue; // nowhere near the screen
       if (k === 0) Look.draw(ctx, q.name, q.x, q.y, {});
       else if (k === 1) blades(ctx, q, g, t);
       else if (k === 2) thing(ctx, q, t);
@@ -140,14 +142,14 @@ export const Look = {
     }
     Look.light(ctx, room, t, o.lights || []);
   },
-  ground(ctx, room, t = 0) {
+  ground(ctx, room, t = 0, { top = -1e4, end = 1e4 } = {}) {
     if (ctx && ctx.kinds) { room = ctx; t = room || 0; ctx = null; }
     let g = room._look;
     if (!g || g.stamp !== room.stamp) g = laid(room, painted(plan(room)));
     if (!ctx) return g.c;
     ctx.drawImage(g.c, 0, 0);
     // light sliding over the water, in whole dots
-    const w = g.look.water; for (const [x, y, ph] of g.glints) { const s = Math.sin(t / 900 + ph + x * 0.05); if (s > 0.35) { const l = Math.round((s - 0.2) * 6); ctx.fillStyle = css(w[s > 0.9 ? 3 : 2]); ctx.fillRect(x - l, y, l * 2, 1); } }
+    const w = (g.shine ||= g.look.water.map(css)); let was = 0; for (const [x, y, ph] of g.glints) { if (y < top || y > end) continue; const s = Math.sin(t / 900 + ph + x * 0.05); if (s > 0.35) { const l = Math.round((s - 0.2) * 6); const c = s > 0.9 ? 3 : 2; if (c !== was) ctx.fillStyle = w[was = c]; ctx.fillRect(x - l, y, l * 2, 1); } }
     return g.c;
   },
   // Have a room's ground painted without holding anything up. Says when it's there.
