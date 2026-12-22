@@ -146,7 +146,7 @@ export class FightView {
     if (f.gone >= 1) return;
     const a = f.anim;
     const ms = a ? a.age * 16.67 : 0;
-    let act = a ? a.act : f.asleep ? "sleep" : f.up ? "up" : "idle";
+    let act = a ? a.act : f.asleep ? "sleep" : f.up ? "up" : f.coat ? "open" : "idle";
     let push = 0;
     let lift = f.up ? -16 - Math.sin(tick / 16 + i) * 3 : 0;
     if (a) {
@@ -164,7 +164,7 @@ export class FightView {
     const still = f.stun || f.solid;
     const sway = still || a ? 0 : Math.round(Math.sin(tick / 26 + i * 1.7) * 0.8);
     this.shade(x0, by, f.boss ? 46 : 26);
-    const tall = one(ctx, { kind: "foe", id: f.id, act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.types && f.types[0], state: { guard: f.guard, lit: f.lit, indoors: f.indoors }, gone: f.gone }, x0 + push + sway, by + lift);
+    const tall = one(ctx, { kind: "foe", id: f.id, act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.types && f.types[0], state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone }, x0 + push + sway, by + lift);
     if (a && a.act === "hurt" && a.age < 5) one(ctx, { kind: "foe", id: f.id, act, t: ms, mad: f.raging, type: f.types && f.types[0], tint: f.tint || "bone4" }, x0 + push + sway, by + lift);
     f.tall = f.tall || body("foe", f.id).tall || tall;
     f.top = by + lift - f.tall;
