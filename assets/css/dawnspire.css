@@ -60,10 +60,10 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-sheet__in { width: min(100%, 460px); text-align: center; }
 .dw-sheet h2 { font-size: 24px; margin-bottom: 12px; }
 .dw-sheet p + p { margin-top: 8px; }
-.dw-sheet.is-title { background: none; place-items: end center; padding-bottom: 104px; }
+.dw-sheet.is-title { background: none; place-items: end center; padding-bottom: max(2vh, 14px); }
 .dw-sheet.is-title .dw-list { margin-top: 0; }
-.is-title .dw-list { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-.is-title .lf-btn { font-size: 19px !important; min-width: 180px; min-height: 48px; }
+.is-title .lf-btn { font-size: 19px !important; min-width: 220px; min-height: 48px; }
+.is-title .lf-btn small { display: block; font-size: 13px; opacity: 0.85; }
 .dw-hint { margin-top: 14px !important; color: #e4dcf8; }
 .is-title .dw-hint { margin: 0 0 12px !important; display: inline-block; padding: 3px 12px; border-radius: 8px; background: rgba(29, 24, 56, 0.72); }
 .dw-list { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 14px; }

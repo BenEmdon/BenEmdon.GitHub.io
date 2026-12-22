@@ -1,5 +1,5 @@
-<!doctype html><meta charset="utf-8"><title>Pictures</title><style>body{margin:0;background:#222;display:flex;flex-wrap:wrap;gap:6px}canvas{image-rendering:pixelated;display:block}</style><pre id="e"></pre><script type="module">
-import { Look } from "./assets/js/game/look.js?v=x1";
+<!doctype html><meta charset="utf-8"><title>Pictures</title><style>body{margin:0;background:#222;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;align-items:flex-start}#e:empty{display:none}canvas{image-rendering:pixelated;display:block}</style><pre id="e"></pre><script type="module">
+import { Look } from "./assets/js/game/look.js?v=k3";
 addEventListener("error", (e) => (document.getElementById("e").textContent += e.message)); addEventListener("unhandledrejection", (e) => (document.getElementById("e").textContent += e.reason));
 const P = new URLSearchParams(location.search), z = +(P.get("z") || 2), list = (P.get("show") || "title").split(","); await Look.load();
 const V = list.map((s) => { const [n, w, h, f, foe, who] = s.split(":"); const c = document.createElement("canvas"); c.width = +w || 480; c.height = +h || 300; c.style.width = c.width * z + "px"; document.body.append(c); return { n, c, x: c.getContext("2d"), f: +f, foe: (foe || "").split("!").filter(Boolean), who: who || "her" }; });
