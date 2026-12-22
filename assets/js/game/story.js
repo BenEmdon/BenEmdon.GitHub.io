@@ -94,7 +94,8 @@ export const JOBS = {
 export const HEARD = ["It said something. You're not sure it was hello.", "Something heard that."];
 export const SEEN = { behind: "You got there first.", seen: "Seen!", ambush: "It was in the grass the whole time." };
 // Under the name of anywhere the sun doesn't get to.
-export const SPOOKY = ["Something giggled. It wasn't you.", "Nobody's here. They're all being very quiet about it.", "The trees were further apart a minute ago.", "Even the goose won't come in here.", "Somebody's humming. They stop when you do.", "Mind the mushrooms. They mind you."];
+export const SPOOKY = ["Something giggled. It wasn't you.", "Nobody's here. They're all being very quiet about it.", "Even the goose won't come in here.", "Somebody's humming. They stop when you do."];
+export const SPOOKY_TOO = { forest: ["The trees were further apart a minute ago.", "Mind the mushrooms. They mind you."], field: ["The scarecrow waved. There isn't a scarecrow."], halls: ["Forty chairs. One of them's warm."], cellars: ["Drip. Drip. \"Drip,\" says somebody."], dawnspire: ["The stairs creak before you step on them."] };
 
 export const TIPS = {
   sight: "The gold floor's where it's looking. Stay off it.", behind: "It hasn't seen you. Walk into its back and you go first.", grass: "Tall grass. Nobody sees you in there unless they're right on top of you.", pebble: "Throw a pebble and it'll go and look.",
