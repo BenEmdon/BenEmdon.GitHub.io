@@ -1,6 +1,9 @@
 // A whole run with no pictures: the same seed, road, offers and rules as the game.
 import { K, F, R, Fight, Roof, mulberry32, hash, careless, learning, sensible, strong } from "./bots.mjs";
 
+const G = process.env.GAME || new URL("../../assets/js/game", import.meta.url).pathname;
+const { PAY, PRICE } = await import(`${G}/loot.js?v=k2`);
+
 export const THEMES = {
   burn: ["match", "torch", "coals", "flare", "kindling", "stoke", "brazier", "bonfire", "imp", "firewater", "cracker", "creep", "longburn"],
   wall: ["buckler", "parry", "bash", "plate", "armour", "window", "forge", "cairn", "rampart", "cobble", "rink", "bramble", "keep"],
@@ -57,7 +60,7 @@ export function journey(word, { mode = "normal", bot = "sensible", bag = null, s
   const take = (list, skip = true) => {
     const b = list.map((c) => [worth(c), c]).sort((x, y) => y[0] - x[0])[0];
     const bar = !who.thinks ? 0 : run.deck.length < 14 ? 1.1 : run.deck.length < 19 ? 1.9 : 2.7;
-    if (!skip || b[0] > bar) put(b[1]); else run.coins += 8;
+    if (!skip || b[0] > bar) put(b[1]); else run.coins += PAY.skip;
   };
   const shown = {}; // how many answers to each type have been put in front of you
   const met = {};
@@ -105,29 +108,29 @@ export function journey(word, { mode = "normal", bot = "sensible", bag = null, s
       const z = rng();
       const how = z < who.sneaks ? "ambush" : z < who.sneaks + M.ambush ? "lurk" : "seen";
       if (!fight(o.list, how, `fight${stop}.${i}`)) return done(false, o.list.join("+"));
-      run.coins += 11 + stop * 3 + o.list.length * 5;
+      run.coins += PAY.room(stop, o.list.length);
       if (o.gift === "cards") offer(r, 3, 0.05 * o.list.length);
       if (o.gift === "anvil") better();
-      if (o.gift === "heart") { run.max += 2; heal(14 + o.list.length * 4); }
+      if (o.gift === "heart") { run.max += PAY.heartMax; heal(PAY.heart(o.list.length)); }
       if (o.gift === "keep") keep(r, 1, 3);
       if (o.gift === "purge") purge();
-      if (o.gift === "coins") run.coins += 28 + stop * 5;
+      if (o.gift === "coins") run.coins += PAY.coins(stop);
       // The town's after the first dangerous room of a road area.
       if (i === 0 && stop <= 3) {
         const t = st(`town${stop}`);
         if (s.area === "desert") { const j = run.deck.findIndex((c) => c.id === "shove" && !c.up && R.canPost(run.deck, c)); const [c] = K.offerCards(t, 1, stop * 0.5, null, 0.2, { season, need: R.needs(run, stop) }); if (j >= 0 && who.thinks) { run.deck.splice(j, 1); put(c); } }
-        if (s.area === "seaside") for (let k = 0; k < 2; k += 1) if (pay(45)) offer(t, 5, 0.12);
-        if (s.area === "forest") for (let k = 0; k < 2; k += 1) if (pay(40)) better();
-        if (s.area === "field") if (run.hp < run.max * 0.65 && pay(45)) heal(run.max * 0.5);
-        if (cursed() && who.thinks && pay(40)) purge();
-        if ((bot === "careless" ? rng() < 0.4 : run.coins > 70) && pay(35)) run.lamps.push(s.area);
+        if (s.area === "seaside") for (let k = 0; k < 2; k += 1) if (pay(PRICE.card)) offer(t, 5, 0.12);
+        if (s.area === "forest") for (let k = 0; k < 2; k += 1) if (pay(PRICE.better)) better();
+        if (s.area === "field") if (run.hp < run.max * 0.65 && pay(PRICE.bed)) heal(run.max * 0.5);
+        if (cursed() && who.thinks && pay(PRICE.post)) purge();
+        if ((bot === "careless" ? rng() < 0.4 : run.coins > 70) && pay(PRICE.oil)) run.lamps.push(s.area);
       }
     }
     if (stop === R.TORCH_AT) run.torch = true;
     // The quiet place: sit, or post a card home.
     if (run.hp < run.max * 0.7 || run.deck.length < 10 || !who.thinks) heal(M.rest); else purge();
     if (!fight([s.boss], "seen", `boss${stop}`)) return done(false, s.boss);
-    run.coins += 40 + stop * 5;
+    run.coins += PAY.boss(stop);
     heal(run.max * M.heal);
     const b = st(`spoils${stop}`);
     if (stop < R.LAST) {

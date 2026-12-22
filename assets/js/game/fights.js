@@ -1,0 +1,882 @@
+/*
+  The Long Road to Dawnspire: playing a fight, and everything you can win.
+
+  mount() once on an element that fills the game. Then every call is a
+  promise: start() a fight, offer() some cards, look in the bag(). The
+  rules (fight.js) decide all of it at once and leave a log behind, and
+  this reads the log back one beat at a time, with the picture, the
+  noise and the numbers landing together.
+*/
+
+import { Fight } from "./fight.js?v=k2";
+import { Roof } from "./roof.js?v=k2";
+import * as K from "./cards.js?v=k2";
+import * as L from "./loot.js?v=k2";
+import { MODES, canPost, needs } from "./run.js?v=k2";
+import { FOES } from "./foes.js?v=k2";
+import { FightView, layout, hue } from "./fightview.js?v=k2";
+import { loadLook, picture, long, portrait } from "./figures.js?v=k2";
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const el = (tag, cls = "", html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
+const pic = (id, cls = "") => `<i class="lf-pic ${cls}" data-pic="${id}"></i>`;
+const TYPE_NO = Object.fromEntries(K.KINDS_OF_HURT.map((t, i) => [t, i]));
+const RARE = ["", "Common", "Uncommon", "Rare", "Cornerstone", "Legendary"];
+const TAU = Math.PI * 2;
+
+let host = null; // where it all goes
+let ui = null;
+let sound = null;
+const still = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const noise = (name, n, more) => { try { if (sound) sound.play(name, n, more); } catch { /* a quiet game is still a game */ } };
+const voice = (id, mood) => { try { if (sound && sound.voice) sound.voice(id, mood); } catch { /* same */ } };
+const tell = (name, ...a) => { try { if (sound && typeof sound[name] === "function") sound[name](...a); } catch { /* same */ } };
+const wait = (ms) => new Promise((r) => setTimeout(r, still() ? Math.min(ms, 120) : ms));
+
+// Turn every picture's name into the picture.
+function hang(root) {
+  root.querySelectorAll("[data-pic]:not([data-done])").forEach((e) => {
+    const src = e.dataset.pic.startsWith("foe:") ? portrait({ kind: "foe", id: e.dataset.pic.slice(4) }, 120, 120) : e.dataset.pic.startsWith("hero:") ? portrait({ kind: "hero", id: "hero", who: e.dataset.pic.slice(5) }, 100, 124) : picture(e.dataset.pic);
+    const c = document.createElement("canvas");
+    c.width = src.width;
+    c.height = src.height;
+    c.getContext("2d").drawImage(src, 0, 0);
+    c.style.setProperty("--w", src.width);
+    c.style.setProperty("--h", src.height);
+    e.append(c);
+    e.dataset.done = "1";
+  });
+}
+
+export function mount(root, { sound: s = null } = {}) {
+  host = root;
+  sound = s;
+  root.classList.add("lf-host");
+  return loadLook();
+}
+
+/* ---------- a card, wherever it turns up ---------- */
+
+const tone = (c) => { const d = K.CARDS[c.id]; return ["curse", "junk"].includes(d.kind) ? "bad" : d.type || "none"; };
+const typeChip = (t) => `<span class="lf-type lf-t-${t}">${pic(`small:${t}`)}${K.TYPES[t].name}</span>`;
+
+export function cardHtml(c, { tag = "button", attrs = "", cost = null, badge = "", foot = "" } = {}) {
+  const d = K.CARDS[c.id];
+  const bad = ["curse", "junk"].includes(d.kind);
+  const line = K.typeLine(c);
+  const shown = d.kind === "junk" ? "–" : cost ?? K.costOf(c);
+  return `<${tag} ${tag === "button" ? 'type="button"' : ""} class="lf-card lf-c-${tone(c)} lf-r${bad ? 0 : d.rare}${c.up ? " is-up" : ""}" ${attrs} aria-label="${esc(`${K.nameOf(c)}. ${line.join(", ")}. ${bad ? "" : `${RARE[d.rare] || "Basic"}. `}Costs ${shown}. ${K.textOf(c)}`)}">
+    <span class="lf-card__cost">${shown}</span><span class="lf-card__name">${esc(K.nameOf(c))}</span>
+    <span class="lf-card__art">${pic(`card:${c.id}`)}</span>
+    <span class="lf-card__line">${d.type && !bad ? pic(`small:${d.type}`) : ""}${line.map(esc).join(" · ")}</span>
+    <span class="lf-card__text">${esc(K.textOf(c))}</span>${badge}${foot}
+  </${tag}>`;
+}
+
+/* ---------- a sheet over everything ---------- */
+
+function sheet(cls, html) {
+  const s = el("div", `lf-sheet ${cls}`, `<div class="lf-sheet__in">${html}</div>`);
+  s.setAttribute("role", "dialog");
+  s.setAttribute("aria-modal", "true");
+  host.append(s);
+  hang(s);
+  const first = s.querySelector("[data-first]") || s.querySelector("button");
+  if (first) first.focus({ preventScroll: true });
+  return s;
+}
+// Wait for one of the buttons with data-<name>. Arrow keys and numbers work too.
+function choice(s, name) {
+  return new Promise((done) => {
+    const all = () => [...s.querySelectorAll("button:not(:disabled)")].filter((b) => b.offsetParent !== null || !b.isConnected || true);
+    s.addEventListener("click", (e) => { const b = e.target.closest(`[data-${name}]`); if (b && s.contains(b) && !b.disabled) done(b); });
+    s.addEventListener("keydown", (e) => {
+      const list = all();
+      const i = list.indexOf(document.activeElement);
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (step) { e.preventDefault(); list[(i + step + list.length) % list.length].focus(); } else if (/^[1-9]$/.test(e.key)) { const b = s.querySelectorAll(`[data-${name}]:not(:disabled)`)[Number(e.key) - 1]; if (b) { e.preventDefault(); done(b); } } else if (e.key === "Escape") { const b = s.querySelector("[data-out]"); if (b) { e.preventDefault(); b.click(); } }
+      e.stopPropagation();
+    });
+  });
+}
+const close = async (s) => { s.classList.add("is-going"); await wait(180); s.remove(); };
+
+/* ---------- picking cards: the good bit ---------- */
+
+// Face down, then over they go, worst first, so the best comes last.
+async function turnOver(s, cards) {
+  const list = [...s.querySelectorAll(".lf-flip")];
+  await wait(220);
+  const order = list.map((e, i) => [K.CARDS[cards[i].id].rare + (cards[i].up ? 0.5 : 0), i]).sort((a, b) => a[0] - b[0]);
+  for (const [, i] of order) {
+    const { rare } = K.CARDS[cards[i].id];
+    if (rare >= 3) { list[i].classList.add("is-humming"); noise("hum", rare); await wait(rare === 5 ? 1100 : rare === 4 ? 760 : 420); }
+    list[i].classList.add("is-over");
+    if (rare >= 3) list[i].classList.add("is-shown", `is-shown${rare}`);
+    noise("flip", rare);
+    if (rare >= 4) { s.classList.add("is-shaking"); setTimeout(() => s.classList.remove("is-shaking"), 420); }
+    await wait(rare >= 3 ? 420 : 150);
+  }
+}
+
+async function pickOne(run, cards, { title, line = "", skip = true, cls = "" }) {
+  const need = needs(run, run.step);
+  const good = (c) => need.filter((t) => K.answers(c.id, t));
+  const s = sheet(`lf-pick ${cls}`, `<h2>${esc(title)}</h2>${line ? `<p>${esc(line)}</p>` : ""}
+    <div class="lf-row">${cards.map((c, i) => { const g = good(c); return `<div class="lf-flip" style="--i:${i}"><div class="lf-flip__back"></div>${cardHtml(c, { attrs: `data-take="${i}"`, foot: `<span class="lf-card__rare">${RARE[K.CARDS[c.id].rare]}</span>`, badge: g.length ? `<span class="lf-card__good">good against ${esc(K.TYPES[g[0]].name)}</span>` : "" })}</div>`; }).join("")}</div>
+    <div class="lf-foot">${skip ? `<button type="button" class="lf-btn" data-take="no" data-out>Leave them (+${L.PAY.skip} coins)</button>` : ""}<button type="button" class="lf-btn lf-btn--quiet" data-look>Your deck (${run.deck.length})</button></div>`);
+  s.addEventListener("click", (e) => { if (e.target.closest("[data-look]")) bag(run); });
+  await turnOver(s, cards);
+  s.querySelector("[data-take]").focus({ preventScroll: true });
+  const b = await choice(s, "take");
+  if (b.dataset.take === "no") { run.coins += L.PAY.skip; noise("coins", 2); await close(s); return null; }
+  const c = cards[Number(b.dataset.take)];
+  const { rare } = K.CARDS[c.id];
+  L.put(run, c);
+  b.closest(".lf-flip").classList.add("is-taken");
+  s.classList.add("is-took");
+  noise("take", rare);
+  await wait(rare >= 4 ? 1300 : rare === 3 ? 900 : 520);
+  await close(s);
+  return c.id;
+}
+
+export async function offer(run, { n = 3, bonus = 0, name = `offer${run.deck.length}`, title = "Take one card" } = {}) {
+  const list = L.cards(run, name, n, bonus);
+  return pickOne(run, list, { title, line: "" });
+}
+
+export async function corner(run, name = `corner${run.step}`) {
+  return pickOne(run, L.corners(run, name), { title: "A cornerstone", line: "Build everything else on it. It's in every opening hand.", skip: false, cls: "lf-pick--corner" });
+}
+
+/* ---------- looking through your cards ---------- */
+
+function chart() {
+  const T = Object.keys(K.TYPES);
+  const cell = (a, d) => { const x = K.matchup(a, [d]); return x === 1 ? "<td></td>" : `<td class="${x > 1 ? "is-good" : x === 0 ? "is-none" : "is-bad"}">${x > 1 ? "2" : x === 0 ? "0" : "½"}</td>`; };
+  return `<div class="lf-chart"><table><caption>Your card down the side, their type along the top. 2 is double, ½ is half, 0 is nothing at all.</caption><thead><tr><td></td>${T.map((t) => `<th scope="col" title="${K.TYPES[t].name}">${pic(`small:${t}`)}</th>`).join("")}</tr></thead><tbody>${T.map((a) => `<tr><th scope="row"><span class="lf-type lf-t-${a}">${pic(`small:${a}`)}${K.TYPES[a].name}</span></th>${T.map((d) => cell(a, d)).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+
+export async function bag(run, piles = null) {
+  const sorted = run.deck.slice().sort((a, b) => K.CARDS[b.id].rare - K.CARDS[a.id].rare || a.id.localeCompare(b.id));
+  const keepsHtml = run.keeps.length ? `<div class="lf-keeps">${run.keeps.map((id) => `<div class="lf-keep">${pic(`keep:${K.KEEPS[id].icon}`)}<b>${esc(K.KEEPS[id].name)}</b><span>${esc(K.KEEPS[id].text)}</span></div>`).join("")}</div>` : "";
+  const s = sheet("lf-bag", `<div class="lf-tabs" role="tablist"><button type="button" class="lf-btn is-on" data-tab="deck" data-first>Deck (${run.deck.length})</button><button type="button" class="lf-btn" data-tab="keeps">Keepsakes (${run.keeps.length})</button><button type="button" class="lf-btn" data-tab="types">Types</button><button type="button" class="lf-btn lf-btn--go" data-out data-shut>Close</button></div>
+    <div data-pane="deck" class="lf-row lf-row--wrap">${sorted.map((c) => cardHtml(c, { tag: "div" })).join("")}</div><div data-pane="keeps" hidden>${keepsHtml || "<p>Nothing yet. Bosses drop good ones.</p>"}</div><div data-pane="types" hidden>${chart()}<dl class="lf-words">${Object.entries(K.WORDS).map(([, t]) => `<div>${esc(t)}</div>`).join("")}</dl></div>`);
+  void piles;
+  s.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-tab]");
+    if (!t) return;
+    noise("tap");
+    s.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("is-on", b === t));
+    s.querySelectorAll("[data-pane]").forEach((p) => { p.hidden = p.dataset.pane !== t.dataset.tab; });
+  });
+  await choice(s, "shut");
+  await close(s);
+}
+
+async function pickFrom(run, list, { title, line, act, none }) {
+  if (!list.length) { const s = sheet("lf-note", `<p>${esc(none)}</p><div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-shut data-first>All right</button></div>`); await choice(s, "shut"); await close(s); return null; }
+  const s = sheet("lf-bag", `<h2>${esc(title)}</h2>${line ? `<p>${esc(line)}</p>` : ""}<div class="lf-row lf-row--wrap">${list.map((c, i) => cardHtml(c, { attrs: `data-one="${i}"` })).join("")}</div><div class="lf-foot"><button type="button" class="lf-btn" data-one="no" data-out>Not now</button></div>`);
+  const b = await choice(s, "one");
+  if (b.dataset.one === "no") { await close(s); return null; }
+  const c = list[Number(b.dataset.one)];
+  await act(c, b, s);
+  await close(s);
+  return c;
+}
+
+// Three taps of a hammer, and the numbers go up.
+export async function better(run) {
+  return pickFrom(run, L.betterable(run), { title: "Make one better", line: "Commons and uncommons go up twice.", none: "There's nothing left in your bag to make better. That's a good bag.",
+    act: async (c, b, s) => {
+      s.classList.add("is-took");
+      b.classList.add("is-hammered");
+      noise("anvil");
+      await wait(650);
+      c.up = Number(c.up || 0) + 1;
+      const holder = el("div");
+      holder.innerHTML = cardHtml(c, { tag: "div" });
+      const next = holder.firstElementChild;
+      next.classList.add("is-better");
+      b.replaceWith(next);
+      hang(s);
+      next.scrollIntoView({ block: "center" });
+      noise("prize");
+      await wait(1100);
+    } });
+}
+
+// One card goes home in the post. Curses too.
+export async function post(run) {
+  return pickFrom(run, run.deck.filter((c) => K.CARDS[c.id].kind === "curse" || canPost(run.deck, c)), { title: "Post one card home", line: "Fewer cards means you see the good ones more.", none: "You'd better hang on to what you've got.",
+    act: async (c, b, s) => { s.classList.add("is-took"); b.classList.add("is-posted"); noise(K.CARDS[c.id].kind === "curse" ? "cleanse" : "snip"); run.deck.splice(run.deck.indexOf(c), 1); await wait(700); } });
+}
+
+export async function keep(run, { tier = 1, name = `keep${run.keeps.length}`, title = "Take one" } = {}) {
+  const ids = L.keeps(run, name, tier);
+  if (!ids.length) return null;
+  const s = sheet("lf-pick lf-pick--keep", `<h2>${esc(title)}</h2><div class="lf-row">${ids.map((id) => `<button type="button" class="lf-keep lf-keep--pick lf-keep--${tier}" data-take="${id}">${pic(`keep:${K.KEEPS[id].icon}`)}<b>${esc(K.KEEPS[id].name)}</b><span>${esc(K.KEEPS[id].text)}</span></button>`).join("")}</div>`);
+  noise("prize");
+  const b = await choice(s, "take");
+  L.takeKeep(run, b.dataset.take);
+  b.classList.add("is-chosen");
+  s.classList.add("is-took");
+  noise("take", tier + 1);
+  await wait(620);
+  await close(s);
+  return b.dataset.take;
+}
+
+// Five cards at 45, one posting at 40. What you've seen stays on the shelf.
+export async function shop(run, { name = `shop${run.step}`, who = "Take your time. It's all yesterday's." } = {}) {
+  const stock = L.cards(run, name, 5, 0.12);
+  const price = (c) => L.PRICE.card + (K.CARDS[c.id].rare === 3 ? 30 : K.CARDS[c.id].rare === 2 ? 10 : 0);
+  const gone = new Set();
+  for (;;) {
+    const s = sheet("lf-shop", `<h2>${esc(who)}</h2><p>You have <b>${run.coins}</b> coins.</p><div class="lf-row lf-row--wrap">${stock.map((c, i) => (gone.has(i) ? '<div class="lf-card lf-card--gone">sold</div>' : cardHtml(c, { attrs: `data-buy="${i}" ${run.coins < price(c) ? "disabled" : ""}`, foot: `<span class="lf-card__price">${price(c)}</span>` }))).join("")}</div>
+      <div class="lf-foot"><button type="button" class="lf-btn" data-buy="post" ${run.coins < L.PRICE.post ? "disabled" : ""}>Post a card home (${L.PRICE.post})</button><button type="button" class="lf-btn lf-btn--quiet" data-buy="bag">Your deck</button><button type="button" class="lf-btn lf-btn--go" data-buy="no" data-out>That's all</button></div>`);
+    const b = await choice(s, "buy");
+    const what = b.dataset.buy;
+    if (what === "no") { await close(s); return; }
+    if (what === "bag") { await bag(run); s.remove(); continue; }
+    if (what === "post") { s.remove(); if (await post(run)) { run.coins -= L.PRICE.post; noise("coins", 3); } continue; }
+    const c = stock[Number(what)];
+    run.coins -= price(c);
+    gone.add(Number(what));
+    L.put(run, c);
+    b.classList.add("is-posted");
+    noise("buy");
+    await wait(420);
+    s.remove();
+  }
+}
+
+/* ---------- before you set off ---------- */
+
+export async function pickMode() {
+  const m = [["easy", "Easy", "For the story. Fewer of them, simpler tricks, more rest, and somebody catches you the first time you fall. No curses.", "Most people get there."], ["normal", "Normal", "The real road. They come in twos and threes, they hide, they curse you, and falling has a price.", "About one in five gets there."]];
+  const s = sheet("lf-start", `<h2>How hard is the road?</h2><div class="lf-row">${m.map(([id, n, t, u], i) => `<button type="button" class="lf-choice" data-mode="${id}" ${i ? "" : "data-first"}><b>${n}</b><span>${t}</span><em>${u}</em></button>`).join("")}</div>`);
+  const b = await choice(s, "mode");
+  noise("yes");
+  await close(s);
+  return b.dataset.mode;
+}
+
+export async function pickBag({ who = "her" } = {}) {
+  void who;
+  const s = sheet("lf-start lf-bags", `<h2>Which bag?</h2><div class="lf-row lf-row--wrap">${Object.entries(K.BAGS).map(([id, b], i) => `<button type="button" class="lf-choice lf-choice--bag" data-bag="${id}" ${i ? "" : "data-first"}>${pic(`keep:${b.icon}`)}<b>${esc(b.name)}</b><span>${esc(b.plan)}</span><em>${esc(b.catch)}</em><small>${b.hp} HP · ${b.deck.length} cards · ${esc(K.KEEPS[b.keeps[0]].name)}</small></button>`).join("")}</div>`);
+  const b = await choice(s, "bag");
+  noise("yes");
+  await close(s);
+  return b.dataset.bag;
+}
+
+/* ---------- what you win ---------- */
+
+function purse(run, bits) {
+  const s = sheet("lf-won", `<h2>${esc(bits.title)}</h2><ul>${bits.list.map((t, i) => `<li style="--i:${i}">${t}</li>`).join("")}</ul><div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-shut data-first>${esc(bits.go || "Go on")}</button></div>`);
+  return choice(s, "shut").then(() => close(s));
+}
+
+export async function prizes(run, { gift = "cards", foes, boss = false, name }) {
+  const n = foes.length;
+  const stop = run.step;
+  const list = [];
+  if (boss) {
+    list.push(`${pic("mini:coin")}${L.earn(run, L.PAY.boss(stop))} coins`);
+    const h = L.heal(run, run.max * MODES[run.mode].heal);
+    if (h) list.push(`${pic("small:heal")}${h} HP back`);
+    noise("coins", 6);
+    await purse(run, { title: `${FOES[foes[0]].name} is done`, list, go: "What did it leave?" });
+    if (stop >= 5) return;
+    if (stop === 1) await corner(run, `corner${name}`); else await offer(run, { name: `spoils${name}`, bonus: 0.32, title: "Take one card" });
+    await keep(run, { tier: 2, name: `bosskeep${name}`, title: "And one thing off the shelf" });
+    return;
+  }
+  list.push(`${pic("mini:coin")}${L.earn(run, L.PAY.room(stop, n))} coins`);
+  if (gift === "coins") list.push(`${pic("mini:coin")}${L.earn(run, L.PAY.coins(stop))} more, under a rock`);
+  if (gift === "heart") { run.max += L.PAY.heartMax; const h = L.heal(run, L.PAY.heart(n)); list.push(`${pic("small:heal")}${h} HP, and ${L.PAY.heartMax} more for good`); }
+  noise("coins", 4);
+  const more = { cards: "Pick a card", anvil: "Make a card better", keep: "See what it had", purge: "Post a card home" }[gift];
+  await purse(run, { title: n > 1 ? "That's all of them" : "Got it", list, go: more || "Go on" });
+  if (gift === "cards") await offer(run, { name: `cards${name}`, bonus: 0.05 * n });
+  if (gift === "anvil") await better(run);
+  if (gift === "keep") await keep(run, { name: `keep${name}` });
+  if (gift === "purge") await post(run);
+}
+
+/* ---------- the fight itself ---------- */
+
+class Screen {
+  constructor(run, fight, { area, boss, how, him = false }) {
+    this.run = run;
+    this.f = fight;
+    this.boss = boss;
+    this.root = el("div", `lf${boss ? " lf--boss" : ""}`, `
+      <div class="lf-stage"><canvas aria-hidden="true"></canvas><div class="lf-plates"></div><div class="lf-pops" aria-hidden="true"></div><div class="lf-banner" hidden></div></div>
+      <div class="lf-top"><div class="lf-mine"></div><div class="lf-tools"><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="throw" hidden>Throw everything</button><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="holdup" hidden>Hold the roof</button><button type="button" class="lf-btn lf-btn--sm" data-do="torch" hidden>${pic("small:light")}Torch</button><button type="button" class="lf-btn lf-btn--sm" data-do="bag">Bag</button><button type="button" class="lf-btn lf-btn--sm" data-do="run">Run</button></div></div>
+      <div class="lf-desk">
+        <div class="lf-me"><span class="lf-energy" title="Energy. Cards cost it, and it comes back every turn."><b></b></span><span class="lf-hp"><span class="lf-bar"><i></i><b></b></span><span class="lf-marks"></span></span><span class="lf-works"></span><button type="button" class="lf-btn lf-btn--go lf-end" data-do="end">End turn</button></div>
+        <div class="lf-hand" role="group" aria-label="Your hand"></div>
+        <div class="lf-note"></div>
+      </div>
+      <div class="lf-live sr-only" aria-live="polite"></div>`);
+    host.append(this.root);
+    const q = (c) => this.root.querySelector(c);
+    this.e = { stage: q(".lf-stage"), plates: q(".lf-plates"), pops: q(".lf-pops"), banner: q(".lf-banner"), mine: q(".lf-mine"), energy: q(".lf-energy b"), hp: q(".lf-hp"), marks: q(".lf-marks"), works: q(".lf-works"), hand: q(".lf-hand"), note: q(".lf-note"), live: q(".lf-live"), torch: q("[data-do=torch]"), end: q("[data-do=end]"), flee: q("[data-do=run]"), towns: [q("[data-do=throw]"), q("[data-do=holdup]")] };
+    this.view = new FightView(q("canvas"));
+    this.plates = new Map();
+    this.queue = [];
+    this.hold = 0;
+    this.tick = 0;
+    this.pause = 0;
+    this.picked = -1;
+    this.later = [];
+    this.m = { foes: [], pals: [], hp: run.hp, max: run.max, block: 0, me: { ...fight.me, energy: 0 }, target: fight.target, traps: [], fx: [], floats: [], beams: [], sparks: [], shake: 0, hurt: 0, white: 0, ult: null, anim: null, who: run.who, gear: run.wear, neck: run.neck, area, boss: !!boss, dark: 1, water: 0 };
+    hang(this.root);
+    this.e.mine.innerHTML = run.keeps.map((id) => `<span class="lf-mini" title="${esc(`${K.KEEPS[id].name}: ${K.KEEPS[id].text}`)}">${pic(`mini:${K.KEEPS[id].icon}`)}</span>`).join("");
+    hang(this.e.mine);
+    this.fit();
+    this.see(fight.log[0] && fight.log[0].now);
+    this.drain();
+    this.bind();
+    void him;
+    if (how === "behind") this.say("You got the jump on them.", "1 more energy and 2 more cards.");
+    else if (how === "ambush") this.say("It was hiding.", "1 less energy, 2 fewer cards.");
+    else if (boss) { this.say(FOES[boss].name); voice(boss, "g"); }
+    let last = performance.now();
+    let owed = 0;
+    const loop = (now) => {
+      if (this.gone) return;
+      owed = Math.min(120, owed + now - last);
+      last = now;
+      while (owed >= 16.6) { owed -= 16.6; this.step(); }
+      this.view.draw(this.m, this.tick);
+      this.frame = requestAnimationFrame(loop);
+    };
+    this.frame = requestAnimationFrame(loop);
+  }
+
+  // A whole number of screen pixels to a cell, and about 230 cells tall.
+  fit() {
+    const r = this.e.stage.getBoundingClientRect();
+    const w = r.width || 390;
+    const h = r.height || 440;
+    const k = Math.max(1, Math.min(4, Math.round(Math.min(h / 215, w / 190))));
+    this.k = k;
+    this.m.under = Math.ceil(88 / k);
+    this.view.size(Math.max(120, Math.ceil(w / k)), Math.max(120, Math.ceil(h / k)));
+    for (const f of this.m.foes) f.shown = undefined;
+    if (this.f) this.paint();
+  }
+
+  bind() {
+    const { root } = this;
+    this.onsize = () => this.fit();
+    window.addEventListener("resize", this.onsize);
+    this.onkey = (e) => this.key(e);
+    window.addEventListener("keydown", this.onkey);
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-do]");
+      if (b && !b.disabled) { this.doIt(b.dataset.do); return; }
+      const p = e.target.closest("[data-foe]");
+      if (p) this.tapFoe(p.dataset.foe);
+    });
+    const { hand } = this.e;
+    hand.addEventListener("pointerdown", (e) => {
+      const b = e.target.closest("[data-hand]");
+      if (!b || this.busy) return;
+      this.drag = { i: Number(b.dataset.hand), b, x: e.clientX, y: e.clientY, on: false, touch: e.pointerType !== "mouse" };
+      try { hand.setPointerCapture(e.pointerId); } catch { /* fine without */ }
+    });
+    hand.addEventListener("pointermove", (e) => {
+      const d = this.drag;
+      if (!d) { if (e.pointerType === "mouse") { const b = e.target.closest("[data-hand]"); if (b && !this.busy) this.pick(Number(b.dataset.hand)); } return; }
+      const dx = e.clientX - d.x;
+      const dy = e.clientY - d.y;
+      if (!d.on && dy < -14 && Math.abs(dy) > Math.abs(dx) * 0.6) { d.on = true; this.pick(d.i); d.b.classList.add("is-held"); noise("draw", 1); }
+      if (d.on) { d.b.style.transform = `translate(${dx}px, ${dy}px) scale(1.04)`; const u = this.under(e.clientX, e.clientY); d.over = u; if (u && u !== "stage" && u !== this.f.target) { this.f.target = u; this.casts(); } this.root.classList.toggle("is-aiming", !!u); }
+    });
+    const drop = (e) => {
+      const d = this.drag;
+      this.drag = null;
+      if (!d) return;
+      this.root.classList.remove("is-aiming");
+      d.b.classList.remove("is-held");
+      d.b.style.transform = "";
+      if (d.on) { const u = this.under(e.clientX, e.clientY); if (u) this.playCard(d.i, u === "stage" ? null : u); return; }
+      // A tap: the first lifts it, the second plays it. A mouse has already lifted it.
+      if (d.touch && this.picked !== d.i) { this.pick(d.i); noise("tap"); return; }
+      const c = this.f.hand[d.i];
+      if (!d.touch && c && K.aims(c) && this.f.alive().length > 1) { this.armed = d.i; this.root.classList.add("is-armed"); this.note(); return; }
+      this.playCard(d.i);
+    };
+    hand.addEventListener("pointerup", drop);
+    hand.addEventListener("pointercancel", () => { if (this.drag) { this.drag.b.style.transform = ""; this.drag.b.classList.remove("is-held"); this.drag = null; this.root.classList.remove("is-aiming"); } });
+    hand.addEventListener("focusin", (e) => { const b = e.target.closest("[data-hand]"); if (b && !this.drag) this.pick(Number(b.dataset.hand)); });
+  }
+
+  // What's under a finger: somebody, the stage, or nothing that counts.
+  under(x, y) {
+    const r = this.e.stage.getBoundingClientRect();
+    if (y > this.e.hand.getBoundingClientRect().top - 6 || y < r.top || x < r.left || x > r.right) return null;
+    const px = (x - r.left) / this.k;
+    const who = (this.f instanceof Roof ? this.m.foes : this.m.foes).filter((f) => !f.gone && Math.abs(f.x - px) < 48).sort((a, b) => Math.abs(a.x - px) - Math.abs(b.x - px))[0];
+    return who ? who.uid : "stage";
+  }
+
+  get busy() { return this.queue.length > 0 || this.hold > 0 || !!this.f.over || !!host.querySelector(".lf-sheet"); }
+
+  key(e) {
+    if (e.metaKey || e.ctrlKey || e.altKey || host.querySelector(".lf-sheet")) return;
+    const k = e.key;
+    const n = this.f.hand.length;
+    if (/^[1-9]$/.test(k)) { const i = Number(k) - 1; if (this.busy || i >= n) return; if (this.picked === i) this.playCard(i); else { this.pick(i); this.focus(i); } } else if (k === "ArrowLeft" || k === "ArrowRight") { if (!n) return; const i = (Math.max(0, this.picked) + (this.picked < 0 ? 0 : k === "ArrowRight" ? 1 : -1) + n) % n; this.pick(i); this.focus(i); } else if (k === "ArrowUp" || k === "ArrowDown" || k === "Tab" && this.m.many) this.aimNext(k === "ArrowDown" || e.shiftKey ? -1 : 1);
+    else if (k === "Enter" || k === " ") { if (document.activeElement && document.activeElement.closest("[data-do],[data-foe]")) return; if (this.picked >= 0) this.playCard(this.picked); } else if (k === "e" || k === "E") this.doIt("end"); else if (k === "r" || k === "R") this.doIt("torch"); else if (k === "b" || k === "B") this.doIt("bag"); else if (k === "Escape") { this.armed = null; this.root.classList.remove("is-armed"); this.pick(-1); } else return;
+    e.preventDefault();
+  }
+
+  focus(i) { const b = this.e.hand.querySelector(`[data-hand="${i}"]`); if (b) b.focus({ preventScroll: true }); }
+
+  aimNext(way) {
+    const list = this.f instanceof Roof ? this.f.foes.filter((f) => f.hp > 0) : this.f.alive();
+    if (this.busy || list.length < 2) return;
+    const i = list.findIndex((f) => f.uid === (this.f.aim && this.f.aim.uid));
+    this.f.target = list[(i + way + list.length) % list.length].uid;
+    noise("tap");
+    this.casts();
+    this.note();
+  }
+
+  tapFoe(uid) {
+    if (this.busy || !this.f.foe(uid)) return;
+    const i = this.armed ?? this.picked;
+    const again = this.f.target === uid;
+    this.f.target = uid;
+    if (i >= 0 && i !== null && this.f.hand[i] && K.aims(this.f.hand[i]) && (this.armed !== null && this.armed !== undefined || this.lifted)) { this.playCard(i, uid); return; }
+    if (!again) noise("tap");
+    this.casts();
+    this.note();
+  }
+
+  async doIt(what) {
+    if (what === "bag") { if (!host.querySelector(".lf-sheet")) { noise("tap"); await bag(this.run); } return; }
+    if (this.busy) return;
+    if (what === "end") { this.pick(-1); noise("pick"); this.f.finish(); this.drain(); }
+    if ((what === "throw" || what === "holdup") && this.f.towns && this.f.towns.length && this.f.sent !== this.f.turn) { this.f.sent = this.f.turn; this.f.town(what === "throw"); this.drain(); }
+    if (what === "torch" && this.f.raise()) this.drain();
+    if (what === "run") {
+      if (this.sure) { this.f.flee(); this.drain(); return; }
+      this.sure = true;
+      this.e.flee.textContent = "Sure?";
+      this.say("Run for it?", "Everybody gets one swing at you, and there's no prize.");
+      setTimeout(() => { this.sure = false; if (!this.gone) this.e.flee.textContent = "Run"; }, 3200);
+    }
+  }
+
+  pick(i) {
+    if (this.busy && i >= 0) return;
+    if (this.picked === i) return;
+    this.picked = i;
+    this.lifted = i >= 0;
+    this.armed = null;
+    this.root.classList.remove("is-armed");
+    this.e.hand.querySelectorAll("[data-hand]").forEach((b) => b.classList.toggle("is-picked", Number(b.dataset.hand) === i));
+    this.casts();
+    this.note();
+  }
+
+  playCard(i, uid = null) {
+    if (this.busy) return;
+    const c = this.f.hand[i];
+    if (!c) return;
+    if (!this.f.canPlay(c)) { noise("no"); this.pick(i); this.nudge(i); this.note(this.f.why(c)); return; }
+    this.armed = null;
+    this.root.classList.remove("is-armed");
+    this.picked = -1;
+    this.lifted = false;
+    this.lastCard = c;
+    this.f.play(i, uid || undefined);
+    this.drain();
+  }
+
+  nudge(i) { const b = this.e.hand.querySelector(`[data-hand="${i}"]`); if (b) { b.classList.remove("is-no"); void b.offsetWidth; b.classList.add("is-no"); } }
+
+  drain() { this.queue.push(...this.f.log.splice(0)); if (!this.queue.length) this.paint(); else this.root.classList.add("is-busy"); }
+
+  /* ---------- telling it ---------- */
+
+  see(now) {
+    const { m, f } = this;
+    if (!now) return;
+    m.hp = now.hp; m.me = now.me; m.block = now.me.block; m.traps = now.traps;
+    for (const n of now.foes) {
+      let o = m.foes.find((x) => x.uid === n.uid);
+      if (!o) { if (n.hp <= 0) continue; const src = f.foes.find((x) => x.uid === n.uid); m.foes = m.foes.filter((x) => x.gone < 1 || !x.gone); o = { uid: n.uid, id: src.id, name: src.name, boss: !!src.def.boss, gone: 0 }; m.foes.push(o); }
+      Object.assign(o, n);
+    }
+    for (const n of now.allies) {
+      let o = m.pals.find((x) => x.uid === n.uid);
+      if (!o) { const src = f.allies.find((x) => x.uid === n.uid); if (!src && n.hp <= 0) continue; m.pals = m.pals.filter((x) => !x.gone); o = { uid: n.uid, id: src ? src.id : "cat", gone: 0 }; m.pals.push(o); }
+      Object.assign(o, n);
+    }
+  }
+
+  step() {
+    const { m } = this;
+    this.tick += 1;
+    if (this.pause > 0) { this.pause -= 1; if (this.tick % 4) return; } // the big ones hang for a moment
+    if (m.dark > 0) m.dark = Math.max(0, m.dark - 0.05);
+    for (const k of ["shake", "hurt", "white"]) if (m[k] > 0) m[k] -= 1;
+    const age = (o) => { if (o.anim && (o.anim.age += 1) * 16.67 >= o.anim.long) o.anim = o.anim.keep ? { ...o.anim, age: o.anim.age - 1 } : null; };
+    age(m);
+    for (const o of [...m.foes, ...m.pals]) { age(o); if (o.dying) o.gone = Math.min(1, (o.gone || 0) + 0.035); }
+    if (m.ult && (m.ult.age += 1) >= m.ult.for) m.ult = null;
+    m.fx = m.fx.filter((e) => (e.age += 1) < e.for);
+    m.floats = m.floats.filter((e) => (e.age += 1) < e.for);
+    m.beams = m.beams.filter((b) => (b.left -= 1) > 0);
+    m.sparks = m.sparks.filter((p) => { p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= 0.97; return (p.life -= 1) > 0; });
+    for (const w of this.later) { w.n -= 1; if (w.n === 0) w.fn(); }
+    this.later = this.later.filter((w) => w.n > 0);
+    if (this.hold > 0) { this.hold -= 1; if (this.hold > 0) return; if (!this.queue.length) { this.settled(); return; } }
+    while (this.queue.length) {
+      const e = this.queue.shift();
+      this.see(e.now);
+      this.hold = Math.round((this.effect(e) || 0) * (still() ? 0.6 : 1));
+      if (this.hold > 0) { this.paint(); return; }
+      if (!this.queue.length) { this.settled(); return; }
+    }
+  }
+
+  settled() {
+    this.root.classList.remove("is-busy");
+    this.paint();
+    if (this.f.over && !this.told) { this.told = true; if (this.done) this.done(this.f.over); }
+  }
+
+  after(n, fn) { this.later.push({ n, fn }); }
+  spray(x, y, n, keys, { speed = 1, up = 0.3, g = 0.05, life = 26 } = {}) { for (let i = 0; i < n; i += 1) { const a = i * 2.4 + this.tick; const v = speed * (0.4 + ((i * 7) % 10) / 10); this.m.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, g, life: life * (0.6 + ((i * 3) % 8) / 10), k: keys[i % keys.length], big: i % 4 === 0 }); } }
+
+  // Words that jump up over somebody and go.
+  pop(o, text, cls = "") {
+    const p = el("span", `lf-pop ${cls}`, esc(text));
+    p.style.left = `${Math.max(60, Math.min(this.view.w * this.k - 60, (o.x || 60) * this.k))}px`;
+    p.style.top = `${Math.max(26, (o.top ?? 40) * this.k)}px`;
+    this.e.pops.append(p);
+    setTimeout(() => p.remove(), 1300);
+    this.e.live.textContent = text;
+  }
+
+  say(big, small = "") {
+    this.e.banner.innerHTML = `<b>${esc(big)}</b>${small ? `<span>${esc(small)}</span>` : ""}`;
+    this.e.banner.hidden = false;
+    this.e.banner.classList.remove("is-in");
+    void this.e.banner.offsetWidth;
+    this.e.banner.classList.add("is-in");
+    this.e.live.textContent = `${big} ${small}`;
+    clearTimeout(this.bannerTimer);
+    this.bannerTimer = setTimeout(() => { this.e.banner.hidden = true; }, small ? 2600 : 1600);
+  }
+
+  effect(e) {
+    const { m, f } = this;
+    const foe = (uid) => m.foes.find((o) => o.uid === uid) || { x: this.view.w * 0.7, y: 60, mid: 60, top: 30 };
+    const pal = (uid) => m.pals.find((o) => o.uid === uid) || { x: 60, y: 120, mid: 100, top: 80 };
+    const me = { x: m.hx || 30, y: m.hy || 120, mid: (m.hy || 120) - (m.tall || 100) * 0.5, top: (m.hy || 120) - (m.tall || 100) };
+    const act = (o, what, id, extra = {}) => { o.anim = { act: what, age: 0, long: long(id || o.id || "hero", what), ...extra }; };
+    const mine = (what) => { m.anim = { act: what, age: 0, long: long("hero", what) }; };
+    const float = (o, text, k, { big = false, small = false } = {}) => m.floats.push({ text, x: Math.round(o.x + (((m.floats.length * 17) % 30) - 15)), y: Math.round((o.mid ?? 60) - 14), age: 0, for: big ? 60 : 48, k, big, small });
+    const boom = (o, type, { big = false, small = false, twice = false } = {}) => m.fx.push({ x: o.x, y: o.mid ?? o.y, type: type || "plain", big, small, twice, age: 0, for: big ? 34 : small ? 18 : 25, seed: (this.seed = (this.seed || 0) + 7), k: big ? 1.35 : small ? 0.6 : 1 });
+    const flash = (n, key = "bone4") => { if (!still()) { m.white = Math.max(m.white, n); m.whiteKey = key; } };
+    const pan = (o) => { try { if (sound && sound.from) sound.from((o.x / this.view.w) * 1.4 - 0.7); } catch { /* mono, then */ } };
+    const shake = (n) => { if (!still()) m.shake = Math.max(m.shake, n); };
+    switch (e.type) {
+      case "turn": noise("yourturn"); if (e.n > 1) this.pop({ x: me.x + 20, top: me.top }, "Your turn", "is-turn"); return e.n > 1 ? 14 : 4;
+      case "draw": noise("draw", 1); return 3;
+      case "shuffle": noise("draw", 6); return 10;
+      case "play": {
+        const d = K.CARDS[e.card.id];
+        const swing = d.kind === "strike";
+        noise("card", d.type ? TYPE_NO[d.type] : 0);
+        noise(swing ? "swing" : d.kind === "guard" ? "shelter" : "cast", d.type ? TYPE_NO[d.type] : 0);
+        mine(swing ? "swing" : d.kind === "guard" ? "guard" : "cast");
+        this.throwCard(e.card);
+        if (d.ops.some((o) => o.do === "hit") || K.aims(e.card)) {
+          const all = d.ops.some((o) => o.all) ? m.foes.filter((o) => !o.gone && !(FOES[o.id].gentle)) : [foe(f.target)];
+          for (const t of all) m.beams.push({ x0: me.x + 16, y0: me.mid - 6, x1: t.x, y1: t.mid ?? 60, left: 13, for: 13, arc: swing ? 4 : 20, k: hue(d.type) });
+          return 12;
+        }
+        if (["spell", "potion"].includes(d.kind)) this.spray(me.x, me.mid, 18, hue(d.type), { speed: 1.4, up: 1, g: -0.01 });
+        return d.rare >= 4 ? 16 : 7;
+      }
+      case "hit": {
+        const o = foe(e.uid);
+        const strong = e.x > 1;
+        const type = e.kind || "plain";
+        pan(o);
+        if (e.x === 0) { noise("weak"); this.pop(o, "No effect", "is-none"); act(o, "trick"); return 16; }
+        if (e.n > 0) { act(o, "hurt"); o.tint = hue(type)[0]; }
+        noise(e.lost <= 0 ? "blocked" : strong ? "super" : e.x < 1 ? "weak" : "hit", Math.min(8, Math.floor(e.lost / 5)), type);
+        boom(o, type, { big: strong || e.lost >= 20, small: e.x < 1 || e.lost <= 0, twice: e.x > 2 });
+        float(o, `${e.n}`, e.lost <= 0 ? "ice3" : strong ? "ember3" : e.x < 1 ? "steel3" : "bone4", { big: strong || e.lost >= 20, small: e.x < 1 });
+        if (e.lost > 0 && (strong || e.lost > 14)) voice(o.id, "h");
+        if (strong && e.lost > 0) { shake(14 + Math.min(10, Math.floor(e.lost / 4))); this.pause = still() ? 0 : 8; flash(6, hue(type)[0]); this.spray(o.x, o.mid, 34, hue(type), { speed: 2.8 }); this.pop(o, e.x > 2 ? "Super effective, twice!" : "Super effective!", `is-super lf-t-${type}`); return 22; }
+        if (e.x < 1 && e.by === undefined) this.pop(o, "Resisted", "is-weak");
+        if (e.lost >= 12) { shake(9); this.pause = still() ? 0 : 4; }
+        if (e.lost >= 30) { shake(20); flash(8, "bone4"); this.pause = still() ? 0 : 10; this.pop(o, e.lost >= 60 ? "Ridiculous!" : "Whopper!", "is-super"); }
+        this.spray(o.x, o.mid, 8 + Math.min(16, e.lost), hue(type), { speed: 1.7 });
+        return 13;
+      }
+      case "clang": { const o = foe(e.uid); pan(o); noise("clang"); act(o, "trick"); shake(7); this.pause = still() ? 0 : 5; this.spray(o.x - 24, o.mid, 22, ["gold4", "bone4", "steel4"], { speed: 2.6 }); this.pop(o, "Clang!", "is-weak"); return 18; }
+      case "split": { const o = foe(e.uid); noise("split"); shake(8); this.spray(o.x, o.mid, 40, ["ice4", "ice3", "bone4"], { speed: 2.4, up: 1 }); for (const x of m.foes) x.shown = o.x; this.pop(o, "Now there are two", ""); return 24; }
+      case "fall": { const o = foe(e.uid); o.dying = true; o.gone = 0.01; act(o, "fall", o.id, { keep: true }); pan(o); noise(o.boss ? "bigfall" : "fall"); voice(o.id, "f"); shake(o.boss ? 26 : 10); if (o.boss) { flash(16); for (let i = 0; i < 5; i += 1) this.after(i * 9 + 1, () => boom({ x: o.x + ((i * 37) % 60) - 30, mid: o.mid + ((i * 23) % 50) - 25 }, ["light", "fire", "light", "storm", "light"][i], { big: true })); } this.spray(o.x, o.mid, o.boss ? 110 : 46, ["purple4", "purple3", "bone4", "ember3"], { speed: o.boss ? 3 : 1.8, up: 0.6, g: -0.01, life: 46 }); return o.boss ? 64 : 24; }
+      case "prick": { const o = foe(e.uid); act(o, "hurt"); o.tint = "leaf4"; float(o, `${e.n}`, "leaf3"); boom(o, "root", { small: true }); noise("weak", 1); return 9; }
+      case "burned": { const o = foe(e.uid); act(o, "hurt"); o.tint = "ember4"; float(o, `${e.n}`, "ember3"); boom(o, "fire", { small: e.n < 8 }); noise("ember"); return 17; }
+      case "burn": case "chill": case "shock": { const o = foe(e.uid); boom(o, { burn: "fire", chill: "frost", shock: "storm" }[e.type], { small: true }); noise({ burn: "ember", chill: "glass", shock: "zap" }[e.type]); return 8; }
+      case "solid": { const o = foe(e.uid); noise("glass"); noise("clang"); flash(5, "ice4"); shake(8); this.pop(o, "Frozen solid! Next hit x3", "is-super lf-t-frost"); return 24; }
+      case "stun": boom(foe(e.uid), "plain", { small: true }); noise("no"); this.pop(foe(e.uid), "Skips a turn"); return 12;
+      case "stunned": noise("talk", -6); return 14;
+      case "shrug": this.pop(foe(e.uid), "Too big for that", "is-weak"); noise("no"); return 14;
+      case "block": noise("shelter"); float(me, `+${e.n}`, "ice3", { small: e.n < 10 }); return 7;
+      case "heal": if (!e.n) return 0; noise("heal"); float(me, `+${e.n}`, "leaf3"); this.spray(me.x, me.mid, 18, ["leaf4", "leaf3", "bone4"], { speed: 0.8, up: 1, g: -0.02 }); return 10;
+      case "thorns": case "power": noise(e.type === "power" ? "power" : "rustle"); this.spray(me.x, me.mid, 16, e.type === "power" ? ["red3", "ember3"] : ["leaf3", "leaf2"], { speed: 1, up: 1, g: -0.01 }); float(me, `+${e.n}`, e.type === "power" ? "red3" : "leaf3", { small: true }); return 7;
+      case "energy": noise("lit"); this.spray(me.x, me.mid, 12, ["glow4", "gold4"], { speed: 0.9, up: 1, g: -0.02 }); return 7;
+      case "place": { const d = K.CARDS[e.id]; noise("place"); if (d.rare === 4) { noise("cornerstone"); flash(10, "gold4"); shake(14); this.spray(me.x, me.mid, 70, hue(d.type), { speed: 2.6, up: 1, g: -0.01, life: 50 }); this.say(d.name, K.textOf({ id: e.id })); return 60; } this.pop(me, d.name); return 12; }
+      case "set": noise("trapset"); this.pop({ x: me.x + 40, top: me.top + 30 }, "Trap set"); return 12;
+      case "spring": { const o = foe(e.uid); noise("trap"); shake(8); this.spray(o.x - 20, o.y ?? o.mid, 24, ["bone4", "gold4", "bark3"], { speed: 2.2, up: 1.2 }); this.pop(o, K.CARDS[e.id].name + "!", ""); return 16; }
+      case "charm": { const o = pal(e.uid); noise("yes"); this.spray(o.x, o.mid, 14, ["gold4", "bone4"], { speed: 1, up: 0.8 }); return 9; }
+      case "join": { const o = pal(e.uid); act(o, "join", o.id); o.anim.long = 420; noise("join"); this.pop({ x: o.x || 80, top: (o.top || me.top) }, K.ALLIES[e.id].name, ""); return 16; }
+      case "lunge": { const o = pal(e.uid); act(o, "attack"); noise("swing"); return 9; }
+      case "allyhit": { const o = pal(e.uid); act(o, "hurt"); float(o, `${e.n}`, "red3", { small: true }); boom(o, "plain", { small: true }); noise("hit", 1, "plain"); this.swing(e.from, foe); return 11; }
+      case "allyfall": { const o = pal(e.uid); o.dying = true; o.gone = 0.01; noise("fall"); this.spray(o.x, o.mid, 20, ["bone4", "purple3"], { up: 1, g: -0.01 }); return 16; }
+      case "act": {
+        const o = foe(e.uid);
+        const p = e.plan;
+        if (!p) return 0;
+        if (p.name && !p.ult) this.pop(o, p.name, "is-plan");
+        if (p.hit) { act(o, "wind", o.id, { keep: true }); if (!p.ult) voice(o.id, "a"); return p.ult ? 4 : 17; }
+        act(o, "trick");
+        voice(o.id, "g");
+        return p.name ? 24 : 16;
+      }
+      case "ouch": {
+        this.swing(e.from, foe);
+        if (e.how === "thorns" || e.how === "burn" || e.how === "heavyheart") { float(me, `${e.n}`, "red3"); mine("hurt"); noise("ember"); m.hurt = 8; return 15; }
+        if (!e.n) { noise("blocked"); boom(me, "frost", { small: true }); float(me, "0", "ice3", { small: true }); return 12; }
+        mine("hurt");
+        noise("ouch", Math.min(8, Math.floor(e.n / 4)));
+        m.hurt = Math.min(20, 8 + e.n); shake(6 + Math.min(16, e.n)); this.pause = still() || e.n < 12 ? 0 : 6;
+        float(me, `${e.n}`, "red3", { big: e.n >= 14 });
+        boom(me, "plain", { big: e.n >= 14 });
+        return 16;
+      }
+      case "charge": { const o = foe(e.uid); act(o, "trick"); noise("gather"); voice(o.id, "g"); this.say(`${o.name} is gathering something`, `Do ${e.n} damage before it lands and it's half as big.`); return 50; }
+      case "broken": { const o = foe(e.uid); noise("fizzle"); shake(10); act(o, "hurt"); this.pop(o, "Broken!", "is-super"); return 26; }
+      case "ult": { const o = foe(e.uid); act(o, "ult"); m.ult = { id: o.id, age: 0, for: 102 }; noise("ult", 0, o.id); shake(24); this.say(e.name, e.broken ? "Half as big as it wanted to be." : ""); this.after(48, () => { shake(26); flash(12); }); return 62; }
+      case "rage": { const o = foe(e.uid); act(o, "trick"); noise("rage"); voice(o.id, "a"); shake(18); flash(8, "red3"); this.spray(o.x, o.mid, 50, ["red3", "red2", "ember3"], { speed: 2.4, up: 1, g: -0.01 }); this.say(`${o.name} has had enough`); tell("energy", 2); return 46; }
+      case "hex": noise("curse"); m.dark = 0.4; this.spray(me.x, me.mid, 36, ["purple3", "purple2", "shade1"], { speed: 1.2, up: 0.8, g: -0.02, life: 50 }); this.curse(e.id); return 74;
+      case "curse": { noise({ burn: "ember", chill: "glass", shock: "zap" }[e.what]); boom(me, { burn: "fire", chill: "frost", shock: "storm" }[e.what], {}); this.pop(me, `${e.what} ${e.n}`, "is-bad"); return 14; }
+      case "junk": noise("crumble"); this.pop(me, `${e.n} ${e.n === 1 ? "bruise" : "bruises"} in your deck`, "is-bad"); return 18;
+      case "deposit": { const o = foe(e.uid); act(o, "trick"); noise("deposit"); this.pop(o, `Takes your ${K.CARDS[e.id].name}`, "is-bad"); return 28; }
+      case "giveback": noise("giveback"); this.pop(me, "You got your card back", "is-good"); return 22;
+      case "steal": noise("coins", 3); this.pop(me, `${e.n} coins gone`, "is-bad"); return 16;
+      case "swallow": { const o = foe(e.uid); act(o, "trick"); noise("swallow"); for (let i = 0; i < 12; i += 1) m.sparks.push({ x: me.x, y: me.mid, vx: (o.x - me.x) / 26, vy: (o.mid - me.mid) / 26 + (i % 3) - 1, g: 0, life: 24, k: i % 2 ? "gold4" : "glow4", big: true }); this.pop(o, "Swallows 1 energy", "is-bad"); return 24; }
+      case "water": m.water = e.n; if (e.n > 0) noise("water", e.n); return 12;
+      case "smoked": { const o = foe(e.uid); noise("smoke"); this.spray(o.x, o.mid, 40, ["steel3", "steel2", "bone3"], { speed: 1.4, up: 1, g: -0.02, life: 50 }); this.pop(o, "Smoked out!", "is-super"); return 26; }
+      case "torch": noise("torch"); m.lit = true; this.lit = f.lit; flash(7, "gold4"); this.spray(me.x + 24, me.top + 20, 40, ["glow4", "ember4", "ember3"], { speed: 1.6, up: 1, g: -0.01, life: 40 }); this.pop(me, "Everything's lit this turn", "is-good"); return 26;
+      case "snores": noise("snore"); return 14;
+      case "wakes": { const o = foe(e.uid); noise("wake"); act(o, "trick"); voice(o.id, "a"); shake(12); this.pop(o, "It's awake", "is-bad"); return 26; }
+      case "grows": { const o = foe(e.uid); noise("grows"); this.spray(o.x, o.y ?? o.mid, 16, ["leaf4", "leaf3", "bark3"], { speed: 0.8, up: 1.4 }); this.pop(o, "Grows", ""); return 14; }
+      case "tied": noise("tie"); this.pop(me, `${K.CARDS[e.id].name} is tangled: 1 more`, "is-bad"); return 14;
+      case "foeblock": noise("shelter"); float(foe(e.uid), `+${e.n}`, "ice3", { small: true }); return 9;
+      case "foepower": noise("power"); this.spray(foe(e.uid).x, foe(e.uid).mid, 16, ["red3", "red2"], { up: 1, g: -0.01 }); float(foe(e.uid), `+${e.n}`, "red3", { small: true }); return 10;
+      case "foethorns": noise("rustle"); return 9;
+      case "foeheal": if (!e.n) return 0; noise("heal"); float(foe(e.uid), `+${e.n}`, "leaf3"); return 12;
+      case "call": if (!e.id) { this.pop(foe(e.uid), "Nobody comes", "is-weak"); return 22; } noise("jump"); this.pop(foe(e.uid), FOES[e.id].name, ""); return 20;
+      case "doubt": case "butter": noise("no"); this.pop(me, e.type === "doubt" ? "Second thoughts: 1 less energy" : `Dropped ${K.CARDS[e.id].name}`, "is-bad"); return 18;
+      case "blessed": case "cleanse": noise("cleanse"); this.spray(me.x, me.mid, 40, ["glow4", "bone4"], { speed: 1.4, up: 1, g: -0.02, life: 44 }); return 18;
+      case "caught": case "again": m.white = 16; m.whiteKey = "gold4"; noise("caught"); this.say(e.type === "caught" ? "Somebody catches you" : "The spare wick", e.type === "caught" ? "Up you get. Just the once, mind." : "Half your HP, and it's used up."); return 70;
+      case "bargain": m.dark = 0.8; noise("bargain"); this.say("\"Not yet,\" says something", "15 HP, and two curses. You don't remember agreeing."); return 84;
+      case "again-turn": noise("prize"); this.say("Second breakfast", "Go again."); return 34;
+      case "town": noise("townlamp"); shake(8); this.say(TOWNS[e.id] || "Somebody's here", e.attack ? "They throw everything they've got." : "They hold the roof."); return 60;
+      case "run": noise("jump"); return 10;
+      case "fled": noise("farsteps"); m.anim = { act: "hurt", age: 0, long: 700, keep: true }; return 26;
+      case "won": noise("won"); mine("win"); m.anim.keep = true; for (let i = 0; i < 3; i += 1) this.after(i * 10 + 1, () => this.spray(me.x + i * 14, me.top, 24, ["gold4", "bone4", "ember3", "leaf4"], { speed: 1.8, up: 1.6, life: 50 })); return 54;
+      case "lost": noise("out"); mine("fall"); m.anim.keep = true; m.hurt = 20; this.after(30, () => { m.dark = 1.6; }); return 80;
+      case "end": noise("theirturn"); m.lit = false; return 10;
+      default: return 0;
+    }
+  }
+
+  // Whoever's hitting comes in with it.
+  swing(uid, foe) { if (!uid) return; const o = foe(uid); if (o.anim && o.anim.act === "ult") return; o.anim = { act: "attack", age: 0, long: long(o.id, "attack") }; }
+
+  // The card you played goes up in the middle of the table and away.
+  throwCard(c) { const h = el("div", "lf-thrown"); h.innerHTML = cardHtml(c, { tag: "div" }); hang(h); this.e.stage.append(h); setTimeout(() => h.remove(), 620); }
+  curse(id) { const h = el("div", "lf-cursed"); h.innerHTML = `${cardHtml({ id }, { tag: "div" })}<b>Cursed</b>`; hang(h); this.e.stage.append(h); setTimeout(() => h.remove(), 1500); this.e.live.textContent = `Cursed: ${K.CARDS[id].name}`; }
+
+  /* ---------- the words round the edge ---------- */
+
+  marks(o) { return [["block", o.block], ["burn", o.burn, "fire"], ["chill", o.chill, "frost"], ["shock", o.shock, "storm"], ["power", o.power], ["thorns", o.thorns]].filter(([, n]) => n > 0).map(([w, n, i]) => `<span class="lf-mark lf-mark--${w}" title="${esc(K.WORDS[w])}">${pic(`small:${i || w}`)}${n}</span>`).join(""); }
+  put(e, html) { if (e.dataset.was === html) return; e.dataset.was = html; e.innerHTML = html; hang(e); }
+
+  paint() {
+    const { f, m } = this;
+    const calm = !this.queue.length && !f.over;
+    const at = layout(this.view.w, this.view.h, Math.max(1, m.foes.length), m.boss, m.under);
+    const live = m.foes.filter((o) => !o.gone);
+    m.many = live.length > 1;
+    m.target = f.aim ? f.aim.uid : null;
+    m.lit = f.lit === f.turn && f.lit > 0;
+    for (const [uid, p] of this.plates) if (!m.foes.some((o) => o.uid === uid && !o.gone) && !m.pals.some((o) => o.uid === uid && !o.gone)) { p.remove(); this.plates.delete(uid); }
+    m.foes.forEach((o, i) => {
+      if (o.gone) return;
+      let p = this.plates.get(o.uid);
+      if (!p) {
+        p = el("button", "lf-foe", '<span class="lf-plan"></span><span class="lf-cast"></span><span class="lf-feet"><span class="lf-foe__name"></span><span class="lf-bar"><i></i><b></b></span><span class="lf-foe__types"></span><span class="lf-marks"></span></span>');
+        p.type = "button"; p.tabIndex = -1; p.dataset.foe = o.uid;
+        this.e.plates.append(p);
+        this.plates.set(o.uid, p);
+      }
+      const [x, y] = at.foes[Math.min(i, at.foes.length - 1)];
+      const wide = Math.min(128, (this.view.w * this.k * (at.tall ? 0.94 : 0.5)) / Math.max(1, m.foes.length));
+      const tall = (o.tall || 100) * this.k;
+      p.style.width = `${wide}px`;
+      p.style.left = `${x * this.k}px`;
+      p.style.top = `${Math.max(4, (y * this.k) - tall - 42)}px`;
+      p.style.setProperty("--body", `${Math.min(tall + 40, y * this.k - 4)}px`);
+      p.classList.toggle("is-aim", m.many && m.target === o.uid);
+      const real = f.foe(o.uid);
+      const plan = calm && real ? f.planOf(real) : null;
+      const icon = plan && ({ burn: "fire", chill: "frost", shock: "storm", sleep: "stun", up: "odd" }[plan.icon] || plan.icon);
+      this.put(p.children[0], plan ? `${pic(`small:${icon}`)}<b>${esc(plan.icon === "sleep" ? "zzz" : plan.short)}</b>` : "");
+      p.children[0].className = `lf-plan lf-plan--${plan ? plan.icon : "none"}`;
+      const foot = p.children[2];
+      foot.children[0].textContent = o.name;
+      this.bar(foot.children[1], o.hp, o.max, o.charge ? null : null);
+      const weak = K.weakTo(o.types);
+      this.put(foot.children[2], `${(o.types || []).filter((t) => t !== "plain" || o.types.length === 1).map((t) => `<span class="lf-dot lf-t-${t}" title="${K.TYPES[t].name}">${pic(`small:${t}`)}</span>`).join("")}${weak.length ? `<span class="lf-weak">weak ${weak.slice(0, 3).map((t) => `<span class="lf-dot lf-t-${t}" title="${K.TYPES[t].name}">${pic(`small:${t}`)}</span>`).join("")}</span>` : ""}`);
+      this.put(foot.children[3], this.marks(o) + (o.charge > 0 ? `<span class="lf-mark lf-mark--charge">break: ${o.charge}</span>` : ""));
+      p.setAttribute("aria-label", `${o.name}, ${(o.types || []).map((t) => K.TYPES[t].name).join(" and ")}, ${o.hp} of ${o.max} HP. ${plan ? plan.text : ""} ${weak.length ? `Weak to ${weak.map((t) => K.TYPES[t].name).join(", ")}.` : ""}`);
+    });
+    m.pals.forEach((o, i) => {
+      if (o.gone) return;
+      let p = this.plates.get(o.uid);
+      if (!p) { p = el("div", "lf-friend", '<span class="lf-bar"><i></i><b></b></span>'); this.e.plates.append(p); this.plates.set(o.uid, p); }
+      const [x, y] = at.pals[i] || at.pals[4];
+      p.style.left = `${x * this.k}px`;
+      p.style.top = `${y * this.k + 3}px`;
+      this.bar(p.children[0], o.hp, o.max);
+    });
+    this.e.energy.textContent = m.me.energy;
+    this.e.energy.parentElement.classList.toggle("is-out", m.me.energy <= 0);
+    this.bar(this.e.hp.children[0], m.hp, m.max);
+    this.put(this.e.marks, this.marks({ ...m.me, block: m.block }));
+    this.put(this.e.works, f.works.map((o) => `<span class="lf-mini" title="${esc(`${K.CARDS[o.id].name}: ${K.textOf(o.card)}`)}">${pic(`mini:${K.CARDS[o.id].icon}`)}</span>`).join(""));
+    for (const b of this.e.towns) { b.hidden = !(f.towns && f.towns.length); b.disabled = !calm || f.sent === f.turn; }
+    this.e.torch.hidden = !this.run.torch;
+    this.e.torch.disabled = !calm || !f.canRaise;
+    this.e.flee.hidden = !f.canFlee && !f.over;
+    this.e.end.disabled = !calm;
+    if (calm) { this.hand(); this.e.end.classList.toggle("is-ready", !f.hand.some((c) => f.canPlay(c))); }
+    this.casts();
+  }
+
+  bar(e, hp, max) { e.children[0].style.width = `${Math.max(0, Math.round((hp / max) * 100))}%`; e.children[1].textContent = `${Math.max(0, hp)}/${max}`; e.classList.toggle("is-low", hp <= max * 0.34); }
+
+  hand() {
+    const { f } = this;
+    const n = f.hand.length;
+    const aim = f.aim;
+    const had = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-hand]");
+    const at = had ? Number(had.dataset.hand) : -1;
+    this.picked = -1;
+    this.lifted = false;
+    this.e.hand.style.setProperty("--n", Math.max(1, n));
+    this.e.hand.innerHTML = f.hand.map((c, i) => {
+      const d = K.CARDS[c.id];
+      const hits = d.ops.some((o) => o.do === "hit");
+      const x = hits && aim ? f.matches(d.type, aim) : 1;
+      const mid = i - (n - 1) / 2;
+      const badge = x === 1 ? "" : `<span class="lf-card__x ${x > 1 ? "is-good" : "is-bad"}">${x > 1 ? `×${x}` : x === 0 ? "×0" : "½"}</span>`;
+      return cardHtml(c, { cost: f.costNow(c), badge, attrs: `data-hand="${i}" style="--i:${i};--r:${(mid * Math.min(4, 22 / Math.max(1, n))).toFixed(1)}deg;--d:${Math.round(mid * mid * 1.6)}px" ${f.canPlay(c) ? "" : 'data-dear="1"'}` });
+    }).join("");
+    hang(this.e.hand);
+    if (at >= 0) this.focus(Math.min(at, n - 1));
+    this.note();
+  }
+
+  // What the lifted card would do, over everybody's head.
+  casts() {
+    const { f, m } = this;
+    const c = !this.queue.length && this.picked >= 0 ? f.hand[this.picked] : null;
+    m.target = f.aim ? f.aim.uid : null;
+    for (const o of m.foes) {
+      const p = this.plates.get(o.uid);
+      if (!p) continue;
+      p.classList.toggle("is-aim", m.many && m.target === o.uid);
+      const real = f.foe(o.uid);
+      let html = "";
+      let cls = "";
+      if (c && real && f.canPlay(c)) {
+        const q = f.forecast(c, real);
+        if (q && (q.all ? !real.def.gentle : q.random || !m.many || m.target === o.uid)) { html = `<b>${q.random ? `${q.v}×${q.times}` : q.total}</b>${q.x > 1 ? `<i>×${q.x}</i>` : q.x === 0 ? "<i>nothing</i>" : q.x < 1 ? "<i>½</i>" : ""}${!q.random && q.total >= o.hp + o.block && !(real.guard) ? "<em>KO</em>" : ""}`; cls = q.x > 1 ? "is-super" : q.x < 1 ? "is-weak" : ""; }
+      }
+      if (p.children[1].dataset.was !== html) { p.children[1].dataset.was = html; p.children[1].innerHTML = html; }
+      p.children[1].className = `lf-cast ${cls}`;
+    }
+  }
+
+  note(warn = "") {
+    const { f } = this;
+    const c = this.picked >= 0 ? f.hand[this.picked] : null;
+    let html = "";
+    if (warn) html = `<span class="is-warn">${esc(warn)}</span>`;
+    else if (this.armed !== null && this.armed !== undefined) html = "Who gets it?";
+    else if (c) { const w = K.wordsOf(c); html = !f.canPlay(c) ? `<span class="is-warn">${esc(f.why(c))}</span>` : w.length ? esc(K.WORDS[w[0]]) : ""; } else if (f.aim) html = esc(f.planOf(f.aim).text);
+    this.put(this.e.note, html);
+  }
+
+  end() { this.gone = true; cancelAnimationFrame(this.frame); window.removeEventListener("resize", this.onsize); window.removeEventListener("keydown", this.onkey); clearTimeout(this.bannerTimer); this.root.remove(); }
+}
+
+const TOWNS = { desert: "Nearly turns up, and it isn't late", seaside: "Low Damp is here, in boats", forest: "Underbough drops in from above", field: "Last Orders! Everybody up the stairs" };
+
+async function run_(run, fight, more) {
+  ui = new Screen(run, fight, more);
+  const over = await new Promise((r) => { ui.done = r; });
+  return over;
+}
+
+export async function start({ run, foes, how = "seen", boss = false, gift = "cards", name = `f${Date.now()}`, area = null, prize = true }) {
+  const list = Array.isArray(foes) ? foes : [foes];
+  const big = boss || !!FOES[list[0]].boss;
+  const where = area || (run.road.steps[run.step] || {}).area || "field";
+  tell("danger", 2);
+  if (big) tell("scene", "boss");
+  // Ours has its own words for these.
+  const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk" }[how] || "seen");
+  const result = await run_(run, f, { area: where, boss: big ? list[0] : null, how });
+  for (const id of f.hexed) L.put(run, { id });
+  if (f.ate) run.deck = run.deck.filter((c) => c.id !== "cheeseroll");
+  if (f.grew) { const s = run.deck.find((c) => c.id === "oldsword"); if (s) s.grown = (s.grown || 0) + f.grew; }
+  tell("danger", 0);
+  if (result === "won") {
+    if (run.keeps.includes("mug")) L.heal(run, 5);
+    if (prize) await prizes(run, { gift, foes: list, boss: big, name });
+  }
+  ui.end();
+  ui = null;
+  return { result, foes: list };
+}
+
+export async function roof({ run }) {
+  tell("scene", "boss");
+  const f = new Roof(run, L.stream(run, "roof"), run.lamps);
+  const result = await run_(run, f, { area: "roof", boss: "pondman", how: "seen", him: true });
+  ui.end();
+  ui = null;
+  return { result, ending: result === "won" ? f.how2 : null };
+}
+export { TAU };

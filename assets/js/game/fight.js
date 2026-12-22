@@ -335,6 +335,16 @@ export class Fight {
     if (!this.over) this.begin();
   }
 
+  // Run for it. Everybody still standing gets one go at you on the way out.
+  get canFlee() { return !this.over && !this.foes.some((f) => f.def.boss); }
+  flee() {
+    if (!this.canFlee) return false;
+    this.say("run");
+    for (const f of this.alive().slice()) { if (this.over) break; if (!f.stun && !f.asleep && this.plan(f).hit) this.act(f); }
+    if (!this.over || this.over === "won") { this.over = "fled"; this.say("fled"); }
+    return true;
+  }
+
   // What its family does at the end of its turn.
   tricks(f) {
     if (f.hp <= 0 || this.over) return;
@@ -676,6 +686,7 @@ export class Fight {
   }
 
   settle() {
+    if (this.over === "fled") return;
     this.check();
     if (this.over === "won" && !this.told) { this.told = true; this.say("won"); }
   }

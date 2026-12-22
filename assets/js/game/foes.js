@@ -75,7 +75,7 @@ export const FOES = {
     name: "The Pond Man", types: ["plain"], boss: true, hp: 140, gentle: true,
     turns: [hit(6, { all: true, name: "has a look at you" }), hit(9, { all: true, name: "leans in" }), hit(3, { times: 4, all: true, name: "shakes off the rain" }), hit(15, { all: true, name: "turns round" }), hit(20, { all: true, name: "lies down" })],
   },
-  shade: { name: "Something Left Over", family: "wolf", types: ["shadow"], hp: 12, turns: [hit(4), hit(2, { times: 2 })], home: [] },
+  shade: { name: "Leftover", family: "wolf", types: ["shadow"], hp: 12, turns: [hit(4), hit(2, { times: 2 })], home: [] },
 };
 for (const f of Object.values(FOES)) f.type = f.types[0] === "plain" ? null : f.types[0];
 export const FOE_IDS = Object.keys(FOES);
@@ -99,3 +99,6 @@ export const AREAS = {
   field: { name: "The Big Field" }, halls: { name: "The Halls" }, cellars: { name: "The Cellars" }, dawnspire: { name: "Dawnspire" },
 };
 export const SHRINK = [1, 1, 0.68, 0.52]; // HP by how many came
+
+// The old map code still asks for this by name. The new one uses party() in run.js.
+export const makeParty = (rng, _area, n) => Array.from({ length: Math.max(1, n) }, () => rng.pick(WALKERS));
