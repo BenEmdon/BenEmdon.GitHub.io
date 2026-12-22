@@ -25,6 +25,8 @@
   grid-column: 2 / -1;
   width: 100%;
   height: 52px;
+  color: var(--ink-soft); /* notes to come */
+  outline-color: var(--gold); /* notes played */
   cursor: pointer;
   image-rendering: pixelated;
 }

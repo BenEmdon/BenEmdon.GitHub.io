@@ -444,6 +444,15 @@ export function perform(tune, sets) {
   }
   const wet = hall(send, frames, tune.hall || 1);
   for (let i = 0; i < frames; i += 1) { L[i] += wet[0][i]; R[i] += wet[1][i]; }
+  // A little air on top. The filter gets a run-up from the end of the loop,
+  // so the join stays quiet.
+  const air = biquad("shelf", 3000, 0.707, 3.5);
+  for (const d of [L, R]) {
+    const run = new Float32Array(frames + 512);
+    run.set(d.subarray(frames - 512));
+    run.set(d, 512);
+    d.set(filter(run, air).subarray(512));
+  }
   // The same loudness for every tune, with the peaks rounded off.
   const gain = 10 ** ((LOUD - loudness([L, R])) / 20);
   let squeezed = 0;

@@ -51,7 +51,7 @@ setUpPage("tuning up", () => {
     for (const n of lead) {
       const x = Math.floor((n.step / steps) * wide);
       const w = Math.max(1, Math.floor(((n.step + n.len) / steps) * wide) - x - (n.len > 2 ? 1 : 0));
-      c.fillStyle = css.getPropertyValue(x / wide <= at ? "--gold" : "--ink-soft");
+      c.fillStyle = x / wide <= at ? css.outlineColor : css.color;
       c.fillRect(x, Math.round((high - n.midi) * gap), w, 2);
     }
   };
