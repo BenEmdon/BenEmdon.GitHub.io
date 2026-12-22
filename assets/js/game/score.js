@@ -279,7 +279,7 @@ export const beat = (rows, own = {}) => (room) => {
 
 // How long each sort of player's notes last, in seconds, if they don't last
 // as long as they're written.
-const FADES = { drum: 0.05, marimba: 0.12, pizz: 0.12, glass: 0.25, kettle: 0.2, tower: 0.7, lute: 0.4, oud: 0.3, cittern: 0.4, harp: 0.45, piano: 0.6, dulcimer: 0.4, bass: 0.45 };
+const FADES = { drum: 0.05, marimba: 0.12, pizz: 0.12, glass: 0.25, kettle: 0.2, tower: 0.7, lute: 0.4, oud: 0.3, cittern: 0.4, harp: 0.45, piano: 0.6, oldpiano: 0.6, dulcimer: 0.4, bass: 0.45 };
 const LEVEL = 1.45; // the whole band beside whoever has the tune, in power
 const push = (on, notes, tempo) => notes.reduce((e, n) => e + (n.vol / 10) ** 2 * Math.min((n.len * (n.short ? 0.45 : 1) * 15) / tempo, FADES[on] || 99), 0);
 
@@ -339,8 +339,10 @@ const hush = (few) => few.map((sec) => {
 
 // A tune is its three takes, quietest first, and answers to its fullest.
 // With only a few playing, they sit a little further under the tune.
-export function song({ full, few, ...about }) {
+// Some have two more, for when a monster's about: near, and very near.
+export function song({ full, few, near, close, ...about }) {
   const takes = [take({ ...about, form: hush(few), level: 0.8 }), take({ ...about, form: few, level: 1.1 }), take({ ...about, form: full, level: LEVEL })];
+  if (near) takes.push(take({ ...about, form: near, level: 1 }), take({ ...about, form: close, level: 1.35 }));
   return { ...takes[2], takes };
 }
 

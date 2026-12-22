@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="assets/css/components.css?v=20261216-pixel2" />
     <link rel="stylesheet" href="assets/css/cobalt.css?v=mcolor3" />
     <link rel="stylesheet" href="assets/css/game.css?v=k1" />
-    <link rel="stylesheet" href="assets/css/game-tunes.css?v=m7" />
+    <link rel="stylesheet" href="assets/css/game-tunes.css?v=n2" />
     <!-- Visit counting: GoatCounter; the config lives in chrome.js. -->
     <script
       data-goatcounter="https://benemdon.goatcounter.com/count"
@@ -74,14 +74,15 @@
         <h2 class="section__title" id="tunes"><span class="prompt" aria-hidden="true">$</span> tunes<a class="anchor" href="#tunes" aria-label="Link to this section">#</a></h2>
         <p>
           The music in <a href="game.html">The Long Road to Dawnspire</a>. Press a
-          drawing to hear the tune from there. Every tune starts small, and the
-          band joins in as things get busier. Try the slider while one's on.
+          drawing to hear the tune from there, then change what's going on. It's
+          the same tune in the same place, and it turns on the beat.
         </p>
-        <p class="tunes__energy">
-          <label for="energy">What's going on</label>
-          <input type="range" id="energy" min="0" max="2" step="1" value="0" data-energy />
-          <output for="energy" data-energy-says>nobody about</output>
-        </p>
+        <div class="tunes__moods" role="group" aria-label="What's going on">
+          <button type="button" class="gbtn" data-mood="quiet" aria-pressed="true">nobody about</button>
+          <button type="button" class="gbtn" data-mood="people" aria-pressed="false">people about</button>
+          <button type="button" class="gbtn" data-mood="monster" aria-pressed="false">monster near</button>
+          <span data-mood-says role="status"></span>
+        </div>
         <div data-tunes></div>
       </section>
 
@@ -92,6 +93,7 @@
           <li>The tune first, then one voice singing along or answering.</li>
           <li>It gets passed around the band.</li>
           <li>More people join when there's more going on, always on the bar.</li>
+          <li>When a monster's near, everything that can go flat does.</li>
           <li>Old modes, lutes, pipes and drums.</li>
         </ul>
       </section>
@@ -104,7 +106,7 @@
 
     <script>window.SiteChrome && SiteChrome.keys([["1","tunes"],["2","how"]])</script>
 
-    <script type="module" src="assets/js/game-tunes.js?v=n1"></script>
+    <script type="module" src="assets/js/game-tunes.js?v=n2"></script>
     <script type="module" src="assets/js/keycaps.js?v=mcolor3"></script>
   </body>
 </html>

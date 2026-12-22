@@ -5,16 +5,17 @@
   brightest. Press the drawing to hear it from there. While one's on, it
   says who's playing.
 
-  The slider's what the game does with energy(): the same tune with more
-  or fewer people on it.
+  The three buttons are what the game does with energy() and danger(): the
+  same tune with hardly anybody on it, with everybody, and gone sour.
 */
 
 import { setUpPage, themeWatchers } from "./game/page.js?v=k1";
-import { Sound } from "./game/sound.js?v=n1";
-import { TUNES, tuneSteps } from "./game/tunes.js?v=n1";
+import { Sound } from "./game/sound.js?v=n2";
+import { TUNES, tuneSteps } from "./game/tunes.js?v=n2";
 
 const GROUPS = [
-  ["the road", ["kingdom", "town", "seaside", "desert", "forest", "field", "meadow"]],
+  ["the big field, two ways. All three moods", ["meadow", "field"]],
+  ["the road", ["kingdom", "town", "seaside", "desert", "forest"]],
   ["the castle", ["grounds", "halls", "cellars", "tower"]],
   ["fights", ["fight", "duel", "boss", "umber"]],
   ["the story", ["title", "story", "camp", "roof", "won"]],
@@ -37,22 +38,29 @@ setUpPage("tuning up", () => {
       <p class="tunes__band" data-band></p>
     </li>`).join("")}</ul>`).join("");
 
-  const slide = document.querySelector("[data-energy]");
-  const says = document.querySelector("[data-energy-says]");
-  const SAYS = ["nobody about", "somebody's near", "monsters!"];
-  const energy = () => Number(slide.value);
-  sound.hold = 0.4; // no waiting about to hear them leave, not here
+  const moods = [...document.querySelectorAll("[data-mood]")];
+  const says = document.querySelector("[data-mood-says]");
+  let mood = "quiet";
+  let near = 1; // how close the monster's got
+  let creeping = 0;
+  sound.hold = 0.2; // no waiting about to hear them leave, not here
+  sound.bridge = false;
+  const takeOf = (id) => { const t = TUNES[id]; return mood === "monster" ? (t.takes[3] ? 2 + near : 2) : mood === "people" ? 2 : t.least || 0; };
+  const tell = () => {
+    sound.energy(mood === "quiet" ? 0 : 2);
+    sound.danger(mood === "monster" ? near : 0);
+  };
   const fill = () => {
     for (const li of root.querySelectorAll("li")) {
       const { id } = li.dataset;
-      const t = TUNES[id].takes[Math.max(TUNES[id].least || 0, energy())];
+      const t = TUNES[id].takes[takeOf(id)];
       const lead = t.parts.flatMap((p) => p.notes.filter((n) => n.lead));
       const rest = t.parts.filter((p) => p.on !== "drum").flatMap((p) => p.notes.filter((n) => !n.lead));
-      const midis = TUNES[id].parts.filter((p) => p.on !== "drum").flatMap((p) => p.notes.map((n) => n.midi)); // the same scale for all three
+      const midis = TUNES[id].takes.flatMap((k) => k.parts).filter((p) => p.on !== "drum").flatMap((p) => p.notes.map((n) => n.midi)); // the same scale for all of them
       rows.set(id, { li, t, lead, rest, band: li.querySelector("[data-band]"), said: null, low: Math.min(...midis), high: Math.max(...midis), steps: tuneSteps(t), seconds: secs(t), roll: li.querySelector("[data-roll]"), time: li.querySelector("[data-time]"), at: rows.has(id) ? rows.get(id).at : -1 });
     }
-    says.textContent = SAYS[energy()];
-    slide.setAttribute("aria-valuetext", SAYS[energy()]);
+    for (const b of moods) b.setAttribute("aria-pressed", String(b.dataset.mood === mood));
+    says.textContent = mood === "monster" ? (near > 1 ? "right behind you" : "somewhere about") : "";
   };
   fill();
 
@@ -77,7 +85,7 @@ setUpPage("tuning up", () => {
   const drawAll = () => { for (const [id, row] of rows) draw(row, id === on ? row.at : -1); };
 
   // Everybody in this section, whoever has the tune first.
-  const NAMES = { pan: "pan pipe", squeeze: "squeezebox", glass: "glass bells", tower: "tower bell", kettle: "kettledrum", pizz: "plucked viola", ghosts: "ghosts", drum: "drums", gurdy: "hurdy-gurdy", chip: "square wave" };
+  const NAMES = { pan: "pan pipe", squeeze: "squeezebox", glass: "glass bells", tower: "tower bell", oldpiano: "a piano out of tune", kettle: "kettledrum", pizz: "plucked viola", ghosts: "ghosts", drum: "drums", gurdy: "hurdy-gurdy", chip: "square wave" };
   const name = (on) => NAMES[on] || on;
   const playing = (row, step) => {
     const s = row.t.sections.find((x) => step < x.from + x.bars * row.t.bar) || row.t.sections[0];
@@ -96,20 +104,28 @@ setUpPage("tuning up", () => {
       play.setAttribute("aria-pressed", String(mine));
       play.setAttribute("aria-label", `${mine ? "Stop" : "Play"} ${t.name}`);
       if (!mine) small.textContent = time(seconds);
-      if (!mine) { rows.get(id).band.textContent = ""; rows.get(id).said = null; }
+      if (!mine) { rows.get(id).band.textContent = mood === "monster" && !TUNES[id].takes[3] ? "Nothing written for monsters yet." : ""; rows.get(id).said = null; }
     }
   };
   const start = (id, at = 0) => {
     on = id;
     sound.wake();
     sound.jump(id, at);
-    sound.energy(energy());
+    tell();
     show();
     drawAll();
   };
   // The join is a little way into the second time round.
   const now = (row) => { const t = sound.where(); return t < row.seconds ? t : t - row.seconds * (1 - row.t.loop / row.steps); };
-  slide.addEventListener("input", () => { fill(); sound.energy(energy()); show(); drawAll(); });
+  const turn = () => { fill(); if (on) tell(); show(); drawAll(); };
+  for (const b of moods) b.addEventListener("click", () => {
+    if (b.dataset.mood === mood) return;
+    mood = b.dataset.mood;
+    near = 1;
+    clearTimeout(creeping);
+    if (mood === "monster") creeping = setTimeout(() => { near = 2; turn(); }, 10000);
+    turn();
+  });
   root.addEventListener("click", (e) => {
     const li = e.target.closest("li");
     if (!li) return;

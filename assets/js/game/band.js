@@ -302,6 +302,7 @@ export const BAND = {
   cello: { from: "cello", pan: 0.08, room: 0.25, legato: 0.96 },
   harp: { from: "harp", pan: -0.3, room: 0.3, legato: 1, ring: 0.5 },
   piano: { from: "piano", pan: -0.04, room: 0.36, legato: 1, ring: 0.7 },
+  oldpiano: { from: "piano", pan: -0.1, room: 0.5, legato: 1, ring: 0.8, sour: 0.07 }, // nobody's tuned it since
   dulcimer: { from: "piano", pan: 0.32, room: 0.3, legato: 1, ring: 0.35 },
   lute: { play: (m, s) => pluck(m, s, { bright: 0.86, ring: 3.4, soften: 4200, pick: 0.17, body: LUTE_BODY, rel: 0.22 }), pan: -0.28, room: 0.16, legato: 1, strum: 0.012 },
   oud: { play: (m, s) => pluck(m, s, { bright: 0.8, ring: 2, soften: 3400, pick: 0.13, body: [[150, 1.2, 5], [330, 1.5, 4]], rel: 0.14 }), pan: -0.2, room: 0.2, legato: 0.98, strum: 0.012 },
@@ -446,6 +447,10 @@ export function perform(tune, sets) {
         if (who.hits) d = who.hits[n.hit]();
         else if (who.play) d = who.play(n.midi, secs);
         else d = recorded(who.from, sets[who.from], n.midi, secs, who.ring);
+        if (who.sour) { // a second string that's drifted off the first
+          const two = recorded(who.from, sets[who.from], n.midi - who.sour * 2, secs, who.ring);
+          for (let i = 0; i < d.length; i += 1) d[i] += two[i] * 0.8;
+        }
         level(d);
         done.set(key, d);
       }

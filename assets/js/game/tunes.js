@@ -28,7 +28,7 @@
   score.js explains the shorthand.
 */
 
-import { song, shelf, play, pad, bass, under, same, thread, answer, beat, tuneSteps } from "./score.js?v=n1";
+import { song, shelf, play, pad, bass, under, same, thread, answer, beat, tuneSteps } from "./score.js?v=n2";
 
 export { tuneSteps };
 
@@ -312,6 +312,22 @@ const field = () => {
   const RUN = ["0/2 2/2 4/2 5/2 4/2 2/2 3/2 5/2", "0/2 1/2 3/2 4/2 6/2 4/2 3/2 1/2"];
   const KIT = ["k---n---k-k-n---", "--hhh-hhh-hhh-hh"];
   const FEW_KIT = "k---n---k-k-n---";
+  // The same tune with a monster about: everything that can go flat has, and
+  // the gallop's down to somebody walking behind you.
+  const DA = `d5/6 eb/2 a/6 f/2 | g/6 eb/2 d/8 | d/6 eb/2 bb/6 g/2 | f/6 d/2 eb/6 -/2
+    | d/6 eb/2 a/6 bb/2 | c6/6 bb5/2 g/4 eb/4 | g/4 f/2 eb/4 d/2 c#/4 | d/12 -/4`;
+  const DB = `f5/6 d/2 f/4 a/4 | g/6 eb/2 g/4 c6/4 | c/6 bb5/2 ab/4 g/4 | f/10 -/2 a/2 bb/2
+    | d6/6 bb5/2 bb/4 a/4 | bb/6 g/2 eb/4 g/4 | f/4 a/2 f/4 eb/2 d/4 | e/8 e/2 f/2 g/4`;
+  const DC = `d5/6 c#/2 d/4 f/4 | eb/6 c/2 a4/8 | bb/6 c5/2 d/4 bb4/4 | a/12 -/4
+    | g5/6 f/2 eb/4 bb4/4 | f5/6 eb/2 d/4 a4/4 | bb/4 d5/4 c#/4 e/4 | d/12 -/4`;
+  const DCA = "Dm Cm,Gm Gm Dm,Ebmaj7 | Dm Cm Ebmaj7,A7b9 Dm";
+  const DCB = "Bbmaj7 Cm Abmaj7 Dm | Gm Ebmaj7 Dm/A,Bbmaj7 A7b9";
+  const DCC = "Bbmaj7 Adim Gm Dm/A | Ebmaj7 Dm Gm,A7b9 Dm";
+  const FLAT = "D Eb F G A Bb C";
+  const STEPS = bass(["R/2' -/4 R/2' -/8", "R/2' -/4 R/2' -/4 w/2' -/2"]);
+  const PROWL = bass(["R/2' R/1' R/1' R/2' -/2 R/2' R/1' R/1' w/2' -/2"]);
+  const HEART = "b--K------------";
+  const SHIVER = ["-/4 u/2' u/2' -/8", "-/12 u/2' u/2'"];
   return song({
     name: "Big Sky Road", where: "The big field, with the castle at the far side", by: "New", tempo: 128, bar: 16, mode: "D E F# G A B C", fight: "fight",
     full: [
@@ -329,6 +345,22 @@ const field = () => {
       { chords: CB, mode: "D E F G A B C", band: { flute: [10, B], harp: [8, play(RUN)], strings: [7, pad(57, 74)], bass: [8, bass(["R/12 w/4"], { 8: "R/4 R/4 V/4 w/4" })] } },
       { chords: FIELD_CA, band: { trumpet: [10, FIELD_A], fiddle: [7, under(4, { least: 2 })], lute: [8, play(GALLOP, {}, { n: 3 })], strings: [6, pad(57, 74)], bass: [9, bass(["R/6 R/2 V/4 w/4"])], drum: [5, beat([FEW_KIT, "--h---h---h---h-"], { 1: "z---n---k-k-n---", 8: "k---n-----------" })] } },
       { chords: CC, mode: "D E F# G A B C#", band: { ocarina: [10, C], harp: [8, play(["0/2 1/2 2/2 3/2 4/2 5/2 4/2 3/2", "0/2 2/2 3/2 5/2 6/2 5/2 3/2 2/2"])], cello: [7, thread(50, 62)] } },
+    ],
+    near: [
+      { intro: true, chords: "Dm Ebmaj7 Gm A7b9", mode: FLAT, band: { bass: [9, STEPS], ghosts: [5, pad(57, 72, 2)] } },
+      { chords: DCA, mode: FLAT, band: { gurdy: [10, DA], bass: [9, STEPS], ghosts: [5, pad(55, 70, 2)], drum: [3, beat(HEART)] } },
+      { chords: DCA, mode: FLAT, band: { fiddle: [10, DA], bass: [9, STEPS], pizz: [6, play(SHIVER)], cello: [6, thread(48, 60)], drum: [3, beat(HEART)] } },
+      { chords: DCB, mode: FLAT, band: { flute: [10, DB], ghosts: [6, pad(55, 72, 3)], bass: [9, STEPS], drum: [3, beat(HEART)] } },
+      { chords: DCA, mode: FLAT, band: { horn: [10, DA], cello: [7, thread(48, 60)], bass: [9, STEPS], pizz: [6, play(SHIVER)], drum: [3, beat(HEART)] } },
+      { chords: DCC, mode: FLAT, band: { ocarina: [10, DC], ghosts: [6, pad(55, 70, 2)], bass: [8, STEPS], drum: [3, beat(HEART)] } },
+    ],
+    close: [
+      { intro: true, chords: "Dm Ebmaj7 Gm A7b9", mode: FLAT, band: { bass: [9, PROWL], ghosts: [6, pad(57, 74)], drum: [5, beat([HEART, "----x-------x-x-"], { 4: [HEART, "--------rrrrrrrr"] })] } },
+      { chords: DCA, mode: FLAT, band: { gurdy: [10, DA], horn: [7, same(-12)], bass: [9, PROWL], choir: [6, pad(55, 72)], pizz: [6, play(SHIVER)], drum: [5, beat([HEART, "--h---h---h-x-x-"], { 8: ["b--K----q-q-Q-Q-"] })] } },
+      { chords: DCA, mode: FLAT, band: { fiddle: [10, DA], shawm: [5, same(-12)], bass: [9, PROWL], cello: [7, thread(48, 60)], strings: [6, play(["c/2 c/2 c/2 c/2 c/2 c/2 c/2 c/2"], {}, { lo: 55, hi: 70, n: 3 })], glass: [4, answer(84, 96, { least: 8, most: 3 })], drum: [5, beat(["b--K----b--K--K-", "--h---h---h-x-x-"], { 8: ["b--K----q-q-Q-Q-"] })] } },
+      { chords: DCB, mode: FLAT, band: { flute: [10, DB], ghosts2: [6, same(-12)], choir: [6, pad(55, 74, 4)], bass: [9, PROWL], pizz: [6, play(SHIVER)], drum: [5, beat([HEART, "----e-------e-ee"], { 8: ["b--K--b-rrrrrrrr"] })] } },
+      { chords: DCA, mode: FLAT, band: { horn: [10, DA], trumpet: [5, same(0)], fiddle: [6, thread(64, 76)], strings: [6, play(["c/2 c/2 c/2 c/2 c/2 c/2 c/2 c/2"], {}, { lo: 55, hi: 70, n: 3 })], bass: [10, PROWL], drum: [6, beat(["b--K----b--K--K-", "h-h-h-h-h-h-h-hh"], { 8: ["b---------------"] })] } },
+      { chords: DCC, mode: FLAT, band: { ocarina: [10, DC], ghosts2: [7, same(-12)], choir: [6, pad(53, 70)], bass: [9, PROWL], tower: [4, play("2/8 -/8", { 2: "-/16", 4: "-/16", 6: "-/16", 8: "-/16" })], drum: [5, beat([HEART, "----x-------x-x-"], { 8: ["b--K--b-q-q-QQQQ"] })] } },
     ],
   });
 };
@@ -367,6 +399,27 @@ const meadow = () => {
   const ROOTS = bass(["R/12", "R/8 w/4"]);
   const HUSH = { 4: "-/12", 8: "-/12", 12: "-/12", 16: "-/12" };
   const DROPS = ["-/6 4/2 5/2 6/2", "-/6 6/2 5/2 4/2"];
+  // With a monster about. The same tune, in the minor, on a piano that's
+  // gone out of tune, with somebody else's heartbeat under it.
+  const DHEAD = "ab5/8 bb/2 ab/2 | g/4 db/8 | c/4 db/4 g/4 | ab/8 -/4 | bb/8 c6/2 bb5/2 | ab/4 e/8 | f/4 ab/4 c6/4 | g5/8 -/4";
+  const DTOP = "ab5/8 bb/2 ab/2 | gb/4 db/8 | f/4 bb/4 c6/4 | db6/8 -/4 | c6/6 ab5/2 f/4 | g/8 db/4";
+  const DEND = `${DTOP} | e5/8 g/4 | f/8 -/4`;
+  const DB = "f5/8 eb/2 db/2 | g/6 f/2 e/4 | c/2 f/2 ab/8 | ab/2 g/2 db/4 -/4 | bb4/2 db5/2 f/8 | g/4 e/4 c/4 | db/2 f/2 bb/8 | c6/4 bb5/4 -/4";
+  const DC = "ab5/8 bb/2 ab/2 | gb/4 eb/8 | f/4 ab/4 bb/4 | c6/8 -/4 | bb5/6 ab/2 g/4 | c/4 f/4 ab/4 | bb/4 ab/4 db/4 | g/8 -/4";
+  const DCHEAD = "Fm Gm7b5 Fm/Ab Dbmaj7 | Bbm7 Caug Fm C7b9";
+  const DCTOP = "Fm Gbmaj7 Bbm Gm7b5 Fm/C Gm7b5";
+  const D1 = { chords: `${DCHEAD} | ${DCTOP} Dbmaj7 C7b9` };
+  const D2 = { chords: `${DCHEAD} | ${DCTOP} C7b9 Fm` };
+  const D3 = { chords: "Bbm7 C7b9/E Fm Dbmaj7 | Bbm7 C7b9 Gbmaj7 C7b9" };
+  const D4 = { chords: "Dbmaj7 Ebm7 Bbm7 Fm/C | Gm7b5 Fm/Ab Gbmaj7 C7b9" };
+  const D5 = { chords: `${DCTOP} C7b9 Fm` };
+  const D1T = `${DHEAD} | ${DTOP} | f5/8 db/4 | g/8 -/4`;
+  const D2T = `${DHEAD} | ${DEND}`;
+  const FLAT = "F G Ab Bb C Db Eb";
+  const BEATS = bass(["R/2' R/2' -/8"]);
+  const CREEP = bass(["R/2' R/2' -/4 R/2' -/2", "R/2' R/2' -/4 w/2' -/2"]);
+  const HEART = "bK----------";
+  const LURK = ["-/6 5/2 4/4", "-/6 4/2 5/4"];
   return song({
     name: "The Grass Goes On", where: "The big field too, in no hurry. One to compare", by: "New", tempo: 92, bar: 12, mode: "F G A Bb C D E", hall: 1.35, fight: "fight",
     full: [
@@ -384,6 +437,22 @@ const meadow = () => {
       { chords: CB, band: { cello: [11, low(B)], piano2: [8, LB], strings: [6, pad(60, 76)] } },
       { chords: CC, mode: SAD, band: { fiddle: [10, C], harp: [8, LC], strings: [7, pad(57, 72)], bass: [7, ROOTS] } },
       { chords: CEND, band: { fiddle: [10, END], horn: [6, same(-12)], piano2: [8, LE], strings: [7, pad(57, 72)], bass: [8, ROOTS] } },
+    ],
+    near: [
+      { intro: true, chords: "Fm Gbmaj7 Fm Gbmaj7", mode: FLAT, band: { bass: [9, BEATS], ghosts: [5, pad(57, 72, 2)] } },
+      { ...D1, mode: FLAT, band: { oldpiano: [10, D1T], bass: [9, BEATS], ghosts: [5, pad(55, 70, 2)] } },
+      { ...D2, mode: FLAT, band: { flute: [10, D2T], oldpiano2: [7, play(LURK)], bass: [9, BEATS], ghosts: [5, pad(55, 70, 2)], drum: [3, beat(HEART)] } },
+      { ...D3, mode: FLAT, band: { cello: [11, low(DB)], bass: [8, BEATS], ghosts: [5, pad(60, 74, 2)], drum: [3, beat(HEART)] } },
+      { ...D4, mode: FLAT, band: { fiddle: [10, DC], oldpiano2: [7, play(LURK)], cello: [6, thread(48, 60)], bass: [9, BEATS], drum: [3, beat(HEART)] } },
+      { ...D5, mode: FLAT, band: { fiddle: [10, DEND], bass: [9, BEATS], ghosts: [5, pad(55, 70, 2)], drum: [3, beat(HEART)] } },
+    ],
+    close: [
+      { intro: true, chords: "Fm Gbmaj7 Fm Gbmaj7", mode: FLAT, band: { bass: [9, CREEP], ghosts: [6, pad(57, 74)], drum: [5, beat(HEART, { 4: "bK--QQQQqqqq" })] } },
+      { ...D1, mode: FLAT, band: { oldpiano: [10, D1T], ghosts2: [6, same(-12)], choir: [6, pad(55, 70)], cello: [6, thread(48, 60)], bass: [9, CREEP], drum: [5, beat([HEART, "------w---x-"])] } },
+      { ...D2, mode: FLAT, band: { flute: [10, D2T], fiddle: [5, under(3, { least: 4 })], oldpiano2: [7, play(LURK)], strings: [6, play(["c/2 c/2 c/2 c/2 c/2 c/2"], {}, { lo: 55, hi: 70, n: 3 })], bass: [9, CREEP], glass: [4, answer(84, 96, { least: 8, most: 2 })], drum: [5, beat(["bK----bK----", "----h---h-h-"], { 16: "bK--QQQQqqqq" })] } },
+      { ...D3, mode: FLAT, band: { cello: [11, low(DB)], choir: [6, pad(60, 76)], oldpiano2: [6, play(LURK)], bass: [8, CREEP], drum: [5, beat([HEART, "------w---x-"])] } },
+      { ...D4, mode: FLAT, band: { fiddle: [10, DC], ghosts2: [6, same(-12)], strings: [6, play(["c/2 c/2 c/2 c/2 c/2 c/2"], {}, { lo: 55, hi: 70, n: 3 })], cello: [7, thread(48, 60)], bass: [9, CREEP], drum: [5, beat(["bK----bK----", "----h---h-h-"], { 8: "bK--QQQQqqqq" })] } },
+      { ...D5, mode: FLAT, band: { fiddle: [10, DEND], horn: [7, same(-12)], choir: [7, pad(55, 74, 4)], oldpiano2: [6, play(LURK)], bass: [10, CREEP], tower: [4, play("2/6 -/6", { 2: "-/12", 4: "-/12", 6: "-/12", 8: "-/12" })], drum: [6, beat(["bK----bK--K-", "----h---h-h-"], { 8: "b-----------" })] } },
     ],
   });
 };
