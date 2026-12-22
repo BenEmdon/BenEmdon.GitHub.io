@@ -42,6 +42,8 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-name--road { position: absolute; z-index: 5; left: 0; right: 0; top: 14%; pointer-events: none; }
 
 .dw-sound { position: absolute; z-index: 6; right: 8px; top: calc(8px + env(safe-area-inset-top)); height: 26px; padding: 0 9px; border: 0; border-radius: 8px; background: rgba(29, 24, 56, 0.78); color: #d5cdf0 !important; font-size: 12px !important; }
+.dw-home { position: absolute; left: 8px; top: calc(8px + env(safe-area-inset-top)); padding: 5px 10px; border-radius: 8px; background: rgba(29, 24, 56, 0.6); color: #d5cdf0; font-size: 12px; text-decoration: none; }
+.dw-home:hover, .dw-home:focus-visible { background: rgba(29, 24, 56, 0.95); color: #fff; }
 .dw:has(.lf) .dw-sound { display: none; }
 
 /* ---------- the row underneath ---------- */
