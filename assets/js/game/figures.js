@@ -10,7 +10,8 @@ import { Surface, paint, tables, IDX, bayer } from "./pixels.js?v=k3";
 import { draw, drawPal, PALS } from "./beasts.js?v=k3";
 import { drawSmall, setHero } from "./people.js?v=k3";
 import { thing, panel } from "./pictures.js?v=k3";
-import { small } from "./icons.js?v=k3";
+import { CARDS } from "./cards.js?v=k3";
+import { small, WORK } from "./icons.js?v=k3";
 
 let Look = null;
 let backdrop = null; // the old painted places, until the new ones land
@@ -21,15 +22,18 @@ export async function loadLook() {
 }
 const has = (name) => !!Look && (Look.has ? Look.has(name) : true);
 
+PALS.flame ||= PALS.imp; // until it's drawn
 // Our id, Art's name, and [the stand-in, its scale].
 const FIG = {
   vulture: ["vulture", "vulture", 0.86], ogre: ["dune-ogre", "mudlump", 1], crab: ["teapot-crab", "crab", 0.86], sandgolem: ["sand-golem", "bucketed", 0.95], jelly: ["jelly", "jelly", 0.92],
   cavewolf: ["cave-wolf", "hound", 0.95], deadwood: ["deadwood", "branch", 0.9], toadstool: ["toadstool", "toadstool", 0.86], woodwolf: ["wood-wolf", "hound", 1.05], halberdier: ["halberdier", "pike", 0.82],
-  crow: ["storm-crow", "gull", 0.95], torchbearer: ["torchbearer", "torchy", 0.8], paperwork: ["paperwork", "papers", 0.86], snuffer: ["snuffer", "snuffer", 0.86], boiler: ["boiler-golem", "bellows", 1], echo: ["echo", "echo", 0.86],
+  skeleton: ["skeleton", "pike", 0.7], crow: ["storm-crow", "gull", 0.95], torchbearer: ["torchbearer", "torchy", 0.8], paperwork: ["paperwork", "papers", 0.86], snuffer: ["snuffer", "snuffer", 0.86], boiler: ["boiler-golem", "bellows", 1], echo: ["echo", "echo", 0.86],
   longshadow: ["long-shadow", "leaning", 0.86], nightwatch: ["night-watch", "watch", 0.86], lampmoths: ["lamp-moths", "lampmoths", 0.86],
   landlord: ["landlord", "landlord", 0.96], tangle: ["tangle", "tangle", 0.96], captain: ["captain", "captain", 0.92], undertow: ["undertow", "undertow", 0.9], umber: ["umber", "umber", 0.9], pondman: ["pond-man", null, 1], shade: ["leftover", "looseend", 0.6],
 };
-export const artName = (id) => `fight/${FIG[id] ? FIG[id][0] : id}`;
+// All to one scale, like the map: a cat's a cat and an ogre's an ogre. Grandfather Moss is drawn three times, young to old.
+export const artName = (id) => `wee/${FIG[id] ? FIG[id][0] : id}`;
+const nameOf = (kind, id, who, more = 0) => (kind === "hero" ? `wee/hero-${who}` : id === "bear" && more < 3 ? "wee/bear-1" : id === "bear" && more >= 6 ? "wee/bear-3" : artName(id));
 export const TALL = (id) => ({ landlord: 128, tangle: 140, captain: 140, undertow: 140, umber: 150, pondman: 150, shade: 56, crab: 74, jelly: 78, toadstool: 84 }[id] || 100);
 
 /* ---------- a drawing turned into something a canvas can stamp ---------- */
@@ -49,7 +53,7 @@ function kept(key, fn) {
   if (v) { shelf.delete(key); shelf.set(key, v); return v; }
   v = fn();
   shelf.set(key, v);
-  if (shelf.size > 420) shelf.delete(shelf.keys().next().value);
+  if (shelf.size > 900) shelf.delete(shelf.keys().next().value);
   return v;
 }
 const q = (v, n = 5) => Math.round((v || 0) * n) / n;
@@ -106,8 +110,8 @@ function person(p, who, gear, scale) {
 // How much room somebody takes up, standing still: left and right of their
 // feet, and how tall. Measured from the drawing itself, once.
 const sizes = new Map();
-export function body(kind, id, who) {
-  const name = kind === "hero" ? `fight/hero-${who}` : artName(id);
+export function body(kind, id, who, more = 0) {
+  const name = nameOf(kind, id, who, more);
   const drawn = has(name);
   const key = `${name}${drawn}`;
   if (sizes.has(key)) return sizes.get(key);
@@ -121,7 +125,7 @@ export function body(kind, id, who) {
     Look.draw(x, name, 210, 300, { act: "idle", t: 0 });
     const d = x.getImageData(0, 0, 420, 320).data;
     let [l, r, top] = [420, 0, 320];
-    for (let j = 0; j < 320; j += 1) for (let i = 0; i < 420; i += 1) if (d[(j * 420 + i) * 4 + 3] > 40) { if (i < l) l = i; if (i > r) r = i; if (j < top) top = j; }
+    for (let j = 0; j < 320; j += 1) for (let i = 0; i < 420; i += 1) if (d[(j * 420 + i) * 4 + 3] > 200) { if (i < l) l = i; if (i > r) r = i; if (j < top) top = j; }
     if (r < l) return b; // still on its way
     b = { l: 210 - l, r: r - 210 + 1, tall: 300 - top };
     if (id === "pondman") b = { ...b, l: Math.min(b.l, 100), r: Math.min(b.r, 90) }; // the others stand in front of him
@@ -136,7 +140,7 @@ export function body(kind, id, who) {
 */
 export function one(ctx, o, x, y) {
   const { kind, id, act = "idle", t = 0, tint = null, gone = 0, alpha = 1, k = 1 } = o;
-  const name = kind === "hero" ? `fight/hero-${o.who}` : kind === "pal" ? `fight/${id}` : artName(id);
+  const name = nameOf(kind, id, o.who, o.more);
   if (has(name)) {
     ctx.save();
     ctx.globalAlpha = alpha * (1 - gone);
@@ -150,9 +154,9 @@ export function one(ctx, o, x, y) {
   const s = kept(`${kind}${id}${o.who || ""}${k}${tint || ""}${Object.values(p).join()}`, () => {
     let d;
     if (kind === "hero") d = person(p, o.who, o.gear, 1.12 * k);
-    else if (kind === "pal") d = drawPal(PALS[id] ? id : "cat", p, 0.86 * k);
+    else if (kind === "pal") d = drawPal(PALS[id] ? id : "cat", p, 0.86 * k * 0.5);
     else if (id === "pondman") d = hill(p);
-    else d = draw(FIG[id][1], p, FIG[id][2] * k);
+    else d = draw(FIG[id][1], p, FIG[id][2] * k * 0.5);
     let top = d.h;
     for (let i = 0; i < d.px.length; i += 1) if (d.px[i]) { top = Math.floor(i / d.w); break; }
     return { img: stamp(d, tint), ox: d.ox, oy: d.oy, tall: d.oy - top };
@@ -182,6 +186,14 @@ export function ground(area, w, h, floor) {
 export function picture(id) { // "card:match", "keep:mug", "type:fire", "small:sword"
   return kept(`pic${id}`, () => {
     const [kind, what, extra] = id.split(":");
+    if (kind === "work" && has(`plain/${CARDS[what].icon}`)) { const c = make(18, 18); Look.pic(c.getContext("2d"), `plain/${CARDS[what].icon}`, 0, 0); return c; }
+    if (kind === "work" && WORK[what]) { // a dark edge all round, so it reads on any ground
+      const [cols, rows] = WORK[what]; const set = cols.split(" "); const g = rows.split("\n"); const c = make(13, 13); const x = c.getContext("2d");
+      const on = (i, j) => g[j] && g[j][i] && g[j][i] !== "."; x.fillStyle = "#1c1636";
+      for (let j = -1; j < 12; j += 1) for (let i = -1; i < 12; i += 1) if (!on(i, j) && (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1))) x.fillRect(i + 1, j + 1, 1, 1);
+      for (let j = 0; j < 11; j += 1) for (let i = 0; i < 11; i += 1) if (on(i, j)) { x.fillStyle = set[g[j][i] - 1]; x.fillRect(i + 1, j + 1, 1, 1); }
+      return c;
+    }
     const name = `pic/${kind}-${what}`;
     if (Look && Look.has && Look.has(name)) { const z = Look.size(name); const c = make(z.w, z.h); Look.pic(c.getContext("2d"), name, 0, 0); return c; }
     const s = kind === "card" ? panel(what) : kind === "keep" ? thing(extra ? `${what}:${extra}` : what, 0.42) : kind === "mini" ? thing(extra ? `${what}:${extra}` : what, 0.22) : small(what);

@@ -264,6 +264,8 @@ const STRUCK = {
   shadow: (s, t, n) => { s.tone(t, 420, 0.4, 0.2, { to: 58, w: "sawtooth", wob: 22, rate: 13 }); s.tone(t, 396, 0.4, 0.16, { to: 52, w: "square" }); s.puff(t, 900, 0.36, 0.24, { to: 140, q: 2 }); },
 };
 
+Object.assign(STRUCK, { crush: STRUCK.stone, pierce: STRUCK.steel, ice: STRUCK.frost, lightning: STRUCK.storm, dark: STRUCK.shadow, growth: STRUCK.root });
+
 /* ---------- the list ---------- */
 
 const NOISES = {

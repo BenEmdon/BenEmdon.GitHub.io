@@ -12,6 +12,7 @@ export const HUES = {
   plain: ["bone4", "bone3", "gold3", "gold2"], fire: ["ember4", "ember3", "ember2", "ember1"], frost: ["ice4", "ice3", "ice2", "ice1"], storm: ["gold4", "gold3", "purple3", "purple2"],
   steel: ["steel4", "steel3", "steel2", "steel1"], root: ["leaf4", "leaf3", "leaf2", "leaf1"], stone: ["stone4", "stone3", "stone2", "stone1"], light: ["glow4", "gold4", "gold3", "glow3"], shadow: ["purple4", "purple3", "purple2", "purple1"],
 };
+for (const [now, was] of [["crush", "stone"], ["pierce", "steel"], ["ice", "frost"], ["lightning", "light"], ["dark", "shadow"], ["growth", "root"]]) HUES[now] = HUES[was];
 const r = (n, k) => grain(n, k, 171);
 const TAU = Math.PI * 2;
 

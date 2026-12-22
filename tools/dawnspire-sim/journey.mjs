@@ -5,9 +5,9 @@ const G = process.env.GAME || new URL("../../assets/js/game", import.meta.url).p
 const { PAY, PRICE } = await import(`${G}/loot.js?v=k3`);
 
 export const THEMES = {
-  burn: ["match", "torch", "coals", "flare", "kindling", "stoke", "brazier", "bonfire", "imp", "firewater", "cracker", "creep", "longburn"],
+  burn: ["match", "torch", "coals", "flare", "kindling", "stoke", "brazier", "bonfire", "imp", "flame", "firewater", "cracker", "creep", "longburn"],
   wall: ["buckler", "parry", "bash", "plate", "armour", "window", "forge", "cairn", "rampart", "cobble", "rink", "bramble", "keep"],
-  friends: ["cat", "hedgehog", "imp", "snowman", "cloud", "squire", "bear", "gnome", "gargoyle", "firefly", "bat", "whistle", "banner", "boots", "tinhat", "wings", "helping", "collar", "everybody"],
+  friends: ["cat", "hedgehog", "imp", "flame", "snowman", "cloud", "squire", "bear", "gnome", "gargoyle", "firefly", "bat", "whistle", "banner", "boots", "tinhat", "wings", "helping", "collar", "everybody"],
   flood: ["spark", "static", "quick", "clap", "vane", "kindling", "acorn", "snowball", "whisper", "breath", "bargain", "fizz", "jar", "glint", "tiptoe", "oldstorm"],
   power: ["whetstone", "flurry", "gravel", "spark", "blizzard", "heavy", "sword", "firewater", "acorn", "oldsword", "parry"],
   thorns: ["whip", "bramble", "hedge", "vines", "collar", "overgrow", "hedgehog", "rosequeen"],
@@ -57,7 +57,7 @@ export function hands({ run, mode, bot, rng, st, season, put, wild = 0 }) {
   const met = {};
   const look = (list) => { for (const t of K.KINDS_OF_HURT) if (list.some((c) => K.answers(c.id, t))) shown[t] = (shown[t] || 0) + 1; return list; };
   run.deck.forEach((c) => look([c]));
-  const offer = (r, n = 3, bonus = 0) => take(look(K.offerCards(r, n + (run.keeps.includes("mirror") ? 2 : 0), run.step * 0.55, null, bonus, { season, need: R.needs(run, run.step), known: run.step < 3 ? run.deck.flatMap(K.wordsOf) : null })));
+  const offer = (r, n = 3, bonus = 0) => take(look(K.offerCards(r, n + (run.keeps.includes("mirror") ? 2 : 0), run.step * 0.55, null, bonus, { season, need: R.needs(run, run.step), known: run.step < 3 ? [] : null })));
   const better = () => { const l = run.deck.filter((c) => K.canBetter(c)).map((c) => [(who.thinks ? K.CARDS[c.id].rare + (THEMES[lead()].includes(c.id) ? 1.5 : 0) - (K.CARDS[c.id].rare ? 0 : 0.5) : 0) + rng() * 0.3, c]).sort((a, b) => b[0] - a[0])[0]; if (l) l[1].up = Number(l[1].up || 0) + 1; };
   const purge = () => {
     const can = run.deck.filter((c) => K.CARDS[c.id].kind === "curse" || R.canPost(run.deck, c));
@@ -72,7 +72,7 @@ export function hands({ run, mode, bot, rng, st, season, put, wild = 0 }) {
 
   const fight = (list, how, name) => {
     const h0 = run.hp;
-    for (const id of list) for (const t of R.typesOf(id, run.step, M)) if (t !== "plain" && !(t in met)) met[t] = shown[t] || 0;
+    for (const id of list) if (!(id in met)) met[id] = F.FOES[id].weak.reduce((n, t) => n + (shown[t] || 0), 0);
     const f = who.play(new Fight(list, run, st(name), how), { rng });
     const gone = f.lifted;
     run.deck = run.deck.filter((c) => !gone.includes(c.id));
