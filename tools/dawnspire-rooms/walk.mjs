@@ -37,7 +37,7 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
   shelf.clear();
   const quiet = new Proxy({}, { get: () => noop });
   const g = new Game(fake(), { band: quiet, sfx: quiet });
-  Object.assign(g.view, { ready: noop, draw: noop, w: 200, h: 200 });
+  Object.assign(g.view, { ready: noop, warm: noop, draw: noop, w: 200, h: 200 });
   const out = { seed, rooms: [], stuck: [], ticks: 0, fights: 0, swims: 0, bites: 0, talked: 0 };
   const { ui } = g;
   Object.assign(ui, { place: noop, signs: noop, refresh: noop, title: noop, toast: noop, quietly: noop });
