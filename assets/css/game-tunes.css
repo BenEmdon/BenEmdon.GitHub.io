@@ -1,5 +1,15 @@
 /* The tunes page: what it needs beyond the list in game.css. */
 
+.tunes__sizes {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  display: flex;
+  gap: var(--step-half);
+  padding-block: var(--step-half);
+  background: var(--page-background);
+}
+
 .tunes__group {
   margin-block-start: var(--step);
   color: var(--muted-color);
@@ -63,4 +73,10 @@
   .tunes__band {
     grid-column: 1 / -1;
   }
+}
+
+.tunes__sizes .gbtn[aria-pressed="true"] {
+  color: #15256e;
+  background: var(--gold);
+  border-color: #fff3cf;
 }

@@ -284,7 +284,7 @@ const push = (on, notes, tempo) => notes.reduce((e, n) => e + (n.vol / 10) ** 2 
 // "A,B" for two to a bar, and a band: { who: [how loud, what] }. The first
 // one listed has the tune. `up` moves a whole section. Sections marked
 // `intro` are only played once.
-export function song({ form, bar, mode, ...about }) {
+export function song({ form, bar, mode, level = LEVEL, ...about }) {
   const parts = new Map();
   const sections = [];
   const words = (s) => s.trim().split(/\s+/).filter((w) => w !== "|").map((w) => w.split(","));
@@ -315,7 +315,7 @@ export function song({ form, bar, mode, ...about }) {
       const trim = Math.sqrt((bars * bar * 15) / about.tempo / power(false));
       for (const { n } of here) n.vol *= Math.min(1.6, trim);
     } else {
-      const trim = Math.sqrt((power(true) * LEVEL) / power(false));
+      const trim = Math.sqrt((power(true) * level) / power(false));
       // More players, more noise, but nothing like as much as adding them up.
       const crowd = (Object.keys(sec.band).length / 10) ** 0.45;
       for (const { n } of here) n.vol *= crowd * (n.lead ? 1 : trim);

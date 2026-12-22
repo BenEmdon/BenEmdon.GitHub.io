@@ -18,7 +18,7 @@
   fight to is played ahead, so it's there when you need it.
 */
 
-import { TUNES } from "./tunes.js?v=m3";
+import { find } from "./tunes.js?v=m4";
 
 const AUDIO = new URL("../../audio/", import.meta.url).href;
 const FILES = {
@@ -80,7 +80,7 @@ async function recordings() {
 async function hire() {
   const raw = await recordings();
   try {
-    const worker = new Worker(new URL("./band-worker.js?v=m3", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./band-worker.js?v=m4", import.meta.url), { type: "module" });
     await new Promise((yes, no) => {
       const late = setTimeout(() => no(new Error("no answer")), 8000);
       worker.onerror = (e) => { clearTimeout(late); no(e); };
@@ -93,9 +93,9 @@ async function hire() {
     worker.onerror = () => { for (const w of waiting.values()) w.no(new Error("the band stopped")); waiting.clear(); };
     return (id) => new Promise((yes, no) => { job += 1; waiting.set(job, { yes, no }); worker.postMessage({ job, id }); });
   } catch {
-    const { perform, tuneUp } = await import("./band.js?v=m3");
+    const { perform, tuneUp } = await import("./band.js?v=m4");
     const sets = tuneUp(raw);
-    return async (id) => perform(TUNES[id], sets);
+    return async (id) => perform(find(id), sets);
   }
 }
 
@@ -173,7 +173,7 @@ export class Sound {
 
   // The tune there ought to be.
   want() {
-    const here = TUNES[this.name];
+    const here = find(this.name);
     if (!here) return null;
     return this.hot && here.fight ? here.fight : this.name;
   }
@@ -193,7 +193,7 @@ export class Sound {
     this.busy = p.catch(() => {});
     this.made.set(id, p);
     p.catch((e) => { this.made.delete(id); if (e.message === "the band stopped") this.band = null; });
-    const dear = [id, this.want(), this.deck && this.deck.id, TUNES[this.name] && TUNES[this.name].fight, this.name];
+    const dear = [id, this.want(), this.deck && this.deck.id, find(this.name) && find(this.name).fight, this.name];
     while (this.made.size > KEEP) { const old = [...this.made.keys()].find((k) => !dear.includes(k)); if (!old) break; this.made.delete(old); }
     return p;
   }
@@ -224,7 +224,7 @@ export class Sound {
     src.start(at, from);
     this.deck = { id, src, all, at, from, back: tune.from, to: tune.to };
     this.log.push(["start", id, Math.round(from * 10) / 10]);
-    const next = TUNES[id].fight;
+    const next = find(id).fight;
     if (next && !this.made.has(next)) this.make(next, true).catch(() => {});
   }
 

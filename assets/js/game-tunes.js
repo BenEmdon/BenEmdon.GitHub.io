@@ -4,14 +4,17 @@
   a square for every note anybody plays, higher for higher, the tune
   brightest. Press the drawing to hear it from there. While one's on, it
   says who's playing.
+
+  There are two of everything for now, a full band and a few players. The
+  switch swaps them, on the same beat if one's playing.
 */
 
 import { setUpPage, themeWatchers } from "./game/page.js?v=k1";
-import { Sound } from "./game/sound.js?v=m3";
-import { TUNES, tuneSteps } from "./game/tunes.js?v=m3";
+import { Sound } from "./game/sound.js?v=m4";
+import { TUNES, find, tuneSteps } from "./game/tunes.js?v=m4";
 
 const GROUPS = [
-  ["the road", ["kingdom", "seaside", "desert", "forest", "field"]],
+  ["the road", ["kingdom", "town", "seaside", "desert", "forest", "field"]],
   ["the castle", ["grounds", "halls", "cellars", "tower"]],
   ["fights", ["fight", "duel", "boss", "umber"]],
   ["the story", ["title", "story", "camp", "roof", "won"]],
@@ -34,14 +37,19 @@ setUpPage("tuning up", () => {
       <p class="tunes__band" data-band></p>
     </li>`).join("")}</ul>`).join("");
 
-  for (const li of root.querySelectorAll("li")) {
-    const t = TUNES[li.dataset.id];
-    const lead = t.parts.flatMap((p) => p.notes.filter((n) => n.lead));
-    const rest = t.parts.filter((p) => p.on !== "drum").flatMap((p) => p.notes.filter((n) => !n.lead));
-    const low = Math.min(...lead.concat(rest).map((n) => n.midi));
-    const high = Math.max(...lead.concat(rest).map((n) => n.midi));
-    rows.set(li.dataset.id, { li, t, lead, rest, band: li.querySelector("[data-band]"), said: "", low, high, steps: tuneSteps(t), seconds: secs(t), roll: li.querySelector("[data-roll]"), time: li.querySelector("[data-time]"), at: -1 });
-  }
+  let simple = false;
+  const take = (id) => (simple ? `${id} simple` : id);
+  const fill = () => {
+    for (const li of root.querySelectorAll("li")) {
+      const { id } = li.dataset;
+      const t = find(take(id));
+      const lead = t.parts.flatMap((p) => p.notes.filter((n) => n.lead));
+      const rest = t.parts.filter((p) => p.on !== "drum").flatMap((p) => p.notes.filter((n) => !n.lead));
+      const midis = lead.concat(rest).map((n) => n.midi);
+      rows.set(id, { li, t, lead, rest, band: li.querySelector("[data-band]"), said: "", low: Math.min(...midis), high: Math.max(...midis), steps: tuneSteps(t), seconds: secs(t), roll: li.querySelector("[data-roll]"), time: li.querySelector("[data-time]"), at: -1 });
+    }
+  };
+  fill();
 
   const draw = (row, at) => {
     const { roll, lead, rest, low, high, steps } = row;
@@ -89,10 +97,26 @@ setUpPage("tuning up", () => {
   const start = (id, at = 0) => {
     on = id;
     sound.wake();
-    sound.jump(id, at);
+    sound.jump(take(id), at);
     show();
     drawAll();
   };
+  // The join is a little way into the second time round.
+  const now = (row) => { const t = sound.where(); return t < row.seconds ? t : t - row.seconds * (1 - row.t.loop / row.steps); };
+
+  const picks = [...document.querySelectorAll("[data-band-size]")];
+  const press = () => picks.forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.bandSize === "few") === simple)));
+  picks.forEach((b) => b.addEventListener("click", () => {
+    const few = b.dataset.bandSize === "few";
+    if (few === simple) return;
+    const row = rows.get(on);
+    const at = row && sound.deck && sound.deck.id === take(on) ? now(row) : 0;
+    simple = few;
+    fill();
+    press();
+    if (row) start(on, at); else { show(); drawAll(); }
+  }));
+  press();
   root.addEventListener("click", (e) => {
     const li = e.target.closest("li");
     if (!li) return;
@@ -105,16 +129,17 @@ setUpPage("tuning up", () => {
     }
   });
 
+  let other = null;
   const tick = () => {
     requestAnimationFrame(tick);
     const row = rows.get(on);
     if (!row) return;
-    const live = sound.deck && sound.deck.id === on;
-    // The join is a little way into the second time round.
-    let now = live ? sound.where() : 0;
-    if (now >= row.seconds) now -= row.seconds * (1 - row.t.loop / row.steps);
-    row.time.textContent = live ? `${time(now)} / ${time(row.seconds)}` : "one moment";
-    const at = live ? now / row.seconds : -1;
+    const live = sound.deck && sound.deck.id === take(on);
+    // Have the other one ready, so the switch doesn't miss a beat.
+    if (live && other !== take(on)) { other = take(on); sound.make(simple ? on : `${on} simple`, true).catch(() => {}); }
+    const t = live ? now(row) : 0;
+    row.time.textContent = live ? `${time(t)} / ${time(row.seconds)}` : "one moment";
+    const at = live ? t / row.seconds : -1;
     const who = live ? playing(row, at * row.steps) : "";
     if (who !== row.said) { row.said = who; row.band.innerHTML = who; }
     if (Math.abs(at - row.at) > 0.002) { row.at = at; draw(row, at); }

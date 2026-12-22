@@ -1,7 +1,7 @@
 /*
   Lamplight Keep: the music.
 
-  Eighteen tunes. One is Greensleeves, which has been everybody's since
+  Nineteen tunes. One is Greensleeves, which has been everybody's since
   about 1580. The rest are new.
 
   The tunes follow the rules that ones people can hum tend to: one short
@@ -26,7 +26,8 @@
   score.js explains the shorthand.
 */
 
-import { song, shelf, play, pad, bass, under, same, thread, answer, beat, tuneSteps } from "./score.js?v=m3";
+import { song, shelf, play, pad, bass, under, same, thread, answer, beat, tuneSteps } from "./score.js?v=m4";
+import { SIMPLE } from "./tunes-simple.js?v=m4";
 
 export { tuneSteps };
 
@@ -102,7 +103,7 @@ const story = () => {
   });
 };
 
-/* ================ the road: five places ================ */
+/* ================ the road: five places, and the towns between ================ */
 
 /* ---------- the kingdom: a town with its washing out, in D ---------- */
 
@@ -126,6 +127,29 @@ const kingdom = () => {
       { chords: CB, band: { fiddle: [10, B], ocarina: [8, answer(74, 86, { least: 4 })], horn: [6, pad(52, 67)], lute: [7, play(["0/2 1/2 2/2 3/2 4/2 3/2 2/2 1/2", "0/2 2/2 3/2 4/2 5/2 4/2 3/2 2/2"])], strings: [6, pad(57, 76)], marimba: [5, play("-/2 u/2 -/2 u/2 -/2 u/2 -/2 u/2")], bass: [8, bass(["R/4 O/4 V/4 w/4", "R/4 R/2 T/2 V/4 w/4"])], drum: [4, beat(["k---c---k-k-c---", "--h---h---h---h-"], { 4: ["k---c---k-c-tttt"], 8: ["k---c-k-r-rrrrrr", "--h---h---------"] })] } },
       { chords: TOWN_C, band: { whistle: [10, TOWN], trumpet: [6, under(4, { least: 2 })], ocarina: [6, answer(81, 91, { least: 5, most: 3 })], lute: [8, play(TOWN_PLUCK)], cittern: [6, play(["-/2 4/1 5/1 6/2 5/2 -/2 4/1 5/1 6/2 7/2", "-/2 5/1 6/1 7/2 6/2 -/2 5/1 4/1 5/2 4/2"])], strings: [6, pad(55, 74)], squeeze: [5, play("-/4 c/2' -/6 c/2' -/2")], bass: [9, bass(["R/4 V/2 R/2 O/4 V/2 w/2"])], drum: [5, beat(["k---c---k-k-c---", "h-hhh-hhh-hhh-hh", "------w-------w-"], { 1: ["z---c---k-k-c---", "--hhh-hhh-hhh-hh"], 8: ["k---c---c-------"] })] } },
       { chords: HER_ROAD_C, band: { flute: [10, HER_ROAD], harp: [8, play(["0/2 1/2 2/2 3/2 4/2 5/2 4/2 2/2", "0/2 2/2 3/2 5/2 6/2 5/2 3/2 2/2"])], fiddle: [7, answer(69, 81)], strings: [6, pad(55, 74, 4)], cello: [6, thread(48, 60)], bass: [7, bass(["R/12 w/4"])], glass: [4, play("-/12 5/2 6/2", { 4: "4/4 5/4 6/4 7/4", 8: "-/16" })], drum: [2, beat("K-------h-------", { 8: "K---t---K-t-tttt" })] } },
+    ],
+  });
+};
+
+/* ---------- the towns: nobody's worried, and they've got a shrug for you, in G ---------- */
+
+const town = () => {
+  const A = `b4/2 d5/2 g/4 d/2 e/2 d/4 | c/2 e/2 a/4 g/2 e/2 c/4 | b4/2 d5/2 g/4 f#/2 g/2 a/4 | a/2' f#/2' d/4 -/8
+    | b4/2 d5/2 g/4 d/2 e/2 d/4 | c/2 e/2 a/4 b/2 a/2 g/4 | b/4 g/4 f#/2 e/2 f#/4 | g/8 -/8`;
+  const B = `e5/6 g/2 b/4 g/4 | f#/6 d/2 a/8 | e/6 f#/2 g/4 e/4 | d/12 -/4
+    | e/6 g/2 b/4 g/4 | d6/4 b5/4 g#/4 e/4 | a/6 g/2 e/4 c/4 | d/6 e/2 f#/4 a/4`;
+  const SHRUG = "-/16 | -/16 | -/16 | -/8 c6/2' a5/2' -/4 | -/16 | -/16 | -/16 | -/8 b5/2' g/2' -/4";
+  const CA = "G Am7 G/B,D/A D7sus4,D7 | Em7 Am7,C G/D,D7 G";
+  const CB = "Cmaj7 Bm7 Am7 Gadd9 | Cmaj7 Bm7,E7 Am7 D7sus4,D7";
+  const STROLL = ["0/2' -/2 u/2' -/2 1/2' -/2 u/2' -/2", "0/2' -/2 u/2' -/2 1/2' -/2 u/2' u/2'"];
+  return song({
+    name: "Almost Everybody", where: "The towns along the road", by: "New", tempo: 108, bar: 16, mode: "G A B C D E F#",
+    form: [
+      { intro: true, chords: "G D7", band: { lute: [8, play(STROLL)], marimba: [7, "-/8 b5/2' g/2' -/4 | -/8 c6/2' a5/2' -/4"], drum: [3, beat("K---h---K---h---")] } },
+      { chords: CA, band: { ocarina: [10, A], marimba: [8, SHRUG], lute: [8, play(STROLL)], pizz: [6, thread(50, 62)], bass: [8, bass(["R/8 V/6 w/2"])], drum: [3, beat("K---t---K---t---")] } },
+      { chords: CA, band: { fiddle: [10, A], flute: [7, under(-4, { least: 2 })], marimba: [8, SHRUG], lute: [8, play(STROLL)], cittern: [6, play(["-/2 4/1 5/1 6/2 5/2 -/2 4/1 5/1 6/2 7/2", "-/2 5/1 6/1 7/2 6/2 -/2 5/1 4/1 5/2 4/2"])], cello: [6, thread(48, 60)], bass: [8, bass(["R/6 R/2 V/6 w/2"])], drum: [4, beat(["K---t---K---t---", "--h---h---h---h-"], { 8: ["K---t---K-t-t---"] })] } },
+      { chords: CB, band: { flute: [10, B], ocarina: [7, answer(74, 86, { least: 6 })], harp: [8, play(["0/2 1/2 2/2 3/2 4/2 3/2 2/2 1/2", "0/2 2/2 3/2 4/2 5/2 4/2 3/2 2/2"])], strings: [6, pad(55, 74)], cello: [6, thread(50, 62)], bass: [7, bass(["R/12 w/4"])], glass: [4, play("-/12 5/2 6/2", { 8: "-/16" })] } },
+      { chords: CA, band: { whistle: [10, A], fiddle: [7, under(3)], marimba: [8, SHRUG], lute: [8, play(STROLL)], squeeze: [5, play("-/4 c/2' -/6 c/2' -/2")], horn: [6, thread(50, 64)], strings: [5, pad(55, 74)], bass: [9, bass(["R/4 V/2 R/2 O/4 V/2 w/2"])], drum: [4, beat(["k---t---k-k-t---", "--h---h---h---h-"], { 8: ["k---t---c-------"] })] } },
     ],
   });
 };
@@ -494,6 +518,10 @@ const won = () => {
    In the order you'd meet them. `fight` names the tune for a fight there;
    the bosses don't have one, because they are one. */
 
-export const TUNES = shelf({ title, story, kingdom, seaside, desert, forest, field, fight, grounds, halls, cellars, tower, duel, boss, umber, camp, roof, won });
+export const TUNES = shelf({ title, story, kingdom, town, seaside, desert, forest, field, fight, grounds, halls, cellars, tower, duel, boss, umber, camp, roof, won });
+
+// The simpler takes, for the tunes page. The game never asks for these.
+export const SIMPLER = shelf(SIMPLE);
+export const find = (id) => (id && id.endsWith(" simple") ? SIMPLER[id.slice(0, -7)] : TUNES[id]);
 
 export const TUNE_IDS = Object.keys(TUNES);
