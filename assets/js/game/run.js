@@ -17,7 +17,7 @@
 */
 
 import { mulberry32, hash } from "./pixels.js?v=k2";
-import { TYPES, KINDS_OF_HURT, CARDS, answers, matchup } from "./cards.js?v=k2";
+import { TYPES, KINDS_OF_HURT, CARDS, BAGS, answers, matchup } from "./cards.js?v=k2";
 import { FOES, WALKERS, ENDS } from "./foes.js?v=k2";
 
 export const ROAD = ["desert", "seaside", "forest", "field"];
@@ -126,4 +126,14 @@ export function party(rng, road, step) {
     out.push(FOES[out[0]].family === "gang" && !twice && rng() < 0.6 ? out[0] : rng.pick(twice && foes.length > 1 ? foes.filter((id) => id !== out[0]) : foes));
   }
   return out;
+}
+
+// A new run, as plain data: a save is this and nothing else.
+export function beginRun({ seed, mode = "normal", who = "her", bag = "candle", neck = null }) {
+  const B = BAGS[bag];
+  const max = Math.round(B.hp * MODES[mode].startHp);
+  return {
+    v: 1, seed, mode, who, neck, bag, hp: max, max, coins: B.coins, pebbles: B.pebbles, keeps: B.keeps.slice(), wear: [], torch: false, step: 0, lamps: [], caught: false,
+    deck: B.deck.map((id, i) => ({ id, up: 0, uid: `s${i}` })), types: typesIn(B.deck), road: dealRun(seed, mode),
+  };
 }
