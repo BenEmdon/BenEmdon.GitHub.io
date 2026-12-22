@@ -89,7 +89,7 @@ window.goatcounter = {
 const NAV_LINKS = [
   { href: "index.html", label: "home" },
   { href: "music.html", label: "music" },
-  { href: "game.html", label: "game" },
+  { href: "dawnspire.html", label: "game" },
   // Notes covers the whole blog/ folder, so a post marks it too.
   { href: "blog/index.html", label: "notes", section: "blog/" },
 ];
