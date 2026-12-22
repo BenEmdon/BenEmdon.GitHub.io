@@ -1,5 +1,6 @@
 // The Long Road to Dawnspire: everything you can see goes through here.
 // Drawings live in assets/img/game (sheets + atlas.json). A name with no drawing yet gets a plain stand-in.
+import * as Places from "./places.js?v=k3";
 import { T, Px, paintGround, noise, rnd } from "./ground.js";
 
 const BASE = new URL("../../img/game/", import.meta.url);
@@ -137,8 +138,9 @@ export const Look = {
   // o: { w, h, floor } is the window, and where the ground should start in it.
   back(ctx, name, t = 0, o = {}) { const w = o.w || 320, h = o.h || 180, n = Look.backs[name] ? name : "wick"; const f = Look.backs[n]; if (f) f(ctx, t, { floor: Math.round(h * 0.62), ...o, w, h }); },
   backs: {},
-  // The title picture, 720 x 430, stood on the bottom edge. o: { w, h, logo, hero }. Everything in it moves a little.
-  title(ctx, t = 0, o = {}) { titlePicture(ctx, t, { w: 480, h: 320, ...o }); },
+  // The title picture, painted at whatever size it's given (places.js). o: { w, h, logo, hero }.
+  title(ctx, t = 0, o = {}) { Places.title(ctx, t, { w: 480, h: 320, ...o, logo: o.logo ? bigPic("logo") : null }); },
+  titlePlan: Places.titlePlan,
   pic(ctx, name, x, y, o = {}) { const a = atlas[name]; if (a) { ctx.drawImage(sheets[a.s], a.x + (o.frame || 0) * a.w, a.y, a.w, a.h, x, y, a.w, a.h); return true; } const s = standIn(name); let n = 0; for (const c of name) n = (n * 31 + c.charCodeAt(0)) % 360; ctx.fillStyle = `hsl(${n} 35% 42%)`; ctx.fillRect(x, y, s.w, s.h); ctx.fillStyle = `hsl(${n} 45% 62%)`; ctx.fillRect(x + (s.w >> 2), y + (s.h >> 2), s.w >> 1, s.h >> 1); return false; },
 };
 const HOURS = { day: null, sunset: "#ffc8a0", night: "#7c88cc", deep: "#5c64a8", dawn: "#d8b4d0" };
@@ -161,7 +163,7 @@ const BACKS = { wick: 1, desert: 1, seaside: 1, cave: 1, forest: 1, field: 1, ha
 const big = {}, top = {};
 const bigPic = (n) => { if (big[n] === undefined) { big[n] = null; waits[n] = image(new URL(n + ".png?v=" + V, BASE)).then((i) => { const c = canvas(1, 1), x = c.getContext("2d"); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, 1, 1).data; top[n] = `rgb(${d[0]},${d[1]},${d[2]})`; big[n] = i; }, () => {}); } return big[n]; };
 const ALIAS = { dawnspire: "spire", home: "wick", town: "wick", tower: "spire" };
-Look.wantBack = (n) => (n === "title" ? Promise.all([...LAYERS.map((l) => "title-" + l), "logo"].map(soon)) : soon("back-" + (ALIAS[n] || n)));
+Look.wantBack = (n) => (n === "title" ? soon("logo") : soon("back-" + (ALIAS[n] || n)));
 const soon = (n) => { bigPic(n); return waits[n]; }, waits = {};
 for (const n in BACKS) Look.backs[n] = (ctx, t, { w, h, floor }) => {
   const im = bigPic("back-" + n); if (!im) { ctx.fillStyle = "#2c2448"; ctx.fillRect(0, 0, w, h); return; }
@@ -190,23 +192,3 @@ const LIFE = {
   roof(dot, t) { for (let i = 0; i < 40; i++) { const s = Math.sin(t * 2.1 + i * 1.9); if (s > 0.55) { const x = -98 + R(i) * 516, y = -70 + R(i, 2) * 150; dot(x, y, "#ffffff"); if (s > 0.94) { dot(x - 1, y, "#c8d0f8", 3); dot(x, y - 1, "#c8d0f8", 1, 3); } } } for (let i = 0; i < 16; i++) { const x = wrap(R(i, 6) * 520 + t * 60, -100, 420); dot(x, 40 + R(i, 7) * 160, "#7c6cb0", 4 + (i % 5)); } },
   ruins(dot, t) { flames(dot, t, "#ffd468", "#fff4b8"); for (const [x, y] of [[60, 60], [252, 76], [-40, 50]]) for (let i = 0; i < 14; i++) dot(x + R(i, 4) * 3 - 1, wrap(i * 21 + t * 120, -74, y), "#f6dca8", 1, 5); },
 };
-// ---- the title
-const LAYERS = ["sky", "clouds", "far", "near", "man", "near2", "front"];
-function titlePicture(ctx, t, { w, h, logo, hero, floor }) {
-  const L = {}; let ok = true; for (const l of LAYERS) if (!(L[l] = bigPic("title-" + l))) ok = false; if (logo) L.logo = bigPic("logo");
-  if (!ok) { ctx.fillStyle = "#1c1c50"; ctx.fillRect(0, 0, w, h); return; }
-  const s = t / 1000, oy = h - 430, mid = Math.round(w / 2 - 366 + (w < 260 ? 22 : 0)), put = (l, dx, dy = 0) => ctx.drawImage(L[l], Math.round(mid + dx), oy + dy);
-  if (oy > 0) { ctx.fillStyle = "#1c1c50"; ctx.fillRect(0, 0, w, oy); }
-  const sway = Math.sin(s * 0.09) * 1; put("sky", 0); const dot = (x, y, c, a = 1, b = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x) + mid + 120, Math.round(y) + oy + 110, a, b); };
-  for (let i = 0; i < 50; i++) { const k = Math.sin(s * 1.7 + i * 2.3); if (k > 0.6) { const x = -118 + R(i) * 716, y = -108 + R(i, 2) * 170; dot(x, y, "#ffffff"); if (k > 0.95) { dot(x - 1, y, "#c8d0f8", 3); dot(x, y - 1, "#c8d0f8", 1, 3); } } }
-  const c = Math.round(wrap(s * 1.1, 0, 720)); put("clouds", c); put("clouds", c - 720);
-  put("far", 0); for (let y = 0; y < 48; y += 1) if ((y * 3 - Math.floor(s * 26)) % 7 === 0) dot(251 - y * 0.05, 150 + y, "#ffffff", 2);
-  glint(dot, s, 24, 214, 244, "#fcd8c8", -120, 110); birds(dot, s, 4, 96, "#4c3c74"); put("near", 0);
-  // He breathes about twice a minute. Now and then he has a look.
-  const b = Math.round(Math.sin(s * 0.5) * 0.8 + 0.2); put("man", 0, -b);
-  const look = s % 34; if (look > 21 && look < 26 && !(look > 23 && look < 23.2)) { const gx = look > 23.2 ? 1 : 0; for (const x of [106, 120]) { dot(x, 214 - b, "#1c2c44", 5, 4); dot(x + 1 + gx, 215 - b, "#ffe08c", 2, 2); } } else for (const x of [106, 120]) dot(x, 216 - b, "#1f4452", 5, 1);
-  put("near2", 0); for (let i = 0; i < 3; i++) for (let k = 0; k < 7; k++) { const u = (s * 0.14 + k / 7 + i * 0.3) % 1; dot([339, 366, 388][i] + Math.sin(u * 5 + i) * (2 + u * 5), 234 - u * 26, u > 0.6 ? "#b89cb8" : "#dcc4cc", u < 0.75 ? 2 : 1, u < 0.6 ? 2 : 1); }
-  put("front", 0); for (let i = 0; i < 18; i++) { const a = Math.sin(s * 1.3 + i * 1.9); if (a > 0) dot(-110 + R(i) * 700 + Math.sin(s * 0.5 + i) * 8, 250 + R(i, 2) * 60 + Math.cos(s * 0.6 + i) * 5, a > 0.7 ? "#fff8c0" : "#e8c878"); }
-  if (hero) hero(ctx, mid + 120 + 266, oy + 110 + 288, s);
-  if (logo && L.logo) { const lx = Math.round(w / 2 - 107), room = oy + 110 + 62, ly = Math.max(-6, Math.min(Math.round(room / 2 - 30), room - 58)); ctx.drawImage(L.logo, lx, typeof logo === "number" ? logo : ly); }
-}

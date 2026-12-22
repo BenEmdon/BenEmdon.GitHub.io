@@ -29,7 +29,7 @@ const game = new Game(root, { band, sfx });
 /* ---------- the picture ---------- */
 
 // A whole number of screen pixels to each of ours, as big as leaves
-// eleven tiles across and twelve down. The painted scenes are drawn finer.
+// eleven tiles across and twelve down. One size of dot, everywhere.
 const painted = () => game.mode === "title" || !!game.cut;
 let was = null;
 const fit = () => {
@@ -37,8 +37,7 @@ const fit = () => {
   const [w, h] = [stage.clientWidth, stage.clientHeight];
   if (!w || !h) return;
   const dpr = window.devicePixelRatio || 1;
-  const [a, b] = was ? [190, 330] : [176, 192];
-  const n = Math.max(1, Math.floor(Math.min((w * dpr) / a, (h * dpr) / b)), was ? Math.ceil((w * dpr) / 720) : 1);
+  const n = Math.max(1, Math.floor(Math.min((w * dpr) / 176, (h * dpr) / 192)));
   const [vw, vh] = [Math.ceil((w * dpr) / n), Math.ceil((h * dpr) / n)];
   const scale = n / dpr;
   if (game.view.w === vw && game.view.h === vh && game.ui.scale === scale) return;

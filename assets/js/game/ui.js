@@ -282,8 +282,9 @@ export class UI {
   title(past, saved) {
     this.root.classList.add("is-titled");
     const first = !past.tries;
-    this.sheet(`<a class="dw-home" href="./">&larr; the rest of the site</a><h1 class="sr-only">The Long Road to Dawnspire</h1>
-      <div class="dw-list">${saved ? `<button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>Carry on <small>${esc(PLACES[(saved.run.road.steps[saved.run.step] || {}).area || "wick"].name)}, ${saved.run.hp} HP</small></button>` : ""}<button type="button" class="lf-btn ${saved ? "" : "lf-btn--go"}" data-act="1" ${saved ? "" : "data-first"}>${first ? "Get up" : "A new morning"}</button></div>`, null, "is-title");
+    this.sheet(`<h1 class="sr-only">The Long Road to Dawnspire</h1>
+      <div class="dw-list">${saved ? `<button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>Carry on <small>${esc(PLACES[(saved.run.road.steps[saved.run.step] || {}).area || "wick"].name)}, ${saved.run.hp} HP</small></button>` : ""}<button type="button" class="lf-btn ${saved ? "" : "lf-btn--go"}" data-act="1" ${saved ? "" : "data-first"}>${first ? "Get up" : "A new morning"}</button></div>
+      <a class="dw-home" href="./">&larr; the rest of the site</a>`, null, "is-title");
     this.root.classList.add("is-titled");
     this.acts = [() => { this.game.noise("yes"); this.game.resume(); }, () => { this.game.noise("yes"); this.who(past); }];
   }
