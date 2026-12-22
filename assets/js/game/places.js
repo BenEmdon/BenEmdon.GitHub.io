@@ -20,6 +20,8 @@ export const INK = {
 };
 const pack = (h) => { const n = parseInt(h.slice(1), 16); return ((255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; };
 const COL = Object.fromEntries(Object.entries(INK).map(([k, v]) => [k, pack(v)]));
+// More colours, by name, for a place that needs its own.
+export const more = (o) => { for (const k in o) { INK[k] = o[k]; COL[k] = pack(o[k]); } };
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 export const bayer = (x, y) => BAYER[((y & 3) << 2) | (x & 3)];
 export const grain = (x, y, s = 1) => { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -53,7 +55,7 @@ export function hedge(s, y0, tall, skip = () => false) { for (let x = 0; x < s.w
 const FANS = [["..a...a..", "a..a.a..a", ".a.bab.a.", ".cabbbac.", "..dcbcd..", "...ddd..."], [".a..a.", "a.ab.a", ".babb.", ".cbbc.", "..dd.."], ["...a..a...", ".a..a.a..a", "a.aababa.a", ".babbbbab.", "..cdbbdc..", "...ddddd.."]];
 export function fan(s, x, y, k, map) { const f = FANS[k % FANS.length]; s.rows(f, x - (f[0].length >> 1), y - f.length + 1, map); }
 export function meadow(s, y0, y1, seed, ok) { const n = Math.round((s.w * (y1 - y0)) / 1500); for (let i = 0; i < n; i += 1) { const x = grain(i, 1, seed) * s.w, y = y0 + 4 + grain(i, 2, seed) * (y1 - y0 - 4); for (let k = 0; k < 1 + Math.floor(grain(i, 3, seed) * 3); k += 1) { const a = Math.round(x + (grain(i, k, seed + 5) - 0.5) * 26), b = Math.round(y + (grain(i, k, seed + 6) - 0.5) * 12); if (b < y1 && b > y0 + 3 && ok(a, b)) fan(s, a, b, Math.floor(grain(i, k, seed + 7) * 3)); } } }
-const swell = (x, y, k, seed = 21) => { const u = x / k, v = y / k, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, p = a * a * (3 - 2 * a), q = b * b * (3 - 2 * b); return (grain(i, j, seed) * (1 - p) + grain(i + 1, j, seed) * p) * (1 - q) + (grain(i, j + 1, seed) * (1 - p) + grain(i + 1, j + 1, seed) * p) * q; };
+export const swell = (x, y, k, seed = 21) => { const u = x / k, v = y / k, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, p = a * a * (3 - 2 * a), q = b * b * (3 - 2 * b); return (grain(i, j, seed) * (1 - p) + grain(i + 1, j, seed) * p) * (1 - q) + (grain(i, j + 1, seed) * (1 - p) + grain(i + 1, j + 1, seed) * p) * q; };
 // Light lies on grass in big patches: flat where it's bright, checkered where it isn't.
 export function lawn(s, x, y) { const g = grain(x, y, 4), v = swell(x, y * 2.2, 46) * 1.5 - 0.35; s.set(x, y, g > 0.97 ? "a" : bayer(x, y) < v * 9 ? "c" : "b"); }
 export function road(s, x, y) { const g = grain(x, y, 4); s.set(x, y, g > 0.93 ? "p" : g > 0.84 ? "o" : "n"); }
@@ -92,7 +94,7 @@ export function heap(W, H, mask, { r = 8, seed = 1, calm = 0, lift = () => 0 } =
     let l = 0.52 - u * 0.24 - v * 0.42 + lift(x, y); l = 0.46 + (l - 0.46) * (1 - m * 0.72);
     const notch = grain(x >> 1, y >> 1, seed + 5); if (notch > 0.82) l += 0.2 * (1 - m); else if (notch < 0.14) l -= 0.18 * (1 - m);
     const dn = at(x, y + 1), rt = at(x + 1, y); let q = Math.max(1, Math.min(5, 1 + Math.floor(l * 5 + half(x, y) * 0.9)));
-    if ((dn !== n && dn >= 0) || (rt !== n && rt > n)) q = Math.max(1, q - 2);
+    if (((dn !== n && dn >= 0) || (rt !== n && rt > n)) && u + v > -0.1) q = Math.max(1, q - (m > 0.4 ? 1 : 2)); // a dark line only on the shadow side
     tone[y * W + x] = q;
   }
   return tone;
