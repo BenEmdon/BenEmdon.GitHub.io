@@ -133,7 +133,8 @@ export class Game {
     this.ui.shut();
     this.fade = this.fadeGoal = 16;
     this.enter(this.road.rows[0][0], true);
-    this.dry().then(() => this.fadeTo(0));
+    // The picture you leave home on is painted now, while it's dark, not when you step out of the gate.
+    this.dry().then(() => { if (this.view.warm) this.view.warm(); this.fadeTo(0); });
     this.wake();
   }
 
@@ -322,7 +323,7 @@ export class Game {
     const P = Road.PLACES[next.area];
     if (["danger", "town", "lair"].includes(next.type)) this.ui.along = true;
     if (next.first) this.ui.banner(P.name, this.stop.step === 1 && this.road.odd ? `${Road.ODD[this.road.odd].name}. ${Road.ODD[this.road.odd].line}` : P.line);
-    else this.ui.banner(next.name, next.spooky && next.type === "danger" ? this.stream(`lines/spooky/${next.id}`).pick(S.SPOOKY) : "");
+    else this.ui.banner(next.name, next.spooky && next.type === "danger" ? this.stream(`lines/spooky/${next.id}`).pick([...S.SPOOKY, ...(S.SPOOKY_TOO[next.area] || []), ...(S.SPOOKY_TOO[next.area] || [])]) : "");
     if (next.type === "danger") {
       this.tip("sight");
       if (p.gust) this.soon("gust");
@@ -550,8 +551,11 @@ export class Game {
     const tiles = [];
     if (goal.thing) for (let j = 0; j < h0; j += 1) for (let i = 0; i < w0; i += 1) tiles.push([goal.thing.x + i, goal.thing.y + j]); else tiles.push(goal.to);
     for (const t of tiles) { const q = C.route(p, [h.x, h.y], t, { avoid, near: goal.near, up: !!h.up }); if (q && (!best || q.length < best.length)) best = q; }
-    // Round to the front of somebody, if it's not far, so they're facing you.
-    if (goal.who && best && !goal.who.go) { const front = C.route(p, [h.x, h.y], [goal.who.x, goal.who.y + 1], { avoid, up: !!h.up }); if (front && front.length <= best.length + 3) best = front; }
+    // To one side of somebody, if it's not far, so you're not stood in front of their face.
+    if (goal.who && best && !goal.who.go) {
+      const sides = [-1, 1].map((d) => [goal.who.x + d, goal.who.y]).filter(([x, y]) => !C.solid(p, x, y) && !C.exitAt(p, x, y)).map((t) => C.route(p, [h.x, h.y], t, { avoid, up: !!h.up })).filter((q) => q && q.length <= best.length + 3).sort((a, b) => a.length - b.length);
+      if (sides[0]) best = sides[0];
+    }
     this.path = best || C.route(p, [h.x, h.y], goal.to, { near: goal.near, foes: false, up: !!h.up });
     return !!this.path;
   }
@@ -1470,7 +1474,7 @@ export class Game {
   }
 
   speak(o, list) {
-    if (away(o, this.hero) < 2) { o.dir = C.dirTo(o, [this.hero.x, this.hero.y]); o.turned = this.tick + 260; }
+    if (away(o, this.hero) < 2) { o.dir = C.dirTo(o, [this.hero.x, this.hero.y]); o.turned = this.tick + 50; }
     if (o.line !== undefined && list === o.say) { const had = (this.past.heard[o.who] = this.past.heard[o.who] || []); if (!had.includes(o.line)) had.push(o.line); this.keepPast(); }
     this.ui.talk(list.map((t) => [o, t]));
   }
@@ -1758,15 +1762,15 @@ export class Game {
     const f = C.foeAt(p, x, y);
     if (f && !f.boss) return { word: "jump out", fn: () => this.strike(f) };
     const o = C.personAt(p, x, y);
-    if (o) return { word: o.who === "smith" && this.stop.type === "home" && !this.w.flags.bag ? "take something" : o.who === "owl" && o.greeted && !o.done ? "post a card" : o.who === "fisher" && o.greeted && !this.w.flags.fished ? "have a go" : "talk", fn: () => this.meet(o) };
+    if (o) return { word: o.who === "smith" && this.stop.type === "home" && !this.w.flags.bag ? "pack" : o.who === "owl" && o.greeted && !o.done ? "post it" : o.who === "fisher" && o.greeted && !this.w.flags.fished ? "have a go" : "talk", fn: () => this.meet(o) };
     const b = C.beastAt(p, x, y);
     if (b) return { word: b.who === "cat" ? (b.key ? "grab it" : "say hello") : "don't", fn: () => this.meet(b) };
     const t = C.thingAt(p, x, y) || C.thingAt(p, h.x, h.y);
     if (t) { const word = this.wordFor(t); if (word) return { word, fn: () => this.use(t) }; }
     if (this.riding) return { word: "climb out", fn: () => this.getOut(h.x, h.y - 2) };
-    if (C.cartAt(p, x, y) && p.cart.state !== "there") return { word: "climb in the back", fn: () => this.getIn() };
+    if (C.cartAt(p, x, y) && p.cart.state !== "there") return { word: "climb in", fn: () => this.getIn() };
     const e = C.exitAt(p, x, y);
-    if (e && !e.shut) return { word: e.to.name, fn: () => this.step(h.dir, true) };
+    if (e && !e.shut) return { word: "go on", fn: () => this.step(h.dir, true) };
     return null;
   }
 
@@ -1784,8 +1788,8 @@ export class Game {
       case "statue": return "look";
       case "mirror": return "turn it";
       case "lamp": return o.lit ? null : o.town === "wick" ? "look" : "the lamp";
-      case "stall": return "buy something";
-      case "shed": return f.bag ? "look" : "take something";
+      case "stall": return "shop";
+      case "shed": return f.bag ? "look" : "pack";
       case "bench": case "steps": case "gatehouse": return o.sit ? (f[`sat${this.stop.id}`] ? null : "sit down") : o.palace ? "look" : null;
       case "house": case "bakery": case "bed": case "table": case "window": case "sign": case "well": case "eye": return "look";
       default: return null;
@@ -1893,8 +1897,11 @@ export class Game {
     this.busy = false;
     this.tune();
     this.soon("torch");
-    this.soon("lamps");
     this.ui.refresh();
+    // The cold ones catch by themselves, one after the other, and that's the gate.
+    const stands = this.place.things.filter((s) => s.name === "torch-stand" && !s.lit).sort((a, b) => away(a, h) - away(b, h));
+    for (const s of stands) { await this.frames(18); s.lit = true; this.noise("wick"); this.puff(s.x, s.y - 1, "#ffb04a", 14); }
+    if (!this.place.opened) this.opens();
     this.save();
   }
 
@@ -1911,6 +1918,7 @@ export class Game {
       if (f) { Object.assign(f, { state: "hunt", sight: 3, until: this.tick + 700, wait: 40 }); this.noise("growl"); this.ui.toast(S.FINDS.woke); this.shake = 10; }
     }
     const left = this.place.things.filter((t) => t.name === "torch-stand" && !t.lit).length;
+    if (this.place.opened) { this.save(); return; }
     if (left) this.ui.toast(left === 1 ? "One more like it, somewhere." : `${left} more like it, somewhere.`);
     else this.opens();
     this.save();

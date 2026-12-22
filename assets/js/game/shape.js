@@ -228,6 +228,9 @@ export function shape(spec, rng, { exits = 1, road = true, edge = true, shift = 
   // ---- the road, two wide, never quite straight
   // And a bit of one to every door in a town.
   const homes = (spec.put || []).filter((o) => ["house", "bakery", "stall", "inn", "shed"].includes(o.name)).map((o) => [o.x + (o.w >> 1), o.y + o.h]).filter(([x, y]) => walks(at(x, y)));
+  // The straight line down the middle was only ever a plan. Rub it out first.
+  if (road) for (let y = 2; y < H - 2; y += 1) for (let x = 0; x < W; x += 1) if (g[y][x] === ":" && !held(x, y)) g[y][x] = ".";
+  const [swing, slow, from] = [1.6 + rng() * 1.2, 2.3 + rng() * 1.1, rng() * 6.3];
   if (road) for (const [d, d2] of [...doors.map((x) => [x, 0]), ...homes]) {
     const way = [];
     const home = d2 > 0;
@@ -247,7 +250,7 @@ export function shape(spec, rng, { exits = 1, road = true, edge = true, shift = 
         const [i, j] = [x + a, y + b];
         if (!can(i, j) && !(at(i, j) === ",")) continue;
         const tight = SIDES.filter(([e, f]) => !can(i + e, j + f)).length;
-        const n = c + cost[j][i] + tight * 1.6 + (at(i, j) === "," ? 7 : 0) + (at(i, j) === ":" ? (home ? 0.2 - cost[j][i] : -0.9) : 0) + (b > 0 && !home ? 3 : 0);
+        const n = c + cost[j][i] + tight * 1.6 + (home ? 0 : Math.abs(i - (mid + Math.sin(j / slow + from) * swing * Math.min(1, j / 3, (H - 1 - j) / 3))) * 1.5) + (at(i, j) === "," ? 7 : 0) + (at(i, j) === ":" ? (home ? 0.2 - cost[j][i] : -0.9) : 0) + (b > 0 && !home ? 3 : 0);
         if (n < (far.get(j * W + i) ?? 1e9)) { far.set(j * W + i, n); back.set(j * W + i, [x, y]); open.push([n, i, j]); }
       }
     }

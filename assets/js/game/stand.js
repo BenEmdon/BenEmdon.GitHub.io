@@ -241,7 +241,9 @@ export function wall(ctx, a, b, p, x, y) {
     let gap = 1;
     while (gap < 5 && p.t[y][x + s * gap] === ";") gap += 1;
     if (gap < 2 || gap > 4 || p.t[y][x + s * gap] !== "K" || on(0, 1) === on(0, 9) && d) continue;
-    const reach = grain(Math.min(x, x + s * gap), y, 11) > 0.45 ? (gap - 1) * 8 + 1 : 7;
+    // Whole from one side, and most of the way from the other. A few stones short is what makes it old.
+    const whole = grain(Math.min(x, x + s * gap), y, 11) > 0.3;
+    const reach = whole || s > 0 ? (gap - 1) * 8 + 1 : Math.round((gap - 1) * 8 * 0.55);
     for (let i = 0; i < reach; i += 1) { const px = s > 0 ? 16 + i : -1 - i; const u = 1 - i / ((gap - 1) * 8); const up = Math.round(-20 - Math.sqrt(1 - u * u) * 9); box(STONE[0], px, up - 1, 1, 9); box(i % 5 === 4 ? STONE[1] : STONE[3], px, up, 1, 6); box(grain(i, x, 2) > 0.5 ? MOSS[1] : MOSS[2], px, up, 1, 2); }
     box(STONE[0], s > 0 ? 9 : 0, -24, 7, 20); box(STONE[3], s > 0 ? 10 : 1, -23, 5, 19); box(MOSS[1], s > 0 ? 10 : 1, -23, 5, 2);
   }

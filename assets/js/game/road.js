@@ -417,7 +417,7 @@ function people(p, rng, run, stop, under = false) {
   const list = Object.keys(p.marks).filter(whose).sort();
   const far = list.filter((k) => k > "9");
   const near = list.filter((k) => k <= "9");
-  const most = under ? (SIMPLE ? 3 : 9) : SIMPLE ? (stop.first && stop.step === 1 ? 2 : 3) : stop.top === undefined ? (stop.step === 1 && stop.first ? 2 : 9) : [9, 3, 4, 5, 5, 3][stop.step];
+  const most = under ? (SIMPLE ? 3 : 9) : SIMPLE ? ((stop.first && stop.step === 1) || stop.area === "desert" ? 2 : 3) : stop.top === undefined ? (stop.step === 1 && stop.first ? 2 : 9) : [9, 3, 4, 5, 5, 3][stop.step];
   const order = [];
   while (near.length || far.length) { if (near.length) order.push(near.shift()); if (far.length) order.push(far.shift()); }
   for (const k of order) {

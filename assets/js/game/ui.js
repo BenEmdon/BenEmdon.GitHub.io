@@ -80,12 +80,19 @@ export class UI {
   pictures() {
     this.el.sheetin.querySelectorAll("canvas[data-look]").forEach((c) => {
       const x = c.getContext("2d");
-      c.width = 34;
-      c.height = 38;
-      Look.draw(x, c.dataset.look, 17, 34, { dir: c.dataset.dir || "down", neck: c.dataset.neck, act: "stand", t: 0 });
-      const n = Number(c.dataset.x) || 3;
-      c.style.width = `${34 * n}px`;
-      c.style.height = `${38 * n}px`;
+      const big = c.dataset.look.startsWith("fight/");
+      [c.width, c.height] = big ? [78, 124] : [34, 38];
+      const put = () => Look.draw(x, c.dataset.look, c.width >> 1, c.height - 4, { dir: c.dataset.dir || "down", neck: c.dataset.neck, act: big ? "idle" : "stand", t: 0 });
+      if (big) Look.want([c.dataset.look]).then(put); else put();
+      // One of its dots to one of everybody else's.
+      c.style.width = `calc(var(--d) * ${c.width})`;
+      c.style.height = `calc(var(--d) * ${c.height})`;
+    });
+    // Pip can't draw, but he tries.
+    this.el.sheetin.querySelectorAll("canvas[data-him]").forEach((c) => {
+      const x = c.getContext("2d");
+      x.fillStyle = "#5b4790";
+      ["........##.............", ".......#.#.............", "........#..............", "......#######..........", "....##.......##........", "...#...........#.......", "..#...#....#....#......", "..#..............#.####", ".#................#....", ".#....######......#....", ".#................#....", "#..................#...", "###################....", "....#.........#........", "....##........##......."].forEach((r, y) => [...r].forEach((k, i) => { if (k === "#") x.fillRect(i, y, 1, 1); }));
     });
   }
 
@@ -131,8 +138,14 @@ export class UI {
   /* ---------- bubbles ---------- */
 
   // [[who, words], ...], one after another, while you carry on walking.
-  talk(list, { short = false } = {}) {
-    if (!list.length) return;
+  talk(said, { short = false } = {}) {
+    if (!said.length) return;
+    // Two rows to a bubble. Anything longer waits for the next one, at the end of a sentence.
+    const list = said.flatMap(([o, text]) => {
+      const out = [""];
+      for (const bit of text.match(/[^.!?]+[.!?]+["']?\s*|.+$/g) || [text]) { const n = out.length - 1; if (out[n] && (out[n] + bit).trim().length > 54) out.push(bit); else out[n] += bit; }
+      return out.map((t) => [o, t.trim()]);
+    });
     this.speech = { list, at: -1, until: 0, short, from: this.game.tick };
     this.nextLine();
   }
@@ -145,7 +158,7 @@ export class UI {
     if (s.at >= s.list.length) { this.speech = null; return; }
     const [o, text] = s.list[s.at];
     const b = document.createElement("div");
-    b.className = "dw-bubble";
+    b.className = "dw-bubble k-box k-cream";
     b.textContent = text;
     this.el.bubbles.append(b);
     s.el = b;
@@ -165,13 +178,13 @@ export class UI {
     const { o, el } = s;
     const u = o.go > 0 ? o.go / (o.pace || 12) : 0;
     const x = ((o.x + ((o.fx ?? o.x) - o.x) * u) * T + 8 - g.cam.x) * this.scale;
-    const y = ((o.y + ((o.fy ?? o.y) - o.y) * u) * T - (o.boss ? 44 : 20) - g.cam.y) * this.scale;
+    const y = ((o.y + ((o.fy ?? o.y) - o.y) * u) * T - (o.boss ? 44 : 19) - g.cam.y) * this.scale;
     const W = this.wide || this.el.stage.clientWidth;
     const [bw, bh] = [el.offsetWidth, el.offsetHeight];
     const left = Math.max(6, Math.min(W - bw - 6, x - bw / 2));
-    const top = Math.max(44, Math.min((this.tall || this.el.stage.clientHeight) - bh - 8, y - bh - 8));
+    const top = Math.max(18 * this.scale, Math.min((this.tall || this.el.stage.clientHeight) - bh - 8, y - bh - 6 * this.scale));
     el.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
-    el.style.setProperty("--tail", `${Math.round(Math.max(12, Math.min(bw - 12, x - left)))}px`);
+    el.style.setProperty("--tail", `${Math.round(Math.max(8 * this.scale, Math.min(bw - 8 * this.scale, x - left)))}px`);
   }
 
   // Called every frame.
@@ -198,7 +211,7 @@ export class UI {
     const key = show ? p.id : "";
     if (key !== this.signed) {
       this.signed = key;
-      this.el.tags.innerHTML = show ? p.exits.map((e) => `<div class="dw-tag"><b>${esc(e.to.name)}</b>${e.to.prize === "chest" ? "<small>a chest, fewer cards</small>" : e.to.prize === "crowd" ? "<small>more of them, better cards</small>" : ""}</div>`).join("") : "";
+      this.el.tags.innerHTML = show ? p.exits.map((e) => `<div class="dw-tag k-tag k-glass"><b>${esc(e.to.name)}</b>${e.to.prize === "chest" ? "<small>a chest, fewer cards</small>" : e.to.prize === "crowd" ? "<small>more of them, better cards</small>" : ""}</div>`).join("") : "";
     }
     if (!show) return;
     const W = this.wide || this.el.stage.clientWidth;
@@ -222,7 +235,9 @@ export class UI {
     if (!on) return;
     this.el.hp.textContent = `${r.hp}/${r.max}`;
     this.el.hpfill.style.width = `${Math.round((r.hp / r.max) * 100)}%`;
-    this.el.hud.classList.toggle("is-low", r.hp <= r.max / 3);
+    const low = r.hp <= r.max / 3;
+    this.el.hpfill.parentNode.classList.toggle("k-coral", low);
+    this.el.hpfill.parentNode.classList.toggle("k-mint", !low);
     this.el.coins.textContent = r.coins;
     this.el.where.textContent = g.place && g.place.name ? g.place.name : g.stop ? g.stop.name : "";
     const packed = !!g.w.flags.bag;
@@ -230,9 +245,11 @@ export class UI {
     this.el.map.hidden = !g.w.flags.map;
     this.el.torch.hidden = !r.torch;
     this.el.torch.setAttribute("aria-pressed", String(!!r.torchUp));
-    this.el.torch.textContent = r.torchUp ? "torch up" : "torch away";
+    this.el.torch.textContent = "torch";
     this.el.pebble.hidden = !packed;
-    this.el.pebble.textContent = `pebble ${r.pebbles || 0}`;
+    this.el.pebble.innerHTML = `<i class="dw-pebble"></i>${r.pebbles || 0}`;
+    this.el.pebble.setAttribute("aria-label", `throw a pebble, ${r.pebbles || 0} left`);
+    this.el.pebble.setAttribute("aria-pressed", String(!!g.throwing));
     this.root.classList.toggle("is-throwing", g.throwing);
   }
 
@@ -247,7 +264,7 @@ export class UI {
   // Folded paper. Tap and it's gone.
   letter(lines, done, { small = false, note = "" } = {}) {
     const out = () => { this.shut(); if (done) done(); };
-    this.sheet(`<button type="button" class="dw-letter${small ? " is-small" : ""}" data-act="0" data-first>${lines.map((l) => `<span>${esc(l)}</span>`).join("")}${note ? `<small>${esc(note)}</small>` : ""}</button>`, out, "is-paper");
+    this.sheet(`<button type="button" class="dw-letter k-box k-cream${small ? " is-small" : ""}" data-act="0" data-first>${lines.map((l) => `<span>${esc(l)}</span>`).join("")}${note ? `<small>${esc(note)}</small>` : ""}</button>`, out, "is-paper");
     this.acts = [out];
     this.speakUp(lines.join(" "));
   }
@@ -270,9 +287,9 @@ export class UI {
     const rows = all.slice().reverse().map((s, i) => {
       const n = all.length - 1 - i;
       const known = n <= at + 1 || n === all.length - 1;
-      return `<li class="${n === at ? "is-here" : n < at ? "is-done" : ""}"><i class="dw-dot dw-dot--${s.area}"></i><b>${known ? esc(PLACES[s.area].name) : "?"}</b>${n === at ? "<em>you</em>" : ""}${g.run.lamps.includes(s.area) ? '<em class="is-lit">lit</em>' : ""}${n === him && n !== at ? `<svg class="dw-him" viewBox="0 0 34 20" aria-label="a scribble"><path d="M2 16c2-9 7-13 13-13s12 4 14 13M7 16c1-6 4-9 8-9M20 4l2-4M9 16v3M24 16v3M27 9l5 1" /></svg>` : ""}</li>`;
+      return `<li class="${n === at ? "is-here" : n < at ? "is-done" : ""}"><i class="dw-dot dw-dot--${s.area}"></i><b>${known ? esc(PLACES[s.area].name) : "?"}</b>${n === at ? "<em>you</em>" : ""}${g.run.lamps.includes(s.area) ? '<em class="is-lit">lit</em>' : ""}${n === him && n !== at ? `<canvas class="dw-him" width="23" height="15" data-him aria-label="a scribble"></canvas>` : ""}</li>`;
     }).join("");
-    this.sheet(`<div class="dw-map"><h2>Pip's map</h2><ol>${rows}</ol><p>${esc(HOUR_WORD[g.stop.hour] ? `It's ${HOUR_WORD[g.stop.hour]}. ` : "")}${esc(ODD[g.road.odd].name)}. ${esc(ODD[g.road.odd].line)}</p><button type="button" class="lf-btn lf-btn--sm" data-act="0" data-first>fold it up</button></div>`, () => this.shut(), "is-paper");
+    this.sheet(`<div class="dw-map k-box k-cream"><h2>Pip's map</h2><ol>${rows}</ol><p>${esc(HOUR_WORD[g.stop.hour] ? `It's ${HOUR_WORD[g.stop.hour]}. ` : "")}${esc(ODD[g.road.odd].name)}. ${esc(ODD[g.road.odd].line)}</p><button type="button" class="lf-btn lf-btn--sm" data-act="0" data-first>fold it up</button></div>`, () => this.shut(), "is-paper");
     this.acts = [() => this.shut()];
     g.noise("rustle");
   }
@@ -304,9 +321,9 @@ export class UI {
     const word = this.seedWord ?? seed;
     const draw = () => {
       this.sheet(`<h2>Who's getting up?</h2>
-        <div class="dw-pair" role="radiogroup" aria-label="Him or her">${["her", "him"].map((w, i) => `<button type="button" role="radio" aria-checked="${pick.who === w}" class="dw-who ${pick.who === w ? "is-on" : ""}" data-act="${i}"><canvas data-look="map/hero-${w}" data-neck="${pick.neck}" data-x="4"></canvas><b>${w === "her" ? "Her" : "Him"}</b></button>`).join("")}</div>
+        <div class="dw-pair" role="radiogroup" aria-label="Him or her">${["her", "him"].map((w, i) => `<button type="button" role="radio" aria-checked="${pick.who === w}" class="dw-who k-box k-${pick.who === w ? "sun" : "night"}" data-act="${i}"><canvas data-look="fight/hero-${w}" data-neck="${pick.neck}"></canvas><b>${w === "her" ? "Her" : "Him"}</b></button>`).join("")}</div>
         <div class="dw-necks" role="radiogroup" aria-label="Neckerchief">${NECKS.map(([c, n], i) => `<button type="button" role="radio" aria-checked="${pick.neck === c}" aria-label="${n}" title="${n}" class="${pick.neck === c ? "is-on" : ""}" style="--c:${c}" data-act="${i + 2}"></button>`).join("")}</div>
-        <div class="dw-pair" role="radiogroup" aria-label="How hard">${[["easy", "Easy", "For the story. Most people get there."], ["normal", "Normal", "The real road. You'll fall over a lot."]].map(([m, n, t], i) => `<button type="button" role="radio" aria-checked="${pick.mode === m}" class="dw-mode ${pick.mode === m ? "is-on" : ""}" data-act="${i + 8}"><b>${n}</b><span>${t}</span></button>`).join("")}</div>
+        <div class="dw-pair" role="radiogroup" aria-label="How hard">${[["easy", "Easy", "Most people get there."], ["normal", "Normal", "You'll fall over a lot."]].map(([m, n, t], i) => `<button type="button" role="radio" aria-checked="${pick.mode === m}" class="dw-mode k-box k-${pick.mode === m ? "sun" : "night"}" data-act="${i + 8}"><b>${n}</b><span>${t}</span></button>`).join("")}</div>
         <label class="dw-seed"><span>Same road as a friend? Type their word.</span><input type="text" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="or leave it" value="${esc(this.seedWord ?? word)}" data-seed /></label>
         <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="10" data-first>Good morning</button></div>`, null, "is-who");
       const input = this.el.sheetin.querySelector("[data-seed]");
@@ -327,7 +344,7 @@ export class UI {
     const link = `${window.location.origin}${window.location.pathname}?seed=${encodeURIComponent(o.word)}`;
     const rows = [["Got as far as", lost ? o.where : o.area], ["Fights", s.fights], ["Times seen", s.seen], ["Lamps lit", o.lamps], ["Sat down", s.sat], ["Minutes", mins]];
     this.sheet(`<h2>${lost ? esc(o.wake) : E.name}</h2>${lost ? "" : E.lines.map((l) => `<p>${esc(l)}</p>`).join("")}
-      <dl class="dw-stats">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+      <dl class="dw-stats">${rows.map(([k, v]) => `<div class="k-box k-night"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       <p class="dw-hint">This road's word is <b>${esc(o.word)}</b>. ${esc(o.odd)}, that day.</p>
       <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>${lost ? "Get up" : "A new morning"}</button><button type="button" class="lf-btn" data-act="1">Same road again</button><button type="button" class="lf-btn lf-btn--quiet" data-act="2">Copy a link to it</button></div>`, null, "is-over");
     const g = this.game;

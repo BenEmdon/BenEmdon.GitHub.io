@@ -136,6 +136,6 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
 export function painted(room) {
   const p = paintGround(room), { W, H, water } = p, rows = {}, glints = [], G = rnd('glint' + room.seed);
   for (const b of p.blades) (rows[b[1]] ||= []).push(b);
-  for (let i = 0; i < W * H; i++) if (water[i] && G() < 0.02) { const x = i % W, y = (i / W) | 0; let ok = 1; for (let k = -5; k <= 6 && ok; k++) if (!water[y * W + x + k] || !water[Math.max(0, y - 5) * W + x + k] || !water[Math.min(H - 1, y + 1) * W + x + k]) ok = 0; if (ok) glints.push([x, y, noise(x / 3, y / 3, 7) * 6.3]); }
+  for (let i = 0; i < W * H; i++) if (water[i] && G() < 0.05) { const x = i % W, y = (i / W) | 0; if (Math.sin(x * 0.043 + y * 0.021 + 2) + Math.sin(y * 0.087 - x * 0.017) < 0.7) continue; /* in groups, with quiet water between */ let ok = 1; for (let k = -5; k <= 6 && ok; k++) if (!water[y * W + x + k] || !water[Math.max(0, y - 5) * W + x + k] || !water[Math.min(H - 1, y + 1) * W + x + k]) ok = 0; if (ok) glints.push([x, y, noise(x / 3, y / 3, 7) * 6.3]); }
   return { d: p.px.d, W, H, rows, glints, still: p.bloom };
 }

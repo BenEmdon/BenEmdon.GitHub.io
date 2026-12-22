@@ -124,7 +124,7 @@ export const Look = {
   // The whole map picture in the right order: floor, water, things, tall grass and people, front to back.
   // actors: [{name, x, y, act, dir, t, gear, neck, flash, alpha, up}] in map pixels. marks: drawn on the floor, under everybody.
   scene(ctx, room, t = 0, actors = [], o = {}) {
-    Look.ground(ctx, room, t);
+    Look.ground(ctx, room, t, o);
     if (o.floor) o.floor(ctx);
     const g = room._look, L = [];
     for (const b of g.still) L.push([b.y, b, 0]);
@@ -132,7 +132,9 @@ export const Look = {
     for (const q of room.things || []) { const s = place(q); L.push([s.y, { ...q, ...s }, 2]); }
     for (const q of actors) L.push([q.y + (q.z || 0), q, 3]);
     L.sort((a, b) => a[0] - b[0]);
-    for (const [, q, k] of L) {
+    const { top = -1e4, end = 1e4 } = o;
+    for (const [at, q, k] of L) {
+      if (at < top - 24 || at > end + 120) continue; // nowhere near the screen
       if (k === 0) Look.draw(ctx, q.name, q.x, q.y, {});
       else if (k === 1) blades(ctx, q, g, t);
       else if (k === 2) thing(ctx, q, t);
@@ -140,14 +142,14 @@ export const Look = {
     }
     Look.light(ctx, room, t, o.lights || []);
   },
-  ground(ctx, room, t = 0) {
+  ground(ctx, room, t = 0, { top = -1e4, end = 1e4 } = {}) {
     if (ctx && ctx.kinds) { room = ctx; t = room || 0; ctx = null; }
     let g = room._look;
     if (!g || g.stamp !== room.stamp) g = laid(room, painted(plan(room)));
     if (!ctx) return g.c;
     ctx.drawImage(g.c, 0, 0);
     // light sliding over the water, in whole dots
-    const w = g.look.water; for (const [x, y, ph] of g.glints) { const s = Math.sin(t / 900 + ph + x * 0.05); if (s > 0.35) { const l = Math.round((s - 0.2) * 6); ctx.fillStyle = css(w[s > 0.9 ? 3 : 2]); ctx.fillRect(x - l, y, l * 2, 1); } }
+    const w = (g.shine ||= g.look.water.map(css)); let was = 0; for (const [x, y, ph] of g.glints) { if (y < top || y > end) continue; const s = Math.sin(t / 900 + ph + x * 0.05); if (s > 0.35) { const l = Math.round((s - 0.2) * 6); const c = s > 0.9 ? 3 : 2; if (c !== was) ctx.fillStyle = w[was = c]; ctx.fillRect(x - l, y, l * 2, 1); } }
     return g.c;
   },
   // Have a room's ground painted without holding anything up. Says when it's there.
@@ -195,7 +197,7 @@ export const Look = {
   titlePlan: Places.titlePlan,
   pic(ctx, name, x, y, o = {}) { const a = atlas[name]; if (a) { ctx.drawImage(sheets[a.s], a.x + (o.frame || 0) * a.w, a.y, a.w, a.h, x, y, a.w, a.h); return true; } const s = standIn(name); let n = 0; for (const c of name) n = (n * 31 + c.charCodeAt(0)) % 360; ctx.fillStyle = `hsl(${n} 35% 42%)`; ctx.fillRect(x, y, s.w, s.h); ctx.fillStyle = `hsl(${n} 45% 62%)`; ctx.fillRect(x + (s.w >> 2), y + (s.h >> 2), s.w >> 1, s.h >> 1); return false; },
 };
-const HOURS = { day: null, sunset: "#ffe6d0", night: "#7c88cc", deep: "#5c64a8", dawn: "#d8b4d0" };
+const HOURS = { day: null, sunset: "#ffe6d0", night: "#7c88cc", gloom: "#a2aee4", deep: "#5c64a8", dawn: "#d8b4d0" };
 const GLOW = { "prop/lamp": { act: "lit", up: 16, r: 44 }, "prop/fire": { up: 5, r: 40 }, "prop/torch": { up: 18, r: 40 }, "prop/torch-stand": { act: "lit", up: 12, r: 40 }, "prop/candle": { act: "lit", up: 8, r: 28 }, "prop/brazier": { act: "lit", up: 10, r: 46 } };
 const css = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
 // A pool of light in dots: whole in the middle, thinning out through the checker. Made once a size.
