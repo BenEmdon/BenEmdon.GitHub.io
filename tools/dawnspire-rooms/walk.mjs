@@ -55,14 +55,19 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
   };
   g.shopWith = async () => { out.shops += 1; };
   g.fightWith = async () => { out.fights += 1; return { result: "won" }; };
-  g.away = async (fn) => (/eventWith|shopWith/.test(String(fn)) ? fn() : null);
-  g.roofWith = async () => { out.roof = true; return { result: "won", ending: seed.length % 2 ? "home" : "driven" }; };
+  g.away = async (fn) => (/eventWith|shopWith|bagWith|offerWith/.test(String(fn)) ? fn() : null);
+  g.pageWith = (id) => { (out.pages = out.pages || []).push(id); };
+  g.bagWith = () => "candle";
+  g.offerWith = () => null;
   const { swept } = g;
   g.swept = function s() { if (!this.busy) out.swims += 1; return swept.call(g); };
-  g.begin({ who: "her", neck: "#d9594c", mode: "normal", seed });
-  g.run.w.flags.bag = "candle";
+  const off = g.begin({ who: "her", neck: "#d9594c", mode: "normal", seed });
+  let going = false;
+  off.then(() => { going = true; }, (e) => { out.err = e; going = true; });
 
   const upd = async (n) => { for (let i = 0; i < n; i += 1) { g.update(); ui.step(); out.ticks += 1; for (let k = 0; k < 6; k += 1) await null; } if (out.ticks > most) throw new Error(`too long: ${g.stop.name}/${g.room.at} at ${g.hero.x},${g.hero.y} doing ${out.doing}`); };
+  for (let i = 0; i < 400 && !going; i += 1) { g.update(); for (let k = 0; k < 6; k += 1) await null; }
+  if (out.err) return out;
   const until = async (f, max) => { for (let i = 0; i < max; i += 1) { if (f()) return true; await upd(1); } return f(); };
   const idle = () => !g.busy && !g.cut && g.mode === "walk" && g.fade === 0;
   const h = g.hero;
@@ -128,23 +133,13 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
       const left = () => g.stop !== s || out.over;
       const what = `${s.name}${s.way && s.map !== undefined ? ` (${s.way}${s.map}${s.flip ? " flipped" : ""})` : ""}`;
       if (!await until(idle, 3000)) { out.stuck.push(`busy for ever: ${what}`); break; }
-      if (s.type === "home") {
-        const who = (id) => g.place.people.find((q) => q.who === id);
-        if (g.room.at === "house") { await go(Object.values(g.place.links)[0]); await until(() => g.room.at === "main" && idle(), 600); }
-        if (!g.w.flags.roll) await go(who("baker"), true);
-        const d = g.place.things.find((q) => q.name === "plate");
-        if (!g.w.flags.bird) { await go({ x: d.x, y: d.y + 1 }); await until(() => g.w.flags.bird, 1200); }
-        await go(who("pip"), true);
-        await until(() => g.w.flags.map, 600);
-        await until(() => !g.place.exits[0].shut, 4000);
-      }
       const did = new Set();
       const been = new Map();
       for (let round = 0; round < 24 && !left(); round += 1) {
         const p = g.place;
         const f = g.room.at;
         for (const t of p.things.filter((q) => q.name === "torch" && !q.off)) { for (let k = 0; k < 6 && !g.run.torch; k += 1) await go(t); await until(() => idle() && g.run.torch, 3000); if (!g.run.torch) out.stuck.push(`torch: ${what}`); }
-        if (g.run.torch) for (const t of p.things.filter((q) => q.name === "torch-stand" && !q.lit)) if (await go(t, true)) { g.use(t); await upd(40); }
+        if (g.run.torch) for (const t of p.things.filter((q) => q.name === "torch-stand" && !q.lit).sort((a, b) => (a.nth || 0) - (b.nth || 0))) if (await go(t, true)) { g.use(t); await upd(40); }
         if (p.sun && p.sun.beam && !p.opened) { for (let k = 0; k < 4 && !p.opened; k += 1) for (const m of p.things.filter((q) => q.name === "mirror")) if (!p.opened && await go(m, true)) { g.turn(m); await upd(30); } if (!p.opened) out.stuck.push(`sun: ${what}`); }
         for (const t of p.things.filter((q) => q.name === "chest" && !q.open)) if (g.place === p && await reach(t, true) && !t.open) await g.openChest(t).constructor;
         for (const t of p.things.filter((q) => q.name === "odd" && !q.done)) { if (!await reach(t, true)) out.stuck.push(`${t.id} can't be got to: ${what}`); await until(idle, 600); if (!t.done && idle()) { g.use(t); await until(idle, 600); } }
@@ -159,6 +154,7 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
           for (const q of p.people) if (q.role !== "shop" && !q.done && !g.isFor(q)) out.stuck.push(`${q.who} has nothing for you: ${what}`);
         }
         if (s.type === "quiet" && !did.has("sit")) { did.add("sit"); const q = p.things.find((o) => o.sit); if (q && !q.flat) { if (await go(q, true)) { g.sit(q); await until(idle, 600); } else out.stuck.push(`sit: ${what}`); } }
+        if (s.type === "home") out.talked += 1;
         if (s.type === "lair") { const b = p.foes[0]; if (b && !b.gone) { await go(b, true); if (!b.gone && idle()) g.strike(b); if (!await until(() => (b.gone && idle()) || out.over, 8000)) out.stuck.push(`boss: ${what}`); } }
         // Side trips first, then out, then whichever ladder's been used least.
         const L = Object.entries(p.links).filter(([, l]) => l.to && !l.shut && way(l)).sort((a, b) => (been.get(f + a[0]) || 0) - (been.get(f + b[0]) || 0));

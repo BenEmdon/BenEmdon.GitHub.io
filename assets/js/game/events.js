@@ -285,8 +285,10 @@ export const PASSING = ["witch", "peddler", "old-knight", "beekeeper", "osk"];
 export const ODDITIES = Object.keys(EVENTS).filter((id) => EVENTS[id].odd && !EVENTS[id].home);
 
 // The bonfire. Nobody's been allowed one for nine days.
+CAMPS.halls = { tone: "plum", shop: ["peddler", "Keep your voice down. Everything's half price if you whisper."], two: ["cook", "maid"], fire: ["old-knight", "osk", "maid"] };
+CAMPS.cellars = CAMPS.halls;
 export const FIRE = {
-  cold: { words: { desert: ["A notice on the cold ashes: NO FIRES. BY ORDER.", "Light it, and they'll turn up for you later."], seaside: ["The wood's stacked, and wet, and there's a notice on it: NO FIRES.", "Light it, and they'll turn up for you later."], forest: ["NO FIRES, says the notice. BY ORDER. It's nailed to the only dry log.", "Light it, and they'll turn up for you later."], field: ["Cold ashes, and a notice: NO FIRES. BY ORDER.", "Light it, and they'll turn up for you later."] },
+  cold: { words: { halls: ["NO FIRES. It's signed this time. L. Umber, in very small writing.", "Light it, and they'll turn up for you later."], cellars: ["NO FIRES. It's signed this time. L. Umber, in very small writing.", "Light it, and they'll turn up for you later."], desert: ["A notice on the cold ashes: NO FIRES. BY ORDER.", "Light it, and they'll turn up for you later."], seaside: ["The wood's stacked, and wet, and there's a notice on it: NO FIRES.", "Light it, and they'll turn up for you later."], forest: ["NO FIRES, says the notice. BY ORDER. It's nailed to the only dry log.", "Light it, and they'll turn up for you later."], field: ["Cold ashes, and a notice: NO FIRES. BY ORDER.", "Light it, and they'll turn up for you later."] },
     light: "Buy dry wood and light it", leave: "Leave it cold" },
   lit: { words: ["Everybody budges up.", "There's a space exactly your size."],
     choices: () => [

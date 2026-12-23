@@ -13,7 +13,7 @@
     far    how far off a monster hears that
 */
 
-import { tileAt } from "./castle.js?v=k3";
+import { tileAt, INSIDE } from "./castle.js?v=k3";
 
 const grain = (x, y, s = 1) => { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 export const pickOf = (list, x, y) => list[Math.floor(grain(x, y, 9) * list.length)];
@@ -22,15 +22,14 @@ export const pickOf = (list, x, y) => list[Math.floor(grain(x, y, 9) * list.leng
 const TALLS = { wick: ["tree", "fruit", "tree"], desert: ["bigrock", "palm", "bigrock"], seaside: ["rock-pink", "palm"], forest: ["tree-deep", "tree"], field: ["tree-autumn", "haystack"], cave: ["rock-grey", "rock"], ruins: ["pillar", "rock-grey"], inside: ["bookcase"], halls: ["pillar"], cellars: ["pillar", "rock-grey"], spire: ["pillar"], dawnspire: ["pillar"] };
 const LOWS = { wick: ["bush", "bush2"], desert: ["rock-pink"], seaside: ["rock", "lobster-pot"], forest: ["stump", "bush"], field: ["bush2", "stump"], cave: ["rock"], ruins: ["rock"], inside: ["table"], halls: ["table"], cellars: ["rock-grey"], dawnspire: ["table"] };
 const EERIE = { forest: [["tree-dead", "tree-deep"], ["headstone", "glowcap"]], field: [["tree-dead", "haystack"], ["headstone"]], cave: [["rock-grey"], ["glowcap"]] };
-const INDOORS = new Set(["halls", "dawnspire", "spire"]);
 
 export function nameAt(p, x, y) {
   const k = (p.t[y] || [])[x];
   const as = p.as && p.as[y * p.w + x];
   if (as) return k === "b" && tileAt(p, x, y) !== "b" ? null : as;
   // A row of things in a library is shelves. One on its own holds the roof up.
-  if (k === "o") return INDOORS.has(p.look) && (p.t[y][x - 1] === "o" || p.t[y][x + 1] === "o") ? "bookcase" : pickOf((p.spooky && EERIE[p.look] && EERIE[p.look][0]) || TALLS[p.look] || TALLS.wick, x, y);
-  if (k === "b") return tileAt(p, x, y) === "b" ? pickOf((p.spooky && EERIE[p.look] && EERIE[p.look][1]) || LOWS[p.look] || LOWS.wick, x, y) : null;
+  if (k === "o") return ["halls", "dawnspire", "spire"].includes(p.look) && (p.t[y][x - 1] === "o" || p.t[y][x + 1] === "o") ? "bookcase" : pickOf((p.spooky && EERIE[p.look] && EERIE[p.look][0]) || TALLS[p.look] || (INSIDE.has(p.look) ? TALLS.halls : TALLS.wick), x, y);
+  if (k === "b") return tileAt(p, x, y) === "b" ? pickOf((p.spooky && EERIE[p.look] && EERIE[p.look][1]) || LOWS[p.look] || (INSIDE.has(p.look) ? LOWS.cellars : LOWS.wick), x, y) : null;
   if (k === "K") return "ruin";
   if (tileAt(p, x, y) === "~") return "water";
   return null;

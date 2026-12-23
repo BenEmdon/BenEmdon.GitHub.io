@@ -37,7 +37,7 @@ export function stage(name, w, h, line) {
   const key = `${name}${w}x${h}x${line}`; if (kept.has(key)) return kept.get(key);
   const { p, up } = plan(name, w, h, line), c = document.createElement("canvas");
   view = new MapView(c); view.size(w, h);
-  const g = { place: p, hero: { x: -9, y: -9, fx: -9, fy: -9, go: 0, dir: "u", off: true }, run: { who: "her", wear: [] }, stop: { area: STAGES[name].area, way: STAGES[name].way }, room: { floors: { main: p }, at: "main" }, mode: "walk", tick: 0, fade: 0, slide: null, cam: { x: PAD.x * 0 + (p.w * T - w) / 2, y: (2 + up) * T - line } };
+  const g = { place: p, hero: { x: -9, y: -9, fx: -9, fy: -9, go: 0, dir: "u", off: true }, run: { who: "her", wear: [] }, stop: { area: STAGES[name].area, way: STAGES[name].way }, room: { floors: { main: p }, at: "main" }, mode: "walk", tick: 0, fade: 0, slide: null, unseenBy: () => 0, sparks: [], drops: [], bits: [], cam: { x: PAD.x * 0 + (p.w * T - w) / 2, y: (2 + up) * T - line } };
   view.draw(g);
   if (kept.size > 3) kept.delete(kept.keys().next().value);
   kept.set(key, c); return c;

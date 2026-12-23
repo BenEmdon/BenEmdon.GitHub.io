@@ -43,11 +43,14 @@ const LAND = [
   ".......:.......",
   ".......:.......",
 ];
+// In the yard at the back of the castle, with the tower right over it.
+const YARD = { ...camp("halls", "The Yard", "Plum wagons in a castle yard after dark, nobody supposed to be here, and Dawnspire so close you have to lean back to see the top.", RIGHT, LAND, "plum", "blue"), look: "wick" };
 const BEACH = LAND.map((r) => `~${r.slice(1, -1).replace(/:/g, ".")}~`);
 
 export const TOWNS = {
   desert: camp("desert", "Nearly", "Red wagons in a ring in the lee of a rock, everything flapping, and a cold fire in the middle.", RIGHT, LAND, "red", "gold"),
   seaside: camp("seaside", "Low Damp", "Blue wagons pulled up on the dry sand with their wheels chocked, washing out, the sea on both sides.", LEFT, BEACH, "blue", "red"),
   forest: camp("forest", "Underbough", "Green wagons under enormous firs, curtains drawn, everybody talking in a whisper.", RIGHT, LAND, "green", "plum"),
+  halls: YARD, cellars: YARD,
   field: camp("field", "Last Orders", "Gold wagons in a mown ring in the barley, one of them with a bar.", LEFT, LAND, "gold", "blue"),
 };
