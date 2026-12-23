@@ -31,14 +31,16 @@ const WALK = [
 ];
 
 const GROUPS = [
+  ["the exciting ones, all new", ["becalyn", "lit", "warden", "wizard", "templewood", "templesea", "templesand", "templefield"]],
+  ["a boss each", ["landlord", "undertow", "tangle", "pondman", "asker", "twokings", "strawking", "mill", "captain", "bookwyrm", "cellarmother", "umber"]],
   ["home: which one?", ["kingdom", "homeA", "homeB", "homeC"]],
   ["the road out: which one?", ["field", "roadA", "roadB", "roadC"]],
   ["everywhere else on the road", ["town", "seaside", "desert", "forest", "meadow", "cave"]],
   ["the castle", ["grounds", "halls", "cellars", "tower"]],
-  ["bosses", ["landlord", "undertow", "pondman", "umber", "becalyn", "cured", "boss"]],
+  ["any other boss", ["boss"]],
   ["fights", ["fight", "duel"]],
   ["the story", ["title", "story", "camp", "roof"]],
-  ["the endings", ["rest", "gone", "won"]],
+  ["the endings", ["cured", "rest", "gone", "won"]],
 ];
 
 setUpPage("tuning up", () => {
@@ -62,7 +64,7 @@ setUpPage("tuning up", () => {
       <small data-time></small>
       <canvas class="tunes__roll" data-roll height="40" aria-hidden="true"></canvas>
       <p class="tunes__band" data-band></p>
-    </li>`).join("")}</ul>`).join("") + `<h3 class="tunes__group">short ones, over the top</h3>
+    </li>`).join("")}</ul>`).join("") + `<h3 class="tunes__group">short ones</h3>
     <ul class="tunes">${Object.keys(JINGLES).map((id) => `<li>
       <button type="button" class="gbtn tunes__play" data-bit="${id}" aria-label="Play ${JINGLES[id].name}">play</button>
       <div><b>${JINGLES[id].name}</b><span>${JINGLES[id].where}</span></div>
@@ -105,7 +107,7 @@ setUpPage("tuning up", () => {
     root.classList.toggle("is-was", next === was);
   };
   if (ages) ages.addEventListener("click", (e) => { const b = e.target.closest("[data-age]"); if (b) swapTo(b.dataset.age === "was"); });
-  const takeOf = (id) => { const t = TUNES[id]; return t.grows ? grown : mood === "monster" && t.takes.length > 1 ? near : 0; };
+  const takeOf = (id) => { const t = TUNES[id]; return t.grows ? Math.min(grown, t.takes.length - 1) : mood === "monster" && t.takes.length > 1 ? near : 0; };
   const tell = () => {
     sound.energy(1 + grown);
     sound.danger(mood === "monster" ? near : 0);
@@ -145,7 +147,7 @@ setUpPage("tuning up", () => {
   const drawAll = () => { for (const [id, row] of rows) draw(row, id === on ? row.at : -1); };
 
   // Everybody in this section, whoever has the tune first.
-  const NAMES = { pan: "pan pipe", squeeze: "squeezebox", glass: "glass bells", tower: "tower bell", oldpiano: "a piano out of tune", felt: "soft piano", guitar: "soft guitar", kettle: "kettledrum", pizz: "plucked viola", ghosts: "ghosts", drum: "drums", gurdy: "hurdy-gurdy", chip: "square wave" };
+  const NAMES = { pan: "pan pipe", squeeze: "squeezebox", glass: "glass bells", tower: "tower bell", oldpiano: "a piano out of tune", felt: "soft piano", guitar: "soft guitar", kettle: "kettledrum", pizz: "plucked viola", ghosts: "ghosts", drum: "drums", gurdy: "hurdy-gurdy", chip: "square wave", keys: "piano", low: "piano, left hand" };
   const name = (on) => NAMES[on] || on;
   const playing = (row, step) => {
     const s = row.t.sections.find((x) => step < x.from + x.bars * row.t.bar) || row.t.sections[0];
@@ -213,7 +215,10 @@ setUpPage("tuning up", () => {
     on = id;
     grown = 0;
     clearTimeout(growing);
-    if (TUNES[id].grows) growing = setTimeout(() => { grown = 1; turn(); }, 12000);
+    if (TUNES[id].grows) {
+      const more = () => { grown += 1; turn(); if (grown < TUNES[id].takes.length - 1) growing = setTimeout(more, 16000); };
+      growing = setTimeout(more, 12000);
+    }
     fill();
     sound.wake();
     sound.jump(id, at);
