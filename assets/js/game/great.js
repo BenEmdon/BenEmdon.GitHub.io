@@ -57,7 +57,7 @@ export const GREAT = [
     "5.............5",
     ".......:.......",
     ".......:.......",
-  ], put: [P("statue", 6, 9, 2, 1), P("armour", 0, 1), P("armour", 14, 1), P("armour", 0, 11), P("armour", 14, 11), P("armour", 0, 16), P("armour", 14, 16), P("banner-blue", 4, 0, 1, 1, flat), P("banner-blue", 10, 0, 1, 1, flat)] },
+  ], put: [P("statue", 6, 9, 2, 1), P("armour", 0, 1), P("armour", 14, 1), P("armour", 0, 12), P("armour", 14, 12), P("armour", 0, 17), P("armour", 14, 17), P("banner-blue", 4, 0, 1, 1, flat), P("banner-blue", 10, 0, 1, 1, flat)] },
   { mood: "A hall for getting warm in. Two fires, one long table, and a stair at the end of it.", map: [
     ".......:.......",
     ".......:.......",

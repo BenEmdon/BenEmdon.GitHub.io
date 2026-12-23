@@ -238,6 +238,8 @@ export class MapView {
     } });
     // Out past the edge, where nobody goes, something's still growing.
     for (const [name, x, y] of this.beyond(p)) thing(name, x, y, 1, 1, null, { gx: x + 40, gy: y + 40 });
+    // Over a gate that's waiting for light: a small lamp for every fire, and how many are lit.
+    if (p.lamps && !p.opened) { const ys = p.t.findIndex((r) => r.includes("G")), xs = ys < 0 ? [] : p.t[ys].map((k, x) => (k === "G" ? x : -1)).filter((x) => x >= 0); if (xs.length) { const on = p.things.filter((o) => o.name === "torch-stand" && o.lit).length, mx = Math.round(((xs[0] + xs[xs.length - 1] + 1) / 2 + PX) * T), my = Y(ys) - 24; list.push({ y: Y(ys) + 30, z: 0, paint: () => { for (let i = 0; i < p.lamps; i += 1) { const a = mx - p.lamps * 4 + i * 8 + 1; ctx.fillStyle = "#1a1430"; ctx.fillRect(a - 1, my - 1, 7, 8); ctx.fillStyle = i < on ? "#ff9c3c" : "#4c5474"; ctx.fillRect(a, my, 5, 6); if (i < on) { ctx.fillStyle = "#fff0a8"; ctx.fillRect(a + 1, my + 1, 3, 3); } } } }); } }
     if (p.chimes) for (const e of p.exits) put("prop/chime", X(e.x), Y(e.y) - 2, { up: 6, act: e.rings ? "swinging" : "still", t: e.rings ? t : 0, frame: e.rings ? undefined : 0, flip: e.rings && Math.floor(tick / 14) % 2 === 0 }, 8);
     for (const e of p.exits) if (e.shut) for (let i = 0; i < (e.w || 1); i += 1) thing("gate", e.x + i, e.y, 1, 1, "shut");
     for (const l of Object.values(p.links)) {
@@ -311,7 +313,6 @@ export class MapView {
       else if (f.state === "asleep") this.mark("z", x + 6 + ((tick >> 5) % 3), y - tall - 2 - ((tick >> 4) % 6));
       else if (near && near[1] === f && f.reward && !f.boss && !f.wolf) this.prize(f.reward, x, y - tall - 5 - ((tick >> 5) % 2));
     }
-    if (g.pebble) { const b = g.pebble; const u = b.age / b.for; const [a, c] = [Math.round(b.x0 + (b.x1 - b.x0) * u + PX * T), Math.round(b.y0 + (b.y1 - b.y0) * u - Math.sin(u * Math.PI) * 26 + PY * T)]; ctx.fillStyle = "#1a1420"; ctx.fillRect(a - 1, c - 1, 4, 4); ctx.fillStyle = "#d9d2c2"; ctx.fillRect(a, c, 2, 2); }
     for (const s of g.sparks) { ctx.fillStyle = s.c || "#ffe9a8"; const n = s.big ? 2 : 1; ctx.fillRect(Math.round(s.x) + PX * T, Math.round(s.y) + PY * T, n, n); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (g.slide) this.join(g, g.slide, Math.round(hero.off ? 0 : g.heroAt()[0]), Math.round(g.heroAt()[1]));
@@ -614,6 +615,7 @@ export class MapView {
     for (const o of p.things) {
       if (o.off) continue;
       if (o.name === "torch") spot(o.x, o.y, 48);
+      else if (o.name === "torch-stand") { if (o.lit) spot(o.x, o.y - 0.5, 50); else if (g.run && g.run.torch) spot(o.x, o.y - 0.3, 15, "rgba(255,214,150,A)"); }
       else if (o.name === "candle" && o.lit) spot(o.x, o.y, p.glim ? 42 : 24, "rgba(255,190,110,A)");
       else if (o.name === "brazier") spot(o.x, o.y, p.glim ? 52 : 40, "rgba(255,180,96,A)");
       else if ((["house", "bakery", "stall"].includes(o.name) || o.name.startsWith("wagon")) && night) spot(o.x + o.w / 2 - 0.5, o.y + 1, 34);

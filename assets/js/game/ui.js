@@ -23,7 +23,7 @@ export class UI {
     this.game = game;
     this.root = root;
     const q = (n) => root.querySelector(`[data-${n}]`);
-    this.el = Object.fromEntries(["stage", "canvas", "hud", "hp", "hpfill", "coins", "tags", "banner", "toast", "flash", "prompt", "words", "bar", "sheet", "sheetin", "live", "deck", "map", "torch", "pebble", "sound", "titled"].map((n) => [n, q(n)]));
+    this.el = Object.fromEntries(["stage", "canvas", "hud", "hp", "hpfill", "coins", "tags", "banner", "toast", "flash", "prompt", "words", "bar", "sheet", "sheetin", "live", "deck", "map", "torch", "sound", "titled"].map((n) => [n, q(n)]));
     this.sheetOn = false;
     this.back = null;
     this.speech = null;
@@ -35,7 +35,6 @@ export class UI {
     on(this.el.deck, () => this.showBag());
     on(this.el.map, () => this.showMap());
     on(this.el.torch, () => game.flipTorch());
-    on(this.el.pebble, () => game.aimPebble());
     on(this.el.prompt, () => game.act());
     // The moment you touch it, not when you let go: by then you've walked on and the ground's moved.
     this.el.stage.addEventListener("pointerdown", (e) => {
@@ -248,12 +247,8 @@ export class UI {
     this.el.map.hidden = !g.w.flags.map;
     this.el.torch.hidden = !r.torch;
     this.el.torch.setAttribute("aria-pressed", String(!!r.torchUp));
-    this.el.torch.textContent = "torch";
-    this.el.pebble.hidden = !packed;
-    this.el.pebble.innerHTML = `<i class="dw-pebble"></i>${r.pebbles || 0}`;
-    this.el.pebble.setAttribute("aria-label", `throw a pebble, ${r.pebbles || 0} left`);
-    this.el.pebble.setAttribute("aria-pressed", String(!!g.throwing));
-    this.root.classList.toggle("is-throwing", g.throwing);
+    this.el.torch.textContent = r.torchUp ? "torch off" : "torch on";
+    this.el.torch.setAttribute("aria-label", r.torchUp ? "put the torch away" : "take the torch out");
   }
 
   /* ---------- small screens ---------- */

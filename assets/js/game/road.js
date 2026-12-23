@@ -308,7 +308,9 @@ function campOf(seed, stop, level) {
   return { ...spec, put: spec.put.map((o) => (o.name === "wagon-two" ? { ...o, name: `wagon-${second}` } : { ...o })), people: [[who.shop[0], ...at.keeper, "d", "shop"], [keeper, ...at.second, "d", second], [guest, ...at.by, null]] };
 }
 
-const VISITS = { chest: "rare", crowd: "cards" };
+// What a crate, a barrel or a pot has in it.
+const HOLDERS = { desert: ["pot"], seaside: ["barrel", "crate"], forest: ["crate", "barrel"], field: ["crate", "pot"], halls: ["pot"], cellars: ["barrel", "crate"], dawnspire: ["pot"] };
+const findsIn = (u) => (u < 0.46 ? "coins" : u < 0.8 ? "heart" : u < 0.96 ? "card" : "keep");
 
 // Everything about one stop: its floors, and who's on them.
 // All at once if it's wanted now. roomSlowly hands it over in small pieces,
@@ -357,13 +359,18 @@ export function* roomSlowly(run, road, stop) {
     if (stop.well) yield* dig(floors, stop, stream(seed, `well/${stop.id}`), run, base);
     if (stop.byway !== undefined) yield* goRound(floors, stop, stream(seed, `byways/${stop.id}`), run, base);
   }
-  if (stop.type === "cave") { const [a, b] = main.marks[3]; const w = foe(main, a[0], a[1], ["cavewolf"], "cards", { round: "walk", sight: 3 }); w.round = roundOf(main, [a, b]); w.wolf = true; }
+  if (stop.type === "cave") { const [a, b] = main.marks[3]; foe(main, a[0], a[1], party(rng, run.road, stop.step).slice(0, 1), "cards", { sight: 3 }).round = roundOf(main, [a, b]); }
   if (stop.type === "lair") { const [x, y] = main.marks.B[0]; foe(main, x, y, [stop.boss], "boss", { boss: true, sight: 2, all: true }); main.exits.forEach((e) => { e.shut = true; }); main.start = [main.start[0], main.start[1]]; }
-  if (road.odd === "asleep") for (const f of Object.values(floors)) f.foes.forEach((o, i) => { if (!o.boss && !o.wolf && o.state === "round" && (i + stop.row) % 2 === 0 && !inTheWay(f, o)) { o.state = "asleep"; } });
+  if (road.odd === "asleep") for (const f of Object.values(floors)) f.foes.forEach((o, i) => { if (!o.boss && o.state === "round" && (i + stop.row) % 2 === 0 && !inTheWay(f, o)) { o.state = "asleep"; } });
   if (stop.type === "danger" && road.odd === "washing") sheets(main, rng);
   if (stop.type === "danger" && road.odd === "goose" && !main.animals) { const at = spotFor(main, rng, 1, 1); if (at) main.animals = [{ who: "goose", x: at[0], y: at[1], fx: at[0], fy: at[1], go: 0, dir: "d", wait: 40 }]; }
   // Something odd, lying about. It wasn't there yesterday.
   if (stop.odd) { const at = sideOf(main, stream(seed, `odd/${stop.id}`)); if (at) { main.things.push({ name: "odd", id: stop.odd, pic: EVENTS[stop.odd].pic, x: at[0], y: at[1], w: 1, h: 1 }); main.t[at[1]][at[0]] = "X"; } }
+  // Now and then, one thing to break open: HP, money, or once in a while a card or an item.
+  if (stop.type === "danger") {
+    const r = stream(seed, `finds/${stop.id}`);
+    if (r() < 0.36) { const at = sideOf(main, r); if (at) { main.things.push({ name: (HOLDERS[stop.area] || ["crate"])[r.int((HOLDERS[stop.area] || ["crate"]).length)], x: at[0], y: at[1], w: 1, h: 1, has: findsIn(r()) }); main.t[at[1]][at[0]] = "X"; } }
+  }
   // Whatever the seed did, there's a way through. Anybody asleep across it
   // is woken up, and the goose stays at home.
   if (!through(main)) { for (const f of main.foes) if (f.state === "asleep") f.state = "round"; main.animals = main.type === "danger" ? undefined : main.animals; }
@@ -438,7 +445,7 @@ function* goRound(floors, stop, rng, run, base) {
   people(f, rng, run, stop, true);
   if (R.BYWAYS[stop.byway].nap) for (const o of f.foes) if (o.state === "round") o.state = "asleep";
   for (const o of f.people) o.dir = "d";
-  for (const c of f.things) if (c.name === "chest") c.holds = rng.pick(["coins", "cards", "rare"]);
+  for (const c of f.things) if (c.name === "chest") c.holds = "cards";
 }
 
 function link(p, k, x, y, name, to) { p.links[k] = { x, y, name, to, shut: false }; p.t[y][x] = "L"; }
@@ -473,7 +480,7 @@ function people(p, rng, run, stop, under = false) {
   // Fast asleep, on top of something good.
   for (const [x, y] of p.marks.Z || []) foe(p, x, y, party(rng, run.road, stop.step).slice(0, 1), "keep", { state: "asleep", heavy: true });
   for (const [x, y] of p.marks.x || []) foe(p, x, y, ["watcher"], null, { watcher: true, sight: 3, all: true, round: "" });
-  for (const c of p.things) if (c.name === "chest") c.holds = stop.prize && !under ? VISITS[stop.prize] : rng.pick(["coins", "cards", "heart", "coins"]);
+  for (const c of p.things) if (c.name === "chest") c.holds = "cards"; // always, and only the humming ones have anything rarer
 }
 
 // Up against something at the side, where it's in nobody's way and nothing

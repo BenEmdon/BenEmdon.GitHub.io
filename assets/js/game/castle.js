@@ -249,7 +249,7 @@ export function stepFoe(p, f, hero) {
   if (walk(low)) { f.at += 1; f.stuck = 0; } else if ((f.stuck = (f.stuck || 0) + 1) > 12) { f.stuck = 0; f.state = "back"; f.path = route(p, [f.x, f.y], f.home, { foes: false }) || []; }
 }
 
-// A pebble lands. Whoever is near enough goes to see.
+// Something makes a noise. Whoever is near enough goes to see.
 export function noise(p, x, y, far = 7) {
   let n = 0;
   for (const f of p.foes) {
