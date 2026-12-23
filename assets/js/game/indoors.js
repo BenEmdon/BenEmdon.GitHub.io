@@ -60,7 +60,9 @@ export function castle(ctx, p, C, { PX, PY, ground, dim }) {
   // Windows in pairs either side of the stairs, never behind anything tall.
   const main = p.exits[0], mid = main ? (main.x + PX + (main.w || 1) / 2) * T : (a + c) / 2;
   const clear = (x) => x > a + 10 && x < c - 10 && p.exits.every((e) => Math.abs((e.x + PX + (e.w || 1) / 2) * T - x) > 20 + 8 * (e.w || 1)) && [-8, 7].every((k) => { const t = (p.t[2] || [])[Math.floor((x + k) / T) - PX]; return t !== "o" && t !== "#"; });
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i += 1) { const x = Math.round(mid + s * (52 + i * 44)); if (!clear(x)) continue; ctx.drawImage(window(C), x - 9, b - 41); if (!dim) { ctx.globalAlpha = 0.34; ctx.drawImage(moon(), x - 12, b + 2); ctx.globalAlpha = 1; } }
+  const own = p.things.filter((o) => o.name === "window").map((o) => (o.x + PX + 0.5) * T), at = [...own];
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i += 1) { const x = Math.round(mid + s * (52 + i * 44)); if (clear(x) && own.every((k) => Math.abs(k - x) > 26)) at.push(x); }
+  for (const x of at) { ctx.drawImage(window(C), x - 9, b - 41); if (!dim) { ctx.globalAlpha = 0.34; ctx.drawImage(moon(), x - 12, b + 2); ctx.globalAlpha = 1; } }
   // One carpet, from the door you came in by up to the stairs.
   const s = p.start, red = C[7] || ["#a8344a", "#8c2840", "#f0c068"];
   if (main && s) {
@@ -90,3 +92,10 @@ export const table = (n) => once(`table${n}`, () => {
   for (let i = 0; i < n; i += 1) { const a = i * T + 4; if (i % 2 === 0) { box("#8c90a8", a, 5, 8, 5); box("#e8ecf4", a + 1, 5, 6, 4); box("#d8843c", a + 2, 4, 4, 3); box("#f4b45c", a + 2, 4, 3, 1); } else { box("#c89030", a + 3, 3, 2, 7); box("#f8d468", a + 3, 3, 1, 7); box("#fff4b0", a + 3, 0, 2, 3); box("#ff9c3c", a + 3, 2, 2, 1); } }
   return c;
 });
+
+// The shine on a window you can look out of: the same slant of light, across the glass.
+export function glint(ctx, x, y, u) {
+  const at = Math.round(-6 + u * 52); ctx.fillStyle = "#fffbe4";
+  for (let j = 0; j < 22; j += 1) { const i = at - 22 + j; for (const k of [0, 1, 2, 5]) if (i + k > 2 && i + k < 15) ctx.fillRect(x - 9 + i + k, y + 2 + j, 1, 1); }
+  if (u > 0.72) { const q = u < 0.86 ? 2 : 1; ctx.fillRect(x + 7 - q, y + 2, q * 2 + 1, 1); ctx.fillRect(x + 7, y + 2 - q, 1, q * 2 + 1); }
+}

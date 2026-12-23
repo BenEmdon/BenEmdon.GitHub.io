@@ -10,7 +10,7 @@
 
 import { mulberry32, hash } from "./pixels.js?v=k3";
 import * as R from "./rooms.js?v=k3";
-import { tidy, OX, OY } from "./castle.js?v=k3";
+import { tidy, bare, OX, OY } from "./castle.js?v=k3";
 import { shape } from "./shape.js?v=k3";
 import { party, FIGHTS, TORCH_AT } from "./run.js?v=k3";
 import { FOES } from "./foes.js?v=k3";
@@ -342,6 +342,7 @@ export function* roomSlowly(run, road, stop) {
   // Whatever the seed did, there's a way through. Anybody asleep across it
   // is woken up, and the goose stays at home.
   if (!through(main)) { for (const f of main.foes) if (f.state === "asleep") f.state = "round"; if (!main.animals || !main.animals.some((b) => b.key)) main.animals = main.type === "danger" ? undefined : main.animals; }
+  for (const f of Object.values(floors)) { tidy(f); bare(f); }
   return { stop, floors, at: "main" };
 }
 
