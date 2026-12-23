@@ -35,7 +35,7 @@ export const TORCH_AT = 2; // always at the second stop, just before the big one
   it isn't tuned. The numbers in "normal" are the only ones that are.
 */
 // walkers and bosses: how hard each stop bites, on top of the steady climb.
-const REAL = { name: "Normal", hp: 1, hit: 1.05, crowd: 0.9, most: 3, rest: 6, ambush: 0.25, ult: 1, heal: 0.25, startHp: 1, walkers: [1, 1.36, 1.26, 1.18, 1.12, 1.02, 1.08], bosses: [1, 1.2, 1.25, 1.16, 1.12, 1.12, 1.08] };
+const REAL = { name: "Normal", hp: 1, hit: 1.05, crowd: 0.9, most: 3, rest: 6, ambush: 0.25, ult: 1, heal: 0.25, startHp: 1, walkers: [1, 1.34, 1.2, 1.13, 1.1, 1.02, 1.08], bosses: [1, 1.18, 1.17, 1.1, 1.1, 1.1, 1.08] };
 export const MODES = { normal: REAL, story: { ...REAL, name: "Story", hp: 0.5, story: true } };
 export const modeOf = (name) => (name === "story" || name === "easy" ? "story" : "normal"); // saves and words from when there was an Easy
 
