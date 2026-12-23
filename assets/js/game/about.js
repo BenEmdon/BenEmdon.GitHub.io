@@ -45,10 +45,10 @@ export const TUNES = {
 };
 
 export const JINGLES = {
-  torch: { tempo: 116, bar: 16, steps: 80, key: 2, once: true, gains: [0.81323], roots: [0, 7, 8, 9, 16, 6, 24, 7, 32, 4, 40, 9, 48, 2] },
-  find: { tempo: 132, bar: 16, steps: 32, key: 7, once: true, gains: [1.0037], roots: [0, 0, 8, 2, 16, 7] },
-  lamp: { tempo: 88, bar: 12, steps: 48, key: 7, once: true, gains: [0.92879], roots: [0, 0, 12, 2, 24, 7] },
-  cheer: { tempo: 144, bar: 16, steps: 48, key: 7, once: true, gains: [0.85805], roots: [0, 0, 8, 2, 16, 7, 24, 0, 32, 7] },
-  carried: { tempo: 66, bar: 16, steps: 64, key: 3, once: true, gains: [1.9557], roots: [0, 3, 16, 0, 32, 8, 48, 3] },
-  over: { tempo: 92, bar: 16, steps: 64, key: 10, once: true, gains: [0.93772], roots: [0, 7, 16, 3, 32, 9, 40, 2, 48, 7] },
+  torch: { tempo: 116, bar: 16, steps: 80, key: 2, once: true, gains: [0.81323], rings: 10.3, roots: [0, 7, 8, 9, 16, 6, 24, 7, 32, 4, 40, 9, 48, 2] },
+  find: { tempo: 132, bar: 16, steps: 32, key: 7, once: true, gains: [1.0037], rings: 3.25, roots: [0, 0, 8, 2, 16, 7] },
+  lamp: { tempo: 88, bar: 12, steps: 48, key: 7, once: true, gains: [0.92879], rings: 8.15, roots: [0, 0, 12, 2, 24, 7] },
+  cheer: { tempo: 144, bar: 16, steps: 48, key: 7, once: true, gains: [0.85805], rings: 5, roots: [0, 0, 8, 2, 16, 7, 24, 0, 32, 7] },
+  carried: { tempo: 66, bar: 16, steps: 64, key: 3, once: true, gains: [1.9557], rings: 14.5, roots: [0, 3, 16, 0, 32, 8, 48, 3] },
+  over: { tempo: 92, bar: 16, steps: 64, key: 10, once: true, gains: [0.93772], rings: 10.4, roots: [0, 7, 16, 3, 32, 9, 40, 2, 48, 7] },
 };
