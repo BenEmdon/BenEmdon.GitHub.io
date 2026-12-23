@@ -13,7 +13,7 @@ const say = (key, word) => { if (!bad.has(key)) bad.set(key, word); };
 
 // The maps themselves: every row as long as the first.
 const each = (o, path = "") => { if (!o || typeof o !== "object") return; if (Array.isArray(o.map)) { o.map.forEach((r, i) => { if (typeof r !== "string" || r.length !== o.map[0].length) say(`${path} row ${i} is ${r.length}, not ${o.map[0].length}`, "map"); }); } for (const [k, v] of Object.entries(o)) if (typeof v === "object") each(v, `${path}/${k}`); };
-each({ HOME: R.HOME, WICK: R.WICK, ROOMS: R.ROOMS, QUIET: R.QUIET, TOWNS: R.TOWNS, CAVE: R.CAVE, LAIRS: R.LAIRS, WELLS: R.WELLS, BYWAYS: R.BYWAYS });
+each({ HALL: R.HALL, TEMPLES: R.TEMPLES, HOMEWARD: R.HOMEWARD, ROOMS: R.ROOMS, QUIET: R.QUIET, TOWNS: R.TOWNS, CAVE: R.CAVE, LAIRS: R.LAIRS, WELLS: R.WELLS, BYWAYS: R.BYWAYS });
 
 export function walk(room, { torch = true } = {}) {
   const { floors } = room;
@@ -27,7 +27,6 @@ export function walk(room, { torch = true } = {}) {
   const go = () => {
     seen = new Map();
     const start = ["main", ...floors.main.start];
-    if (room.stop.type === "home") { start[0] = "house"; start[1] = floors.house.start[0]; start[2] = floors.house.start[1]; }
     const edge = [start];
     seen.set(start.join(), null);
     while (edge.length) {

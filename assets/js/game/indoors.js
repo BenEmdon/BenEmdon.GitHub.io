@@ -26,17 +26,18 @@ export function wall(w, C) {
 }
 // A tall arched window, moon-blue, in a pale frame.
 const window = (C) => once(`win${C[2]}`, () => {
+  const [w1, w2, w3] = C[8] || ["#a8ccf4", "#5c84cc", "#34509c"];
   const c = make(18, 28), x = c.getContext("2d"), inside = (a, b, r) => (b < 9 ? Math.hypot(a - 8.5, (b - 9) * 0.95) < r : Math.abs(a - 8.5) < r);
   for (let b = 0; b < 26; b += 1) for (let a = 0; a < 18; a += 1) {
     const q = inside(a, b, 8.6) ? (inside(a, b, 6.6) && b < 24 ? 2 : 1) : 0; if (!q) continue;
     const v = 0.9 - b / 26 - (a - 8) / 40;
-    x.fillStyle = q === 1 ? (a < 8 ? "#e4d4c4" : "#b09c9c") : a === 8 || a === 9 ? "#54587c" : b === 13 ? "#54587c" : v * 16 > bayer(a, b) ? "#a8ccf4" : v * 16 + 9 > bayer(a, b) ? "#5c84cc" : "#34509c"; x.fillRect(a, b, 1, 1);
+    x.fillStyle = q === 1 ? (a < 8 ? "#e4d4c4" : "#b09c9c") : a === 8 || a === 9 ? "#54587c" : b === 13 ? "#54587c" : v * 16 > bayer(a, b) ? w1 : v * 16 + 9 > bayer(a, b) ? w2 : w3; x.fillRect(a, b, 1, 1);
   }
   x.fillStyle = "#f4e8d4"; x.fillRect(0, 25, 18, 2); x.fillStyle = "#6c5868"; x.fillRect(0, 27, 18, 1);
   return c;
 });
 // What the moon leaves on the floor under it, leaning a little.
-const moon = () => once("moon", () => { const c = make(34, 38), x = c.getContext("2d"); x.fillStyle = "#cfe2ff"; for (let b = 0; b < 38; b += 1) for (let a = 0; a < 34; a += 1) { const u = a - 6 - b * 0.32; if (u >= 0 && u < 13 && u !== 6 && b !== 17 && bayer(a, b) < 9 - b * 0.21) x.fillRect(a, b, 1, 1); } return c; });
+const moon = (C) => once(`moon${C[2]}`, () => { const c = make(34, 38), x = c.getContext("2d"); x.fillStyle = (C[8] && C[8][3]) || "#cfe2ff"; for (let b = 0; b < 38; b += 1) for (let a = 0; a < 34; a += 1) { const u = a - 6 - b * 0.32; if (u >= 0 && u < 13 && u !== 6 && b !== 17 && bayer(a, b) < 9 - b * 0.21) x.fillRect(a, b, 1, 1); } return c; });
 
 // Stairs going up into the dark, with a pale arch round them.
 function stairs(x, a, foot, w, C, shut) {
@@ -93,7 +94,7 @@ export function castle(ctx, p, C, { PX, PY, ground, dim }) {
   const clear = (x) => x > a + 10 && x < c - 10 && p.exits.every((e) => Math.abs((e.x + PX + (e.w || 1) / 2) * T - x) > 20 + 8 * (e.w || 1)) && [-8, 7].every((k) => { const t = (p.t[2] || [])[Math.floor((x + k) / T) - PX]; return t !== "o" && t !== "#"; });
   const own = p.things.filter((o) => o.name === "window").map((o) => (o.x + PX + 0.5) * T), at = [...own];
   for (const s of [-1, 1]) for (let i = 0; i < 4; i += 1) { const x = Math.round(mid + s * (52 + i * 44)); if (clear(x) && own.every((k) => Math.abs(k - x) > 26)) at.push(x); }
-  for (const x of at) { ctx.drawImage(window(C), x - 9, b - 41); if (!dim) { ctx.globalAlpha = 0.34; ctx.drawImage(moon(), x - 12, b + 2); ctx.globalAlpha = 1; } }
+  for (const x of at) { ctx.drawImage(window(C), x - 9, b - 41); if (!dim) { ctx.globalAlpha = C[8] ? 0.5 : 0.34; ctx.drawImage(moon(C), x - 12, b + 2); ctx.globalAlpha = 1; } }
   // One carpet, from the door you came in by up to the stairs.
   const s = p.start, red = C[7] || ["#a8344a", "#8c2840", "#f0c068"];
   if (main && s) {

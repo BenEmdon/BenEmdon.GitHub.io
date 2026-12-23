@@ -31,12 +31,15 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-toast b { display: block; color: #ffd98a; font: calc(var(--d) * 10)/calc(var(--d) * 10) "Dawnspire Small", monospace; }
 .dw-close { display: block; width: calc(var(--d) * 128); height: calc(var(--d) * 104); margin: 0 auto calc(var(--d) * 4); image-rendering: pixelated; box-shadow: 0 0 0 calc(var(--d) * 1) var(--ink), 0 0 0 calc(var(--d) * 2) #ffd98a, 0 0 0 calc(var(--d) * 3) var(--ink); }
 .dw-banner { position: absolute; z-index: 4; left: 50%; bottom: calc(var(--d) * 5); transform: translateX(-50%); width: max-content; max-width: min(calc(var(--d) * 200), calc(100% - (var(--d) * 10))); margin: 0; padding: calc(var(--d) * 1) calc(var(--d) * 5) calc(var(--d) * 2); text-align: center; text-wrap: balance; pointer-events: none; animation: dw-pop 0.14s steps(3); }
+.dw-banner em { display: block; margin: calc(var(--d) * 1) 0; font-style: normal; color: #9fb0ff; }
+.dw-banner.is-chapter { padding: calc(var(--d) * 3) calc(var(--d) * 8) calc(var(--d) * 5); }
 .dw-banner strong { display: block; font: calc(var(--d) * 12)/calc(var(--d) * 14) "Dawnspire Big", monospace; color: #ffd98a; }
 .dw-banner span { display: block; margin-top: calc(var(--d) * 1); color: #cfd6ff; }
 .dw-flash { position: absolute; z-index: 5; left: 0; right: 0; top: 34%; font: calc(var(--d) * 12)/calc(var(--d) * 14) "Dawnspire Big", monospace; text-align: center; color: #ffd98a; pointer-events: none; animation: dw-shout 0.18s steps(4); }
 .kit:not(.is-tall) .dw-flash { font: calc(var(--d) * 24)/calc(var(--d) * 26) "Dawnspire Big", monospace; }
 @keyframes dw-shout { 0% { transform: scale(0.6) rotate(-3deg); } 60% { transform: scale(1.15) rotate(1deg); } }
 .dw-words { position: absolute; z-index: 5; left: calc(var(--d) * 8); right: calc(var(--d) * 8); bottom: 5%; font: calc(var(--d) * 12)/calc(var(--d) * 15) "Dawnspire Big", monospace; text-align: center; text-wrap: balance; pointer-events: none; }
+.dw-words b { display: block; color: #ffd98a; font: calc(var(--d) * 8)/calc(var(--d) * 11) inherit; }
 .dw-words span { display: block; animation: dw-pop 0.14s steps(3); }
 
 .dw-name { font: calc(var(--d) * 24)/calc(var(--d) * 26) "Dawnspire Big", monospace; text-align: center; color: #ffd98a; }
@@ -121,10 +124,14 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 /* The road, in dots, with the tower at the end of it. */
 .dw-road { display: flex; justify-content: center; align-items: flex-end; gap: calc(var(--d) * 1); margin-top: calc(var(--d) * 4); height: calc(var(--d) * 10); }
 .dw-road b { width: calc(var(--d) * 2); height: calc(var(--d) * 2); background: #4a53a8; }
+.dw-road b.is-temple { height: calc(var(--d) * 4); }
+.dw-road b.is-boss { height: calc(var(--d) * 6); }
+.dw-road b.is-camp { height: calc(var(--d) * 2); background: linear-gradient(#e2574a, #e2574a); }
 .dw-road b.is-new { margin-left: calc(var(--d) * 3); }
 .dw-road b.is-done { background: #c98a26; }
-.dw-road b.is-here { width: calc(var(--d) * 4); height: calc(var(--d) * 4); background: #ffd98a; }
-.dw-road em { width: calc(var(--d) * 4); height: calc(var(--d) * 9); margin-left: calc(var(--d) * 3); background: linear-gradient(#ea6554, #ea6554) 0 0 / 100% calc(var(--d) * 2) no-repeat, linear-gradient(var(--ink), var(--ink)) calc(var(--d) * 1) calc(var(--d) * 3) / calc(var(--d) * 2) calc(var(--d) * 2) no-repeat, #8b84a8; }
+.dw-road b.is-here { width: calc(var(--d) * 4); background: #ffd98a; }
+.dw-road b.is-here:not(.is-boss) { height: calc(var(--d) * 4); }
+.dw-road em { width: calc(var(--d) * 4); height: calc(var(--d) * 9); margin-left: calc(var(--d) * 2); background: linear-gradient(#ea6554, #ea6554) 0 0 / 100% calc(var(--d) * 2) no-repeat, linear-gradient(var(--ink), var(--ink)) calc(var(--d) * 1) calc(var(--d) * 3) / calc(var(--d) * 2) calc(var(--d) * 2) no-repeat, #8b84a8; }
 
 @media (max-height: 460px) { .dw-bar { height: calc((var(--d) * 25) + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion: reduce) { .dw *, .dw *::before, .dw *::after { animation: none !important; transition: none !important; } }

@@ -27,6 +27,12 @@ const L = {
   spire: { floor: ['5c5480', '4e466f', '423b60'], mark: ['2e284a', '8478ac'], path: ['3c4c98', '324084', '4c60b0', '1c2454'], edge: ['100c2c', '201a40', '342c5a', '4c4278', '6c60a0', 'a498d0'], water: ['1c2c6c', '2c4490', '5074bc', 'b4d0f0', '201a40'], hide: ['28204c', '3c3070', '5c4c94', '8474b8', 'b8a8dc'], bloom: [], kind: 'flags', wall: 'brick' },
 };
 L.ruins = { ...L.desert, floor: ['d4ac84', 'c49a72', 'b48860'], mark: ['94684c', 'e8c8a0'], edge: ['3c2034', '64383c', '90584c', 'b88064', 'dcac80', 'f8d8a4'], kind: 'flags', wall: 'brick' };
+// Home, pale and polished; and a temple for every place on the road, in its colours.
+L.palace = { ...L.halls, floor: ['e8ecf8', 'd8e0f2', 'c4d0ea'], mark: ['a4b4dc', 'fcfcff'], path: ['4a70c4', '3c5cac', '6488d4', '24387c'], edge: ['2c3868', '4c5c94', '7c8cc0', 'a8b8dc', 'd4dcf0', 'fcfcff'], kind: 'flags' };
+L['temple-forest'] = { ...L.spire, floor: ['84a47c', '74946e', '628260'], mark: ['3f5c4a', 'a4c08c'], path: ['5e9454', '4f844e', '70a45c', '34644a'], edge: ['0c1c1c', '1c3430', '34584a', '567a62', '7ca47c', 'a8c490'], water: ['1f5c80', '2f7c94', '54a8a4', 'c8f0dc', '34584a'], kind: 'flags' };
+L['temple-desert'] = { ...L.ruins, floor: ['ecc48c', 'deb078', 'cc9860'], mark: ['a4704c', 'fce0a4'], kind: 'flags' };
+L['temple-seaside'] = { ...L.spire, floor: ['8cb4bc', '7ca4b0', '6890a0'], mark: ['406880', 'b4d8d4'], path: ['d88478', 'c47068', 'e89c8c', '8c4c50'], edge: ['0c1c34', '1c3450', '305470', '4c788c', '7cacb4', 'b4d8d4'], water: ['1c6494', '2c88b0', '5cbcc8', 'e4fcf8', '4c788c'], kind: 'flags' };
+L['temple-field'] = { ...L.spire, floor: ['d8b86c', 'c8a45c', 'b48c4c'], mark: ['84602c', 'f0dc94'], path: ['a83c34', '8c3028', 'c04c40', '5c2420'], edge: ['1c180c', '3c2c14', '64481f', '94702f', 'c49c4c', 'f0d078'], water: ['3470ac', '4890c4', '78b8dc', 'e4f4f4', '84602c'], kind: 'flags' };
 const BLOOM = { l: 'fdfdff', k: 'f2cf6b', J: 'e8893a', I: 'f0a3a3', G: 'd9534a', t: 'dfeef6', A: '4a66d0' };
 export const LOOKS = Object.fromEntries(Object.entries(L).map(([k, o]) => [k, Object.fromEntries(Object.entries(o).map(([a, v]) => [a, Array.isArray(v) && a !== 'bloom' ? v.map((q) => hex(q.toLowerCase())) : v]))]));
 const SOLID = { edge: 1, wall: 1 };

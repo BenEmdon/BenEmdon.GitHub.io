@@ -48,6 +48,12 @@ const FOE = { ogre: "dune-ogre", crab: "teapot-crab", sandgolem: "sand-golem", c
 export const mapName = (id) => `map/${FOE[id] || id}`;
 const CASTLE = { halls: ["#1b1230", "#3a1c34", "#8c3a50", "#a84c60", "#f0c878", "#5c3038", "#7c4848"], dawnspire: ["#0f0d20", "#241d40", "#3c3462", "#4c4478", "#a8a0d8", "#2c2448", "#544c80"] };
 CASTLE.dawnspire.push(["#3c4c98", "#2c3878", "#a8b8e8"]);
+// outside, lines, bricks, their light side, trim, panels, rail; the carpet; and what's in the windows, light to dark
+CASTLE.palace = ["#1c2448", "#8494c4", "#c4d0ec", "#e4ecfa", "#f8dc8c", "#7c90c8", "#e8bc5c", ["#3c62b8", "#2c4a98", "#f4d070"], ["#f8fcff", "#b4dcf8", "#74b0e8", "#fff4c8"]];
+CASTLE["temple-forest"] = ["#0c1c1c", "#28463c", "#567a62", "#7ca47c", "#a8c490", "#34584a", "#86a878", ["#5e9454", "#4a7a48", "#a8cc78"], ["#f0fcc0", "#a4d488", "#4c8c64", "#dcfcb8"]];
+CASTLE["temple-desert"] = ["#2c1620", "#7c4838", "#cc9860", "#e8bc80", "#fce0a4", "#a06848", "#f0c074", ["#b04c38", "#8c382c", "#f4cc70"], ["#fff4c0", "#f8c464", "#b87040", "#fff0b0"]];
+CASTLE["temple-seaside"] = ["#0c1c34", "#2c4c6c", "#648ca4", "#94bcc8", "#f4ccb8", "#44687c", "#e8a498", ["#d88478", "#b8645c", "#fcd8c0"], ["#d8fff8", "#74ccd4", "#30809c", "#c8fcf4"]];
+CASTLE["temple-field"] = ["#1c180c", "#64481f", "#bc9444", "#dcb85c", "#f8e094", "#84602c", "#e8c460", ["#a83c34", "#842c28", "#f8d870"], ["#fff8c0", "#f8c850", "#ac7030", "#fff0b0"]];
 CASTLE.spire = CASTLE.dawnspire;
 const STANDS = { sweeper: "gardener", "net-mender": "maid" }; // till they're drawn
 // Whose house it is by the look of it.
@@ -105,7 +111,7 @@ export class MapView {
     const grid = [];
     for (let y = -PY; y < p.h + PY; y += 1) { const row = []; for (let x = -PX; x < p.w + PX; x += 1) row.push(p.look === "inside" ? "floor" : k[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))].replace("house", "floor")); grid.push(p.look === "seaside" ? row.map((c) => (c === "path" ? "floor" : c)) : row); }
     // The way on, and the way you came, carry on out of the picture with clear ground either side.
-    if (!p.under && !["inside", "halls", "cellars", "dawnspire", "spire"].includes(p.look)) for (const [x, y, wide] of [...p.exits.map((e) => [e.x, e.y, e.w || 1]), ...(p.start && p.type !== "side" ? [[p.door ?? p.start[0], p.h - 1, p.door === undefined ? 1 : 2]] : [])]) {
+    if (!p.under && !CASTLE[p.look] && !["inside", "cellars"].includes(p.look)) for (const [x, y, wide] of [...p.exits.map((e) => [e.x, e.y, e.w || 1]), ...(p.start && p.type !== "side" ? [[p.door ?? p.start[0], p.h - 1, p.door === undefined ? 1 : 2]] : [])]) {
       const [dx, dy] = y <= 1 ? [0, -1] : y >= p.h - 2 ? [0, 1] : x <= 1 ? [-1, 0] : x >= p.w - 2 ? [1, 0] : [0, 0];
       if (!dx && !dy) continue;
       const at = (a, b) => (grid[b + PY] && grid[b + PY][a + PX] !== undefined ? grid[b + PY][a + PX] : null), here = at(x, y), road = here === "pier" ? "pier" : p.look === "seaside" || p.look === "cave" ? "floor" : "path";
@@ -239,7 +245,7 @@ export class MapView {
     // Out past the edge, where nobody goes, something's still growing.
     for (const [name, x, y] of this.beyond(p)) thing(name, x, y, 1, 1, null, { gx: x + 40, gy: y + 40 });
     // Over a gate that's waiting for light: a small lamp for every fire, and how many are lit.
-    if (p.lamps && !p.opened) { const ys = p.t.findIndex((r) => r.includes("G")), xs = ys < 0 ? [] : p.t[ys].map((k, x) => (k === "G" ? x : -1)).filter((x) => x >= 0); if (xs.length) { const on = p.things.filter((o) => o.name === "torch-stand" && o.lit).length, mx = Math.round(((xs[0] + xs[xs.length - 1] + 1) / 2 + PX) * T), my = Y(ys) - 24; list.push({ y: Y(ys) + 30, z: 0, paint: () => { for (let i = 0; i < p.lamps; i += 1) { const a = mx - p.lamps * 4 + i * 8 + 1; ctx.fillStyle = "#1a1430"; ctx.fillRect(a - 1, my - 1, 7, 8); ctx.fillStyle = i < on ? "#ff9c3c" : "#4c5474"; ctx.fillRect(a, my, 5, 6); if (i < on) { ctx.fillStyle = "#fff0a8"; ctx.fillRect(a + 1, my + 1, 3, 3); } } } }); } }
+    if (p.lamps && !p.opened && !p.t.some((r) => r.includes("G")) && p.exits[0]) { const e = p.exits[0], on = p.things.filter((o) => o.name === "torch-stand" && o.lit).length, mx = Math.round((e.x + (e.w || 1) / 2 + PX) * T), my = Math.round((e.y + PY) * T) - 30; list.push({ y: Y(e.y) + 40, z: 0, paint: () => this.pips(mx, my, p.lamps, on) }); } else if (p.lamps && !p.opened) { const ys = p.t.findIndex((r) => r.includes("G")), xs = ys < 0 ? [] : p.t[ys].map((k, x) => (k === "G" ? x : -1)).filter((x) => x >= 0); if (xs.length) { const on = p.things.filter((o) => o.name === "torch-stand" && o.lit).length, mx = Math.round(((xs[0] + xs[xs.length - 1] + 1) / 2 + PX) * T), my = Y(ys) - 24; list.push({ y: Y(ys) + 30, z: 0, paint: () => this.pips(mx, my, p.lamps, on) }); } }
     if (p.chimes) for (const e of p.exits) put("prop/chime", X(e.x), Y(e.y) - 2, { up: 6, act: e.rings ? "swinging" : "still", t: e.rings ? t : 0, frame: e.rings ? undefined : 0, flip: e.rings && Math.floor(tick / 14) % 2 === 0 }, 8);
     for (const e of p.exits) if (e.shut) for (let i = 0; i < (e.w || 1); i += 1) thing("gate", e.x + i, e.y, 1, 1, "shut");
     for (const l of Object.values(p.links)) {
@@ -267,7 +273,8 @@ export class MapView {
       const [bx, by] = [b.x + (b.fx - b.x) * u, b.y + (b.fy - b.y) * u];
       thing(p.way === "river" ? "raft" : "boat", bx, by + (Math.sin(tick / 26 + b.x) > 0.5 ? 1 / T : 0), b.w, 1, null, {}, -15);
     }
-    for (const o of p.people) if (!o.off) put(`map/${Look.has(`map/${o.who}`) ? o.who : STANDS[o.who] || o.who}`, X(o.x), Y(o.y) - (tick - (o.said ?? -99) < 14 ? Math.round(Math.sin((tick - o.said) / 4.5) * 3) : 0), { act: o.act || "stand", dir: DIR[o.dir || "d"], shine: shine(o, o.x, o.y, false), t: o.since ? t - o.since : t + o.x * 170 });
+    if (p.follow && !p.follow.off) this.omen(put, list, p.follow, X, Y, tick);
+    for (const o of p.people) if (!o.off && !o.follow) put(`map/${Look.has(`map/${o.who}`) ? o.who : STANDS[o.who] || o.who}`, X(o.x), Y(o.y) - (tick - (o.said ?? -99) < 14 ? Math.round(Math.sin((tick - o.said) / 4.5) * 3) : 0), { act: o.act || "stand", dir: DIR[o.dir || "d"], shine: shine(o, o.x, o.y, false), t: o.since ? t - o.since : t + o.x * 170 });
     for (const o of p.animals || []) if (!o.off) { const u = o.go > 0 ? o.go / (o.pace || 12) : 0; put(`map/${o.who}`, X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u), { act: o.go > 0 ? "walk" : o.act || "stand", dir: DIR[o.dir], t: t + o.x * 170 }); }
     const marks = [];
     p.foes.forEach((f) => {
@@ -279,7 +286,7 @@ export class MapView {
       if (p.way === "barley" && ["round", "asleep", "back", "heard"].includes(f.state) && tileAt(p, f.x, f.y) === "," && Math.abs(f.x - hero.x) + Math.abs(f.y - hero.y) > 2) { f.hid = true; if (f.go > 0) list.push({ y: Y(fy), z: 2, paint: () => this.rustle(X(fx), Y(fy), tick) }); return; }
       f.hid = false;
       // One of them stands for the lot. The rest turn up in the fight.
-      put(mapName(f.lead), X(fx), Y(fy), { act, dir: DIR[f.face], up: f.watcher ? 8 + Math.round(Math.sin(tick / 20) * 2) : 0 });
+      put(mapName(f.seems || f.lead), X(fx), Y(fy), { act, dir: DIR[f.face], up: f.watcher ? 8 + Math.round(Math.sin(tick / 20) * 2) : 0 });
       marks.push([f, X(fx), Y(fy)]);
     });
     if (!hero.off) {
@@ -307,7 +314,7 @@ export class MapView {
     const near = g.ui && g.ui.saying ? null : marks.reduce((a, m) => { const d = Math.abs(m[0].x - hero.x) + Math.abs(m[0].y - hero.y); return d <= 5 && (!a || d < a[0]) ? [d, m[0]] : a; }, null);
     for (const [f, x, y] of marks) {
       // Over their heads, however tall they are. Over the bridge, if they're under one.
-      const tall = Math.max(16, Look.size(mapName(f.lead)).ay || 24) + (p.t[f.y][f.x] === "A" ? 8 : 0);
+      const tall = Math.max(16, Look.size(mapName(f.seems || f.lead)).ay || 24) + (p.t[f.y][f.x] === "A" ? 8 : 0);
       if (f.state === "alert" || f.state === "hunt") this.mark("!", x, y - tall - 8 - Math.min(4, tick % 7));
       else if (f.state === "heard") this.mark("?", x + 6, y - tall - 5);
       else if (f.state === "asleep") this.mark("z", x + 6 + ((tick >> 5) % 3), y - tall - 2 - ((tick >> 4) % 6));
@@ -394,6 +401,32 @@ export class MapView {
     }
     // The sea breathing in, before a wave: the wet sand shows further out.
     if (p.tide && p.tide.surf && p.tide.state === "bell") { const u = p.tide.clock / 46; ctx.fillStyle = `rgba(255,255,255,${0.25 + (Math.sin(tick / 4) + 1) * 0.2})`; for (const [k, d] of p.tide.far) if (d > 0 && d <= p.tide.reach && (d > p.tide.reach * (1 - u) || d === p.tide.reach)) { const [a, b] = [((k % p.w) + PX) * T, (Math.floor(k / p.w) + PY) * T]; for (const [i, j] of [[3, 4], [10, 2], [6, 9], [13, 12]]) ctx.fillRect(a + i, b + j, 2, 1); } }
+  }
+
+  // A row of small lamps: how many there are to light, and how many are lit.
+  // Whoever's walking after you, and what the light behind her says she is.
+  omen(put, list, o, X, Y, tick) {
+    const { ctx } = this;
+    const u = o.go > 0 ? o.go / o.pace : 0;
+    const [x, y] = [X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u)];
+    const how = Math.max(0, Math.min(1, ((o.how || 0) - 0.12) / 0.46));
+    list.push({ y: 0, z: -1, paint: () => {
+      const long = Math.round(16 + how * 44), wide = 4 + how * 5;
+      ctx.fillStyle = "#141830";
+      for (let j = 2; j < long; j += 1) {
+        const v = j / long;
+        const q = Math.round(v < 0.72 ? wide * (0.75 + v * 0.5) : wide * (1 - ((v - 0.72) / 0.28) ** 2 * 0.8) * 0.8);
+        for (let i = -q; i <= q; i += 1) if (((x + i + y - j) & 1) === 0 || v < 0.5 * how + 0.2) ctx.fillRect(x + i + Math.round(Math.sin(tick / 40 + j / 14) * how * 2), y - j - 2, 1, 1);
+        // Two more bits to it than there ought to be.
+        if (how > 0.3 && v > 0.8) for (const d of [-1, 1]) ctx.fillRect(x + d * Math.round(wide * 0.5 + (v - 0.8) * 26 * how), y - j - 2 - Math.round(how * 7), 2, 2);
+      }
+    } });
+    put("map/becalyn", x, y - (tick - o.said < 14 ? Math.round(Math.sin((tick - o.said) / 4.5) * 3) : 0), { act: o.go > 0 ? "walk" : "stand", dir: DIR[o.dir], t: (tick * 1000) / 60 });
+  }
+
+  pips(mx, my, n, on) {
+    const { ctx } = this;
+    for (let i = 0; i < n; i += 1) { const a = mx - n * 4 + i * 8 + 1; ctx.fillStyle = "#1a1430"; ctx.fillRect(a - 1, my - 1, 7, 8); ctx.fillStyle = i < on ? "#ff9c3c" : "#4c5474"; ctx.fillRect(a, my, 5, 6); if (i < on) { ctx.fillStyle = "#fff0a8"; ctx.fillRect(a + 1, my + 1, 3, 3); } }
   }
 
   beyond(p) {
@@ -710,8 +743,8 @@ export class MapView {
     const { ctx, w, h } = this;
     const [ox, oy] = this.over();
     const drift = (i, vx, vy, wob) => [Math.floor((((grain(i, 1) * 999 + tick * vx - ox + Math.sin(tick / 40 + i) * wob) % w) + w) % w), Math.floor((((grain(i, 2) * 777 + tick * vy - oy) % h) + h) % h)];
-    if (p.road === "rain") { ctx.fillStyle = "rgba(210,228,248,.55)"; for (let i = 0, n = Math.round((w * h) / 700); i < n; i += 1) { const [x, y] = drift(i, -1.2, 7, 0); ctx.fillRect(x, y, 1, 5); } }
-    if (p.road === "fog") for (let i = 0; i < 9; i += 1) { const x = Math.floor((((grain(i, 1) * 999 + tick * 0.22 - ox) % (w + 200)) + w + 200) % (w + 200)) - 100; const y = Math.floor((((grain(i, 2) * 777 - oy) % (h + 60)) + h + 60) % (h + 60)) - 30; const r = 44 + grain(i, 3) * 40; ctx.globalAlpha = 0.5; ctx.drawImage(mist(Math.round(r)), x - Math.round(r), y - 15); ctx.globalAlpha = 1; }
+    if (p.weather === "rain") { ctx.fillStyle = "rgba(210,228,248,.55)"; for (let i = 0, n = Math.round((w * h) / 700); i < n; i += 1) { const [x, y] = drift(i, -1.2, 7, 0); ctx.fillRect(x, y, 1, 5); } }
+    if (p.weather === "fog") for (let i = 0; i < 9; i += 1) { const x = Math.floor((((grain(i, 1) * 999 + tick * 0.22 - ox) % (w + 200)) + w + 200) % (w + 200)) - 100; const y = Math.floor((((grain(i, 2) * 777 - oy) % (h + 60)) + h + 60) % (h + 60)) - 30; const r = 44 + grain(i, 3) * 40; ctx.globalAlpha = 0.5; ctx.drawImage(mist(Math.round(r)), x - Math.round(r), y - 15); ctx.globalAlpha = 1; }
     if (p.look === "wick" || p.look === "field") for (let i = 0; i < 6; i += 1) { const [x, y] = drift(i, 0.35, 0.2, 14); ctx.fillStyle = "#fffbe8"; ctx.fillRect(x, y, 1, 1); }
     if (p.hour === "night" && p.look !== "seaside") for (let i = 0; i < 9; i += 1) { const [x, y] = drift(i, 0.05, 0.02, 18); if ((tick + i * 37) % 190 < 110) { ctx.fillStyle = "#ffe98a"; ctx.fillRect(x, y, 1, 1); } }
   }

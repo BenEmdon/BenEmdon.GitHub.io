@@ -126,31 +126,54 @@ export class Game {
     return best[1];
   }
 
-  begin({ who, neck, mode, seed }) {
+  // Who you are, which bag, a card to go with it, and you're on your way.
+  async begin({ who, neck, mode, seed }) {
     // A friend's word says how hard and how far along it was, not just where it goes.
     const code = readCode(seed);
     const level = code.level || this.past.level || TOP;
     mode = Run.modeOf(code.mode || mode);
     Object.assign(this.past, { who, neck, mode });
-    this.past.tries += 1;
     this.keepPast();
     const word = code.word || this.fresh(level);
     const s = this.seedOf(word);
-    this.run = Run.beginRun({ seed: s, mode, who, bag: "none", neck, level });
+    this.ui.shut();
+    this.busy = true;
+    await this.fadeTo(16);
+    const bag = await this.away(() => (this.bagWith || Fights.pickBag)(s));
+    if (!bag) { this.title(); return; }
+    this.run = Run.beginRun({ seed: s, mode, who, bag, neck, level });
     this.run.level = level;
-    this.run.w = { word: codeOf({ word, mode, level }), flags: {}, birds: 0, stats: { seen: 0, fights: 0, ticks: 0, sat: 0, lamps: 0 }, map: 0 };
+    this.run.w = { word: codeOf({ word, mode, level }), flags: { bag, map: true }, birds: 0, stats: { seen: 0, fights: 0, ticks: 0, sat: 0, lamps: 0 }, map: 0 };
     this.road = Road.plan(this.run);
+    Log.begin(this.run);
+    Log.say(`road: ${this.road.legs.map((l) => `${l.area} (${FOES[l.boss] ? FOES[l.boss].name : "?"}${l.weather ? `, ${l.weather}` : ""})`).join(", ")}${this.road.odd ? `, ${this.road.odd}` : ""}`);
+    this.busy = true;
+    await this.away(() => (this.offerWith || Fights.offer)(this.run, { name: "home" }));
+    // Counted once you've set off, not for looking at the bags.
+    this.past.tries += 1;
     for (const w of this.road.legs.flatMap((l) => l.ways || [l.way])) { this.past.ways = this.past.ways || {}; this.past.ways[w] = (this.past.ways[w] || 0) + 1; }
     this.keepPast();
     this.hero.off = false;
-    this.busy = false;
     this.mode = "walk";
-    this.ui.shut();
     this.fade = this.fadeGoal = 16;
+    if (!this.past.wokeOnce) { this.place = null; await this.page("opening"); this.past.wokeOnce = true; this.keepPast(); }
     this.enter(this.road.rows[0][0], true);
-    // The picture you leave home on is painted now, while it's dark, not when you step out of the gate.
-    this.dry().then(() => { if (this.view.warm) this.view.warm(); this.fadeTo(0); });
-    this.wake();
+    await this.dry();
+    if (this.view.warm) this.view.warm();
+    this.busy = false;
+    this.fadeTo(0);
+    this.audience();
+  }
+
+  // The Queen, who doesn't get up. You can be halfway to the door by the time she's done.
+  audience() {
+    if (this.w.flags.queen) return;
+    this.w.flags.queen = true;
+    const queen = this.place.people.find((o) => o.who === "queen");
+    if (!queen) return;
+    const lines = this.past.tries > 1 ? this.stream("lines/queen").pick(S.QUEEN.again) : S.QUEEN.first;
+    this.ui.talk(lines.map((t) => [queen, t]));
+    this.save();
   }
 
   resume() {
@@ -166,7 +189,7 @@ export class Game {
     this.fade = this.fadeGoal = 16;
     Log.resume(this.run);
     this.enter(stop, false, d);
-    this.dry().then(() => this.fadeTo(0));
+    this.dry().then(() => { this.fadeTo(0); if (stop.type !== "home") { this.ui.along = true; this.ui.banner(stop.name, this.chapterOf(stop)); } });
   }
 
   // Saved on the way in, and after everything that matters.
@@ -197,13 +220,12 @@ export class Game {
     this.making = null;
     this.looked = this.tick;
     for (const [name, p] of Object.entries(this.room.floors)) { const d = saved && saved.floors && saved.floors[name]; if (d) this.putBack(p, d); }
-    this.room.at = (saved && saved.floor) || (stop.type === "home" && !this.past.wokeOnce ? "house" : "main");
+    this.room.at = (saved && saved.floor) || "main";
     this.place = this.room.floors[this.room.at];
     const h = this.hero;
     [h.x, h.y] = this.place.start;
     h.dir = "u";
     if (saved && saved.at) { [h.x, h.y, h.dir] = saved.at; }
-    else if (stop.type === "home" && this.room.at === "main") { const d = this.place.things.find((o) => o.hers); if (d) [h.x, h.y] = [d.x + 1, d.y + 3]; }
     h.up = !!(saved && saved.at && saved.at[3]);
     this.tray = false;
     // The wind that was blowing is still blowing.
@@ -229,7 +251,7 @@ export class Game {
     for (const [k, shut] of Object.entries(d.links)) if (p.links[k]) p.links[k].shut = shut;
     if (p.cart && d.cart) { const [x, y, at, had] = d.cart; Object.assign(p.cart, { x, y, fx: x, fy: y, at, had, state: at >= p.cart.go.length ? "there" : "ready" }); }
     Object.assign(p, { grown: d.grown || [], lever: d.lever, opened: d.opened, gone: d.gone || [], smashed: d.smashed || [], done: d.done });
-    if (p.done) p.exits.forEach((e) => { e.shut = false; });
+    if (p.done || (p.gated && p.opened)) p.exits.forEach((e) => { e.shut = false; });
   }
 
   // Everything that has to be put straight when the floor changes.
@@ -237,7 +259,6 @@ export class Game {
     const h = this.hero;
     Object.assign(h, { go: 0, fx: h.x, fy: h.y, act: null, held: null, since: 0 });
     this.halt();
-    this.bird = null;
     this.riding = false;
     this.wantOut = null;
     if (this.mode !== "title") h.off = false;
@@ -246,7 +267,6 @@ export class Game {
     this.prints = [];
     if ((this.place.t[h.y] || [])[h.x] !== "A") h.up = false;
     this.ui.hushAll();
-    if (this.stop.type === "home") this.gate();
     // Nobody's looking straight at the door when you come through it.
     for (const f of this.place.foes) {
       if (f.gone || f.boss || f.watcher || f.state !== "round") continue;
@@ -266,6 +286,8 @@ export class Game {
     if (stop.type === "home") return "home";
     if (stop.type === "town") return "town";
     if (stop.type === "quiet") return "quiet";
+    if (stop.type === "homeward") return "homeward";
+    if (stop.temple) return "temple";
     if (p.look === "cave") return "cave";
     if (p.look === "ruins") return "ruins";
     return stop.area;
@@ -291,7 +313,7 @@ export class Game {
     const near = foes.reduce((n, f) => Math.min(n, away(f, h)), 99);
     const danger = foes.some((f) => ["hunt", "alert"].includes(f.state)) || near <= 3 ? 2 : near <= 6 ? 1 : 0;
     const bait = p.things.some((o) => ["chest", "hum-chest", "torch"].includes(o.name) && !o.open && !o.off && away(o, h) < 6);
-    const energy = p.type === "town" || (p.type === "home" && this.w.flags.bird) ? 2 : bait || p.people.length ? 1 : 0;
+    const energy = p.type === "town" || p.type === "home" ? 2 : bait || p.people.length ? 1 : 0;
     this.band("danger", danger);
     this.band("energy", p.type === "quiet" ? 0 : energy);
   }
@@ -319,7 +341,6 @@ export class Game {
     await this.fadeTo(0);
     this.busy = false;
     if (other.name && !other.named) { other.named = true; this.ui.banner(other.name); }
-    if (l.to === "forge" && !this.w.flags.bag) this.frames(24).then(() => { if (this.room.at === "forge" && !this.busy) this.shed(); });
     if (other.under) this.tip("dark");
     if (other.sun && other.sun.beam && !other.opened) this.tip("mirror");
     this.save();
@@ -337,19 +358,20 @@ export class Game {
     this.past3(this.place);
     // Whatever's next is nearly always painted by now. If not, you wait at the edge with the picture still on.
     await this.view.ready(this.peek(next).floors.main, true);
-    const inside = (s) => ["halls", "cellars", "dawnspire"].includes(s.area) || s.type === "cave";
+    const inside = (s) => (s.type === "town" ? "camp" : C.INSIDE.has(s.look || s.area) || s.area === "cellars" ? s.look || s.area : "out");
     if (from.type !== "home" && from.type !== "cave" && next.type !== "cave" && inside(from) === inside(next) && !this.ui.reduced && this.view.snap) await this.slideTo(next, e);
     else {
       await this.fadeTo(16);
-      if (from.type === "home" && !this.w.flags.road) { this.w.flags.road = true; await this.show("road", 260); }
       this.enter(next, true);
       await this.fadeTo(0);
     }
     const p = this.place;
     this.busy = false;
     const P = Road.PLACES[next.area];
-    if (["danger", "town", "lair"].includes(next.type)) this.ui.along = true;
-    if (next.first) this.ui.banner(P.name, this.stop.step === 1 && this.road.odd ? `${Road.ODD[this.road.odd].name}. ${Road.ODD[this.road.odd].line}` : P.line);
+    if (next.type === "homeward") this.behind();
+    if (next.type !== "home") this.ui.along = true;
+    // A new chapter says so, and shows you the road.
+    if (next.first) this.ui.banner(P.name, [this.chapterOf(next), Road.SKY[next.weather] || (next.step === 1 && this.road.odd ? `${Road.ODD[this.road.odd].name}. ${Road.ODD[this.road.odd].line}` : P.line)].filter(Boolean), true);
     else this.ui.banner(next.name, next.spooky && next.type === "danger" ? this.stream(`lines/spooky/${next.id}`).pick([...S.SPOOKY, ...(S.SPOOKY_TOO[next.area] || []), ...(S.SPOOKY_TOO[next.area] || [])]) : "");
     if (next.type === "danger") {
       this.tip("sight");
@@ -363,11 +385,13 @@ export class Game {
     if (p.glim) this.soon(next.area === "dawnspire" ? "glim" : "candles");
     if (p.things.some((o) => o.name === "tray")) this.soon("tray");
     if (p.wet) this.soon("levers");
-    if (p.t.some((r) => r.includes("G")) && p.things.some((o) => o.name === "torch-stand")) this.soon("lamps");
+    if (p.lamps) this.soon(p.order ? "order" : "lamps");
     if (next.way === "barley") this.soon("barley");
     if (next.type === "danger" && !Road.SIMPLE && ["caravan", "cliffs", "treetops", "river", "arches", "shore"].includes(next.way)) this.soon(next.way);
     if (p.exits.length > 1 && !p.chimes) this.soon("fork");
   }
+
+  chapterOf(stop) { return stop.chapter ? `Chapter ${["", "one", "two", "three", "four", "five", "six"][stop.chapter]}` : ""; }
 
   // Off the top of one and in at the bottom of the next, without a blink. The
   // two are laid end to end, road to road, and the view travels up from one
@@ -497,6 +521,32 @@ export class Game {
     this.ui.quietly(false);
   }
 
+  // A page of the comic: a panel at a time, and a tap for the next.
+  async page(id) {
+    if (this.pageWith) { this.pageWith(id); return; }
+    const words = S.PAGES[id];
+    this.halt();
+    this.cut = { id: "page", page: id, panels: words, panel: 1, age: 0, all: 0, long: Infinity };
+    this.ui.quietly(true);
+    this.fade = 16;
+    await this.fadeTo(0);
+    if (this.cut) await new Promise((r) => { this.cut.done = r; });
+    await this.fadeTo(16);
+    this.cut = null;
+    this.ui.quietly(false);
+  }
+
+  // A tap, or the button, while there's a picture up.
+  turnOver() {
+    const c = this.cut;
+    if (!c.panels) { if (c.age > 40 && c.done) c.done(); return; }
+    if (c.age < 16 || !c.done) return;
+    if (c.panel < c.panels.length) { c.panel += 1; c.age = 0; this.noise("page"); return; }
+    const d = c.done;
+    c.done = null;
+    d();
+  }
+
   /* ---------- hints: each one once, ever ---------- */
 
   tip(id) {
@@ -544,7 +594,7 @@ export class Game {
     const odd = this.road && this.road.odd;
     const dark = this.place.under || this.place.hour === "night" || this.place.hour === "deep";
     const on = (id) => (r.wear || []).includes(id) || (r.keeps || []).includes(id);
-    return (on("slippers") ? 1 : 0) - (on("moth-cape") || on("mothcape") ? 1 : 0) - (r.deck.some((c) => c.id === "loud") ? 1 : 0) + (odd === "fog" && !this.place.under ? 2 : 0) + (dark && r.torch ? (r.torchUp ? -1 : 1) : 0);
+    return (on("slippers") ? 1 : 0) - (on("moth-cape") || on("mothcape") ? 1 : 0) - (r.deck.some((c) => c.id === "loud") ? 1 : 0) + (this.place.weather === "fog" ? 2 : 0) + (dark && r.torch ? (r.torchUp ? -1 : 1) : 0);
   }
 
   flipTorch() {
@@ -559,7 +609,7 @@ export class Game {
   halt() { this.path = null; this.mark = null; this.goal = null; }
 
   tapAt(px, py) {
-    if (this.cut) { if (this.cut.age > 40 && this.cut.done) this.cut.done(); return; }
+    if (this.cut) { this.turnOver(); return; }
     if (this.mode !== "walk" || this.busy || this.ui.open) return;
     // Where it was on the picture you were looking at, not where the view's got to since.
     const [cx, cy] = [this.view.cx ?? this.cam.x, this.view.cy ?? this.cam.y];
@@ -593,7 +643,7 @@ export class Game {
     const p = this.place;
     const h = this.hero;
     // A gate that's waiting for a light says so.
-    if (y <= 2 && p.lamps && !p.opened && (C.exitAt(p, x, y) || C.tileAt(p, x, y) === "G")) { const n = p.things.filter((o) => o.name === "torch-stand" && !o.lit).length; this.noise("no"); this.ui.toast(this.run.torch ? (n === 1 ? "Shut. One fire's still out." : `Shut. ${["No", "One", "Two", "Three", "Four"][n]} fires are still out.`) : "Shut. Three cold fires, and nothing to light them with. Yet."); return; }
+    if (y <= 2 && p.lamps && !p.opened && (C.exitAt(p, x, y) || C.tileAt(p, x, y) === "G")) { const n = p.things.filter((o) => o.name === "torch-stand" && !o.lit).length; this.noise("no"); this.ui.toast(this.run.torch ? (n === 1 ? "Shut. One fire's still out." : `Shut. ${["No", "One", "Two", "Three", "Four"][n]} fires are still out.`) : "Shut. Cold fires, and nothing to light them with. Yet."); return; }
     if (x === h.x && y === h.y) { this.halt(); const o = this.beside(x, y); if (o) { h.dir = C.dirTo(h, [o.x, o.y]); this.meet(o); } return; }
     const foe = C.foeAt(p, x, y);
     const who = C.personAt(p, x, y) || C.beastAt(p, x, y);
@@ -809,8 +859,7 @@ export class Game {
     if (this.shutTold && this.tick - this.shutTold < 120) return;
     this.shutTold = this.tick;
     this.noise("no");
-    if (this.stop.type === "home") this.pipSays();
-    else this.ui.toast("Not with him standing there.");
+    this.ui.toast(this.place.lamps && !this.place.opened ? "Shut. The fires are still out." : "Not yet. Somebody's in the way.");
   }
 
   // Standing on a new tile. True if that changed everything.
@@ -870,7 +919,7 @@ export class Game {
     this.save();
   }
 
-  get quiet() { return this.road.odd === "rain"; }
+  get quiet() { return this.place.weather === "rain"; }
 
   reach() {
     const g = this.goal;
@@ -1057,12 +1106,13 @@ export class Game {
     if (f.boss && result === "won") this.bossDown(f);
     await this.fadeTo(0);
     this.busy = false;
-    if (f.lead === "umber" && result === "won") { this.top(f); return; }
+    if (result === "won" && stop.ending === "top") { this.top(f); return; }
+    if (result === "won" && stop.ending === "her") { this.cured(); return; }
     this.save();
   }
 
   // What it's like in here: a fight has the same light and the same weather.
-  sky() { const p = this.place; const under = !!p.under || p.look === "inside"; return { weather: under ? "" : ["rain", "fog"].includes(this.road.odd) ? this.road.odd : p.gust ? "wind" : "", hour: p.hour || this.stop.hour || "day", under }; }
+  sky() { const p = this.place; const under = !!p.under || p.look === "inside" || C.INSIDE.has(p.look); return { weather: under ? "" : p.weather || "", hour: p.hour || this.stop.hour || "day", under }; }
 
   async boss(f) {
     if (this.busy) return;
@@ -1081,6 +1131,11 @@ export class Game {
     await this.frames(20);
     this.ui.talk(L.map((text) => [f, text]));
     await this.frames(80 + L.length * 70);
+    if (this.stop.ending === "her") {
+      await this.until(() => !this.ui.speech);
+      await this.fadeTo(16);
+      await this.page("change");
+    }
     this.busy = false;
     this.fight(f, "seen");
   }
@@ -1090,43 +1145,81 @@ export class Game {
     p.done = true;
     p.exits.forEach((e) => { e.shut = false; });
     this.noise("gateup");
-    this.ui.toast(S.LAIR_WON[f.lead] || "The road's clear.");
+    if (!this.stop.ending) this.ui.toast(S.LAIR_WON[f.lead] || "The road's clear.");
   }
 
   /* ---------- the top of the tower ---------- */
 
-  async top(f) {
+  // He's down, and laughing. She's out, the lamp's lit, and it's only the walk home now.
+  async top() {
     this.busy = true;
+    this.halt();
+    await this.fadeTo(16);
+    this.band("scene", "roof");
+    await this.page("freed");
+    this.band("jingle", "lamp");
+    await this.page("tower");
+    this.run.hp = this.run.max;
+    this.w.flags.tower = true;
+    const next = Road.following(this.road, this.stop)[0];
+    this.enter(next, true);
+    await this.dry();
+    this.behind();
+    this.ui.along = true;
+    this.ui.banner(Road.PLACES.homeward.name, [this.chapterOf(next), Road.PLACES.homeward.line], true);
+    await this.fadeTo(0);
+    this.busy = false;
+  }
+
+  /* ---------- the way home ---------- */
+
+  // She walks where you've walked, a step after you.
+  behind() {
     const p = this.place;
     const h = this.hero;
-    this.toStart();
-    const at = [f.home[0], f.home[1]];
-    const umber = { who: "umber", x: at[0], y: at[1], dir: "d", act: "sit" };
-    const her = { who: "becalyn", x: at[0] + 2, y: at[1] + 1, dir: "l", hold: true };
-    p.people.push(umber, her);
-    this.band("scene", "roof");
-    this.goal = null;
-    const say = async (list) => { this.ui.talk(list); await this.until(() => !this.ui.speech); };
-    await this.stroll(at[0], at[1] + 2);
-    await say(S.TOP.umber.map((t) => [umber, t]));
-    this.hold("roll", 120);
-    await say([[her, S.TOP.roll]]);
-    await say(S.TOP.her.map((t) => [her, t]));
-    h.act = "cheer";
-    this.noise("wick");
-    this.puff(h.x, h.y, "#ffd35c", 24);
-    this.band("jingle", "lamp");
-    await this.frames(60);
+    if (p.follow) return;
+    p.follow = { who: "becalyn", x: h.x, y: Math.min(p.h - 1, h.y + 1), dir: "u", w: 1, h: 1, follow: true, fx: h.x, fy: h.y + 1, go: 0, pace: WALK, trail: [[h.x, h.y]], said: -99, told: 0 };
+    p.people.push(p.follow);
+  }
+
+  // Funny first. Then less. Then there's only one of you walking.
+  trails() {
+    const p = this.place;
+    const f = p.follow;
+    const h = this.hero;
+    const up = 1 - h.y / (p.h - 2);
+    f.how = Math.max(f.how || 0, up);
+    if (f.go > 0) f.go -= 1;
+    if (!f.stay) {
+      const last = f.trail[f.trail.length - 1];
+      if (h.x !== last[0] || h.y !== last[1]) f.trail.push([h.x, h.y]);
+      if (!f.go && f.trail.length > 1) {
+        const [x, y] = f.trail.shift();
+        if (x !== f.x || y !== f.y) Object.assign(f, { dir: C.dirTo(f, [x, y]), fx: f.x, fy: f.y, x, y, pace: h.pace, go: h.pace });
+      }
+    }
+    const L = S.HOMEWARD;
+    if (f.told < L.length && up >= L[f.told][0] && !this.ui.speech) {
+      this.ui.talk([[f, L[f.told][1]]]);
+      f.told += 1;
+      if (f.told === 2) this.noise("rustle");
+      if (f.told === 3) this.band("energy", 0);
+      if (f.told === L.length) { f.stay = true; f.dir = "d"; }
+    }
+    if (f.stay && !f.off && h.y < f.y - 5) { f.off = true; this.band("scene", null); this.ui.toast(S.HOMEWARD_STILL); }
+  }
+
+  // It's out of her. And then you really do go home.
+  async cured() {
+    this.busy = true;
+    this.halt();
     await this.fadeTo(16);
-    await this.show("stands", 540, { words: S.TOP.stands });
-    this.band("bell", 1);
-    this.mode = "fight";
-    this.ui.quietly(true);
-    const { result, ending } = await (this.roofWith || Fights.roof)({ run: this.run });
-    this.ui.quietly(false);
-    this.mode = "walk";
-    if (result === "lost") { this.busy = false; this.lost(); return; }
-    this.ends(ending || "home");
+    this.band("scene", "asleep");
+    await this.page("cure");
+    this.band("scene", "ending");
+    this.band("energy", 2);
+    await this.page("home");
+    this.ends("home");
   }
 
   until(f) { return new Promise((r) => { const look = () => { if (f()) r(); else this.frames(4).then(look); }; look(); }); }
@@ -1143,24 +1236,20 @@ export class Game {
     Object.assign(h, { fx: h.x, fy: h.y, go: 0 });
   }
 
-  // He's asleep, or he's gone. Either way the sun comes up.
-  async ends(how) {
+  // Home, and the light's on.
+  ends(how) {
     this.mode = "over";
     this.busy = true;
     write(SAVE, null);
     Log.end(how);
     const all = this.road.legs.filter((l) => ["desert", "seaside", "forest", "field"].includes(l.area)).every((l) => this.run.lamps.includes(l.area));
     this.past.last = how;
-    this.past.wokeOnce = true;
     this.past.wins += 1;
     this.past.ends[how] = (this.past.ends[how] || 0) + 1;
-    if (how === "home" && all) this.past.ends.all = (this.past.ends.all || 0) + 1;
+    if (all) this.past.ends.all = (this.past.ends.all || 0) + 1;
     this.keepPast();
     this.fade = 16;
-    this.band("scene", how === "home" ? "asleep" : "driven");
-    await this.show(how === "home" ? "asleep" : "driven", how === "home" ? 780 : 640, { words: S.ENDS[how].words });
-    if (how === "home") { this.band("scene", "ending"); this.band("energy", 2); }
-    this.ui.over(this.summary(how === "home" && all && this.run.lamps.length ? "all" : how));
+    this.ui.over(this.summary(all && this.run.lamps.length ? "all" : how));
     this.busy = false;
   }
 
@@ -1177,7 +1266,6 @@ export class Game {
     write(SAVE, null);
     Log.end("lost");
     this.past.last = "lost";
-    this.past.wokeOnce = true;
     this.keepPast();
     this.band("scene", null);
     this.ui.hushAll();
@@ -1193,7 +1281,6 @@ export class Game {
     Log.end("stretch");
     this.mode = "over";
     this.past.last = "stretch";
-    this.past.wokeOnce = true;
     this.past.ends.stretch = (this.past.ends.stretch || 0) + 1;
     this.keepPast();
     this.ui.hushAll();
@@ -1213,7 +1300,7 @@ export class Game {
     const story = run.mode === "story"; // it unlocks nothing
     const won = { ...Levels.gain(story ? { ...this.past } : this.past, story ? 0 : worth.all), worth: story ? { rows: [], all: 0 } : worth };
     this.keepPast();
-    return { end, won, word: this.w.word, mode: run.mode, where: stop.name, area: Road.PLACES[stop.area].name, wake: pick, stats: this.w.stats, fell: run.fell || null, lamps: run.lamps.length, cards: run.deck.length, odd: Road.ODD[road.odd].name };
+    return { end, won, word: this.w.word, mode: run.mode, chapter: this.chapterOf(stop), where: stop.name, area: Road.PLACES[stop.area].name, wake: pick, stats: this.w.stats, fell: run.fell || null, lamps: run.lamps.length, cards: run.deck.length, odd: road.odd ? Road.ODD[road.odd].name : "" };
   }
 
   /* ---------- the clock ---------- */
@@ -1231,7 +1318,7 @@ export class Game {
       for (const p of this.sparks) { p.x += p.vx || 0; p.y += p.vy || 0; p.vy = (p.vy || 0) + (p.g || 0); p.life -= 1; }
       this.sparks = this.sparks.filter((p) => p.life > 0);
     }
-    if (this.cut) { const c = this.cut; c.age += 1; if (c.age >= c.long && c.done) { const d = c.done; c.done = null; d(); } return; }
+    if (this.cut) { const c = this.cut; c.age += 1; c.all = (c.all || 0) + 1; if (c.age >= c.long && c.done) { const d = c.done; c.done = null; d(); } return; }
     if (this.place && this.mode === "title") { this.snapCam(); return; }
     if (this.mode !== "walk") return;
     this.w.stats.ticks += 1;
@@ -1242,7 +1329,6 @@ export class Game {
     if (p.glim) p.torchAt = this.run.torchUp ? [this.hero.x, this.hero.y] : null;
     if (p.chimes && this.tick % 96 === 0) this.ring(p);
     if (p.glim && this.tick % 40 === 0) this.relight(p);
-    if (this.bird) this.flap();
     if (!this.ui.open) {
       if (!this.busy) {
         this.world(p);
@@ -1252,6 +1338,7 @@ export class Game {
         }
         this.beasts(p);
         this.walk();
+        if (p.follow) this.trails();
         if (this.hero.go === 0 && !this.busy) this.spotted();
       }
     }
@@ -1316,9 +1403,8 @@ export class Game {
 
   // People face the way you'd meet them, and have a look about now and then.
   standing(p) {
-    if (this.stop.type === "home" && this.busy) return;
     for (const o of p.people) {
-      if (o.off || o.turned > this.tick || o.act) continue;
+      if (o.off || o.follow || o.turned > this.tick || o.act) continue;
       const beat = (this.tick + o.x * 97 + o.y * 61) % 520;
       o.dir = beat < 46 && o.rest !== "u" ? ((o.x + Math.floor(this.tick / 520)) % 2 ? "l" : "r") : o.rest || "d";
     }
@@ -1358,12 +1444,11 @@ export class Game {
     if (o.off) return false;
     switch (o.name) {
       case "chest": case "hum-chest": return !o.open;
-      case "torch": case "lever": case "mirror": case "crate": case "barrel": case "pot": case "tray": case "paperbird": case "shell": return true;
+      case "torch": case "lever": case "mirror": case "crate": case "barrel": case "pot": case "tray": case "shell": return true;
       case "torch-stand": return !o.lit && !!this.run.torch;
       case "candle": return !!this.place.glim;
       case "odd": return !o.done;
       case "bonfire": return !this.w.flags[`warm${this.stop.id}`];
-      case "plate": return !!this.w.flags.roll && !this.w.flags.bird;
       case "bench": case "steps": case "gatehouse": return !!o.sit && !this.w.flags[`sat${this.stop.id}`];
       case "table": return !!o.soup && !o.used;
       default: return false;
@@ -1372,8 +1457,6 @@ export class Game {
 
   // People with something for you, and not only something to say.
   wants(o) {
-    const f = this.w.flags;
-    if (this.stop.type === "home") return (o.who === "baker" && !f.roll) || (o.who === "pip" && !f.map && !!f.bird) || (o.who === "smith" && !f.bag);
     return o.role === "shop" || (!!o.is && !o.done);
   }
 
@@ -1487,7 +1570,7 @@ export class Game {
   // What they call out as you go by, and whether they've had their turn.
   lines() {
     const { stop } = this;
-    for (const p of Object.values(this.room.floors)) for (const o of [...(stop.type === "home" ? [] : p.people), ...p.things.filter((q) => q.name === "odd")]) {
+    for (const p of Object.values(this.room.floors)) for (const o of [...p.people.filter((q) => stop.type !== "home" && !q.follow), ...p.things.filter((q) => q.name === "odd")]) {
       o.is = this.isFor(o);
       o.say = o.role === "shop" ? E.CAMPS[stop.area].shop[1] : o.is && o.is.hail;
       o.done = !!this.w.flags[this.doneKey(o)];
@@ -1500,7 +1583,6 @@ export class Game {
   // Walking past is enough for them to call out. Once.
   greet() {
     const h = this.hero;
-    if (this.stop.type === "home") { this.morning(); return; }
     if (this.ui.saying) return;
     const o = this.place.people.find((q) => !q.off && !q.greeted && !q.done && q.say && away(q, h) <= 3);
     if (!o) return;
@@ -1517,7 +1599,8 @@ export class Game {
   meet(o) {
     if (o.dance || o.who === "cat") return;
     if (o.who === "goose") { this.shoo(o); return; }
-    if (this.stop.type === "home") { if (!(this.ui.talking && this.tick - this.ui.speech.from < 90)) this.homeTalk(o); return; }
+    if (o.follow) return;
+    if (this.stop.type === "home") { if (!this.ui.speech) this.speak(o, this.stream(`lines/queen${(o.n = (o.n || 0) + 1)}`).pick(S.QUEEN.again)); return; }
     o.greeted = true;
     if (o.role === "shop") this.shop(o);
     else if (!o.done) this.happens(o);
@@ -1594,164 +1677,7 @@ export class Game {
   broke() { if (this.run.coins <= 0 && this.run.deck.some((c) => c.id === "penny")) { this.drop("penny"); this.ui.toast("Not a coin left. The bad penny's gone with them."); } }
   heal(n) { const r = this.run; r.hp = Math.min(r.max, r.hp + n); this.noise("heal"); this.ui.refresh(); this.puff(this.hero.x, this.hero.y, "#f59a9a", 8); }
 
-  /* ---------- home ---------- */
-
-  wake() {
-    const f = this.w.flags;
-    if (this.room.at === "house") { this.hero.dir = "d"; this.ui.banner("Wick"); return; }
-    // You've done this before: straight to her doorstep.
-    f.roll = true;
-    this.hero.held = "roll";
-    this.frames(50).then(() => { if (this.stop.type === "home" && !f.bird) this.birdComes(); });
-  }
-
-  gate() {
-    const f = this.w.flags;
-    this.room.floors.main.exits.forEach((e) => { e.shut = !(f.map && f.bag); });
-    if (f.bird) { const pl = this.room.floors.main.things.find((o) => o.name === "plate"); if (pl) pl.roll = true; }
-  }
-
-  who(id) { return this.room.floors.main.people.find((o) => o.who === id); }
-
-  // Everything that happens in Wick by walking past it.
-  morning() {
-    if (this.room.at !== "main" || this.busy) return;
-    const h = this.hero;
-    const f = this.w.flags;
-    const again = this.past.wokeOnce;
-    const by = (id, n = 2) => { const o = this.who(id); return o && away(o, h) <= n ? o : null; };
-    const old = (id) => { const L = S.REMEMBER[id]; return L && L[(this.past.tries + id.length) % L.length]; };
-    if (!f.roll && by("baker", 2)) {
-      f.roll = true;
-      this.hold("roll", 130);
-      this.speak(this.who("baker"), S.HOME.baker.first);
-      this.noise("pick");
-      this.save();
-      return;
-    }
-    if (!f.roll && !f.called && by("baker", 9)) { f.called = true; this.ui.talk([[this.who("baker"), S.HOME.baker.call]]); return; }
-    const plate = this.place.things.find((o) => o.name === "plate");
-    if (f.roll && !f.bird && plate && away(plate, h) <= 1) { this.birdComes(); return; }
-    if (!f.roll && plate && away(plate, h) <= 1 && !f.empty) { f.empty = true; this.ui.toast(S.HOME.plate); return; }
-    if (f.bird && !f.queen && by("queen", 2)) {
-      f.queen = true;
-      this.hold("bird", 200);
-      if (again && old("queen")) this.ui.talk([[this.who("queen"), S.REMEMBER.queen[0][0]]]);
-      else this.ui.talk(S.HOME.queen.map(([w, t]) => [this.who(w), t]).filter(([o]) => o));
-      this.frames(230).then(() => { const q = this.who("queen"); if (q) { q.dir = "l"; q.turned = this.tick + 400; } }); // she looks at the hill
-      return;
-    }
-    if (!f.smithed && by("smith", 2)) { f.smithed = true; this.speak(this.who("smith"), again ? old("smith") : S.HOME.smith.first); return; }
-    if (again && !f.bakered && by("baker", 2)) { f.bakered = true; this.speak(this.who("baker"), old("baker")); return; }
-    if (f.bird && !f.map && by("pip", 2)) { this.pipGives(); return; }
-    if (!f.osked && by("osk", 2)) { f.osked = true; this.speak(this.who("osk"), this.stream("lines/osk").pick(S.HOME.osk)); }
-  }
-
   hold(what, n) { this.hero.held = what; const h = this.hero; this.frames(n).then(() => { if (h.held === what) h.held = null; }); }
-
-  // It flies into your boot, gets up, and does it again.
-  async birdComes() {
-    const f = this.w.flags;
-    const h = this.hero;
-    this.busy = true;
-    this.halt();
-    const plate = this.place.things.find((o) => o.name === "plate");
-    h.held = null;
-    if (plate) { h.dir = away(plate, h) ? C.dirTo(h, [plate.x, plate.y]) : "u"; plate.roll = true; }
-    this.noise("place");
-    await this.frames(40);
-    const [bx, by] = [h.x * T + 8, h.y * T + 12];
-    for (let n = 0; n < 2; n += 1) {
-      const from = n ? [bx + 26, by - 4] : [bx + 120, by - 90];
-      this.bird = { x: from[0], y: from[1], x0: from[0], y0: from[1], x1: bx + 6, y1: by, age: 0, for: n ? 30 : 90, vx: -1, hop: n ? 14 : 6 };
-      this.noise("bird");
-      await this.frames(this.bird.for);
-      this.noise("tap");
-      this.shake = 4;
-      h.act = "startled";
-      h.since = (this.tick * 1000) / 60;
-      this.puff(h.x, h.y, "#fffaf0", 6);
-      await this.frames(26);
-      h.act = null;
-      h.dir = "d";
-    }
-    this.bird = null;
-    h.held = "bird";
-    this.noise("rustle");
-    await this.frames(20);
-    f.bird = true;
-    await this.fadeTo(16);
-    await this.show("letter", 420, { words: S.LETTER });
-    this.fade = 16;
-    h.held = null;
-    this.busy = false;
-    await this.fadeTo(0);
-    this.save();
-    this.listen();
-  }
-
-  flap() {
-    const b = this.bird;
-    if (!b.for) return;
-    b.age = Math.min(b.for, b.age + 1);
-    const u = b.age / b.for;
-    b.x = b.x0 + (b.x1 - b.x0) * u;
-    b.y = b.y0 + (b.y1 - b.y0) * u * u - Math.sin(u * Math.PI) * b.hop - Math.sin(b.age / 4) * 2;
-  }
-
-  pipGives() {
-    const f = this.w.flags;
-    const pip = this.who("pip");
-    f.map = true;
-    this.gate();
-    this.hold("bird", 120);
-    pip.act = "cheer";
-    this.frames(110).then(() => { pip.act = null; });
-    this.ui.talk(this.past.wokeOnce ? [[pip, S.REMEMBER.pip[this.past.tries % S.REMEMBER.pip.length][0]]] : S.HOME.pip.map(([, t]) => [pip, t]));
-    this.frames(150).then(() => { if (this.stop.type === "home") { this.noise("prize"); this.ui.toast(f.bag ? "Pip's map. The road's open." : "Pip's map. You'll want something to fight with."); this.gate(); this.ui.refresh(); } });
-    this.save();
-  }
-
-  pipSays() {
-    const f = this.w.flags;
-    const E = S.HOME.pipEarly;
-    const pip = this.who("pip");
-    if (!pip) return;
-    if (f.bird && !f.map) { this.pipGives(); return; }
-    if (f.map && f.bag) return;
-    this.speak(pip, [!f.bird ? (f.roll ? E.roll : E.bird) : E.bag]);
-  }
-
-  async homeTalk(o) {
-    const f = this.w.flags;
-    const cycle = (list) => { o.n = (o.n === undefined ? -1 : o.n) + 1; this.speak(o, list[o.n % list.length]); };
-    if (o.who === "smith" && !f.bag) { this.shed(); return; }
-    if (o.who === "baker") { if (!f.roll) this.morning(); else cycle(S.HOME.baker.more); } else if (o.who === "queen") { if (f.bird && !f.queen) this.morning(); else cycle(f.bird ? S.HOME.queenMore : [["Good morning, dear. Mind the slippers."]]); } else if (o.who === "guard") cycle(S.HOME.guardMore);
-    else if (o.who === "smith") cycle(S.HOME.smith.more);
-    else if (o.who === "osk") cycle(S.HOME.osk);
-    else if (o.who === "pip") { if (f.map) cycle(S.HOME.pipMore); else this.pipSays(); }
-  }
-
-  // Three things on the wall. Take one, and a card with it.
-  async shed() {
-    const f = this.w.flags;
-    if (f.bag) { this.ui.toast("Two hooks left. One's enough."); return; }
-    const old = this.run;
-    const bag = await this.away(() => Fights.pickBag(old.seed));
-    if (!bag) return;
-    const fresh = Run.beginRun({ seed: old.seed, mode: old.mode, who: old.who, bag, neck: old.neck });
-    fresh.w = old.w;
-    this.run = fresh;
-    f.bag = bag;
-    Log.begin(fresh);
-    Log.say(`road: ${this.road.legs.map((l) => `${l.area} (${FOES[l.boss] ? FOES[l.boss].name : "?"})`).join(", ")}${this.road.odd ? `, ${this.road.odd}` : ""}`);
-    await this.away(() => Fights.offer(fresh, { name: "home" }));
-    this.gate();
-    this.noise("prize");
-    this.ui.toast(f.map ? "That'll do. The road's open." : f.bird ? "That'll do. Pip's on the wall by the road." : "That'll do.");
-    this.ui.refresh();
-    this.save();
-  }
 
   /* ---------- things to do ---------- */
 
@@ -1767,7 +1693,7 @@ export class Game {
     const f = C.foeAt(p, x, y);
     if (f && !f.boss) return { word: "jump out", fn: () => this.strike(f) };
     const o = C.personAt(p, x, y);
-    if (o && this.wants(o)) return { word: o.who === "smith" ? "pack" : o.role === "shop" ? "shop" : "talk", fn: () => this.meet(o) };
+    if (o && this.wants(o)) return { word: o.role === "shop" ? "shop" : "talk", fn: () => this.meet(o) };
     const t = C.thingAt(p, x, y) || C.thingAt(p, h.x, h.y);
     if (t) { const word = this.wordFor(t); if (word) return { word, fn: () => this.use(t) }; }
     if (this.riding) return { word: "climb out", fn: () => this.getOut(h.x, h.y - 2) };
@@ -1777,7 +1703,7 @@ export class Game {
     return null;
   }
 
-  act() { const o = this.offer(); if (this.ui.speech && !this.ui.open && this.tick - this.ui.speech.from > 20) this.ui.nextLine(); else if (o) o.fn(); else if (this.cut && this.cut.age > 40 && this.cut.done) this.cut.done(); }
+  act() { const o = this.offer(); if (this.ui.speech && !this.ui.open && this.tick - this.ui.speech.from > 20) this.ui.nextLine(); else if (o) o.fn(); else if (this.cut) this.turnOver(); }
 
   wordFor(o) {
     if (!this.uses(o)) return null;
@@ -1801,7 +1727,6 @@ export class Game {
   tread(o) {
     if (o.name === "shell") { o.off = true; this.puff(o.x, o.y, "#ffe9f0", 8); if (o.what === "bottle") { this.noise("pick"); this.ui.toast(S.SURF.bottle[(this.w.bottles = (this.w.bottles || 0) + 1) % S.SURF.bottle.length]); this.coins(4); } else { this.coins(2); this.tip("shell"); } }
     else if (o.name === "tray" && !this.tray) { o.off = true; this.tray = true; this.hero.held = "tray"; this.noise("pick"); this.ui.toast(S.FINDS.tray); } else if (o.name === "torch") this.takeTorch(o);
-    else if (o.name === "paperbird") { o.off = true; this.w.birds += 1; this.coins(8); this.noise("rustle"); this.hold("bird", 90); this.ui.letter([S.DRAFT[(this.stream("lines/draft").int(5) + this.w.birds) % S.DRAFT.length]], () => this.save(), { small: true, note: S.BIRD[Math.min(1, this.w.birds - 1)] }); }
   }
 
   use(o) {
@@ -1906,12 +1831,17 @@ export class Game {
     }
     const left = this.place.things.filter((t) => t.name === "torch-stand" && !t.lit).length;
     if (this.place.opened) { this.save(); return; }
+    // Some want lighting in order: the dots over each one say which.
+    if (this.place.order) {
+      const all = this.place.things.filter((t) => t.name === "torch-stand");
+      if (all.some((t) => !t.lit && t.nth < o.nth)) { this.frames(26).then(() => { for (const t of all) { if (t.lit) this.puff(t.x, t.y - 1, "#8c86b0", 8); t.lit = false; } this.noise("no"); this.ui.toast("Out they go. One dot first, then two."); this.shine(); }); return; }
+    }
     if (left) this.ui.toast(left === 1 ? "One more, somewhere." : `${left} more, somewhere.`);
     else this.opens();
     this.save();
   }
 
-  opens() { this.place.opened = true; this.frames(20).then(() => { this.noise("gateup"); this.noise("solved"); this.shake = 14; this.ui.toast("Something heavy slides open."); this.save(); }); }
+  opens() { this.place.opened = true; if (this.place.gated) this.place.exits.forEach((e) => { e.shut = false; }); this.frames(20).then(() => { this.noise("gateup"); this.noise("solved"); this.shake = 14; this.ui.toast("Something heavy slides open."); this.save(); }); }
 
   turn(o) {
     o.turn = o.turn === "/" ? "\\" : "/";

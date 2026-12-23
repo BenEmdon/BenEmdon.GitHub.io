@@ -133,21 +133,26 @@ export class UI {
   // Whatever's been waiting for a quiet moment.
   nextUp() { if (this.later && this.later.length && !this.saying) this.toast(this.later.shift()); }
 
-  banner(name, line = "") {
+  // line is one line or a few. A chapter's stays up longer.
+  banner(name, line = "", chapter = false) {
+    if (Array.isArray(line)) { const [over, ...rest] = line; line = rest.join(" "); this.over1 = over; } else this.over1 = "";
     this.unsay();
-    this.el.banner.innerHTML = `<strong>${esc(name)}</strong>${line ? `<span>${esc(line)}</span>` : ""}${this.along ? this.roadBar() : ""}`;
+    this.el.banner.classList.toggle("is-chapter", chapter);
+    this.el.banner.innerHTML = `${this.over1 ? `<em>${esc(this.over1)}</em>` : ""}<strong>${esc(name)}</strong>${line ? `<span>${esc(line)}</span>` : ""}${this.along ? this.roadBar() : ""}`;
     this.along = false;
     this.el.banner.hidden = false;
     this.speakUp(`${name}. ${line}`);
     clearTimeout(this.bannerTimer);
-    this.bannerTimer = setTimeout(() => { this.el.banner.hidden = true; this.nextUp(); }, line ? 3200 : 1700);
+    this.bannerTimer = setTimeout(() => { this.el.banner.hidden = true; this.nextUp(); }, chapter ? 4600 : line ? 3200 : 1700);
   }
 
-  // How far along the road you are: a dot for every stop, and the tower.
+  // How far along the road you are: a dot for every stop, a gap for every
+  // chapter, a square for a temple, a little fire for a camp, and the tower.
   roadBar() {
     const { road, stop } = this.game;
     const n = road.rows.length;
-    return `<i class="dw-road" role="img" aria-label="${stop.row} of ${n - 1} stops along the road">${road.rows.map(([s], i) => `<b class="${i < stop.row ? "is-done" : i === stop.row ? "is-here" : ""}${i && s.area !== road.rows[i - 1][0].area ? " is-new" : ""}"></b>`).join("")}<em></em></i>`;
+    const kind = (o) => (o.type === "lair" ? " is-boss" : o.type === "town" ? " is-camp" : o.temple ? " is-temple" : "");
+    return `<i class="dw-road" role="img" aria-label="${stop.row} of ${n - 1} stops along the road">${road.rows.map(([o], i) => `${i && o.chapter === 6 && road.rows[i - 1][0].chapter === 5 ? "<em></em>" : ""}<b class="${i < stop.row ? "is-done" : i === stop.row ? "is-here" : ""}${kind(o)}${i && o.chapter !== road.rows[i - 1][0].chapter ? " is-new" : ""}"></b>`).join("")}</i>`;
   }
 
   flash(text) {
@@ -200,10 +205,18 @@ export class UI {
     if (word !== this.word) { this.word = word; this.el.prompt.hidden = !word; this.el.prompt.textContent = word; }
     this.signs();
     if (g.cut) {
-      const w = g.cut.words;
+      const page = g.cut.panels;
+      const w = page ? null : g.cut.words;
+      if (page && this.said !== g.cut.panel && g.cut.age > 6) {
+        this.said = g.cut.panel;
+        const { words, says } = page[g.cut.panel - 1];
+        this.el.words.hidden = !words && !says;
+        this.el.words.innerHTML = words ? `<span>${esc(words)}</span>` : says ? `<b>${esc(S.NAMES[says[0]] || "")}</b><span>${esc(says[1])}</span>` : "";
+        if (words || says) this.speakUp(words || says[1]);
+      }
       const each = w && w.length > 2 ? 116 : 90;
       const n = w ? Math.min(w.length, Math.floor((g.cut.age - 40) / each) + 1) : 0;
-      if (n !== this.said) { this.said = n; this.el.words.hidden = n < 1; if (n > 0) { this.el.words.innerHTML = w.slice(w.length > 2 ? n - 1 : 0, n).map((t) => `<span>${esc(t)}</span>`).join(""); this.speakUp(w[n - 1]); } }
+      if (!page && n !== this.said) { this.said = n; this.el.words.hidden = n < 1; if (n > 0) { this.el.words.innerHTML = w.slice(w.length > 2 ? n - 1 : 0, n).map((t) => `<span>${esc(t)}</span>`).join(""); this.speakUp(w[n - 1]); } }
     } else { this.said = -1; if (!this.el.words.hidden) this.el.words.hidden = true; if (!this.el.titled.hidden) this.el.titled.hidden = true; }
   }
 
@@ -274,7 +287,7 @@ export class UI {
     await g.away(() => Fights.bag(g.run));
   }
 
-  // Pip's map, except for the bits he made up. After the torch, his
+  // The road, except for the bits he made up. After the torch, his
   // scribble's somewhere else every time you look.
   showMap() {
     const g = this.game;
@@ -288,7 +301,7 @@ export class UI {
       const known = n <= at + 1 || n === all.length - 1;
       return `<li class="${n === at ? "is-here" : n < at ? "is-done" : ""}"><i class="dw-dot dw-dot--${s.area}"></i><b>${known ? esc(PLACES[s.area].name) : "?"}</b>${n === at ? "<em>you</em>" : ""}${g.run.lamps.includes(s.area) ? '<em class="is-lit">lit</em>' : ""}${n === him && n !== at ? `<canvas class="dw-him" width="23" height="15" data-him aria-label="a scribble"></canvas>` : ""}</li>`;
     }).join("");
-    this.sheet(`<div class="dw-map k-box k-cream"><h2>Pip's map</h2><ol>${rows}</ol><p>${esc(HOUR_WORD[g.stop.hour] ? `It's ${HOUR_WORD[g.stop.hour]}. ` : "")}${esc(ODD[g.road.odd].name)}. ${esc(ODD[g.road.odd].line)}</p><button type="button" class="lf-btn lf-btn--sm" data-act="0" data-first>fold it up</button></div>`, () => this.shut(), "is-paper");
+    this.sheet(`<div class="dw-map k-box k-cream"><h2>The road</h2><ol>${rows}</ol><p>${esc(HOUR_WORD[g.stop.hour] ? `It's ${HOUR_WORD[g.stop.hour]}. ` : "")}${esc(g.road.odd ? `${ODD[g.road.odd].name}. ${ODD[g.road.odd].line}` : "")}</p><button type="button" class="lf-btn lf-btn--sm" data-act="0" data-first>fold it up</button></div>`, () => this.shut(), "is-paper");
     this.acts = [() => this.shut()];
     g.noise("rustle");
   }
@@ -309,7 +322,7 @@ export class UI {
     this.root.classList.add("is-titled");
     const first = !past.tries;
     this.sheet(`<h1 class="sr-only">The Long Road to Dawnspire</h1>
-      <div class="dw-list">${saved ? `<button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>Carry on <small>${esc(PLACES[(saved.run.road.steps[saved.run.step] || {}).area || "wick"].name)}, ${saved.run.hp} HP</small></button>` : ""}<button type="button" class="lf-btn ${saved ? "" : "lf-btn--go"}" data-act="1" ${saved ? "" : "data-first"}>${first ? "Get up" : "A new morning"}</button></div>
+      <div class="dw-list">${saved ? `<button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>Carry on <small>${esc(PLACES[(saved.run.road.steps[saved.run.step] || {}).area || "wick"].name)}, ${saved.run.hp} HP</small></button>` : ""}<button type="button" class="lf-btn ${saved ? "" : "lf-btn--go"}" data-act="1" ${saved ? "" : "data-first"}>${first ? "Set off" : "New run"}</button></div>
       <a class="dw-home" href="./">&larr; the rest of the site</a>`, null, "is-title");
     this.root.querySelector("[data-version]").textContent = `v${VERSION}`;
     this.root.classList.add("is-titled");
@@ -320,12 +333,12 @@ export class UI {
     const seed = new URLSearchParams(window.location.search).get("seed") || "";
     const word = this.seedWord ?? seed;
     const draw = () => {
-      this.sheet(`<h2>Who's getting up?</h2>
+      this.sheet(`<h2>Who's going?</h2>
         <div class="dw-pair" role="radiogroup" aria-label="Him or her">${["her", "him"].map((w, i) => `<button type="button" role="radio" aria-checked="${pick.who === w}" class="dw-who k-box k-${pick.who === w ? "sun" : "night"}" data-act="${i}"><canvas data-look="fight/hero-${w}"${i ? "" : " data-flip"} data-neck="${pick.neck}"></canvas><b>${w === "her" ? "Her" : "Him"}</b></button>`).join("")}</div>
         <div class="dw-necks" role="radiogroup" aria-label="Neckerchief">${NECKS.map(([c, n], i) => `<button type="button" role="radio" aria-checked="${pick.neck === c}" aria-label="${n}" title="${n}" class="${pick.neck === c ? "is-on" : ""}" style="--c:${c}" data-act="${i + 2}"></button>`).join("")}</div>
         <p class="dw-level">Level <b>${past.level}</b>${past.level > 1 ? ` <button type="button" class="dw-again" data-act="11">${this.sure ? "Sure? Tap again" : "Start from level 1"}</button>` : ""}</p>
         <label class="dw-seed"><span>Same road as a friend? Type their word.</span><input type="text" maxlength="22" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="or leave it" value="${esc(this.seedWord ?? word)}" data-seed /></label>
-        <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="10" data-first>Good morning</button></div>
+        <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="10" data-first>Choose a bag</button></div>
         <p class="dw-level"><button type="button" class="dw-again" data-act="9" aria-pressed="${pick.mode === "story"}">${pick.mode === "story" ? "Story mode is on: they have half the HP, and you can't stay down" : "Just looking round? Story mode"}</button></p>`, null, "is-who");
       const input = this.el.sheetin.querySelector("[data-seed]");
       input.addEventListener("input", () => { this.seedWord = input.value; });
@@ -343,14 +356,15 @@ export class UI {
     const s = o.stats;
     const mins = Math.max(1, Math.round(s.ticks / 3600));
     const link = `${window.location.origin}${window.location.pathname}?seed=${encodeURIComponent(o.word)}`;
-    const rows = [...(lost && o.fell && o.fell.length ? [["What got you", o.fell.map((id) => F.nameOf(id)).join(" and ")]] : []), ["Got as far as", lost ? o.where : o.area], ["Fights", s.fights], ["Times seen", s.seen], ["Fires lit", o.lamps], ["People helped", s.met || 0], ["Minutes", mins]];
+    const rows = [...(lost && o.fell && o.fell.length ? [["What got you", o.fell.map((id) => F.nameOf(id)).join(" and ")]] : []), ["Got as far as", lost ? `${o.chapter ? `${o.chapter}, ` : ""}${o.where}` : o.area], ["Fights", s.fights], ["Times seen", s.seen], ["Fires lit", o.lamps], ["People helped", s.met || 0], ["Minutes", mins]];
     this.sheet(`<h2>${lost ? esc(o.wake) : E.name}</h2>${lost ? "" : E.lines.map((l) => `<p>${esc(l)}</p>`).join("")}
       ${F.levelBar(o.won)}
       <dl class="dw-stats">${rows.map(([k, v]) => `<div class="k-box k-night"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
-      <p class="dw-hint">This road's word is <b>${esc(o.word)}</b>. ${esc(o.odd)}, that day.</p>
-      <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>${lost ? "Get up" : "A new morning"}</button><button type="button" class="lf-btn" data-act="1">Same road again</button><button type="button" class="lf-btn lf-btn--quiet" data-act="2">Copy a link to it</button><button type="button" class="lf-btn lf-btn--quiet" data-act="3">Copy log</button></div>`, null, "is-over");
+      <p class="dw-hint">This road's word is <b>${esc(o.word)}</b>.${o.odd ? ` ${esc(o.odd)}, that day.` : ""}</p>
+      <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>${lost ? "Try again" : "New run"}</button><button type="button" class="lf-btn" data-act="1">Same road again</button><button type="button" class="lf-btn lf-btn--quiet" data-act="2">Copy a link to it</button><button type="button" class="lf-btn lf-btn--quiet" data-act="3">Copy log</button><button type="button" class="lf-btn lf-btn--quiet" data-act="4">Title</button></div>`, null, "is-over");
     const g = this.game;
-    this.acts = [() => { this.shut(); g.title(); }, () => { this.shut(); g.begin({ who: g.past.who, neck: g.past.neck, mode: o.mode, seed: o.word }); }, (b) => { const said = () => { b.textContent = "Copied"; }; if (navigator.clipboard) navigator.clipboard.writeText(link).then(said, () => { b.textContent = link; }); else b.textContent = link; }, () => Log.open()];
+    // One tap and you're choosing a bag again.
+    this.acts = [() => { this.shut(); g.begin({ who: g.past.who, neck: g.past.neck, mode: o.mode, seed: "" }); }, () => { this.shut(); g.begin({ who: g.past.who, neck: g.past.neck, mode: o.mode, seed: o.word }); }, (b) => { const said = () => { b.textContent = "Copied"; }; if (navigator.clipboard) navigator.clipboard.writeText(link).then(said, () => { b.textContent = link; }); else b.textContent = link; }, () => Log.open(), () => { this.shut(); g.title(); }];
     F.fillBar(this.el.sheetin, o.won);
     this.speakUp(lost ? o.wake : E.name);
   }
