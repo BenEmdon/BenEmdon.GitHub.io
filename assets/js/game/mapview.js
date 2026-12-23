@@ -158,7 +158,12 @@ export class MapView {
 
   // Paint it before anybody's looking, so walking in doesn't stutter.
   ready(p, now = false) {
-    const dry = Promise.all([Look.prepare(this.room(p), now), p.tide ? Look.prepare(this.room(p, true), now) : null]).then(() => this.fallen(p, now));
+    const dry = Promise.all([Look.prepare(this.room(p), now), p.tide ? Look.prepare(this.room(p, true), now) : null]).then(async () => {
+      const breath = () => new Promise((r) => { setTimeout(r, now ? 0 : 40); });
+      // What's laid over a temple, and the leaf shade, before anybody's there to wait for them.
+      if (San.isTemple(p.look)) { await breath(); San.laid(p, { PX, PY }); } else if (["wick", "forest", "field"].includes(p.look)) for (const n of [0, 1, 2, 3]) if (!dapples[n]) { await breath(); dapple(n); }
+      return this.fallen(p, now);
+    });
     if (!p.tide || !p.tide.surf || p.floods) return dry;
     // The edge of the sea has four pictures. One at a time, with a breath between.
     return dry.then(async () => { for (const at of LAPS) { if (!p.seen || !p.seen2) return; this.flood(p, at); await new Promise((r) => { setTimeout(r, now ? 0 : 60); }); } });
