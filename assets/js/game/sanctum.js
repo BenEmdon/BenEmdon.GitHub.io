@@ -7,13 +7,14 @@
   All of it's laid once for a room and kept. Nothing here is in your way:
   it's on the walls, or it's flat, or it's a pillar the map already had.
 */
+import { spare } from "./slack.js?v=k3";
 import { bayer } from "./places.js?v=k3";
 import { T } from "./castle.js?v=k3";
 import { chance as grain } from "./touch.js?v=k3";
 
 const make = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const kept = new Map();
-const once = (key, f) => { if (!kept.has(key)) { if (kept.size > 40) kept.delete(kept.keys().next().value); kept.set(key, f()); } return kept.get(key); };
+const once = (key, f) => { if (!kept.has(key)) { spare(); if (kept.size > 40) kept.delete(kept.keys().next().value); kept.set(key, f()); } return kept.get(key); };
 export const isTemple = (look) => String(look).startsWith("temple-");
 
 // Slabs up the middle: a pale face, a lit top edge, a shade, the joint, and what's cut into some of them.

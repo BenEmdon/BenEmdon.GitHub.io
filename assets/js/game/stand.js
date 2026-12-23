@@ -7,6 +7,7 @@
   and can go once nothing calls it.
 */
 
+import { spare } from "./slack.js?v=k3";
 import { Surface, tables } from "./pixels.js?v=k3";
 import * as G from "./grounds.js?v=k3";
 import { draw as beast, drawPal, DRAW } from "./beasts.js?v=k3";
@@ -15,7 +16,7 @@ const OLD = { wick: "kingdom", cave: "cellars", ruins: "cellars", inside: "halls
 const lookOf = (id) => OLD[id] || id;
 
 const shelf = new Map();
-const kept = (key, fn) => { let s = shelf.get(key); if (!s) { s = fn(); shelf.set(key, s); if (shelf.size > 700) shelf.delete(shelf.keys().next().value); } return s; };
+const kept = (key, fn) => { let s = shelf.get(key); if (!s) { spare(); s = fn(); shelf.set(key, s); if (shelf.size > 700) shelf.delete(shelf.keys().next().value); } return s; };
 
 // A surface of palette numbers into a canvas.
 function inked(s, look) {

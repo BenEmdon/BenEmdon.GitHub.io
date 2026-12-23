@@ -4,6 +4,7 @@
   up the middle to the stairs, doorways off to the side, long tables and potted ferns you can stand behind.
   Everything here has a job or it isn't here.
 */
+import { spare } from "./slack.js?v=k3";
 import { bayer } from "./places.js?v=k3";
 import { T } from "./castle.js?v=k3";
 import { chance as grain } from "./touch.js?v=k3";
@@ -11,7 +12,7 @@ import { isTemple, laid } from "./sanctum.js?v=k3";
 
 const make = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const kept = new Map();
-const once = (key, f) => { if (!kept.has(key)) { if (kept.size > 60) kept.delete(kept.keys().next().value); kept.set(key, f()); } return kept.get(key); };
+const once = (key, f) => { if (!kept.has(key)) { spare(); if (kept.size > 60) kept.delete(kept.keys().next().value); kept.set(key, f()); } return kept.get(key); };
 const rows = (R, I) => { const c = make(Math.max(...R.map((r) => r.length)), R.length), x = c.getContext("2d"); R.forEach((r, j) => [...r].forEach((k, i) => { if (I[k]) { x.fillStyle = I[k]; x.fillRect(i, j, 1, 1); } })); return c; };
 
 // Bricks, a cornice along the top and panels along the bottom.

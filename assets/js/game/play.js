@@ -475,6 +475,12 @@ export class Game {
     this.view.ready(o.value.floors.main);
   }
 
+  // The next room, drawn where nobody sees it, whenever you're not in a hurry.
+  practise() {
+    const p = [...Object.values(this.room.floors), ...(this.ahead ? [...this.ahead.values()].map((r) => r.floors.main) : [])].find((q) => q !== this.place && !q.practised && q.seen && q.seen._look);
+    if (p && this.view.rehearse(this, p, 3)) Object.defineProperty(p, "practised", { value: true, enumerable: false, writable: true, configurable: true });
+  }
+
   // Loud Shoes wear out once you've crept past three of them.
   past3(p) {
     const n = p.foes.filter((f) => !f.gone && !f.watcher && !f.boss && f.state !== "lurk").length;
@@ -1328,7 +1334,7 @@ export class Game {
     const p = this.place;
     this.idle = this.hero.go > 0 ? 0 : (this.idle || 0) + 1;
     if (this.tick - (this.looked || 0) >= 24) { this.looked = this.tick; this.lookAhead(); }
-    if (this.making) this.make();
+    if (this.making) this.make(); else if (this.tick % 3 === 0 && !this.busy && this.view.rehearse) this.practise();
     if (p.glim) p.torchAt = this.run.torchUp ? [this.hero.x, this.hero.y] : null;
     if (p.chimes && this.tick % 96 === 0) this.ring(p);
     if (p.glim && this.tick % 40 === 0) this.relight(p);
