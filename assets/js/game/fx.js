@@ -6,6 +6,7 @@
 */
 
 import { IDX, bayer, grain } from "./pixels.js?v=k3";
+import { puff } from "./dots.js?v=k3";
 
 // Brightest first.
 export const HUES = {
@@ -78,12 +79,40 @@ const BOOM = {
   shadow(buf, e, t, k, K) { for (let i = -1; i <= 1; i += 1) { const a = Math.min(1, Math.max(0, t * 4 - (i + 1) * 0.3)); const b = Math.min(1, Math.max(0, t * 3 - 1.4)); if (b >= 1) continue; const x = e.x + i * 13 * k; const d = 32 * k; for (const [z, keys] of [[9 * k, ["ink", "ink", "purple2"]], [3 * k, ["ink", K[2], "ink"]]]) slash(buf, x + d * 0.5, e.y - d, x - d * 0.5, e.y + d, z, keys, b, a); } for (let i = 0; i < 16; i += 1) { const u = (t + r(i, e.seed)) % 1; const a = r(i, e.seed + 1) * TAU + u * 2; const d = (1 - u) * 40 * k; buf.rect(Math.round(e.x + Math.cos(a) * d), Math.round(e.y + Math.sin(a) * d * 0.8), 2, 2, i % 2 ? "ink" : K[2]); } },
 };
 
+for (const [now, was] of [["crush", "stone"], ["pierce", "steel"], ["ice", "frost"], ["lightning", "storm"], ["dark", "shadow"], ["growth", "root"]]) BOOM[now] ||= BOOM[was];
+
+// What hangs about afterwards: smoke off a fire, dust off a stone, cold off
+// the ice, spores off anything that grew. Thick at first, and then it's dots,
+// and then it's nothing. [colours, how far up, how wide it spreads, from when, where from]
+const AFTER = {
+  fire: [["shade3", "shade2", "stone2"], 46, 16, 0.3, 4], crush: [["paper2", "paper1", "paper3"], 12, 40, 0.24, 26], ice: [["ice4", "ice3", "ice2"], -4, 46, 0.12, 26],
+  growth: [["leaf4", "leaf3", "moss3"], 26, 34, 0.4, 14], lightning: [["purple2", "shade3", "purple1"], 30, 14, 0.35, 6], dark: [["purple1", "ink", "shade1"], 20, 34, 0.1, 6],
+};
+function after(buf, e, t, k) {
+  const a = AFTER[e.type === "stone" ? "crush" : e.type === "frost" ? "ice" : e.type === "root" ? "growth" : e.type === "shadow" ? "dark" : e.type];
+  if (!a || t < a[3]) return;
+  const u = (t - a[3]) / (1 - a[3]);
+  const out = 1 - (1 - u) ** 2;
+  for (let i = 0; i < 7; i += 1) { const side = (i - 3) / 3; puff(buf, e.x + side * a[2] * k * (0.35 + out * 0.8) + Math.sin(u * 5 + i * 2) * 3, e.y + a[4] * k - out * a[1] * k * (0.5 + r(i, e.seed + 4) * 0.8), (8 + r(i, e.seed + 5) * 7) * k * (0.6 + out * 0.6), a[0][i % 3], (1 - u) * 0.95); }
+}
+// The light off it, on the air round it: brightest colour in the middle, and gone at the edge.
+function halo(buf, e, t, k, K) {
+  const v = Math.sin(Math.min(1, t * 1.9 + 0.12) * Math.PI) * 0.5;
+  if (v <= 0.03) return;
+  const R = (34 + t * 26) * k;
+  puff(buf, e.x, e.y, R * 1.35, K[3], v * 0.8, 0.9);
+  puff(buf, e.x, e.y, R, K[2], v, 0.9);
+  puff(buf, e.x, e.y, R * 0.55, K[1], v, 0.9);
+}
+
 // e: { x, y, type, big, age, for, seed }
 export function boom(view, e, tick) {
   const t = e.age / e.for;
   if (t < 0) return;
   const k = e.k * (e.big ? 1.35 : e.small ? 0.7 : 1);
   const K = HUES[e.type] || HUES.plain;
+  halo(view.buf, e, t, k, K);
+  after(view.buf, e, t, k);
   if (e.big && t < 0.6) ring(view.buf, e.x, e.y, t * 90 * k, K[0], 70, 0.75);
   (BOOM[e.type] || BOOM.plain)(view.buf, e, t, k, K);
   if (t < 0.7) view.light(e.x, e.y, (70 - t * 40) * k, 1.2);
@@ -138,5 +167,98 @@ export const ULTS = {
     const u = (t - 0.56) / 0.44;
     view.lum.fill(2);
     for (let y = 0; y < buf.h; y += 1) for (let x = 0; x < buf.w; x += 1) { const d = Math.hypot(x - f.x, y - f.mid) / buf.w; const a = Math.atan2(y - f.mid, x - f.x) * 7; const n = Math.floor(a); const w = grain(n, 3, 9) + (grain(n + 1, 3, 9) - grain(n, 3, 9)) * (a - n); const b = bayer(x, y) / 16; const v = u * 2.6 - d * (0.8 + w * 0.7) + Math.sin(d * 34 - tick / 1.7 + w * 9) * 0.05; const z = v > 0 ? 1.5 - u * 1.3 - Math.max(0, v - 1) : 0; if (z > b) { const c = v * 3.1 + b * 0.9 - 0.4; buf.px[y * buf.w + x] = IDX[c < 0.4 ? "ember0" : c < 0.9 ? "ember1" : c < 1.7 ? "ember2" : c < 2.8 ? "ember3" : "ember4"]; } }
+  },
+  // Sits Down. The sky goes green, and then it lands.
+  pondman({ buf }, t, tick) {
+    const { w, h } = buf;
+    const down = t < 0.46 ? (t / 0.46) ** 3 : t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+    const y0 = -30 + down * h * 1.06 + (t > 0.46 && t < 0.6 ? Math.sin(t * 90) * 2 : 0);
+    // the shadow it throws, before it gets here
+    if (t < 0.46) for (let y = Math.floor(h * 0.6); y < h; y += 1) for (let x = 0; x < w; x += 1) { const d = Math.hypot((x - w / 2) / (w * (0.2 + down * 0.6)), (y - h * 0.86) / (h * (0.05 + down * 0.2))); if ((1 - d) * (0.5 + down) * 16 > bayer(x, y)) buf.px[y * w + x] = IDX.shade0; }
+    for (let x = 0; x < w; x += 1) {
+      const u = (x / w - 0.5) * 2;
+      const hang = y0 - u * u * h * 0.3 + Math.sin(x / 9) * 3 + Math.sin(x / 3.3 + 2) * 2;
+      const drip = r(Math.floor(x / 5), 3) * 26 * (0.5 + 0.5 * Math.sin(x / 1.6));
+      for (let y = 0; y < Math.min(h, hang + drip); y += 1) { const d = hang + drip - y; const v = y / h + (bayer(x, y) - 7.5) / 34 + Math.sin(x / 7 + y / 11) * 0.07; buf.px[y * w + x] = IDX[d < 1.5 ? "ink" : d < 5 ? "leaf1" : v > 0.72 ? "moss1" : v > 0.45 ? "leaf2" : v > 0.2 ? "leaf3" : "moss3"]; }
+    }
+    if (t > 0.46) { const u = (t - 0.46) / 0.54; for (let i = 0; i < 14; i += 1) { const side = i % 2 ? 1 : -1; puff(buf, w / 2 + side * (r(i, 1) * w * 0.3 + u * w * 0.5), h - 8 - r(i, 2) * 16 - u * 26, 12 + r(i, 4) * 12 + u * 8, ["paper2", "paper1", "paper3"][i % 3], (1 - u) * 1.1); } }
+    void tick;
+  },
+  // The Last Chapter. The page turns, and you're on it.
+  bookwyrm({ buf }, t, tick) {
+    const { w, h } = buf;
+    for (let i = 0; i < 40; i += 1) { const u = (t * 2.2 + r(i, 1)) % 1; const x = Math.round(w * (1.1 - u * 1.3) + Math.sin(u * 9 + i) * 10); const y = Math.round(h * r(i, 2) + Math.sin(u * 7 + i * 2) * 16); const z = 5 + (i % 4) * 2; if (t > 0.72) continue; buf.rect(x - 1, y - 1, z + 2, z + 4, "ink"); buf.rect(x, y, z, z + 2, i % 3 ? "paper4" : "paper3"); for (let k = 2; k < z; k += 2) buf.rect(x + 1, y + k, z - 2 - (k % 3), 1, "paper1"); }
+    if (t < 0.3) return;
+    const u = Math.min(1, (t - 0.3) / 0.3);
+    const edge = w * (1.15 - u * 1.3);
+    const out = Math.max(0, (t - 0.8) * 5);
+    for (let y = 0; y < h; y += 1) {
+      const lean = edge + Math.sin((y / h) * Math.PI) * 16 * (1 - u) - (y / h) * 18 * (1 - u);
+      for (let x = Math.max(0, Math.floor(lean)); x < w; x += 1) {
+        if (bayer(x, y) < out * 16) continue;
+        const d = x - lean;
+        const row = y % 11; const line = Math.floor(y / 11);
+        const words = row > 3 && row < 7 && x > 12 && x < w - 12 - r(line, 7) * w * 0.4 && grain(Math.floor(x / 2), line, 21) > 0.3 && grain(Math.floor(x / 9), line, 22) > 0.16;
+        // the ink comes in as it's written, left to right, line by line
+        const wrote = (t - 0.56) * 5 * h > y;
+        buf.px[y * w + x] = IDX[u < 1 && d < 2 ? "ink" : u < 1 && d < 16 && bayer(x, y) > d ? "paper1" : words && wrote ? "ink" : bayer(x, y) < 2 + (y / h) * 4 ? "paper3" : "paper4"];
+      }
+    }
+    void tick;
+  },
+  // And That Was You. He reads the light out of the picture, and then you.
+  gloam(view, t, tick, m) {
+    const { buf } = view; const { w, h } = buf;
+    const f = m.foes.find((o) => o.id === "gloam") || { x: w * 0.7, mid: h * 0.4 };
+    const lines = 1 - Math.max(0, t - 0.78) / 0.22;
+    for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+      const d = Math.hypot(x - f.x, (y - f.mid) * 1.1); const a = Math.atan2(y - f.mid, x - f.x);
+      // rings of dark, closing on him
+      const v = Math.sin(d / 9 + t * 34 + Math.sin(a * 5) * 0.5) * 0.5 + 0.5;
+      const all = Math.min(1, t * 2.4) * lines;
+      const z = (v * 0.75 + (d / w) * 0.9 - 0.18) * all;
+      if (z > (bayer(x, y) + 0.5) / 16) buf.px[y * w + x] = IDX[v > 0.8 ? "purple0" : "shade0"]; else if (all > 0.5 && z > (bayer(x, y) + 0.5) / 16 - 0.13) buf.px[y * w + x] = IDX.purple2;
+    }
+    for (let i = 0; i < 46; i += 1) { const u = (t * 2.4 + r(i, 1)) % 1; const a = r(i, 2) * TAU + u * 3.4; const d = (1 - u) * w * 0.8; const x = Math.round(f.x + Math.cos(a) * d); const y = Math.round(f.mid + Math.sin(a) * d * 0.8); if (t < 0.6) buf.rect(x, y, u > 0.7 ? 1 : 2, u > 0.7 ? 1 : 2, i % 3 ? "gold4" : "glow4"); }
+    // and where you were, a hole in the shape of nobody much
+    if (t > 0.46 && t < 0.86) { const [x, y] = [m.hx || 20, m.hy || h - 30]; const q = Math.min(1, (t - 0.46) * 6); puff(buf, x, y - 18, 26 * q, "purple3", 0.9); buf.oval(Math.round(x), Math.round(y - 30), 7 * q, 8 * q, "ink"); for (let j = 0; j < 24 * q; j += 1) { const half = 5 + j * 0.28; for (let i = -half; i <= half; i += 1) if (bayer(Math.round(x + i), j) > j * 0.5 - 3) buf.set(Math.round(x + i), Math.round(y - 24 + j), "ink"); } }
+    void tick;
+  },
+  // Horns. Up through the bottom of the picture, both of them.
+  horns({ buf }, t, tick) {
+    const { w, h } = buf;
+    const up = t < 0.36 ? (t / 0.36) ** 2 * 0.3 : t < 0.5 ? 0.3 + ((t - 0.36) / 0.14) * 0.75 : t < 0.78 ? 1.05 : 1.05 - ((t - 0.78) / 0.22) * 1.2;
+    wash(buf, "red0", Math.min(7, t * 22) * Math.min(1, (1 - t) * 5));
+    for (const side of [-1, 1]) for (let j = 0; j < h * 1.05 * up; j += 1) {
+      const v = j / (h * 1.05); const y = Math.round(h - 1 - (h * 1.05 * up - (h * 1.05 * up - j)));
+      const tip = Math.max(0, 1 - j / (h * 1.05 * up)); const half = Math.max(1, 17 * tip ** 0.75);
+      const x = w / 2 + side * (w * 0.2 + Math.sin(v * Math.PI * 0.9) * w * 0.2 - v * w * 0.1);
+      const rib = Math.floor((j + h * 1.05 * (1.05 - up)) / 7) % 2;
+      for (let i = -half - 1; i <= half + 1; i += 1) { const d = i / (half + 0.1); const X = Math.round(x + i); const s = (d * side + 1) / 2 + (bayer(X, y) - 7.5) / 30 + (rib ? 0.12 : 0); buf.set(X, y, Math.abs(i) > half ? "ink" : s < 0.24 ? "wine3" : s < 0.5 ? "wine2" : s < 0.8 ? "wine1" : "wine0"); }
+    }
+    if (t > 0.44 && t < 0.66) for (let i = 0; i < 12; i += 1) puff(buf, w * r(i, 5), h - 4 - (t - 0.44) * 90 * r(i, 6), 10 + r(i, 7) * 9, i % 2 ? "ember1" : "stone1", (0.66 - t) * 5);
+    void tick;
+  },
+  // The Light Was Calling. Everything bright goes to her, and comes back.
+  becalyn(view, t, tick, m) {
+    const { buf } = view; const { w, h } = buf;
+    const f = m.foes.find((o) => o.id === "becalyn") || { x: w * 0.7, mid: h * 0.4 };
+    const heart = [f.x, f.mid - 6];
+    const inn = Math.min(1, t / 0.5);
+    if (t < 0.56) {
+      for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const d = Math.hypot(x - heart[0], y - heart[1]) / w; const v = inn * 1.25 - (1 - Math.min(1, d * 2.2)) * 0.9 * (1 - inn * 0.4); if (v > (bayer(x, y) + 0.5) / 16) buf.px[y * w + x] = IDX.shade0; }
+      for (let i = 0; i < 90; i += 1) { const u = Math.min(1, Math.max(0, inn * 1.7 - r(i, 1) * 0.7)); if (u >= 1) continue; const x = w * r(i, 2) + (heart[0] - w * r(i, 2)) * u ** 2; const y = h * r(i, 3) + (heart[1] - h * r(i, 3)) * u ** 2 - Math.sin(u * Math.PI) * 16; buf.rect(Math.round(x), Math.round(y), 2, 2, i % 3 ? "gold4" : "ember3"); }
+      const R = 4 + inn * 15 + Math.sin(tick / 2) * inn * 2; puff(buf, heart[0], heart[1], R * 2, "ember2", 0.7 * inn); puff(buf, heart[0], heart[1], R * 1.3, "gold4", inn); buf.oval(Math.round(heart[0]), Math.round(heart[1]), R * 0.5, R * 0.5, "bone4");
+      return;
+    }
+    const u = (t - 0.56) / 0.44;
+    for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+      const a = Math.atan2(y - heart[1], x - heart[0]); const d = Math.hypot(x - heart[0], y - heart[1]) / w;
+      const ray = grain(Math.floor((a + 4) * 9), 4, 5) * 0.55 + (Math.sin(a * 14 + tick / 5) * 0.5 + 0.5) * 0.2;
+      const v = Math.min(1.6, u * 7) - d * (0.5 + ray) - u * 1.7;
+      const b = (bayer(x, y) + 0.5) / 16;
+      if (v > b) buf.px[y * w + x] = IDX[v > 0.9 + b * 0.4 ? "bone4" : v > 0.6 + b * 0.3 ? "gold4" : v > 0.32 + b * 0.3 ? "ember3" : "red2"];
+      else if (1 - u * 1.2 > b) buf.px[y * w + x] = IDX.shade0;
+    }
   },
 };
