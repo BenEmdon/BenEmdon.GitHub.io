@@ -194,7 +194,7 @@ export const ENDS = {
 };
 // While somebody isn't drawn yet, who stands in. The Pond Man's still the end of the story until the
 // demon princess is there, and Lord Umber's still on the roof until somebody else is.
-export const STANDINS = { desert: ["captain"], field: ["captain", "tangle", "undertow"], halls: ["captain", "undertow", "landlord"], cellars: ["captain", "undertow", "landlord"] };
+export const STANDINS = { desert: ["captain", "landlord"], field: ["captain", "tangle", "undertow"], halls: ["captain", "undertow", "landlord"], cellars: ["captain", "undertow", "landlord"] };
 export function endsAt(area) {
   const top = ["firstwarden", "gloam"].find(isDrawn);
   if (area === "dawnspire") return [top || "umber"];

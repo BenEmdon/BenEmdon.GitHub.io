@@ -7,6 +7,7 @@
   somebody's looking, the wind, the tide, and the way you're going.
 */
 
+import { closeup } from "./bust.js?v=k3";
 import { Look } from "./look.js?v=k3";
 import { LOOKS } from "./ground.js?v=k3";
 import { Sheet, bayer, stone, roof, slot } from "./places.js?v=k3";
@@ -142,6 +143,7 @@ export class MapView {
 
   // Somebody close up, or something, stood on a bit of the ground they're on.
   portrait(name, look, act = "stand") {
+    const near = name.startsWith("map/") && closeup({ who: name.slice(4) }); if (near) { near.dataset.who = name.slice(4); return near; }
     const c = document.createElement("canvas");
     [c.width, c.height] = [64, 52];
     c.className = "dw-close";
@@ -279,7 +281,7 @@ export class MapView {
       if (p.way === "barley" && ["round", "asleep", "back", "heard"].includes(f.state) && tileAt(p, f.x, f.y) === "," && Math.abs(f.x - hero.x) + Math.abs(f.y - hero.y) > 2) { f.hid = true; if (f.go > 0) list.push({ y: Y(fy), z: 2, paint: () => this.rustle(X(fx), Y(fy), tick) }); return; }
       f.hid = false;
       // One of them stands for the lot. The rest turn up in the fight.
-      put(mapName(f.lead), X(fx), Y(fy), { act, dir: DIR[f.face], up: f.watcher ? 8 + Math.round(Math.sin(tick / 20) * 2) : 0 });
+      put(f.lead === "skeleton" && f.i % 2 ? "map/skeleton-club" : mapName(f.lead), X(fx), Y(fy), { act, dir: DIR[f.face], up: f.watcher ? 8 + Math.round(Math.sin(tick / 20) * 2) : 0 });
       marks.push([f, X(fx), Y(fy)]);
     });
     if (!hero.off) {
