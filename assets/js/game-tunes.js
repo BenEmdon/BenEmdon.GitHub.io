@@ -78,6 +78,7 @@ setUpPage("tuning up", () => {
   let grown = 0; // whether the fight matters yet
   let growing = 0;
   let rung = 0;
+  const HOLD = fresh.hold;
   fresh.hold = 0.2; // no waiting about to hear them leave, not here
   fresh.stay = 0;
   // On staging there's a copy of how it all sounded last time, to hold it
@@ -89,13 +90,15 @@ setUpPage("tuning up", () => {
     if (old && !was) { const m = await import("./game/was/sound.js?v=k3"); was = new m.Sound(); was.hold = 0.2; was.bridge = false; }
     const next = old ? was : fresh;
     if (next === sound) return;
+    const again = walking.length > 0;
     const at = on && sound.deck && sound.deck.id === on ? now(rows.get(on)) : 0;
     stay();
     sound.heat(0);
     sound.scene(null);
     sound = next;
     for (const b of ages.querySelectorAll("button")) b.setAttribute("aria-pressed", String((b.dataset.age === "was") === !!old));
-    if (on) start(on, at);
+    if (again) off();
+    else if (on) start(on, at);
   };
   if (ages) ages.addEventListener("click", (e) => { const b = e.target.closest("[data-age]"); if (b) swapTo(b.dataset.age === "was"); });
   const takeOf = (id) => { const t = TUNES[id]; return t.grows ? grown : mood === "monster" && t.takes.length > 1 ? near : 0; };
@@ -163,16 +166,18 @@ setUpPage("tuning up", () => {
   const walk = root.querySelector("[data-walk]");
   let walking = [];
   const stay = () => {
-    const was = walking.length;
+    const were = walking.length;
     walking.forEach(clearTimeout);
     walking = [];
     sound.stay = 0;
+    sound.hold = 0.2;
+    if (sound === was) sound.bridge = false;
     walk.classList.remove("is-on");
     walk.querySelector("[data-now]").textContent = "";
     const b = walk.querySelector("[data-play]");
     b.textContent = "play";
     b.setAttribute("aria-pressed", "false");
-    return was;
+    return were;
   };
   const off = () => {
     stay();
@@ -185,7 +190,9 @@ setUpPage("tuning up", () => {
     sound.heat(0);
     sound.scene(null);
     sound.left.clear();
-    sound.stay = 8;
+    sound.stay = 8; // on a walk they wait as long as they do in the game
+    sound.hold = HOLD;
+    if (sound === was) sound.bridge = true;
     walk.classList.add("is-on");
     const b = walk.querySelector("[data-play]");
     b.textContent = "stop";
