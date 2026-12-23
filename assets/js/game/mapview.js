@@ -12,6 +12,7 @@ import { Look } from "./look.js?v=k3";
 import { LOOKS } from "./ground.js?v=k3";
 import { Sheet, bayer, swell, stone, roof, slot } from "./places.js?v=k3";
 import * as In from "./indoors.js?v=k3";
+import * as San from "./sanctum.js?v=k3";
 import * as Hedge from "./hedge.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
 import { TOUCH, nameAt, lean, pickOf, chance as grain } from "./touch.js?v=k3";
@@ -225,6 +226,7 @@ export class MapView {
           let m = 1; while (nameAt(p, x + m, y) === "table") m += 1;
           if (m > 1) { list.push({ y: Y(y), z: 0, paint: () => ctx.drawImage(In.table(m), X(x) - 9, Y(y) - 21) }); continue; }
         }
+        if (n === "pillar" && San.isTemple(p.look)) { const c = San.pillar(p.look, Math.floor(grain(x, y, 77) * 3)); list.push({ y: Y(y), z: 0, paint: () => ctx.drawImage(c, X(x) - 15, Y(y) - 53) }); continue; }
         if (n && !(indoors && n === "window")) thing(n, x, y, 1, 1, null, { gx: x, gy: y, shine: TOUCH[n] && TOUCH[n].breaks ? shine({}, x, y, true) : 0 });
       } else if (indoors && k === "K") built(y, 0, In.ledge, x, CASTLE[p.look]);
       else if (indoors && k === "I") built(y, FLAT, In.flight, x, CASTLE[p.look]);
@@ -244,6 +246,7 @@ export class MapView {
         c.width = (p.w + 4) * T; c.height = T * 5;
         const x2 = c.getContext("2d");
         for (const [how, x, more] of tiles) how(x2, (x + 2) * T, T * 3, p, x, y, ...more);
+        if (San.isTemple(p.look) && tiles[0][0] === In.ledge) San.hang(x2, p, y, tiles.map(([, x]) => x));
         p.built.rows.set(key, c);
       }
       ctx.drawImage(c, (PX - 2) * T, (y + PY - 3) * T);
@@ -268,6 +271,7 @@ export class MapView {
     for (const o of p.things) {
       if (o.off || o.name === "hedge" || o.name.startsWith("topiary")) continue;
       if (o.name === "torch-stand") { list.push({ y: Y(o.y), z: 0, paint: () => In.brazier(ctx, X(o.x), Y(o.y), !!o.lit, tick) }); continue; }
+      if (o.name === "statue" && San.isTemple(p.look)) { list.push({ y: Y(o.y + (o.h || 1) - 1), z: 0, paint: () => San.sat(ctx, X(o.x) + (((o.w || 1) - 1) * T >> 1), Y(o.y), p.look, Math.hypot(g.hero.x - o.x - 0.5, g.hero.y - o.y) < 4.5, tick) }); continue; }
       if (indoors && o.name === "window") { const u = shine(o, o.x, o.y, true); if (u) list.push({ y: 0, z: 0, paint: () => In.glint(ctx, X(o.x), (PY + 2) * T - 41, u) }); continue; }
       const act = { lamp: o.lit ? "lit" : o.catching ? "catching" : "dead", bonfire: o.lit ? "lit" : o.catching ? "catching" : "dead", odd: "lit", hearth: "lit", fountain: "run", statue: "dark", "torch-stand": o.lit ? "lit" : "dead", chest: o.open ? "open" : o.shaking ? "shaking" : "shut", "hum-chest": o.open ? "open" : "shut", lever: p.lever ? "on" : "off", candle: o.lit ? "lit" : "out", brazier: "lit" }[o.name] || null;
       thing(o.name === "odd" ? o.pic : o.name === "paperbird" ? "bird" : o.name === "shell" ? o.what : o.name, o.x, o.y, o.w, o.h, act, { shine: shine(o, o.x, o.y, (o.name === "chest" || o.name === "hum-chest") ? !o.open : o.name === "lever" && !p.lever), tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers }, o.flat ? -14 : 0);

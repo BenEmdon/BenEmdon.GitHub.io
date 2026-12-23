@@ -7,6 +7,7 @@
 import { bayer } from "./places.js?v=k3";
 import { T } from "./castle.js?v=k3";
 import { chance as grain } from "./touch.js?v=k3";
+import { isTemple, laid } from "./sanctum.js?v=k3";
 
 const make = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const kept = new Map();
@@ -106,6 +107,7 @@ export function flight(ctx, a, b, p, x, y, C) {
   for (let j = top; j < end; j += 4) {
     const k = (j + (first ? 0 : 16)) / 36; // paler towards the bottom, where the light is
     box(k < 0.3 ? "#8c7c98" : k < 0.65 ? "#a090ac" : "#b4a4bc", 0, j, 16, 2); box("#d8c8d4", 0, j, 16, 1); box("#5c4c74", 0, j + 2, 16, 2);
+    if (isTemple(p.look)) { for (let i = 0; i < 16; i += 1) if (Math.abs(mid + i + 0.5) < 18 - bayer(i, j) * 0.7) box("#f0e4d8", i, j, 1, 2); continue; } // worn pale up the middle
     for (let i = 0; i < 16; i += 1) { const u = Math.abs(mid + i + 0.5); if (u < 16) box(u > 14 ? red[2] : j < top + 1 && first ? red[0] : red[0], i, j, 1, 2); if (u < 16) box(u > 14 ? "#b08038" : red[1], i, j + 2, 1, 2); }
   }
   for (const [is, i] of [[l === 0, 0], [r === 0, 11]]) if (is) { box(line, i, top - 5, 5, end - top + 5); box(trim, i + 1, top - 4, 3, end - top + 3); box(rail, i + 3, top - 4, 1, end - top + 3); if (first) { box(line, i - 1, top - 9, 7, 5); box(trim, i, top - 8, 5, 3); } if (at(0, 1) !== "I") { box(line, i - 1, end - 8, 7, 9); box(trim, i, end - 7, 5, 7); } }
@@ -129,7 +131,7 @@ export function castle(ctx, p, C, { PX, PY, ground, dim }) {
     const q = (y + PY) * T - 14;
     ctx.save(); ctx.translate(right ? c + BAND : a - BAND, q); if (right) ctx.scale(-1, 1);
     ctx.drawImage(slot(C), 0, 0);
-    if (!dim) { ctx.globalAlpha = p.look === "palace" ? 0.62 : p.look === "halls" ? 0.3 : 0.42; ctx.drawImage(beam(C), BAND, 6); ctx.globalAlpha = 1; }
+    if (!dim) { ctx.beginPath(); ctx.rect(0, b - 44 - q, c - a + BAND * 2, d - b + 44); ctx.clip(); ctx.globalAlpha = p.look === "palace" ? 0.62 : p.look === "halls" ? 0.3 : 0.42; ctx.drawImage(beam(C), BAND, 6); ctx.globalAlpha = 1; }
     ctx.restore();
   }
   // Only one you're meant to look out of is ever in the far wall.
@@ -137,7 +139,8 @@ export function castle(ctx, p, C, { PX, PY, ground, dim }) {
   for (const o of p.things) if (o.name === "window") ctx.drawImage(window(C), (o.x + PX + 0.5) * T - 9, b - 41);
   // One carpet, from the door you came in by up to the stairs.
   const s = p.start, red = C[7] || ["#a8344a", "#8c2840", "#f0c068"];
-  if (main && s) {
+  if (isTemple(p.look)) ctx.drawImage(laid(p, { PX, PY }), 0, 0);
+  else if (main && s) {
     const wide = p.look === "palace" ? T * 2 + 4 : T * 2, x = Math.round((p.look === "palace" ? main.x + 1 : s[0] + 0.5) * T + PX * T - wide / 2), w = wide, top = Math.abs(main.x + (main.w || 1) / 2 - 0.5 - s[0]) < 1.1 ? b : d - T * 2;
     let y0 = d; for (let y = p.h - 2; y >= (top - PY * T) / T; y -= 1) { const k = (p.t[y] || [])[s[0]]; if ("#oS~%b".includes(k)) break; y0 = (y + PY) * T; }
     if (d - y0 >= T) { box(red[1], x, y0, w, d - y0); box(red[0], x + 2, y0, w - 4, d - y0); box(red[2], x + 1, y0, 1, d - y0); box(red[2], x + w - 2, y0, 1, d - y0); ctx.fillStyle = red[1]; for (let y = y0 + 6; y < d - 3; y += 12) { const m = x + (w >> 1); ctx.fillRect(m - 1, y, 2, 1); ctx.fillRect(m - 2, y + 1, 4, 2); ctx.fillRect(m - 1, y + 3, 2, 1); } box(red[2], x + 4, y0, 1, d - y0); box(red[2], x + w - 5, y0, 1, d - y0); if (y0 > b) box(red[2], x + 1, y0, w - 2, 1); }
@@ -150,7 +153,7 @@ export function castle(ctx, p, C, { PX, PY, ground, dim }) {
     box(trim, x, y - 3, w, 3); box(line, x, y - 4, w, 1); box(trim, x, y + h, w, 2); box(trim, left ? a - 4 : c, y - 8, 4, 8); box(trim, left ? a - 4 : c, y + h, 4, 5);
   }
   // And the way you came in, at the bottom.
-  if (s && p.type !== "side") { const w = p.look === "palace" ? T * 2 + 4 : T * 2, x = Math.round((p.look === "palace" ? main.x + 1 : s[0] + 0.5) * T + PX * T - w / 2); box(trim, x - 4, d, w + 8, 4); box(line, x - 1, d, w + 2, 4); box(red[1], x, d, w, 4); }
+  if (s && p.type !== "side") { const w = p.look === "palace" ? T * 2 + 4 : T * 2, x = Math.round((p.look === "palace" ? main.x + 1 : s[0] + 0.5) * T + PX * T - w / 2); box(trim, x - 4, d, w + 8, 4); box(line, x - 1, d, w + 2, 4); box(isTemple(p.look) ? C[6] : red[1], x, d, w, 4); }
 }
 
 const FERN = ["......k....kk......", "..kk.kgk..kggk.....", ".kggkkggkkgghk.kk..", "..kgggkgggghkkkggk.", "kk.kkhggkghkkgggk..", "ggkkggkhggkkgghkk..", ".khgggghkgkggkkggk.", "..kkkhggkggkhggggk.", ".kggggkhgghgggkkk..", "kgghkkkghgkkkhggk..", ".kk..kghkghk..kkk..", "....kgk.khkgk......", ".....kkkkkkkk......", "....kaaaaaabck.....", "....kkkkkkkkkk.....", ".....kaaabbck......", ".....kaaabbck......", "......kabbck.......", "......kkkkkk......."];
