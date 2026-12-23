@@ -103,13 +103,12 @@ document.addEventListener("keydown", (e) => {
   const way = WAY[key];
   if (way) { ui.touch = false; if (!e.repeat) game.press(way); } else if (key === "z" || key === "Enter" || key === " ") {
     if (document.activeElement && document.activeElement !== root && document.activeElement.matches("button")) return;
-    if (!e.repeat) { if (game.throwing) game.pebbleAhead(); else game.act(); }
+    if (!e.repeat) game.act();
   } else if (key === "x" || key === "Shift") game.running = true;
-  else if (key === "v") game.pebbleAhead();
   else if (key === "t") game.flipTorch();
   else if (key === "c") ui.showBag();
   else if (key === "p") ui.showMap();
-  else if (key === "Escape") { if (game.throwing) game.aimPebble(); else ui.showMenu(flip, () => band.quiet); } else return;
+  else if (key === "Escape") ui.showMenu(flip, () => band.quiet); else return;
   e.preventDefault();
 });
 document.addEventListener("keyup", (e) => { const key = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (WAY[key]) game.lift(WAY[key]); if (key === "x" || key === "Shift") game.running = false; });

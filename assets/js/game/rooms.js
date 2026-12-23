@@ -507,22 +507,25 @@ export { WELLS } from "./wells.js?v=k3";
 
 /* ---------- the blue cave, and whoever's at the end ---------- */
 
+// The torch is the first thing you come to. After that it's yours, and the
+// way out wants three cold fires lit with it.
 export const CAVE = {
-  look: "cave", dark: 1, mood: "A cave where everything is blue, still water and tall wet stones, with one warm light at the far end.",
+  look: "cave", dark: 1, mood: "A cave where everything is blue, still water and tall wet stones, one warm light, and three fires that have gone out.",
   map: [
     "######..#####",
     "######GG#####",
     "#T....:....,#",
-    "#.,...t...,.#",
+    "#.,.......,.#",
     "~~~~~~==~~~~~",
     "~~~~~~==~~~~~",
-    ".,..,...,..,.",
+    ".,.......,..T",
     "3...........3",
-    ".o..,.o.,..o.",
+    ".o..,...,..o.",
     "~~~==~~~~==~~",
     "~~~==~~~~==~~",
-    ".,....,....,T",
-    "..o.......o..",
+    ".,.........,.",
+    "T.o...t...o..",
+    ".............",
     "......:......",
     "......:......",
   ],
