@@ -9,6 +9,7 @@
 
 import { Surface, IDX, bayer, grain } from "./pixels.js?v=k3";
 import { boom, ULTS, HUES } from "./fx.js?v=k3";
+import { edges, fade, fill, flame, soft } from "./dots.js?v=k3";
 import * as art from "./art.js?v=k3";
 import { one, body, place, picture, long, make, LIT, surface, TALL } from "./figures.js?v=k3";
 import { CARDS } from "./cards.js?v=k3";
@@ -129,9 +130,7 @@ export class FightView {
   rect(x, y, w, h, k) { this.ctx.fillStyle = col(k); this.ctx.fillRect(Math.round(x), Math.round(y), w, h); }
 
   shade(x, y, r) {
-    const { ctx } = this;
-    ctx.fillStyle = "rgba(24,18,52,.34)";
-    for (let j = -4; j <= 4; j += 1) { const v = Math.round(r * Math.sqrt(1 - (j / 4.6) ** 2)); ctx.fillRect(Math.round(x) - v, Math.round(y) + j, v * 2, 1); }
+    soft(this.ctx, x, y, r * 1.15, "shade1", 1.1, 0.24);
   }
 
   draw(m, tick) {
@@ -152,7 +151,7 @@ export class FightView {
     const gather = m.foes.some((f) => f.charge > 0 && !f.gone);
     const grim = m.foes.some((f) => f.raging && !f.gone);
     m.gloom = (m.gloom || 0) + ((gather ? 0.5 : grim ? 0.2 : 0) - (m.gloom || 0)) * 0.06;
-    if (m.gloom > 0.02) { ctx.fillStyle = `rgba(22,14,52,${m.gloom.toFixed(2)})`; ctx.fillRect(-8, -8, w + 16, h + 16); }
+    if (m.gloom > 0.03) for (let j = 0; j < 8; j += 1) fill(ctx, "shade0", m.gloom * 16 * (1.35 - j * 0.1), -8, Math.round((j * (h + 16)) / 32) * 4 - 8, w + 16, Math.round(((j + 1) * (h + 16)) / 32) * 4 - Math.round((j * (h + 16)) / 32) * 4); // darkest overhead
     if (m.water > 0) this.tide(m, tick, at);
 
     // Whoever's further back first.
@@ -165,7 +164,7 @@ export class FightView {
 
     for (const b of m.beams) { // something thrown, and what it leaves behind it
       const t = 1 - b.left / b.for;
-      for (let n = 0; n < 10; n += 1) { const u = Math.max(0, t - n * 0.04); const x = b.x0 + (b.x1 - b.x0) * u; const y = b.y0 + (b.y1 - b.y0) * u - Math.sin(u * Math.PI) * b.arc; const z = n < 2 ? 5 : n < 5 ? 4 : 2; this.rect(x - (z >> 1), y - (z >> 1), z, z, b.k[Math.min(b.k.length - 1, n >> 1)]); }
+      for (let n = 11; n >= 0; n -= 1) { const u = Math.max(0, t - n * 0.035); const x = b.x0 + (b.x1 - b.x0) * u; const y = b.y0 + (b.y1 - b.y0) * u - Math.sin(u * Math.PI) * b.arc; if (n) soft(ctx, x, y, 9 - n * 0.55, b.k[Math.min(b.k.length - 1, 1 + (n >> 2))], 1 - n * 0.07); else { soft(ctx, x, y, 14, b.k[Math.min(b.k.length - 1, 2)], 0.6); this.rect(x - 2, y - 3, 5, 7, b.k[0]); this.rect(x - 3, y - 2, 7, 5, b.k[0]); } }
     }
     for (const p of m.sparks) { this.rect(p.x, p.y, p.big ? 3 : 2, p.big ? 3 : 2, p.k); }
     if (m.fx.length || m.ult) {
@@ -180,9 +179,9 @@ export class FightView {
     }
     this.front(m, tick, at);
     for (const n of m.floats) this.number(n);
-    if (m.hurt > 0) { ctx.fillStyle = `rgba(201,52,60,${Math.min(0.5, m.hurt / 30).toFixed(2)})`; const e = Math.round(8 + m.hurt / 2); ctx.fillRect(-8, -8, w + 16, e + 8); ctx.fillRect(-8, h - e, w + 16, e + 8); ctx.fillRect(-8, 0, e + 8, h); ctx.fillRect(w - e, 0, e + 8, h); }
-    if (m.white > 0) { ctx.globalAlpha = Math.min(0.75, m.white / 12); ctx.fillStyle = col(m.whiteKey || "bone4"); ctx.fillRect(-8, -8, w + 16, h + 16); ctx.globalAlpha = 1; }
-    if (m.dark > 0) { ctx.globalAlpha = Math.min(1, m.dark); ctx.fillStyle = "#120d2b"; ctx.fillRect(-8, -8, w + 16, h + 16); ctx.globalAlpha = 1; }
+    if (m.hurt > 0) edges(ctx, "red2", m.hurt / 20, w, h);
+    if (m.white > 0) fade(ctx, m.whiteKey || "bone4", Math.min(0.75, m.white / 14), w, h);
+    if (m.dark > 0) fade(ctx, "#120d2b", m.dark, w, h);
   }
 
   // The hour and the weather you were walking in come in with you: this is the light on the ground and
@@ -279,14 +278,17 @@ export class FightView {
       const o = { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "bone4", alpha: will ? 1 : 0.75 };
       for (const [dx, dy] of will ? [[n, 0], [-n, 0], [0, n], [0, -n], [1, 1], [-1, 1], [1, -1], [-1, -1]] : [[n, 0], [-n, 0], [0, n], [0, -n]]) one(ctx, o, x0 + push + sway + dx, by + lift + dy);
     }
-    const tall = one(ctx, { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone }, x0 + push + sway, by + lift);
+    const body$ = { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat } };
+    if (f.gone) { this.crumble(f, body$, x0 + push + sway, by + lift, f.tall || TALL(f.id), f.dying ? f.type : null); return; }
+    const tall = one(ctx, body$, x0 + push + sway, by + lift);
+    this.coat(f, body$, x0 + push + sway, by + lift, f.tall || tall, tick);
     if (can && !will) one(ctx, { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "ink", alpha: 0.35 }, x0 + push + sway, by + lift);
     if (a && a.act === "hurt" && a.age < 5) one(ctx, { kind: "foe", id: drawnAs(f), act, t: ms, mad: f.raging, type: f.type, tint: f.tint || "bone4" }, x0 + push + sway, by + lift);
     f.tall = f.tall || body("foe", f.id).tall || tall;
     f.top = by + lift - f.tall;
     f.mid = by + lift - Math.round(f.tall * 0.5);
     if (m.lit && f.type === "dark") for (let n = 0; n < 10; n += 1) { const z = n * 0.63 + tick / 40; this.rect(x0 + Math.cos(z) * 34, f.mid + Math.sin(z) * f.tall * 0.55, 2, 2, n % 2 ? "glow4" : "gold4"); }
-    if (f.solid) { ctx.fillStyle = "rgba(170,220,250,.45)"; ctx.fillRect(Math.round(x0 - 30), f.top - 2, 60, f.tall + 4); this.rect(x0 - 30, f.top - 2, 60, 2, "ice4"); this.rect(x0 - 30, f.top - 2, 2, f.tall + 4, "ice4"); this.rect(x0 - 20, f.top + 8, 3, 22, "bone4"); }
+    if (f.solid) this.block(f, x0, by + lift);
     if (f.guard) this.board(x0 - Math.round(body("foe", f.id).l) - 5, by + lift - Math.round(f.tall * 0.72), Math.round(f.tall * 0.62), tick);
     if (!f.gone) this.ills(f, x0, by + lift, f.tall, tick);
     if (f.asleep && tick % 70 < 60) for (let n = 0; n < 2; n += 1) { const u = ((tick + n * 35) % 70) / 70; this.word("z", x0 + 14 + u * 16, f.top + 6 - u * 16); }
@@ -338,18 +340,92 @@ export class FightView {
       if (way === "throw") { push = -4 * go; drop = -8 * go; }
     }
     o.x = x; o.y = y;
-    const tall = one(this.ctx, { kind: "pal", id: o.id, more: o.more, act: a && a.act !== "join" ? a.act : "idle", t: a ? ms : tick * 16.67 + i * 300, blink: (tick + i * 50) % 160 < 6, gone: o.gone, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y + drop);
+    if (o.gone) { this.crumble(o, { kind: "pal", id: o.id, more: o.more, act: "idle", t: 0 }, x + push, y + drop, o.tall || 40, null); return; }
+    const tall = one(this.ctx, { kind: "pal", id: o.id, more: o.more, act: a && a.act !== "join" ? a.act : "idle", t: a ? ms : tick * 16.67 + i * 300, blink: (tick + i * 50) % 160 < 6, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y + drop);
     o.tall = body("pal", o.id, null, o.more).tall || tall;
     o.mid = y - o.tall / 2;
     o.top = y - o.tall;
   }
 
   ills(f, x, y, tall, tick) {
-    if (f.burn) for (let n = 0; n < Math.min(14, 4 + f.burn); n += 1) { const t = (tick + n * 13) % 44; this.rect(x + (((n * 17) % 56) - 28) + Math.sin(t / 5 + n) * 2, y - 6 - (t / 44) * tall, t < 22 ? 4 : 2, t < 22 ? 5 : 3, t < 12 ? "ember4" : t < 26 ? "ember3" : "ember1"); }
+    if (f.burn) { // real fire, licking up it from the ground, and the smoke it makes
+      const b = body("foe", f.id); const n = Math.min(7, 2 + Math.ceil(f.burn / 2)); const wide = (b.l + b.r) * 0.72;
+      for (let k = 0; k < 4; k += 1) { const t = ((tick + k * 23) % 92) / 92; soft(this.ctx, x + Math.sin(k * 2.4 + t * 3) * wide * 0.28, y - tall * 0.6 - t * (tall * 0.5 + 16), 5 + t * 8, k % 2 ? "shade3" : "stone1", (1 - t) * Math.min(0.8, 0.35 + f.burn * 0.05)); }
+      for (let k = 0; k < n; k += 1) { const u = n === 1 ? 0.5 : k / (n - 1); const up = [0, 0.34, 0.12, 0.5, 0.2, 0.42, 0.06][k]; flame(this.ctx, x - wide / 2 + u * wide, y + 2 - up * tall, tick + k * 11, 0.7 + ((k * 5) % 4) * 0.16 + Math.min(0.5, f.burn * 0.04)); }
+      for (let k = 0; k < 4; k += 1) { const t = ((tick + k * 17) % 48) / 48; this.rect(x + Math.sin(k * 3 + t * 5) * wide * 0.4, y - 8 - t * (tall + 12), 1, 1, t < 0.5 ? "ember4" : "ember2"); }
+    }
     if (f.chill) for (let n = 0; n < Math.min(10, 3 + f.chill); n += 1) { const t = (tick + n * 19) % 70; const a = Math.round(x + ((n * 13) % 60) - 30 + Math.sin(t / 9 + n) * 3); const b = Math.round(y - tall + (t / 70) * tall); this.rect(a - 2, b, 5, 1, "ice3"); this.rect(a, b - 2, 1, 5, "ice3"); this.rect(a, b, 1, 1, "bone4"); }
     if (f.shock && (tick >> 2) % 9 < 3) { let a = x + ((tick * 7) % 50) - 25; let b = y - tall; for (let n = 0; n < 8; n += 1) { const c = a + ((n * 11 + tick) % 13) - 6; for (let k = 0; k < 4; k += 1) this.rect(a + ((c - a) * k) / 4, b + (tall / 9) * (k / 4), 2, 3, "gold4"); a = c; b += tall / 9; } }
     if (f.stun) for (let n = 0; n < 4; n += 1) { const z = tick / 14 + n * 1.57; const a = Math.round(x + Math.cos(z) * 22); const b = Math.round(y - tall - 2 + Math.sin(z) * 5); this.rect(a - 1, b, 3, 1, "gold4"); this.rect(a, b - 1, 1, 3, "gold4"); }
     if (f.thorns) for (let n = 0; n < Math.min(9, f.thorns + 2); n += 1) { const z = Math.PI + (n / 8) * Math.PI; const a = x + Math.cos(z) * 38; const b = y - 4 + Math.sin(z) * 10; for (let k = 0; k < 6; k += 1) this.rect(a + Math.cos(z) * k, b - k, 2, 2, k > 3 ? "leaf4" : "leaf1"); }
+  }
+
+  // Two spare pages, the size of the picture, for cutting shapes out of.
+  spare(n) {
+    this.pages = this.pages || [];
+    let c = this.pages[n];
+    if (!c || c.width !== this.w || c.height !== this.h) { c = make(this.w, this.h); this.pages[n] = c; }
+    const x = c.getContext("2d");
+    x.globalCompositeOperation = "source-over"; x.imageSmoothingEnabled = false; x.clearRect(0, 0, c.width, c.height);
+    return x;
+  }
+
+  // Dots of a colour laid over somebody and nothing else: how(v) is how many in
+  // sixteen, v being 0 at the feet and 1 at the top of the head.
+  over$(o, x, y, tall, k, how) {
+    const mask = this.spare(0); const page = this.spare(1);
+    one(mask, { ...o, tint: "bone4" }, x, y);
+    const top = Math.floor((y - tall) / 4) * 4;
+    for (let j = top - 8; j < y + 8; j += 4) fill(page, k, how(Math.max(0, Math.min(1, (y - j - 2) / tall))), 0, j, this.w, 4);
+    page.globalCompositeOperation = "destination-in";
+    page.drawImage(mask.canvas, 0, 0);
+    this.ctx.drawImage(page.canvas, 0, 0);
+  }
+
+  // What's on them shows on them: frost creeping up from the feet, a glow where they're burning.
+  coat(f, o, x, y, tall, tick) {
+    if (f.solid) { this.over$(o, x, y, tall, "ice2", () => 9); this.over$(o, x, y, tall, "ice4", (v) => (v > 0.8 ? 5 : 2)); return; }
+    if (f.chill) { const up = Math.min(1, 0.16 + f.chill * 0.09); this.over$(o, x, y, tall, "ice3", (v) => (up - v) * 22 + 1); if (f.chill > 2) this.over$(o, x, y, tall, "ice4", (v) => (up * 0.45 - v) * 18); }
+    if (f.burn) this.over$(o, x, y, tall, "ember2", (v) => (0.5 - v) * 9 + Math.sin(tick / 9) * 1.4);
+  }
+
+  // Frozen through: a block of ice with them in it.
+  block(f, x, y) {
+    const b = body("foe", f.id); const { ctx } = this;
+    const [l, t, wide, high] = [Math.round(x - b.l * 0.86 - 4), Math.round(f.top - 4), Math.round((b.l + b.r) * 0.86 + 8), Math.round(f.tall + 7)];
+    fill(ctx, "ice3", 5, l, t, wide, high);
+    fill(ctx, "ice2", 7, l + wide - 7, t + 2, 7, high - 2); fill(ctx, "ice2", 8, l, t + high - 6, wide, 6);
+    this.rect(l + 2, t - 1, wide - 4, 1, "ice4"); this.rect(l - 1, t + 2, 1, high - 4, "ice4"); this.rect(l + wide, t + 2, 1, high - 4, "ice1"); this.rect(l + 2, t + high, wide - 4, 1, "ice1");
+    for (const [a, b2, n] of [[6, 7, 12], [10, 7, 6], [wide - 13, high - 22, 9]]) for (let k = 0; k < n; k += 1) this.rect(l + a + (k >> 2), t + b2 + n - k, 2, 1, "bone4");
+    void y;
+  }
+
+  // Falling apart into dots. They go from the top, and what they were made of blows away.
+  crumble(f, o, x, y, tall, type) {
+    const { ctx } = this;
+    const page = this.spare(0);
+    one(page, o, x, y);
+    if (!f.dust) {
+      f.dust = []; f.mid$ = y - tall / 2;
+      let d = null;
+      try { d = page.getImageData(0, 0, this.w, this.h).data; } catch { /* then without the dust */ }
+      if (d) for (let j = 0; j < this.h; j += 3) for (let i = (j % 2) * 2; i < this.w; i += 4) { const q = (j * this.w + i) * 4; if (d[q + 3] > 200 && grain(i, j, 5) < 0.62) f.dust.push([i, j, `rgb(${d[q]},${d[q + 1]},${d[q + 2]})`, grain(i, j, 6), grain(j, i, 7)]); }
+    }
+    const g = f.gone;
+    const left = (v) => 16 - (g * 1.9 - (1 - v) * 0.8) * 18; // v: 0 at the feet, 1 at the top
+    page.globalCompositeOperation = "destination-out";
+    for (let j = Math.floor((y - tall) / 4) * 4 - 12; j < y + 12; j += 4) fill(page, "ink", 16 - left(Math.max(0, Math.min(1, (y - j - 2) / tall))), 0, j, this.w, 4);
+    ctx.drawImage(page.canvas, 0, 0);
+    const ember = type === "fire" ? "ember3" : type === "ice" ? "ice4" : type === "lightning" ? "gold4" : null;
+    for (const [i, j, c, a, b] of f.dust) {
+      const v = Math.max(0, Math.min(1, (y - j) / tall));
+      const u = g * 1.9 - (1 - v) * 0.8 - a * 0.35;
+      if (u <= 0 || u >= 0.95) continue;
+      const q = u * 26;
+      ctx.fillStyle = ember && b > 0.8 ? col(ember) : c;
+      const z = u < 0.45 ? 2 : 1;
+      ctx.fillRect(Math.round(i + q * (0.5 + b) + Math.sin(u * 7 + a * 9) * 3), Math.round(j - q * (0.5 + a * 1.3)), z, z);
+    }
   }
 
   word(t, x, y) { if (t === "z") { this.rect(x, y, 6, 2, "bone4"); this.rect(x + 3, y + 2, 2, 1, "bone4"); this.rect(x + 1, y + 3, 2, 1, "bone4"); this.rect(x, y + 4, 6, 2, "bone4"); } }
