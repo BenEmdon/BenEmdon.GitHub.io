@@ -151,6 +151,8 @@
 
 /* ---------- sheets ---------- */
 .lf-sheet { position: absolute; inset: 0; z-index: 20; display: flex; overflow: auto; background: #141040 var(--k-veil) 0 0 / calc(var(--d) * 2) calc(var(--d) * 2); image-rendering: pixelated; animation: lf-in 0.16s both; }
+.lf-log { z-index: 60; }
+.lf-log__text { display: block; width: 100%; height: calc(var(--d) * 150); margin: 0 auto calc(var(--d) * 4); padding: calc(var(--d) * 3); resize: none; font: 13px/1.35 ui-monospace, Menlo, monospace; color: #2a2148; user-select: text; -webkit-user-select: text; touch-action: auto; }
 .lf-sheet.is-going { animation: lf-out 0.16s both; }
 .lf-sheet__in { margin: auto; padding: calc(var(--d) * 10) calc(var(--d) * 6) calc(var(--d) * 12); width: 100%; max-width: calc(var(--d) * 440); text-align: center; }
 .lf-sheet h2 { margin: 0 0 calc(var(--d) * 3); color: var(--sun); }

@@ -1040,7 +1040,7 @@ export class Game {
     this.band("scene", f.boss ? "boss" : this.tuneName());
     if (!f.boss) this.band("heat", 1);
     this.ui.quietly(true);
-    const { result } = await (this.fightWith || Fights.start)({ run, foes: all.flatMap((o) => o.party), how, boss: !!f.boss, gift: f.boss ? undefined : f.reward, hard: all.some((o) => o.heavy && o.reward === "keep"), name: `${stop.id}.${this.room.at}.${f.i}`, area: this.place.under ? this.place.look : stop.area });
+    const { result } = await (this.fightWith || Fights.start)({ run, foes: all.flatMap((o) => o.party), how, boss: !!f.boss, gift: f.boss ? undefined : f.reward, hard: all.some((o) => o.heavy && o.reward === "keep"), name: `${stop.id}.${this.room.at}.${f.i}`, area: this.place.under ? this.place.look : stop.area, sky: this.sky() });
     this.ui.quietly(false);
     this.band("heat", 0);
     if (result === "lost") { this.busy = false; this.lost(); return; }
@@ -1055,6 +1055,9 @@ export class Game {
     if (f.lead === "umber" && result === "won") { this.top(f); return; }
     this.save();
   }
+
+  // What it's like in here: a fight has the same light and the same weather.
+  sky() { const p = this.place; const under = !!p.under || p.look === "inside"; return { weather: under ? "" : ["rain", "fog"].includes(this.road.odd) ? this.road.odd : p.gust ? "wind" : "", hour: p.hour || this.stop.hour || "day", under }; }
 
   async boss(f) {
     if (this.busy) return;

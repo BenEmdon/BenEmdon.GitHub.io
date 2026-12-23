@@ -13,6 +13,7 @@ import * as S from "./story.js?v=k3";
 import * as F from "./fights.js?v=k3";
 import { PLACES, HOUR_WORD, ODD } from "./road.js?v=k3";
 import { T } from "./castle.js?v=k3";
+import * as Log from "./log.js?v=k3";
 
 const Fights = F.Fights || F.default || F;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -302,7 +303,7 @@ export class UI {
     const g = this.game;
     if (this.open || g.mode !== "walk" || g.busy || this.talking || g.cut) return;
     const f = g.w.flags;
-    const rows = [["Carry on", () => this.shut()], f.map && ["Map", () => { this.shut(); this.showMap(); }], f.bag && ["Deck", () => { this.shut(); this.showBag(); }], [quiet() ? "Sound on" : "Sound off", () => { flip(); this.shut(); }], ["Stop for today", () => { g.save(); g.title(); }]].filter(Boolean);
+    const rows = [["Carry on", () => this.shut()], f.map && ["Map", () => { this.shut(); this.showMap(); }], f.bag && ["Deck", () => { this.shut(); this.showBag(); }], [quiet() ? "Sound on" : "Sound off", () => { flip(); this.shut(); }], ["Copy log", () => { this.shut(); Log.open(); }], ["Stop for today", () => { g.save(); g.title(); }]].filter(Boolean);
     this.sheet(`<h2>A breather</h2><div class="dw-list">${rows.map(([l], i) => `<button type="button" class="lf-btn ${i ? "" : "lf-btn--go"}" data-act="${i}" ${i ? "" : "data-first"}>${l}</button>`).join("")}</div>`, () => this.shut());
     this.acts = rows.map((r) => r[1]);
   }
@@ -352,9 +353,9 @@ export class UI {
       ${F.levelBar(o.won)}
       <dl class="dw-stats">${rows.map(([k, v]) => `<div class="k-box k-night"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       <p class="dw-hint">This road's word is <b>${esc(o.word)}</b>. ${esc(o.odd)}, that day.</p>
-      <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>${lost ? "Get up" : "A new morning"}</button><button type="button" class="lf-btn" data-act="1">Same road again</button><button type="button" class="lf-btn lf-btn--quiet" data-act="2">Copy a link to it</button></div>`, null, "is-over");
+      <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>${lost ? "Get up" : "A new morning"}</button><button type="button" class="lf-btn" data-act="1">Same road again</button><button type="button" class="lf-btn lf-btn--quiet" data-act="2">Copy a link to it</button><button type="button" class="lf-btn lf-btn--quiet" data-act="3">Copy log</button></div>`, null, "is-over");
     const g = this.game;
-    this.acts = [() => { this.shut(); g.title(); }, () => { this.shut(); g.begin({ who: g.past.who, neck: g.past.neck, mode: o.mode, seed: o.word }); }, (b) => { const said = () => { b.textContent = "Copied"; }; if (navigator.clipboard) navigator.clipboard.writeText(link).then(said, () => { b.textContent = link; }); else b.textContent = link; }];
+    this.acts = [() => { this.shut(); g.title(); }, () => { this.shut(); g.begin({ who: g.past.who, neck: g.past.neck, mode: o.mode, seed: o.word }); }, (b) => { const said = () => { b.textContent = "Copied"; }; if (navigator.clipboard) navigator.clipboard.writeText(link).then(said, () => { b.textContent = link; }); else b.textContent = link; }, () => Log.open()];
     F.fillBar(this.el.sheetin, o.won);
     this.speakUp(lost ? o.wake : E.name);
   }

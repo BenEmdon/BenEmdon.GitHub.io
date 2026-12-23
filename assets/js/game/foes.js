@@ -51,7 +51,7 @@ export const FOES = {
 
   /* the big ones. HP is given whole; hits still scale. */
   landlord: {
-    name: "The Landlord", type: "ice", weak: ["crush", "lightning"], tough: ["pierce", "ice"], boss: true, hp: 140,
+    name: "The Landlord", place: "seaside", type: "ice", weak: ["crush", "lightning"], tough: ["pierce", "ice"], boss: true, hp: 140,
     turns: [{ deposit: true, name: "takes a deposit" }, hit(12), { block: 12, indoors: true, name: "goes indoors" }, hit(5, { times: 3 }), hit(15)],
     rage: [{ charge: 24, name: "draws up a final notice" }, hit(24, { all: true, ult: true, name: "Rent Day" }), hit(5, { times: 3 }), { power: 1, name: "puts the rent up" }, hit(14)],
   },
