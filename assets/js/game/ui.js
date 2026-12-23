@@ -298,7 +298,7 @@ export class UI {
     const g = this.game;
     if (this.open || g.mode !== "walk" || g.busy || this.talking || g.cut) return;
     const f = g.w.flags;
-    const rows = [["Carry on", () => this.shut()], f.map && ["Map", () => { this.shut(); this.showMap(); }], f.bag && ["Deck", () => { this.shut(); this.showBag(); }], [quiet() ? "Sound on" : "Sound off", () => { flip(); this.shut(); }], ["Copy log", () => { this.shut(); Log.open(); }], ["Stop for today", () => { g.save(); g.title(); }]].filter(Boolean);
+    const rows = [["Carry on", () => this.shut()], f.map && ["Map", () => { this.shut(); this.showMap(); }], f.bag && ["Deck", () => { this.shut(); this.showBag(); }], [quiet() ? "Sound on" : "Sound off", () => { flip(); this.shut(); }], ["Copy log", () => { this.shut(); Log.open(); }], ["Add a note", () => { this.shut(); const s = Log.open({ now: false }); s.querySelector("input").focus(); }], ["Stop for today", () => { g.save(); g.title(); }]].filter(Boolean);
     this.sheet(`<h2>A breather</h2><div class="dw-list">${rows.map(([l], i) => `<button type="button" class="lf-btn ${i ? "" : "lf-btn--go"}" data-act="${i}" ${i ? "" : "data-first"}>${l}</button>`).join("")}</div>`, () => this.shut());
     this.acts = rows.map((r) => r[1]);
   }

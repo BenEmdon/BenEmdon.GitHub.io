@@ -120,7 +120,7 @@ export function journey(word, { mode = "normal", bot = "sensible", bag = null, s
       const score = (o) => ({ cards: run.deck.length < 18 ? 3 : 1.5, anvil: 2, heart: run.hp < run.max * 0.6 ? 4 : 0.5, keep: 3.2, purge: cursed() ? 3 : 1.4, coins: 1 }[o.gift]) - o.list.length * (run.hp < run.max * 0.5 ? 1.6 : 0.5);
       const o = who.thinks ? opts.sort((a, b) => score(b) - score(a))[0] : opts[0];
       const z = rng();
-      const how = z < who.sneaks ? "ambush" : z < who.sneaks + M.ambush ? "lurk" : "seen";
+      const how = z < who.sneaks ? "ambush" : "lurk"; // from behind, or they got the jump on you
       if (!fight(o.list, how, `fight${stop}.${i}`)) return done(false, o.list.join("+"));
       run.coins += PAY.room(stop, o.list.length);
       if (o.gift === "cards") offer(r, 3, 0.05 * o.list.length);
