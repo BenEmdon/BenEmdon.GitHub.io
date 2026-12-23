@@ -424,10 +424,10 @@ export class MapView {
         if (!now) await new Promise((r) => { setTimeout(r, 12); });
       }
     } else for (let y = 2; y < p.h - 2; y += 1) for (let i = 1; i < p.w - 2; i += 1) {
-      if (grain(i, y, 61) < 0.9 || !".:".includes(p.t[y][i]) || !".:".includes(p.t[y][i + 1])) continue;
-      const cx = (i + PX + 1) * T, cy = (y + PY) * T + 9, rx = 9 + grain(i, y, 3) * 7, ry = 3 + grain(y, i, 4) * 3;
+      if (grain(i, y, 61) < 0.965 || !".:".includes(p.t[y][i]) || !".:".includes(p.t[y][i + 1])) continue;
+      const cx = (i + PX + 1) * T, cy = (y + PY) * T + 9, rx = 13 + grain(i, y, 3) * 10, ry = 4 + grain(y, i, 4) * 3;
       pools.push([cx, cy, rx, ry]);
-      for (let b = -Math.ceil(ry) - 1; b <= ry + 1; b += 1) for (let a = -Math.ceil(rx) - 1; a <= rx + 1; a += 1) { const q = (a / rx) ** 2 + (b / ry) ** 2 + (grain((a >> 1) + 40, (b >> 1) + 40, i) - 0.5) * 0.3; if (q > 1.12) continue; x.fillStyle = q > 0.92 ? "#3c5470" : b < -ry * 0.3 ? "#5c7c9c" : (0.5 - b / ry / 2) * 16 > bayer(Math.round(cx + a), Math.round(cy + b)) ? "#7c9cbc" : "#a8c4dc"; x.fillRect(Math.round(cx + a), Math.round(cy + b), 1, 1); }
+      for (let b = -Math.ceil(ry) - 1; b <= ry + 1; b += 1) for (let a = -Math.ceil(rx) - 1; a <= rx + 1; a += 1) { const q = (a / rx) ** 2 + (b / ry) ** 2 + (grain((a >> 1) + 40, (b >> 1) + 40, i) - 0.5) * 0.3; if (q > 1.12) continue; if (q > 0.86 && bayer(Math.round(cx + a), Math.round(cy + b)) > 6) continue; x.fillStyle = b < -ry * 0.3 ? "#5c7c9c" : (0.5 - b / ry / 2) * 16 > bayer(Math.round(cx + a), Math.round(cy + b)) ? "#7c9cbc" : "#a8c4dc"; x.fillRect(Math.round(cx + a), Math.round(cy + b), 1, 1); }
     }
     keep(p, "laying", null);
     if (p.seen) keep(p, "lain", { c, pools });
