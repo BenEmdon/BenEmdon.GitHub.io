@@ -130,7 +130,7 @@ export function beginRun({ seed, mode = "normal", who = "her", bag = "candle", n
   const B = BAGS[bag];
   const max = Math.round(B.hp * MODES[mode].startHp);
   return {
-    v: 1, seed, mode, who, neck, bag, hp: max, max, coins: B.coinsB.pebbles, keeps: B.keeps.slice(), wear: [], torch: false, step: 0, lamps: [], falls: 0,
+    v: 1, seed, mode, who, neck, bag, hp: max, max, coins: B.coins, keeps: B.keeps.slice(), wear: [], torch: false, step: 0, lamps: [], falls: 0,
     deck: B.deck.map((id, i) => ({ id, up: 0, uid: `s${i}` })), types: typesIn(B.deck), road: dealRun(seed, mode, level), level,
   };
 }
