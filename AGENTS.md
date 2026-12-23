@@ -1,8 +1,8 @@
 # The Long Road to Dawnspire: picking up the work
 
-A small game in the browser: a deck-building adventure on a tile map, played on a phone. You're a young villager walking a long road to a dark tower. About 30 minutes a run, a new road every time, and one seed gives friends the same road. Plain JavaScript modules, canvas and CSS. No build step, no framework, nothing to install for playing.
+A small game in the browser: a deck-building adventure on a tile map, played on a phone. You're a young villager walking a long road to a dark tower. About 30 minutes a run, 35 at most, a new road every time, and one seed gives friends the same road. Plain JavaScript modules, canvas and CSS. No build step, no framework, nothing to install for playing.
 
-The rest of this repo is a personal site and has its own README.
+**What to work on: [TASKS.md](TASKS.md).** The rest of this repo is a personal site and has its own README.
 
 ## Rules that hold
 1. **Nothing goes live without the owner's yes, for that version, after playing it.** `master` publishes the live site by itself. Work on `experiment/…` branches and upload to staging.
@@ -13,14 +13,15 @@ The rest of this repo is a personal site and has its own README.
 6. **One size of dot,** hard edges, dithered places. No smoothing, and no drawing scaled by itself.
 7. **Everybody's grown up, elegant and covered.** No humans.
 8. **Runs well in a phone browser.** At 390 x 780 slowed four times: a typical frame under 16 ms, 95 in 100 under 25, no pause over 100, never a black frame. Measure before every upload.
-9. **This repo and staging are public.** No email address, nothing private about anybody, no secrets.
+9. **Dying is part of the fun.** Losing should make you want to try another approach: fair, clear about why, quick to start again.
+10. **This repo and staging are public.** No email address, nothing private about anybody, no secrets.
 
 ## Run it
 ```
 python3 -m http.server 4321
 ```
 - `http://localhost:4321/dawnspire.html` is the game. `?seed=marble` picks the road.
-- `fight-test.html?fight=undertow&area=cellars&mode=easy&bag=candle` is one fight. `ground-test.html?area=desert`, `look-test.html` and `back-test.html` show the art.
+- `fight-test.html?fight=undertow&area=cellars&bag=candle` is one fight. `ground-test.html?area=desert`, `look-test.html` and `back-test.html` show the art.
 - `window.__dawnspire` is the running game, for looking inside.
 
 ## Test it
@@ -67,13 +68,7 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 
 **Also in, newer and less tested:** 28 people and finds with choices, four caravan camps with a bonfire you can light, wells you climb down, four buildings at home you can enter, four castle halls on two floors. Two whole runs were played by a script with no errors, on phone and desktop sizes. Nobody has played them by hand.
 
-**What's left, in order**
-1. **People with choices:** play them by hand. Win rates were measured before events and bonfires, about 10 events a road, so run `stretch.mjs` with them counted and set the prices again. Normal should be about 1 win in 5. The owner found Easy quite easy: ask before changing it.
-2. **Caravans:** the first one is the same shape everywhere. Give each area its own layout.
-3. **Wells:** a chest in the third `brambles` map can't be reached on a few seeds.
-4. **Big insides:** hall `great1` has four squares only one wide by the right stairs. More halls, and more places to explore.
-5. **Home and road music:** listen to the reworked tunes and the changes between them.
-6. A whole run on a real phone, then ask the owner about going live.
+**What's left:** [TASKS.md](TASKS.md) has every open task, who has it and what's done. Keep it up to date with each upload.
 
 **Known gaps**
 - Never checked on a real iPhone.

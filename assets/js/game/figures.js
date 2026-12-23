@@ -172,8 +172,9 @@ export function one(ctx, o, x, y) {
 
 const PLACE = { wick: "kingdom", desert: "desert", seaside: "seaside", cave: "cellars", forest: "forest", field: "field", halls: "halls", cellars: "cellars", dawnspire: "tower", spire: "tower", roof: "tower" };
 // Art's places move, so they're drawn fresh every frame.
-export function place(ctx, area, w, h, floor, t) {
-  if (Look && Look.backs && Look.backs[area]) { Look.back(ctx, area, t, { w, h, floor }); return; }
+// sky: { weather, hour, under }, what it was like in the room you came from.
+export function place(ctx, area, w, h, floor, t, sky = null) {
+  if (Look && Look.backs && Look.backs[area]) { Look.back(ctx, area, t, { w, h, floor, sky }); return; }
   ctx.drawImage(ground(area, w, h, floor), 0, 0);
 }
 export function ground(area, w, h, floor) {

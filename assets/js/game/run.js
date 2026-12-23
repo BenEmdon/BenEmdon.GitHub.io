@@ -28,16 +28,15 @@ export const FIGHTS = [0, 2, 3, 3, 3, 1]; // ordinary ones at each stop
 export const TORCH_AT = 2; // always at the second stop, just before the big one
 
 /*
-  Easy is for the story. Normal is a roguelike: you're meant to lose, and
-  to get further each time. The settings change how clever and how many
-  they are, and what catches you when you fall. HP and hits come last.
+  One game, and it's a hard one: you're meant to lose, and to get further
+  each time with a different idea. Story mode is the same game with half the
+  HP on everybody else, and you can't stay down. It's for looking round, and
+  it isn't tuned. The numbers in "normal" are the only ones that are.
 */
-// walkers and bosses: how hard each area bites, on top of the steady climb.
-// On Normal the first few fights are gentle and the second area isn't.
-export const MODES = {
-  easy: { name: "Easy", hp: 1, hit: 1, crowd: 0.5, most: 2, tricks: 0.5, rest: 12, catch: "gentle", ambush: 0, hexes: false, ult: 0.7, heal: 0.45, startHp: 1.15, walkers: [1, 1.1, 1.1, 1.05, 1.04, 1.04], bosses: [1, 1.1, 1.12, 1.06, 1.05, 1.05] },
-  normal: { name: "Normal", hp: 1, hit: 1.05, crowd: 0.9, most: 3, tricks: 1, rest: 6, catch: "bargain", ambush: 0.25, hexes: true, ult: 1, heal: 0.25, startHp: 1, walkers: [1, 1.02, 1.28, 1.16, 1.12, 1.08], bosses: [1, 1.2, 1.48, 1.16, 1.12, 1.08] },
-};
+// walkers and bosses: how hard each stop bites, on top of the steady climb.
+const REAL = { name: "Normal", hp: 1, hit: 1.05, crowd: 0.9, most: 3, rest: 6, ambush: 0.25, ult: 1, heal: 0.25, startHp: 1, walkers: [1, 1.02, 1.28, 1.16, 1.12, 1.08], bosses: [1, 1.2, 1.48, 1.16, 1.12, 1.08] };
+export const MODES = { normal: REAL, story: { ...REAL, name: "Story", hp: 0.5, story: true } };
+export const modeOf = (name) => (name === "story" || name === "easy" ? "story" : "normal"); // saves and words from when there was an Easy
 
 // Three bags on the wall at home, dealt by the seed: two you can lean on,
 // and one that needs care. That's what keeps a hard road beatable.
@@ -49,6 +48,7 @@ export function bagsFor(word) {
 }
 
 export function dealRun(word, modeName = "normal", level = undefined) {
+  modeName = modeOf(modeName);
   const mode = MODES[modeName];
   const rng = mulberry32(hash(`${word}/road`));
   const order = ["wick", ...rng.shuffle(only("area", ROAD, level)).slice(0, 3), rng.pick(only("area", WAYS_IN, level)), "dawnspire"];
@@ -125,10 +125,12 @@ export function party(rng, road, step) {
 
 // A new run, as plain data: a save is this and nothing else.
 export function beginRun({ seed, mode = "normal", who = "her", bag = "candle", neck = null, level = undefined }) {
+  mode = modeOf(mode);
+  if (MODES[mode].story) level = undefined; // everything there is, whatever you've found
   const B = BAGS[bag];
   const max = Math.round(B.hp * MODES[mode].startHp);
   return {
-    v: 1, seed, mode, who, neck, bag, hp: max, max, coins: B.coins, pebbles: B.pebbles, keeps: B.keeps.slice(), wear: [], torch: false, step: 0, lamps: [], caught: false,
+    v: 1, seed, mode, who, neck, bag, hp: max, max, coins: B.coins, keeps: B.keeps.slice(), wear: [], torch: false, step: 0, lamps: [], falls: 0,
     deck: B.deck.map((id, i) => ({ id, up: 0, uid: `s${i}` })), types: typesIn(B.deck), road: dealRun(seed, mode, level), level,
   };
 }

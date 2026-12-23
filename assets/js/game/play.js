@@ -29,7 +29,7 @@ const Fights = F.Fights || F.default || F;
 const { T, FACE } = C;
 const SAVE = "dawnspire-run";
 const PAST = "dawnspire-past";
-const VERSION = 6;
+const VERSION = 7;
 const WALK = 11; // frames to a tile
 const RUN = 7;
 const OIL = 35;
@@ -126,7 +126,7 @@ export class Game {
     // A friend's word says how hard and how far along it was, not just where it goes.
     const code = readCode(seed);
     const level = code.level || this.past.level || TOP;
-    mode = code.mode || mode;
+    mode = Run.modeOf(code.mode || mode);
     Object.assign(this.past, { who, neck, mode });
     this.past.tries += 1;
     this.keepPast();
@@ -1040,7 +1040,7 @@ export class Game {
     this.band("scene", f.boss ? "boss" : this.tuneName());
     if (!f.boss) this.band("heat", 1);
     this.ui.quietly(true);
-    const { result } = await (this.fightWith || Fights.start)({ run, foes: all.flatMap((o) => o.party), how, boss: !!f.boss, gift: f.boss ? undefined : f.reward, hard: all.some((o) => o.heavy && o.reward === "keep"), name: `${stop.id}.${this.room.at}.${f.i}`, area: this.place.under ? this.place.look : stop.area });
+    const { result } = await (this.fightWith || Fights.start)({ run, foes: all.flatMap((o) => o.party), how, boss: !!f.boss, gift: f.boss ? undefined : f.reward, hard: all.some((o) => o.heavy && o.reward === "keep"), name: `${stop.id}.${this.room.at}.${f.i}`, area: this.place.under ? this.place.look : stop.area, sky: this.sky() });
     this.ui.quietly(false);
     this.band("heat", 0);
     if (result === "lost") { this.busy = false; this.lost(); return; }
@@ -1055,6 +1055,9 @@ export class Game {
     if (f.lead === "umber" && result === "won") { this.top(f); return; }
     this.save();
   }
+
+  // What it's like in here: a fight has the same light and the same weather.
+  sky() { const p = this.place; const under = !!p.under || p.look === "inside"; return { weather: under ? "" : ["rain", "fog"].includes(this.road.odd) ? this.road.odd : p.gust ? "wind" : "", hour: p.hour || this.stop.hour || "day", under }; }
 
   async boss(f) {
     if (this.busy) return;
@@ -1158,9 +1161,13 @@ export class Game {
   // Something picks you up, very carefully.
   async lost() {
     if (this.mode === "over") return;
+    const fought = this.mode === "fight"; // a fight's already said it
+    // In Story mode you get up again, wherever it was.
+    if (!fought && this.run.mode === "story") { this.busy = true; this.halt(); const tune = this.tuneName(); await Fights.gameOver(); this.run.hp = this.run.max; this.run.falls = (this.run.falls || 0) + 1; this.band("scene", tune); this.busy = false; this.ui.refresh(); this.ui.toast("\"Never mind!\""); this.save(); return; }
     this.mode = "over";
     this.busy = true;
     this.halt();
+    if (!fought) { this.run.fell = null; await Fights.gameOver(); }
     write(SAVE, null);
     this.past.last = "lost";
     this.past.wokeOnce = true;
@@ -1168,9 +1175,6 @@ export class Game {
     this.band("scene", null);
     this.ui.hushAll();
     await this.fadeTo(16);
-    this.band("jingle", "carried");
-    this.band("bell", 1);
-    await this.show("carried", 330, { words: S.CARRIED });
     this.ui.over(this.summary("lost"));
     this.busy = false;
   }
@@ -1198,9 +1202,10 @@ export class Game {
     const pick = Road.stream(`${run.seed}${stop.id}`, "lines/wake").pick(S.WAKE);
     // What it was worth goes on your own bar, whoever's road it was.
     const worth = Levels.worth(run, end);
-    const won = { ...Levels.gain(this.past, worth.all), worth };
+    const story = run.mode === "story"; // it unlocks nothing
+    const won = { ...Levels.gain(story ? { ...this.past } : this.past, story ? 0 : worth.all), worth: story ? { rows: [], all: 0 } : worth };
     this.keepPast();
-    return { end, won, word: this.w.word, mode: run.mode, where: stop.name, area: Road.PLACES[stop.area].name, wake: pick, stats: this.w.stats, lamps: run.lamps.length, cards: run.deck.length, odd: Road.ODD[road.odd].name };
+    return { end, won, word: this.w.word, mode: run.mode, where: stop.name, area: Road.PLACES[stop.area].name, wake: pick, stats: this.w.stats, fell: run.fell || null, lamps: run.lamps.length, cards: run.deck.length, odd: Road.ODD[road.odd].name };
   }
 
   /* ---------- the clock ---------- */

@@ -2,7 +2,7 @@
 How fights, cards, monsters and win rates work. Try a fight alone at `fight-test.html`. Where this and the code differ, the code is right.
 
 ## How a fight feels
-1. **Meet:** from behind you get 1 more energy and 2 more cards. Spotted is normal. Ambushed is 1 less and 2 fewer.
+1. **Meet:** from behind you get 1 more energy and 2 more cards. Spotted is normal. Ambushed is 1 less energy and 1 less card.
 2. **Read:** every monster has one trick and shows it on turn one. You see its next move, and what's coming at you in total.
 3. **Build, then pop:** 3 to 4 turns for monsters, 6 to 8 for bosses.
 4. **Lose fair:** nothing hidden except your draw. The end screen says what got you.

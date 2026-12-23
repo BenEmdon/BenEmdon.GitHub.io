@@ -16,6 +16,7 @@ import { MODES, canPost, needs, waiting, bagsFor } from "./run.js?v=k3";
 import { FOES } from "./foes.js?v=k3";
 import * as FX from "./effects.js?v=k3";
 import { found } from "./levels.js?v=k3";
+import * as Log from "./log.js?v=k3";
 import { FightView, layout, enough, hue } from "./fightview.js?v=k3";
 import { loadLook, want, picture, long, portrait, somebody, load } from "./figures.js?v=k3";
 import { kit, count, kick, Lean, tips, frame, sign, PAINT } from "./kit.js?v=k3";
@@ -188,8 +189,9 @@ async function pickOne(run, cards, { title, line = "", skip = true, cls = "" }) 
   await turnOver(s, cards);
   s.querySelector("[data-take]").focus({ preventScroll: true });
   const b = await choice(s, "take");
-  if (b.dataset.take === "no") { run.coins += L.PAY.skip; noise("coins", 2); await close(s); return null; }
+  if (b.dataset.take === "no") { Log.offered(title, cards, null); run.coins += L.PAY.skip; noise("coins", 2); await close(s); return null; }
   const c = cards[Number(b.dataset.take)];
+  Log.offered(title, cards, Number(b.dataset.take));
   const { rare } = K.CARDS[c.id];
   L.put(run, c);
   b.closest(".lf-flip").classList.add("is-taken");
@@ -209,6 +211,22 @@ export async function corner(run, name = `corner${run.step}`) {
   return pickOne(run, L.corners(run, name), { title: "A cornerstone", line: "Build everything else on it. It's in every opening hand.", skip: false, cls: "lf-pick--corner" });
 }
 
+// A chest: cards to pick from. A rare one has better cards, and now and then a keepsake instead.
+export async function chest(run, { rare = false, name = `chest${run.deck.length}` } = {}) {
+  Log.found(rare ? "rare chest" : "chest");
+  if (rare && L.stream(run, `chest/${name}`)() < L.CHEST.keep) return keep(run, { tier: 1, name, title: "Something else in here" });
+  return offer(run, { name, bonus: rare ? L.CHEST.rare : 0, title: "Take one card" });
+}
+// Something lying on the ground: HP, coins, or once in a while a card or a keepsake. Gives back
+// { hp }, { coins }, { card } or { keep }, already yours, and `text` for whoever says it.
+export function pickup(run, name) {
+  const got = L.pickup(run, name);
+  noise(got.hp ? "heal" : got.coins ? "coins" : "prize", 3);
+  got.text = got.hp ? `${got.hp} HP back.` : got.coins ? `${got.coins} coins.` : got.card ? `A card: ${K.CARDS[got.card].name}.` : `${K.KEEPS[got.keep].name}. ${K.KEEPS[got.keep].text}`;
+  Log.found("picked up", got.text);
+  return got;
+}
+
 /* ---------- looking through your cards ---------- */
 
 // What each sort of hurt is good for. There's no table of who beats whom: every
@@ -224,6 +242,9 @@ export async function bag(run, piles = null) {
   const s = sheet("lf-bag", `<div class="lf-tabs" role="tablist"><button type="button" class="lf-btn is-on" data-tab="deck" data-first>Deck (${run.deck.length})</button><button type="button" class="lf-btn" data-tab="keeps">Keepsakes (${run.keeps.length})</button><button type="button" class="lf-btn" data-tab="types">Types</button><button type="button" class="lf-btn lf-btn--go" data-out data-shut>Close</button></div>
     <div data-pane="deck" class="lf-row lf-row--wrap">${sorted.map((c) => cardHtml(c, { tag: "div" })).join("")}</div><div data-pane="keeps" hidden>${keepsHtml || "<p>Nothing yet. Bosses drop good ones.</p>"}</div><div data-pane="types" hidden>${chart()}<dl class="lf-words">${Object.entries(K.WORDS).map(([, t]) => `<div>${esc(t)}</div>`).join("")}</dl></div>`);
   void piles;
+  const foot = el("div", "lf-foot");
+  foot.append(Log.button("lf-btn lf-btn--sm lf-btn--quiet"));
+  s.querySelector(".lf-sheet__in").append(foot);
   s.addEventListener("click", (e) => {
     const t = e.target.closest("[data-tab]");
     if (!t) return;
@@ -255,6 +276,7 @@ export async function better(run) {
       noise("anvil");
       await wait(650);
       c.up = Number(c.up || 0) + 1;
+      Log.found("made better", Log.card(c));
       const holder = el("div");
       holder.innerHTML = cardHtml(c, { tag: "div" });
       const next = holder.firstElementChild;
@@ -270,7 +292,7 @@ export async function better(run) {
 // One card goes home in the post. Curses too.
 export async function post(run) {
   return pickFrom(run, run.deck.filter((c) => K.CARDS[c.id].kind === "curse" || canPost(run.deck, c)), { title: "Post one card home", line: "Fewer cards means you see the good ones more.", none: "You'd better hang on to what you've got.",
-    act: async (c, b, s) => { s.classList.add("is-took"); b.classList.add("is-posted"); noise(K.CARDS[c.id].kind === "curse" ? "cleanse" : "snip"); run.deck.splice(run.deck.indexOf(c), 1); await wait(700); } });
+    act: async (c, b, s) => { s.classList.add("is-took"); b.classList.add("is-posted"); noise(K.CARDS[c.id].kind === "curse" ? "cleanse" : "snip"); run.deck.splice(run.deck.indexOf(c), 1); Log.found("got rid of", Log.card(c)); await wait(700); } });
 }
 
 export async function keep(run, { tier = 1, name = `keep${run.keeps.length}`, title = "Take one" } = {}) {
@@ -279,6 +301,7 @@ export async function keep(run, { tier = 1, name = `keep${run.keeps.length}`, ti
   const s = sheet("lf-pick lf-pick--keep", `<h2>${esc(title)}</h2><div class="lf-row">${ids.map((id) => `<button type="button" class="k-box k-cream lf-keep lf-keep--pick lf-keep--${tier}" data-take="${id}">${pic(`keep:${K.KEEPS[id].icon}`)}<b>${esc(K.KEEPS[id].name)}</b><span>${esc(K.KEEPS[id].text)}</span>${K.KEEPS[id].slot ? `<em>to wear${L.swaps(run, id) ? `, instead of the ${esc(L.swaps(run, id))}` : ""}</em>` : ""}</button>`).join("")}</div>`);
   noise("prize");
   const b = await choice(s, "take");
+  Log.offered(title, ids, ids.indexOf(b.dataset.take));
   L.takeKeep(run, b.dataset.take);
   b.classList.add("is-chosen");
   s.classList.add("is-took");
@@ -301,6 +324,7 @@ const price = (c) => L.PRICE.card + (K.CARDS[c.id].rare === 3 ? 30 : K.CARDS[c.i
 export async function shop(run, { name = `shop${run.step}`, who = "Take your time. It's all yesterday's.", extra = false } = {}) {
   const shelf = (run.shelf ||= {})[name] ||= [...L.cards(run, name, extra ? 5 : 4, 0.12), ...[1, 2].flatMap((tier) => L.keeps(run, `${name}/keep${tier}`, tier, 1)).map((keep) => ({ keep }))];
   const cost = (o) => (o.keep ? priceKeep(o.keep) : price(o));
+  Log.found(`shop, ${run.coins} coins`, shelf.filter((o) => !o.sold).map((o) => `${o.keep ? K.KEEPS[o.keep].name : Log.card(o)} ${cost(o)}`).join(", "));
   for (;;) {
     const post$ = L.postPrice(run);
     const goods = (o, i) => {
@@ -321,6 +345,7 @@ export async function shop(run, { name = `shop${run.step}`, who = "Take your tim
     const o = shelf[Number(what)];
     run.coins -= cost(o);
     o.sold = true;
+    Log.found("bought", `${o.keep ? K.KEEPS[o.keep].name : Log.card(o)} for ${cost(o)}`);
     if (o.keep) L.takeKeep(run, o.keep); else L.put(run, o);
     b.classList.add("is-posted");
     noise("buy");
@@ -358,6 +383,7 @@ export async function event(run, { who = null, words = "", choices }, { name = "
   await wait(260);
   await close(s);
   const c = choices[i];
+  Log.chose(c.say, `${c.does && c.does.length ? FX.says(c.does, run) : ""}${choices.length > 1 ? ` (or: ${choices.filter((_, n) => n !== i).map((o) => o.say).join(", ")})` : ""}`);
   const told = await does(run, c.does || [], { name: `${name}/${i}`, hidden: !!c.hide });
   if (told === "lost") return "lost";
   if (c.after) await note(c.say, c.after);
@@ -374,6 +400,7 @@ export async function does(run, list, { name = "does", hidden = false } = {}) {
     const rng = L.stream(run, `event/${at}`);
     const r = FX.quietly(run, e, rng);
     if (r) {
+      if (r.got) Log.found("got", Log.card(r.got)); if (r.cursed) Log.found("got", r.cursed.map(Log.card).join(", ")); if (r.lost) Log.found("lost", Log.card(r.was)); if (r.bettered) Log.found("made better", Log.card(r.bettered));
       if (r.coins) { noise("coins", 4); got.push(`${pic("mini:coin")}${r.coins > 0 ? "+" : "-"}${Math.abs(r.coins)} coins`); }
       if (r.hp || r.max) { noise(r.hp < 0 ? "ouch" : "heal"); got.push(`${pic(r.hp > 0 ? "small:heal" : "kit:heart")}${r.hp ? `${r.hp > 0 ? "+" : "-"}${Math.abs(r.hp)} HP` : `${Math.abs(r.max)} ${r.max > 0 ? "more" : "less"} HP for good`}`); }
       if (r.got) { noise("take", K.CARDS[r.got].rare); got.push(cardHtml({ id: r.got }, { tag: "div" })); }
@@ -387,11 +414,11 @@ export async function does(run, list, { name = "does", hidden = false } = {}) {
     if (e.card) { const l = FX.threeOf(run, rng, e.card, e.rare); if (l && l.length) await pickOne(run, l, { title: "Take one card" }); else await offer(run, { name: at }); }
     if (e.cut) for (let i = 0; i < e.cut; i += 1) await post(run);
     if (e.better) for (let i = 0; i < e.better; i += 1) await better(run);
-    if (e.copy) await pickFrom(run, run.deck.filter((c) => !["curse", "junk"].includes(K.CARDS[c.id].kind)), { title: "Which one, twice?", line: "", none: "Nothing worth having twice.", act: async (c) => { L.put(run, c); noise("take", K.CARDS[c.id].rare); await wait(400); } });
-    if (e.swap) await pickFrom(run, FX.cutable(run).filter((c) => !["curse", "junk"].includes(K.CARDS[c.id].kind)), { title: "Swap which one?", line: "You'll get a lucky one, just as rare.", none: "You'd better hang on to what you've got.", act: async (c) => { const id = FX.lucky(run, rng, "any", Math.min(3, K.CARDS[c.id].rare)); run.deck.splice(run.deck.indexOf(c), 1); L.put(run, { id }); got.push(cardHtml({ id }, { tag: "div" })); noise("snip"); await wait(300); } });
+    if (e.copy) await pickFrom(run, run.deck.filter((c) => !["curse", "junk"].includes(K.CARDS[c.id].kind)), { title: "Which one, twice?", line: "", none: "Nothing worth having twice.", act: async (c) => { L.put(run, c); Log.found("copied", Log.card(c)); noise("take", K.CARDS[c.id].rare); await wait(400); } });
+    if (e.swap) await pickFrom(run, FX.cutable(run).filter((c) => !["curse", "junk"].includes(K.CARDS[c.id].kind)), { title: "Swap which one?", line: "You'll get a lucky one, just as rare.", none: "You'd better hang on to what you've got.", act: async (c) => { const id = FX.lucky(run, rng, "any", Math.min(3, K.CARDS[c.id].rare)); run.deck.splice(run.deck.indexOf(c), 1); L.put(run, { id }); Log.found("swapped", `${Log.card(c)} for ${Log.card(id)}`); got.push(cardHtml({ id }, { tag: "div" })); noise("snip"); await wait(300); } });
     if (e.keep) await keep(run, { tier: e.keep, name: at });
     if (e.lose === "keep") await lose(run);
-    if (e.wheel) { const i = await wheel(e.wheel, FX.spin(rng, e.wheel), run); const [, ...what] = e.wheel[i]; if (await does(run, what, { name: `${at}w`, hidden }) === "lost") return "lost"; }
+    if (e.wheel) { const i = await wheel(e.wheel, FX.spin(rng, e.wheel), run); const [, ...what] = e.wheel[i]; Log.found("the wheel", FX.says(what, run)); if (await does(run, what, { name: `${at}w`, hidden }) === "lost") return "lost"; }
     if (e.fight) { const { result } = await start({ run, foes: e.fight, hard: !!e.hard, prize: false, name: at }); if (result !== "won") return "lost"; if (e.pays) await does(run, e.pays, { name: `${at}f` }); }
   }
   await tellAll();
@@ -403,6 +430,7 @@ async function lose(run) {
   const s = sheet("lf-pick lf-pick--keep", `<h2>Which one goes?</h2><div class="lf-row">${run.keeps.map((id) => `<button type="button" class="k-box k-cream lf-keep lf-keep--pick" data-take="${id}">${pic(`keep:${K.KEEPS[id].icon}`)}<b>${esc(K.KEEPS[id].name)}</b><span>${esc(K.KEEPS[id].text)}</span></button>`).join("")}</div>`);
   const b = await choice(s, "take");
   L.dropKeep(run, b.dataset.take);
+  Log.found("gave up", K.KEEPS[b.dataset.take].name);
   noise("snip");
   await close(s);
 }
@@ -461,6 +489,7 @@ async function wheel(list, i, run) {
 }
 
 export const { forgetAll } = K;
+export const nameOf = (id) => (FOES[id] ? FOES[id].name : id);
 
 /* ---------- after a run ---------- */
 
@@ -505,16 +534,25 @@ export async function fillBar(root, won) {
   }
 }
 
-/* ---------- before you set off ---------- */
-
-export async function pickMode() {
-  const m = [["easy", "Easy", "For the story. Fewer of them, simpler tricks, more rest, and somebody catches you the first time you fall. No curses.", "Most people get there."], ["normal", "Normal", "The real road. They come in twos and threes, they hide, they curse you, and falling has a price.", "About one in five gets there."]];
-  const s = sheet("lf-start", `<h2>How hard is the road?</h2><div class="lf-row">${m.map(([id, n, t, u], i) => `<button type="button" class="k-box k-cream lf-choice" data-mode="${id}" ${i ? "" : "data-first"}><b>${n}</b><span>${t}</span><em>${u}</em></button>`).join("")}</div>`);
-  const b = await choice(s, "mode");
-  noise("yes");
-  await close(s);
-  return b.dataset.mode;
+// The words everybody knows. A beat of dark, then the letters land, and it stays till you've had time
+// to believe it. A tap moves it along. Falling anywhere but in a fight wants this too.
+export function gameOver() {
+  tell("scene", null);
+  tell("jingle", "gameover");
+  const s = el("div", "lf-gameover", `<div role="alert" aria-label="Game over">${["GAME", "OVER"].map((w, r) => `<p aria-hidden="true">${[...w].map((c, i) => `<b style="--i:${r * 4 + i}">${c}</b>`).join("")}</p>`).join("")}</div>`);
+  (host || document.body).append(s);
+  for (let i = 0; i < 8; i += 1) setTimeout(() => { if (s.isConnected) noise("clang"); }, still() ? 0 : 420 + i * 110);
+  return new Promise((done) => {
+    const born = performance.now();
+    const go = () => { clearTimeout(t); window.removeEventListener("keydown", tap); s.classList.add("is-going"); setTimeout(() => { s.remove(); }, 200); done(); };
+    const tap = (e) => { e.stopPropagation(); if (performance.now() - born > 700) go(); };
+    const t = setTimeout(go, 3600);
+    s.addEventListener("pointerdown", tap);
+    window.addEventListener("keydown", tap);
+  });
 }
+
+/* ---------- before you set off ---------- */
 
 // Pass the run's seed and there are three to choose from. Without one, all seven.
 export async function pickBag(seed) {
@@ -564,7 +602,7 @@ export async function prizes(run, { lifted = [], gift = "cards", foes, boss = fa
 /* ---------- the fight itself ---------- */
 
 class Screen {
-  constructor(run, fight, { area, boss, how, him = false }) {
+  constructor(run, fight, { area, boss, how, him = false, sky = null }) {
     this.run = run;
     this.f = fight;
     this.boss = boss;
@@ -591,7 +629,7 @@ class Screen {
     this.pause = 0;
     this.picked = -1;
     this.later = [];
-    this.m = { foes: [], pals: [], hp: run.hp, max: run.max, block: 0, me: { ...fight.me, energy: 0 }, target: fight.target, traps: [], fx: [], floats: [], beams: [], sparks: [], shake: 0, hurt: 0, white: 0, ult: null, anim: null, who: run.who, gear: run.wear, neck: run.neck, area, boss: !!boss, dark: 1, water: 0 };
+    this.m = { foes: [], pals: [], hp: run.hp, max: run.max, block: 0, me: { ...fight.me, energy: 0 }, target: fight.target, traps: [], fx: [], floats: [], beams: [], sparks: [], shake: 0, hurt: 0, white: 0, ult: null, anim: null, who: run.who, gear: run.wear, neck: run.neck, area, sky, boss: !!boss, dark: 1, water: 0 };
     hang(this.root);
     this.fit();
     this.see(fight.log[0] && fight.log[0].now);
@@ -599,7 +637,7 @@ class Screen {
     this.bind();
     void him;
     if (how === "behind") this.say("You got the jump on them.", "1 more energy and 2 more cards.");
-    else if (how === "ambush") this.say("It was hiding.", "1 less energy, 2 fewer cards.");
+    else if (how === "ambush") this.say("It was hiding.", "1 less energy and 1 less card.");
     else if (boss) { this.say(FOES[boss].name); voice(boss, "g"); }
     let last = performance.now();
     let owed = 0;
@@ -852,7 +890,7 @@ class Screen {
 
   nudge(i) { const b = this.e.hand.querySelector(`[data-hand="${i}"]`); if (b) { b.classList.remove("is-no"); void b.offsetWidth; b.classList.add("is-no"); } }
 
-  drain() { if (this.queue.length) this.rush = true; this.queue.push(...this.f.log.splice(0)); if (!this.queue.length) this.paint(); else this.root.classList.toggle("is-busy", !this.mine); }
+  drain() { Log.events(this.f.log, this.f); if (this.queue.length) this.rush = true; this.queue.push(...this.f.log.splice(0)); if (!this.queue.length) this.paint(); else this.root.classList.toggle("is-busy", !this.mine); }
 
   /* ---------- telling it ---------- */
 
@@ -1099,8 +1137,14 @@ class Screen {
       case "doubt": case "butter": noise("no"); this.pop(me, e.type === "doubt" ? "Second thoughts: 1 less energy" : `Dropped ${K.CARDS[e.id].name}`, "is-bad"); return 18;
       case "blessed": case "cleanse": noise("cleanse"); this.spray(me.x, me.mid, 40, ["glow4", "bone4"], { speed: 1.4, up: 1, g: -0.02, life: 44 }); return 18;
       case "breath": noise("heal"); float(me, `+${e.n}`, "leaf3"); this.say("A deep breath first", `${e.n} HP back. You'll want it.`); return 50;
-      case "caught": case "again": m.white = 16; m.whiteKey = "gold4"; noise("caught"); this.say(e.type === "caught" ? "Somebody catches you" : "The spare wick", e.type === "caught" ? "Up you get. Just the once, mind." : "Half your HP, and it's used up."); return 70;
-      case "bargain": m.dark = 0.8; noise("bargain"); this.say("\"Not yet,\" says something", "15 HP, and two curses. You don't remember agreeing."); return 84;
+      case "again": m.white = 16; m.whiteKey = "gold4"; noise("caught"); this.say("The spare wick", "Half your HP, and it's used up."); return 70;
+      // Story mode: down you go, the whole thing, and then up again.
+      case "nevermind": {
+        const tune = sound && sound.name;
+        mine("fall"); m.anim.keep = true; noise("out");
+        gameOver().then(() => { if (this.gone) return; if (tune) tell("scene", tune); if (!this.boss) tell("heat", 1); mine("win"); m.white = 14; m.whiteKey = "gold4"; noise("caught"); this.said = null; this.say("\"Never mind!\""); this.hold = 46; });
+        return 1e6;
+      }
       case "again-turn": noise("prize"); this.say("Second breakfast", "Go again."); return 34;
       case "town": noise("townlamp"); shake(8); this.say(TOWNS[e.id] || "Somebody's here", e.attack ? "They throw everything they've got." : "They hold the roof."); return 60;
       case "run": noise("jump"); return 10;
@@ -1356,17 +1400,19 @@ async function run_(run, fight, more) {
 
 // start({ run, foes, ... }) or start(game, { foes, ... }), where the run is game.run.
 export async function start(a, b) {
-  const { run, foes, how = "seen", boss = false, gift = "cards", name = `f${Date.now()}`, area = null, prize = true, hard = false } = b ? { run: a.run, ...b } : a;
+  const { run, foes, how = "seen", boss = false, gift = "cards", name = `f${Date.now()}`, area = null, prize = true, hard = false, sky = null } = b ? { run: a.run, ...b } : a;
   const list = Array.isArray(foes) ? foes : [foes];
   const big = boss || !!FOES[list[0]].boss;
-  const where = area || (run.road.steps[run.step] || {}).area || "field";
+  const where = FOES[list[0]].place || area || (run.road.steps[run.step] || {}).area || "field";
   if (big) tell("scene", MUSIC[list[0]] || "boss"); else tell("heat", 1);
   tell("energy", 1);
   tell("danger", 0);
   await want(run.who, big ? [...list, "shade", "halberdier"] : list, where);
   // Ours has its own words for these.
   const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk" }[how] || "seen", { hard });
-  const result = await run_(run, f, { area: where, boss: big ? list[0] : null, how });
+  if (FOES[list[0]].place && sky) sky.under = false;
+  Log.fight(f, { foes: list, how: { behind: "behind", ambush: "ambush" }[how] || "seen", sky });
+  const result = await run_(run, f, { area: where, boss: big ? list[0] : null, how, sky });
   for (const id of f.hexed) L.put(run, { id });
   const lifted = f.lifted;
   run.deck = run.deck.filter((c) => !lifted.includes(c.id));
@@ -1381,6 +1427,7 @@ export async function start(a, b) {
     const owed = FX.count(run, f.foes.map((o) => o.id));
     if (owed) { await note("That's the promise kept", FX.says(owed, run), "Collect"); await does(run, owed, { name: `bounty${name}` }); }
   }
+  if (result === "lost") { run.fell = f.foes.filter((o) => o.hp > 0).map((o) => o.id); await gameOver(); }
   ui.end();
   ui = null;
   return { result, foes: list, seen: [...new Set(f.foes.map((o) => o.id))] };
