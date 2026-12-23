@@ -13,9 +13,9 @@ import * as R from "./rooms.js?v=k3";
 import { tidy, bare, dress, OX, OY } from "./castle.js?v=k3";
 import { shape } from "./shape.js?v=k3";
 import { party, FIGHTS, TORCH_AT, LAST } from "./run.js?v=k3";
-import { FOES } from "./foes.js?v=k3";
+import { FOES, lastOne } from "./foes.js?v=k3";
 import { CAMPS, PASSING, ODDITIES, EVENTS } from "./events.js?v=k3";
-import { only, open } from "./later.js?v=k3";
+import { only } from "./later.js?v=k3";
 import { footing, settle } from "./footing.js?v=k3";
 
 export const stream = (seed, name) => mulberry32(hash(`${seed}/${name}`));
@@ -59,9 +59,9 @@ export const ODD = {
 // What the sky's doing in each place. The seed deals one, and never the same
 // twice running. What each does in a fight is fight.js's.
 export const SKIES = {
-  desert: ["sun", "sun", "wind"], seaside: ["rain", "", "wind"], forest: ["fog", "rain", ""], field: ["", "rain", "wind", "sun"],
+  desert: { sun: 5, wind: 4 }, seaside: { rain: 4, "": 3, wind: 2, fog: 1 }, forest: { fog: 4, rain: 4, "": 3, snow: 1 }, field: { rain: 3, wind: 3, "": 3, sun: 2, snow: 1 },
 };
-export const SKY = { rain: "It's raining. Nobody can hear a thing.", fog: "Fog. You can't see them. They can't see you.", wind: "Windy. When it blows, nobody can see.", sun: "Not a cloud. Hot." };
+export const SKY = { rain: "It's raining. Nobody can hear a thing.", fog: "Fog. You can't see them. They can't see you.", wind: "Windy. When it blows, nobody can see.", snow: "It's snowing. Everybody's cold, them too.", sun: "Not a cloud. Hot." };
 // The end of the road, one step after another. Change the order here and nowhere else.
 //   top    whoever's at the top, then Becalyn, and the lamp
 //   road   the way back, with her behind you
@@ -109,8 +109,9 @@ export function plan(run) {
     let sky = null;
     legs.forEach((leg, chapter) => {
       const r = stream(seed, `rooms/${leg.area}`);
-      const w = stream(seed, `sky/${leg.area}`).shuffle([...new Set(SKIES[leg.area] || [""])]).filter((k) => k !== sky && (!k || k === "sun" || open("odd", k, run.level)));
-      leg.weather = w[0] || "";
+      const skies = Object.entries(SKIES[leg.area] || { "": 1 }).filter(([k], _, all) => all.length < 2 || k !== sky);
+      let left = stream(seed, `sky/${leg.area}`)() * skies.reduce((n, [, m]) => n + m, 0);
+      leg.weather = (skies.find(([, m]) => (left -= m) < 0) || skies[0])[0];
       sky = leg.weather;
       const at = (more) => ({ area: leg.area, way: leg.way, hour: leg.hour, step: leg.step, chapter: chapter + 1, weather: OUT.has(leg.area) ? leg.weather : "", ...more });
       // A different sort of room each time, as far as there are different sorts.
@@ -131,7 +132,7 @@ export function plan(run) {
     const last = legs[legs.length - 1];
     if (last && last.step === LAST) for (const what of ENDING.slice(1)) {
       const at = { area: "homeward", way: "homeward", step: LAST, chapter: legs.length + 1, hour: "night", weather: "", ending: what };
-      rows.push([what === "road" ? { ...at, type: "homeward", first: true, name: "The Way Home" } : { ...at, type: "lair", boss: her(), name: "The Bare Hill" }]);
+      rows.push([what === "road" ? { ...at, type: "homeward", first: true, name: "The Way Home" } : { ...at, type: "lair", boss: lastOne(), name: "The Bare Hill" }]);
     }
   } else legs.forEach((leg) => {
     const r = stream(seed, `rooms/${leg.area}`);
@@ -168,6 +169,9 @@ export function plan(run) {
     const spots = s.shuffle(rows.flat().filter((o) => o.area === leg.area && o.type === "danger" && !o.temple && !NO_WELL.has(o.way)));
     if (spots[0] && (i === 0 || s() < 0.7)) spots[0].well = down[i % down.length];
   });
+  // Somebody holy, on about one road in three, once you've had time to need her.
+  const h = stream(seed, "holy");
+  if (h() < 0.36) { const o = h.pick(rows.flat().filter((q) => q.type === "danger" && !q.temple && q.step >= 2 && q.step <= 4)); if (o) o.holy = true; }
   // One way round in each place, off to one side of the road.
   const b = stream(seed, "byways");
   const kinds = b.shuffle(R.BYWAYS.map((_, n) => n));
@@ -188,8 +192,6 @@ export function plan(run) {
 
 // Once you've got the torch, some temples want their fires lit before the door opens. One idea each.
 const FIRES = { 3: "dark", 4: "order" };
-// Who she turns into. Somebody stands in until she's drawn.
-export const her = () => (FOES.becalyn ? "becalyn" : "undertow");
 
 // Where going round the side would skip the whole point.
 const NO_WELL = new Set(["brambles", "chimes", "river", "water", "treetops"]);
@@ -386,6 +388,7 @@ export function* roomSlowly(run, road, stop) {
   if (stop.type === "danger" && road.odd === "goose" && !main.animals) { const at = spotFor(main, rng, 1, 1); if (at) main.animals = [{ who: "goose", x: at[0], y: at[1], fx: at[0], fy: at[1], go: 0, dir: "d", wait: 40 }]; }
   // Something odd, lying about. It wasn't there yesterday.
   if (stop.odd) { const at = sideOf(main, stream(seed, `odd/${stop.id}`)); if (at) { main.things.push({ name: "odd", id: stop.odd, pic: EVENTS[stop.odd].pic, x: at[0], y: at[1], w: 1, h: 1 }); main.t[at[1]][at[0]] = "X"; } }
+  if (stop.holy) { const at = sideOf(main, stream(seed, `holy/${stop.id}`)); if (at) main.people.push({ who: "lampsister", x: at[0], y: at[1], dir: "d", rest: "d" }); }
   // Now and then, one thing to break open: HP, money, or once in a while a card or an item.
   if (stop.type === "danger") {
     const r = stream(seed, `finds/${stop.id}`);

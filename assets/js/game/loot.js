@@ -6,9 +6,9 @@
 */
 
 import { mulberry32, hash } from "./pixels.js?v=k3";
-import { CARDS, KEEPS, CORNERS, KINDS_OF_HURT, offerCards, offerKeeps, canBetter } from "./cards.js?v=k3";
+import { CARDS, KEEPS, CORNERS, FAMILIES, KINDS_OF_HURT, famsOf, bad, offerCards, offerKeeps, canBetter } from "./cards.js?v=k3";
 import { hasCard, hasKeep } from "./levels.js?v=k3";
-import { MODES, needs, seasonOf, typesIn } from "./run.js?v=k3";
+import { MODES, needs, typesIn, familyOf, famsFor } from "./run.js?v=k3";
 
 export const stream = (run, name) => mulberry32(hash(`${run.seed}/loot/${name}`));
 
@@ -31,10 +31,9 @@ export function heal(run, n) { const v = Math.min(run.max - run.hp, Math.round(n
 let count = 0;
 export function put(run, c) { count = Math.max(count, run.deck.length) + 1; const o = { id: c.id, up: c.up || 0, uid: `c${count}${Math.floor(Math.random() * 1e6)}` }; run.deck.push(o); return o; }
 
-// What's in the bag you started with counts as in season.
-export const season = (run) => seasonOf(run, run.types || []);
-export function cards(run, name, n = 3, bonus = 0) {
-  const out = offerCards(stream(run, name), n + (run.keeps.includes("mirror") ? 2 : 0), run.step * 0.55, null, bonus, { season: season(run), need: needs(run, run.step), known: run.step < 3 ? [] : null, has: (id) => hasCard(id, run.level) });
+// Cards to choose from. least: nothing commoner than that.
+export function cards(run, name, n = 3, bonus = 0, least = 1) {
+  const out = offerCards(stream(run, name), n + (run.keeps.includes("mirror") ? 2 : 0), run.step, { bonus, least, own: familyOf(run), fams: famsFor(run), need: least > 1 ? [] : needs(run, run.step), known: run.step < 3 ? [] : null, has: (id) => hasCard(id, run.level) });
   // Somebody on the road put in a word for you: one of these is what you asked for.
   const s = run.steer;
   if (s && s.left > 0) {
@@ -48,26 +47,19 @@ export function cards(run, name, n = 3, bonus = 0) {
 }
 const SUITS = { fire: ["matchbox", "drum"], ice: ["tray"], lightning: ["rod", "lens"], growth: ["thistle", "bramblecape", "rosethorn"], dark: ["veil", "halo"], crush: ["key", "lens"], pierce: ["key", "lens"], strike: ["oddgloves", "bells"], guard: ["thimble", "cloak"], spell: ["hat", "drum"], summon: ["bell", "treats", "crown"], trap: ["mapkit", "toolbox"], charm: ["toolbox"], artifact: ["lantern"], potion: ["cork"] };
 
-// Which cornerstone your deck is leaning towards: the ones most like it first.
-export const THEMES = {
-  longburn: ["match", "torch", "coals", "flare", "kindling", "stoke", "brazier", "bonfire", "imp", "flame", "firewater", "cracker", "creep"],
-  keep: ["buckler", "parry", "bash", "plate", "armour", "window", "forge", "cairn", "rampart", "cobble", "rink", "bramble"],
-  everybody: ["cat", "hedgehog", "imp", "flame", "snowman", "cloud", "squire", "bear", "gnome", "gargoyle", "firefly", "bat", "whistle", "banner", "boots", "tinhat", "wings", "helping", "collar"],
-  oldstorm: ["spark", "static", "quick", "clap", "vane", "kindling", "acorn", "snowball", "whisper", "breath", "bargain", "fizz", "jar", "glint", "tiptoe"],
-  oldsword: ["whetstone", "flurry", "gravel", "spark", "blizzard", "heavy", "sword", "firewater", "acorn", "parry"],
-  rosequeen: ["whip", "bramble", "hedge", "vines", "collar", "overgrow", "hedgehog"],
-  deadwinter: ["icicle", "snap", "rink", "freeze", "blizzard", "window", "snowman", "dazzle", "snowball", "bucket"],
-  perfectplan: ["bucket", "rug", "cracker", "jaws", "decoy", "vines"],
-  badcompany: ["pinch", "bargain", "creep", "listener", "night"],
-};
+// How many of a deck's cards belong to each family.
+export const leaning = (run) => { const n = {}; for (const c of run.deck) for (const f of famsOf(c.id)) n[f] = (n[f] || 0) + 1; return n; };
 export function corners(run, name) {
   const rng = stream(run, name);
-  const curses = run.deck.filter((c) => CARDS[c.id].kind === "curse").length;
-  const score = (id) => run.deck.filter((c) => THEMES[id].includes(c.id)).length + (id === "badcompany" ? curses * 2 : 0) + rng() * 0.8;
-  const list = CORNERS.filter((id) => hasCard(id, run.level)).map((id) => [score(id), id]).sort((a, b) => b[0] - a[0]).map((o) => o[1]);
+  const own = familyOf(run);
+  const here = [own, ...famsFor(run)];
+  const n = leaning(run);
+  const score = (f) => (n[f] || 0) + (f === own ? 3 : 0) + (here.includes(f) ? 2 : 0) + (f === "shadow" ? run.deck.filter(bad).length : 0) + rng() * 0.8;
+  const list = Object.keys(FAMILIES).filter((f) => f === own || hasCard(FAMILIES[f].corner, run.level)).map((f) => [score(f), f]).sort((a, b) => b[0] - a[0]).map((o) => FAMILIES[o[1]].corner);
   // The best two for what you've got, and one you weren't expecting.
-  return [list[0], list[1], rng.pick(list.slice(2))].map((id) => ({ id, up: 0 }));
+  return [list[0], list[1], rng.pick(list.slice(2))].filter(Boolean).map((id) => ({ id, up: 0 }));
 }
+void CORNERS;
 
 export function keeps(run, name, tier, n = 3) {
   const out = offerKeeps(stream(run, name), n, run.keeps, tier, (id) => hasKeep(id, run.level));

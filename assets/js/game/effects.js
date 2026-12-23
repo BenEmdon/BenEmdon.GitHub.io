@@ -5,22 +5,23 @@
 
   Nothing here draws. fights.js puts up a sheet when you've got to pick.
 */
-import { CARDS, KEEPS, TYPES, KIND, nameOf } from "./cards.js?v=k3";
+import { CARDS, KEEPS, TYPES, KIND, STATUS, nameOf, bad } from "./cards.js?v=k3";
 import { FOES } from "./foes.js?v=k3";
 import { canPost, party } from "./run.js?v=k3";
 import * as L from "./loot.js?v=k3";
 import { hasCard, hasKeep } from "./levels.js?v=k3";
 
 export const STARTS = ["block", "energy", "draw", "power", "thorns", "burn", "chill", "shock"];
-const CURSED = ["coldfeet", "heavyheart", "butter", "doubt", "jinx"].filter((id) => CARDS[id]);
+const CURSED = STATUS.filter((id) => id !== "bruise");
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 const kindName = (k) => (KIND[k] ? KIND[k].name : k);
 const name = (what) => (TYPES[what] ? TYPES[what].name : what === "any" || what === true ? "" : kindName(what));
 const fits = (id, what) => what === "any" || what === true || CARDS[id].type === what || CARDS[id].kind === what;
 const part = (run, v) => (typeof v === "string" ? Math.round((run.max * parseFloat(v)) / 100) : v);
-export const cutable = (run) => run.deck.filter((c) => CARDS[c.id].kind === "curse" || canPost(run.deck, c));
-export const curses = (run) => run.deck.filter((c) => CARDS[c.id].kind === "curse");
-const plain = (run) => run.deck.filter((c) => !["curse", "junk"].includes(CARDS[c.id].kind));
+export const cutable = (run) => run.deck.filter((c) => bad(c) || canPost(run.deck, c));
+// The worst first: the ones that stay however often you play them.
+export const curses = (run) => run.deck.filter(bad).sort((a, b) => (CARDS[b.id].kind === "curse") - (CARDS[a.id].kind === "curse"));
+const plain = (run) => run.deck.filter((c) => !bad(c));
 
 /* ---------- can you pay for it ---------- */
 
@@ -36,6 +37,7 @@ export function can(run, does) {
     if (e.better && !L.betterable(run).length) return false;
     if ((e.copy || e.swap) && !plain(run).length) return false;
     if (e.lift && !curses(run).length) return false;
+    if (e.bless && !curses(run).length && run.hp >= run.max) return false;
     if (e.lose === "keep" && !run.keeps.length) return false;
     if (e.bounty && run.bounty) return false;
   }
@@ -56,8 +58,9 @@ export function says(does, run = null) {
     if (e.better) return e.better === "random" ? "One of your cards gets better." : "Make a card better.";
     if (e.copy) return "Have one of your cards twice.";
     if (e.swap) return "Swap a card for a lucky one.";
-    if (e.curse) return CARDS[e.curse] ? `Get cursed: ${CARDS[e.curse].name}.` : e.curse > 1 ? `Get ${e.curse} curses.` : "Get a curse.";
-    if (e.lift) return "Lose a curse.";
+    if (e.curse) return CARDS[e.curse] ? `${CARDS[e.curse].name} gets into your deck.` : e.curse > 1 ? `${e.curse} Status cards get into your deck.` : "A Status card gets into your deck.";
+    if (e.lift) return "Lose your worst Status card for good.";
+    if (e.bless) return "Every Status card out of your deck for good, and all your HP back.";
     if (e.keep) return e.keep > 1 ? "Pick a special keepsake." : "Pick a keepsake.";
     if (e.lose === "keep") return "Give up a keepsake.";
     if (e.bounty) return `Beat ${e.n || 1} ${FOES[e.bounty].name.replace(/^The /, "")}${(e.n || 1) > 1 ? "s" : ""}, then: ${says(e.pays, run)}`;
@@ -97,10 +100,11 @@ export function quietly(run, e, rng) {
   if (e.hp !== undefined) { const n = part(run, e.hp); if (n > 0) L.heal(run, n); else run.hp = Math.max(1, run.hp + n); return { hp: n }; }
   if (e.max) { run.max += e.max; run.hp = e.max > 0 ? run.hp + e.max : Math.min(run.hp, run.max); return { max: e.max }; }
   if (e.give) { const id = CARDS[e.give] ? e.give : lucky(run, rng, e.give, e.rare); if (id) L.put(run, { id }); return { got: id }; }
-  if (e.cut === "random") { const l = cutable(run).filter((c) => CARDS[c.id].kind !== "curse"); if (!l.length) return {}; const c = rng.pick(l); run.deck.splice(run.deck.indexOf(c), 1); return { lost: c.id, was: c }; }
+  if (e.cut === "random") { const l = cutable(run).filter((c) => !bad(c)); if (!l.length) return {}; const c = rng.pick(l); run.deck.splice(run.deck.indexOf(c), 1); return { lost: c.id, was: c }; }
   if (e.better === "random") { const l = L.betterable(run); if (!l.length) return {}; const c = rng.pick(l); c.up = Number(c.up || 0) + 1; return { bettered: c }; }
   if (e.curse) { const ids = CARDS[e.curse] ? [e.curse] : rng.shuffle(CURSED).slice(0, e.curse); for (const id of ids) L.put(run, { id }); return { cursed: ids }; }
   if (e.lift) { const l = curses(run); if (!l.length) return {}; const c = l[0]; run.deck.splice(run.deck.indexOf(c), 1); return { lost: c.id, was: c }; }
+  if (e.bless) { const l = curses(run); run.deck = run.deck.filter((c) => !bad(c)); const n = L.heal(run, run.max); return { blessed: l.map((c) => c.id), hp: n }; }
   if (e.bounty) { run.bounty = { foe: e.bounty, n: e.n || 1, left: e.n || 1, pays: e.pays }; return { bounty: e.bounty }; }
   if (e.steer) { run.steer = { what: e.steer, left: e.n || 3 }; return { steer: e.steer }; }
   if (e.steerkeep) { run.steerkeep = e.steerkeep; return { steer: e.steerkeep }; }

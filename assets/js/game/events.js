@@ -19,6 +19,13 @@ const TYPES = ["crush", "pierce", "fire", "ice", "lightning", "dark", "growth"];
 const CHARM = { crush: "The heavy one", pierce: "The sharp one", fire: "The warm one", ice: "The cold one", lightning: "The fizzy one", dark: "The one you can't quite see", growth: "The one with leaves on" };
 
 export const EVENTS = {
+  /* ---------- once in a while ---------- */
+  // Somebody holy. About one road in three has her on it, and she doesn't sell anything.
+  lampsister: {
+    hail: "Oh, you poor thing. Come here.",
+    words: ["You're carrying a lot that isn't yours.", "Hold still. This tickles."],
+    choices: () => [{ say: "Hold still", does: [{ bless: true }], after: "It does tickle. Then it's all gone, and you've never felt so well." }, { say: "Could I have a card instead?", does: [{ card: "any", rare: 2 }], after: "\"Nobody ever asks for that,\" she says, and looks pleased." }],
+  },
   /* ---------- the caravans ---------- */
   "hat-seller": {
     hail: "Hats! One of them's cursed!",

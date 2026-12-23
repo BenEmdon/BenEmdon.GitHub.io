@@ -31,7 +31,7 @@ const Fights = F.Fights || F.default || F;
 const { T, FACE } = C;
 const SAVE = "dawnspire-run";
 const PAST = "dawnspire-past";
-const VERSION = 7;
+const VERSION = 8;
 const WALK = 11; // frames to a tile
 const RUN = 7;
 const OIL = 35;
@@ -188,6 +188,7 @@ export class Game {
     this.fade = this.fadeGoal = 16;
     Log.resume(this.run);
     this.enter(stop, false, d);
+    if (stop.type === "homeward") this.behind();
     this.dry().then(() => { this.fadeTo(0); if (stop.type !== "home") { this.ui.along = true; this.ui.banner(stop.name, this.chapterOf(stop)); } });
   }
 

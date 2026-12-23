@@ -29,6 +29,7 @@
 
 import { song, shelf, play, pad, bass, under, same, thread, answer, beat, bend, jingle, tuneSteps, calm, stroll, ease, softly } from "./score.js?v=k3";
 import { DRAFTS } from "./drafts.js?v=k3";
+import { FRESH } from "./new-tunes.js?v=k3";
 import { landlord, undertow, tangle, pondman, asker, twokings, strawking, mill, captain, bookwyrm, cellarmother, warden, wizard, becalyn, cured, grows, over } from "./boss-tunes.js?v=k3";
 import { templesea, templewood, templesand, templefield } from "./temple-tunes.js?v=k3";
 
@@ -865,7 +866,7 @@ const carried = () => jingle({
   form: [{ chords: "Eb Cm7 Abadd9 Ebadd9", band: { piano: [10, "g4/12 eb/4 | bb4/16 | ab4/8 c5/4 bb4/4 | g/16"], strings: [6, pad(55, 72)], cello: [7, thread(48, 60)], bass: [6, bass(["R/16"])], tower: [4, BELL] } }],
 });
 
-export const TUNES = shelf({ title, story, kingdom, town, seaside, desert, forest, field, meadow, fight, grounds, halls, cellars, tower, duel, boss, landlord, undertow, tangle, pondman, asker, twokings, strawking, mill, captain, bookwyrm, cellarmother, umber, warden, wizard, lit, becalyn, cured, templesea, templewood, templesand, templefield, camp, roof, won, cave, rest, gone, ...DRAFTS });
+export const TUNES = shelf({ title, story, kingdom, town, seaside, desert, forest, field, meadow, fight, grounds, halls, cellars, tower, duel, boss, landlord, undertow, tangle, pondman, asker, twokings, strawking, mill, captain, bookwyrm, cellarmother, umber, warden, wizard, lit, becalyn, cured, templesea, templewood, templesand, templefield, camp, roof, won, cave, rest, gone, ...FRESH, ...DRAFTS });
 
 // These don't go round. They play once, over whatever's on.
 export const JINGLES = shelf({ torch, find, lamp, cheer, carried, grows, over });

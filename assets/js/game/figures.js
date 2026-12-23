@@ -31,10 +31,17 @@ const FIG = {
   longshadow: ["long-shadow", "leaning", 0.86], nightwatch: ["night-watch", "watch", 0.86], lampmoths: ["lamp-moths", "lampmoths", 0.86],
   landlord: ["landlord", "landlord", 0.96], tangle: ["tangle", "tangle", 0.96], captain: ["captain", "captain", 0.92], undertow: ["undertow", "undertow", 0.9], umber: ["umber", "umber", 0.9], pondman: ["pond-man", null, 1], shade: ["leftover", "looseend", 0.6],
 };
+// Not drawn yet, so somebody else stands there for testing. A drawing called wee/<our id> takes over by itself.
+const LIKE = {
+  hermit: "crab", sailor: "ogre", eel: "vulture", beetle: "crab", ball: "jelly", stag: "woodwolf", acorns: "toadstool", hayboar: "cavewolf", hive: "deadwood", bee: "crow", armour: "halberdier", mirror: "echo", barrel: "boiler", ratking: "ogre",
+  scree: "sandgolem", mossback: "toadstool", idol: "deadwood", menhir: "sandgolem", lamplighter: "boiler", bellringer: "nightwatch", sweeper: "longshadow", doorkeeper: "boiler",
+  asker: "landlord", twokings: "captain", twoking: "captain", strawking: "tangle", mill: "tangle", bookwyrm: "undertow", cellarmother: "tangle", egg: "jelly", hatchling: "snuffer", firstwarden: "captain", gloam: "umber", becalyn: "umber",
+};
+const fig = (id) => FIG[id] || FIG[LIKE[id]] || FIG.shade;
 // All to one scale, like the map: a cat's a cat and an ogre's an ogre. Grandfather Moss is drawn three times, young to old.
-export const artName = (id) => `wee/${FIG[id] ? FIG[id][0] : id}`;
+export const artName = (id) => (FIG[id] || !LIKE[id] || (Look && Look.has && Look.has(`wee/${id}`)) ? `wee/${FIG[id] ? FIG[id][0] : id}` : `wee/${fig(id)[0]}`);
 const nameOf = (kind, id, who, more = 0) => (kind === "hero" ? `wee/hero-${who}` : id === "bear" && more < 3 ? "wee/bear-1" : id === "bear" && more >= 6 ? "wee/bear-3" : artName(id));
-export const TALL = (id) => ({ landlord: 128, tangle: 140, captain: 140, undertow: 140, umber: 150, pondman: 150, shade: 56, crab: 74, jelly: 78, toadstool: 84 }[id] || 100);
+export const TALL = (id) => ({ landlord: 128, tangle: 140, captain: 140, undertow: 140, umber: 150, pondman: 150, shade: 56, crab: 74, jelly: 78, toadstool: 84, firstwarden: 200, becalyn: 200, mill: 170, asker: 150, bookwyrm: 150, cellarmother: 150, twokings: 120, twoking: 110, strawking: 130, gloam: 100, egg: 30, hatchling: 40, bee: 26, ball: 60, acorns: 48, scree: 50 }[id] || 100);
 
 /* ---------- a drawing turned into something a canvas can stamp ---------- */
 
@@ -156,7 +163,7 @@ export function one(ctx, o, x, y) {
     if (kind === "hero") d = person(p, o.who, o.gear, 1.12 * k);
     else if (kind === "pal") d = drawPal(PALS[id] ? id : "cat", p, 0.86 * k * 0.5);
     else if (id === "pondman") d = hill(p);
-    else d = draw(FIG[id][1], p, FIG[id][2] * k * 0.5);
+    else d = draw(fig(id)[1], p, fig(id)[2] * k * 0.5);
     let top = d.h;
     for (let i = 0; i < d.px.length; i += 1) if (d.px[i]) { top = Math.floor(i / d.w); break; }
     return { img: stamp(d, tint), ox: d.ox, oy: d.oy, tall: d.oy - top };
