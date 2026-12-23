@@ -18,8 +18,10 @@ import * as C from "./castle.js?v=k3";
 import { TOP, codeOf, readCode } from "./later.js?v=k3";
 import * as Levels from "./levels.js?v=k3";
 import * as Road from "./road.js?v=k3";
+import { FOES } from "./foes.js?v=k3";
 import * as Run from "./run.js?v=k3";
 import * as F from "./fights.js?v=k3";
+import * as Log from "./log.js?v=k3";
 import { MapView } from "./mapview.js?v=k3";
 import { CUTS, TITLE } from "./cuts.js?v=k3";
 import { UI } from "./ui.js?v=k3";
@@ -29,7 +31,7 @@ const Fights = F.Fights || F.default || F;
 const { T, FACE } = C;
 const SAVE = "dawnspire-run";
 const PAST = "dawnspire-past";
-const VERSION = 6;
+const VERSION = 7;
 const WALK = 11; // frames to a tile
 const RUN = 7;
 const OIL = 35;
@@ -64,7 +66,6 @@ export class Game {
     this.cam = { x: 0, y: 0 };
     this.busy = false;
     this.mode = "title";
-    import("./log.js?v=k3").then((m) => { this.logs = m; }, () => {});
   }
 
   keepPast() { write(PAST, this.past); }
@@ -72,8 +73,6 @@ export class Game {
   startOver() { Levels.startOver(this.past); F.forgetAll(); this.keepPast(); }
   // The band, if it knows the word.
   band(name, ...args) { const b = this.sound.band; return typeof b[name] === "function" ? b[name](...args) : undefined; }
-  // Every line of the run, for reading afterwards (log.js). It can't break anything.
-  log(what, ...more) { try { if (this.logs && this.logs[what]) this.logs[what](...more); } catch { /* it's only the log */ } }
   noise(name, n) { try { this.sound.sfx.play(name, n); } catch { /* a quiet game is still a game */ } }
   get w() { return this.run.w; }
   get stream() { return (name) => Road.stream(this.run.seed, name); }
@@ -129,7 +128,7 @@ export class Game {
     // A friend's word says how hard and how far along it was, not just where it goes.
     const code = readCode(seed);
     const level = code.level || this.past.level || TOP;
-    mode = code.mode || mode;
+    mode = Run.modeOf(code.mode || mode);
     Object.assign(this.past, { who, neck, mode });
     this.past.tries += 1;
     this.keepPast();
@@ -163,6 +162,7 @@ export class Game {
     this.mode = "walk";
     this.ui.shut();
     this.fade = this.fadeGoal = 16;
+    Log.resume(this.run);
     this.enter(stop, false, d);
     this.dry().then(() => this.fadeTo(0));
   }
@@ -209,7 +209,15 @@ export class Game {
     this.lines();
     this.settle();
     this.shine();
+    this.noteRoom();
     if (fresh) this.save();
+  }
+
+  // Which room it is by its map's name, so the same one can be opened again.
+  noteRoom() {
+    const { stop: s, place: p } = this;
+    const sky = this.sky ? this.sky() : {};
+    Log.room(`${s.row}/${this.road.rows.length - 1} ${s.area}`, `${p.name && this.room.at !== "main" ? p.name : s.name} [${s.way && s.map !== undefined ? `${s.way}${s.map}${s.flip ? " flipped" : ""}` : s.type}${this.room.at !== "main" ? `/${this.room.at}` : ""}]`, [sky.weather, s.hour, s.type === "town" && "camp", s.temple && "temple"]);
   }
 
   putBack(p, d) {
@@ -305,6 +313,7 @@ export class Game {
     h.x = end.x + free[1];
     h.y = end.y + free[2];
     this.settle();
+    this.noteRoom();
     await this.fadeTo(0);
     this.busy = false;
     if (other.name && !other.named) { other.named = true; this.ui.banner(other.name); }
@@ -1027,14 +1036,14 @@ export class Game {
     if (stop.type === "cave" && !f.boss) how = "even";
     if (!this.past.tips[`how-${how}`] && S.SEEN[how]) { this.past.tips[`how-${how}`] = true; this.keepPast(); }
     this.ui.flash(f.boss ? "" : S.SEEN[how]);
-    this.log("seen", all.flatMap((o) => o.party), how);
+    Log.seen(all.flatMap((o) => o.party), how);
     this.band("scene", null);
     await this.frames(18);
     await this.fadeTo(16);
     this.band("scene", f.boss ? "boss" : this.tuneName());
     if (!f.boss) this.band("heat", 1);
     this.ui.quietly(true);
-    const { result } = await (this.fightWith || Fights.start)({ run, foes: all.flatMap((o) => o.party), how: f.boss || stop.type === "cave" ? "even" : how, boss: !!f.boss, gift: f.boss ? undefined : f.reward, hard: all.some((o) => o.heavy && o.reward === "keep"), name: `${stop.id}.${this.room.at}.${f.i}`, area: this.place.under ? this.place.look : stop.area });
+    const { result } = await (this.fightWith || Fights.start)({ run, foes: all.flatMap((o) => o.party), how: f.boss ? "even" : how, boss: !!f.boss, gift: f.boss ? undefined : f.reward, hard: all.some((o) => o.heavy && o.reward === "keep"), name: `${stop.id}.${this.room.at}.${f.i}`, area: this.place.under ? this.place.look : stop.area, sky: this.sky() });
     this.ui.quietly(false);
     this.band("heat", 0);
     if (result === "lost") { this.busy = false; this.lost(); return; }
@@ -1049,6 +1058,9 @@ export class Game {
     if (f.lead === "umber" && result === "won") { this.top(f); return; }
     this.save();
   }
+
+  // What it's like in here: a fight has the same light and the same weather.
+  sky() { const p = this.place; const under = !!p.under || p.look === "inside"; return { weather: under ? "" : ["rain", "fog"].includes(this.road.odd) ? this.road.odd : p.gust ? "wind" : "", hour: p.hour || this.stop.hour || "day", under }; }
 
   async boss(f) {
     if (this.busy) return;
@@ -1134,6 +1146,7 @@ export class Game {
     this.mode = "over";
     this.busy = true;
     write(SAVE, null);
+    Log.end(how);
     const all = this.road.legs.filter((l) => ["desert", "seaside", "forest", "field"].includes(l.area)).every((l) => this.run.lamps.includes(l.area));
     this.past.last = how;
     this.past.wokeOnce = true;
@@ -1152,19 +1165,21 @@ export class Game {
   // Something picks you up, very carefully.
   async lost() {
     if (this.mode === "over") return;
+    const fought = this.mode === "fight"; // a fight's already said it
+    // In Story mode you get up again, wherever it was.
+    if (!fought && this.run.mode === "story") { this.busy = true; this.halt(); const tune = this.tuneName(); await Fights.gameOver(); this.run.hp = this.run.max; this.run.falls = (this.run.falls || 0) + 1; this.band("scene", tune); this.busy = false; this.ui.refresh(); this.ui.toast("\"Never mind!\""); this.save(); return; }
     this.mode = "over";
     this.busy = true;
     this.halt();
+    if (!fought) { this.run.fell = null; await Fights.gameOver(); }
     write(SAVE, null);
+    Log.end("lost");
     this.past.last = "lost";
     this.past.wokeOnce = true;
     this.keepPast();
     this.band("scene", null);
     this.ui.hushAll();
     await this.fadeTo(16);
-    this.band("jingle", "carried");
-    this.band("bell", 1);
-    await this.show("carried", 330, { words: S.CARRIED });
     this.ui.over(this.summary("lost"));
     this.busy = false;
   }
@@ -1173,6 +1188,7 @@ export class Game {
     this.busy = true;
     this.halt();
     write(SAVE, null);
+    Log.end("stretch");
     this.mode = "over";
     this.past.last = "stretch";
     this.past.wokeOnce = true;
@@ -1192,9 +1208,10 @@ export class Game {
     const pick = Road.stream(`${run.seed}${stop.id}`, "lines/wake").pick(S.WAKE);
     // What it was worth goes on your own bar, whoever's road it was.
     const worth = Levels.worth(run, end);
-    const won = { ...Levels.gain(this.past, worth.all), worth };
+    const story = run.mode === "story"; // it unlocks nothing
+    const won = { ...Levels.gain(story ? { ...this.past } : this.past, story ? 0 : worth.all), worth: story ? { rows: [], all: 0 } : worth };
     this.keepPast();
-    return { end, won, word: this.w.word, mode: run.mode, where: stop.name, area: Road.PLACES[stop.area].name, wake: pick, stats: this.w.stats, lamps: run.lamps.length, cards: run.deck.length, odd: Road.ODD[road.odd].name };
+    return { end, won, word: this.w.word, mode: run.mode, where: stop.name, area: Road.PLACES[stop.area].name, wake: pick, stats: this.w.stats, fell: run.fell || null, lamps: run.lamps.length, cards: run.deck.length, odd: Road.ODD[road.odd].name };
   }
 
   /* ---------- the clock ---------- */
@@ -1315,23 +1332,21 @@ export class Game {
     const how = TOUCH[nameAt(p, x, y)];
     if (!how || !how.breaks) return;
     p.smashed.push(y * p.w + x);
-    this.smash({ x, y, has: "coins" }, how);
+    this.smash({ x, y }, how);
   }
 
   // A crate, a barrel or a pot. There's always something in it.
-  async smash(o, how) {
+  smash(o, how) {
     if (!this.quiet) C.noise(this.place, o.x, o.y, how.far);
     this.noise(how.broke);
     this.puff(o.x, o.y, how.puff, 16);
     const name = `${this.stop.id}.${this.room.at}.${o.x}.${o.y}`;
-    const r = this.stream(`finds/gives/${name}`);
-    const kind = { crate: "a crate", barrel: "a barrel", pot: "a pot" }[o.name] || "something";
-    if (o.has === "heart") { const n = 6 + r.int(5); this.heal(n); this.ui.toast(r.pick(S.FINDS.food)); this.log("found", kind, `+${n} HP`); }
-    else if (o.has === "card" || o.has === "keep") {
-      this.log("found", kind, o.has === "card" ? "a card" : "an item");
-      await this.frames(24);
-      if (o.has === "card") await this.away(() => Fights.offer(this.run, { n: 2, name: `find${name}` })); else await this.away(() => Fights.keep(this.run, { tier: 1, name: `find${name}` }));
-    } else { const n = 6 + r.int(7) + this.stop.step * 2; this.coins(n); this.ui.toast(`${n} coins.`); this.log("found", kind, `${n} coins`); }
+    // HP, coins, or once in a while a card or an item. It's yours already, and the box says which.
+    const got = Fights.pickup(this.run, name);
+    this.ui.refresh();
+    if (got.hp) this.puff(this.hero.x, this.hero.y, "#f59a9a", 8);
+    this.broke();
+    this.ui.toast(got.text);
     this.save();
   }
 
@@ -1515,6 +1530,7 @@ export class Game {
     // You can always say no, if there's no choice that's free.
     if (!choices.some((c) => Fights.can(this.run, c.does) && !c.does.some((e) => e.coins < 0 || (e.hp !== undefined && parseFloat(e.hp) < 0) || e.lose || e.curse || e.fight || c.hide))) choices.push({ say: "Not today", does: [] });
     if (o.who) o.dir = C.dirTo(o, [this.hero.x, this.hero.y]);
+    Log.met(o.who ? this.ui.called(o) : o.id);
     this.noise(o.who === "owl" ? "owl" : "talk", 2);
     const i = await this.away(() => (this.eventWith || Fights.event)(this.run, { who: this.view.portrait(o.who ? `map/${o.who}` : `prop/${o.pic}`, this.place.look), words: o.is.words, choices }, { name: key }));
     if (i === "lost") { this.lost(); return; }
@@ -1725,6 +1741,8 @@ export class Game {
     fresh.w = old.w;
     this.run = fresh;
     f.bag = bag;
+    Log.begin(fresh);
+    Log.say(`road: ${this.road.legs.map((l) => `${l.area} (${FOES[l.boss] ? FOES[l.boss].name : "?"})`).join(", ")}${this.road.odd ? `, ${this.road.odd}` : ""}`);
     await this.away(() => Fights.offer(fresh, { name: "home" }));
     this.gate();
     this.noise("prize");
@@ -1823,15 +1841,11 @@ export class Game {
     this.save();
   }
 
+  // A chest is cards. The ones that hum have better cards, and now and then an item.
   async gives(what, name) {
-    const r = this.stream(`rooms/gives/${name}`);
-    // A chest is cards. The ones that hum have better cards, and one in three has an item.
-    const item = what === "rare" && r() < 0.34;
-    this.ui.toast(S.FINDS.chest[item ? "keep" : what] || "Something nice.");
-    this.log("found", what === "rare" ? "a humming chest" : "a chest", item ? "an item" : "cards");
+    this.ui.toast(S.FINDS.chest[what]);
     await this.frames(36);
-    if (item) await this.away(() => Fights.keep(this.run, { tier: 1, name }));
-    else await this.away(() => Fights.offer(this.run, { n: 3, bonus: what === "rare" ? 0.35 : 0, name }));
+    await this.away(() => Fights.chest(this.run, { rare: what === "rare", name }));
     this.ui.refresh();
   }
 
@@ -1871,7 +1885,7 @@ export class Game {
     this.tune();
     this.soon("torch");
     this.ui.refresh();
-    this.log("found", "the torch");
+    Log.found("the torch");
     this.shine();
     this.save();
   }
@@ -1930,7 +1944,7 @@ export class Game {
     this.save();
   }
 
-  async shop(o) { this.noise("buy"); await this.away(() => (this.shopWith || Fights.shop)(this.run, { name: `${this.stop.id}.shop`, who: (o && o.say) || undefined, extra: this.road.odd === "market" })); this.broke(); this.save(); }
+  async shop(o) { this.noise("buy"); Log.met(this.ui.called(o) || "a shop"); await this.away(() => (this.shopWith || Fights.shop)(this.run, { name: `${this.stop.id}.shop`, who: (o && o.say) || undefined, extra: this.road.odd === "market" })); this.broke(); this.save(); }
 
   async sit(o) {
     const key = `sat${this.stop.id}`;

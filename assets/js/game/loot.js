@@ -102,3 +102,15 @@ export function dropKeep(run, id) {
 export const betterable = (run) => run.deck.filter(canBetter);
 export const typesOfBag = (deck) => typesIn(deck.map((c) => c.id || c));
 export { KINDS_OF_HURT, KEEPS };
+
+export const CHEST = { rare: 0.35, keep: 0.3 }; // how much luckier a rare chest is, and how often it's a keepsake
+// What's lying about. Mostly HP and coins, and HP more often when you need it.
+export function pickup(run, name) {
+  const rng = stream(run, `pickup/${name}`);
+  const q = rng();
+  const low = run.hp < run.max * 0.5;
+  if (q > 0.97) { const id = offerKeeps(rng, 1, run.keeps, 1, (k) => hasKeep(k, run.level))[0]; if (id) { takeKeep(run, id); return { keep: id }; } }
+  if (q > 0.84) { const [c] = cards(run, `pickup/${name}`, 1); if (c) { put(run, c); return { card: c.id }; } }
+  if (q < (low ? 0.55 : 0.32) && run.hp < run.max) return { hp: heal(run, 6 + rng.int(5) + run.step) };
+  return { coins: earn(run, 9 + rng.int(8) + run.step * 3) };
+}

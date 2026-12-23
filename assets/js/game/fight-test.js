@@ -1,6 +1,6 @@
 /*
   The fights on their own, in order, with no map between them. A whole
-  run: ?seed=word&mode=easy&bag=candle&who=him to choose, ?at=3 to start
+  run: ?seed=word&mode=story&bag=candle&who=him to choose, ?at=3 to start
   at a stop, ?fight=ogre,crow or ?roof=1 for one fight.
 */
 import * as Fights from "./fights.js?v=k3";

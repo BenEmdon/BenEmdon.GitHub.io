@@ -310,7 +310,6 @@ function campOf(seed, stop, level) {
 
 // What a crate, a barrel or a pot has in it.
 const HOLDERS = { desert: ["pot"], seaside: ["barrel", "crate"], forest: ["crate", "barrel"], field: ["crate", "pot"], halls: ["pot"], cellars: ["barrel", "crate"], dawnspire: ["pot"] };
-const findsIn = (u) => (u < 0.46 ? "coins" : u < 0.8 ? "heart" : u < 0.96 ? "card" : "keep");
 
 // Everything about one stop: its floors, and who's on them.
 // All at once if it's wanted now. roomSlowly hands it over in small pieces,
@@ -369,7 +368,7 @@ export function* roomSlowly(run, road, stop) {
   // Now and then, one thing to break open: HP, money, or once in a while a card or an item.
   if (stop.type === "danger") {
     const r = stream(seed, `finds/${stop.id}`);
-    if (r() < 0.36) { const at = sideOf(main, r); if (at) { main.things.push({ name: (HOLDERS[stop.area] || ["crate"])[r.int((HOLDERS[stop.area] || ["crate"]).length)], x: at[0], y: at[1], w: 1, h: 1, has: findsIn(r()) }); main.t[at[1]][at[0]] = "X"; } }
+    if (r() < 0.36) { const at = sideOf(main, r); if (at) { main.things.push({ name: (HOLDERS[stop.area] || ["crate"])[r.int((HOLDERS[stop.area] || ["crate"]).length)], x: at[0], y: at[1], w: 1, h: 1, has: true }); main.t[at[1]][at[0]] = "X"; } }
   }
   // Whatever the seed did, there's a way through. Anybody asleep across it
   // is woken up, and the goose stays at home.
@@ -481,6 +480,8 @@ function people(p, rng, run, stop, under = false) {
   for (const [x, y] of p.marks.Z || []) foe(p, x, y, party(rng, run.road, stop.step).slice(0, 1), "keep", { state: "asleep", heavy: true });
   for (const [x, y] of p.marks.x || []) foe(p, x, y, ["watcher"], null, { watcher: true, sight: 3, all: true, round: "" });
   for (const c of p.things) if (c.name === "chest") c.holds = "cards"; // always, and only the humming ones have anything rarer
+  // Not one in every room, or you'd be carrying half the cards there are.
+  if (!under) { const q = stream(run.seed, `chests/${stop.id}`); p.things = p.things.filter((c) => { if (c.name !== "chest" || q() < 0.5) return true; p.t[c.y][c.x] = "."; return false; }); }
 }
 
 // Up against something at the side, where it's in nobody's way and nothing
