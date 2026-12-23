@@ -19,7 +19,7 @@ def one(j):
     os.makedirs(CACHE,exist_ok=True); im.save(f); return im
 def draw(j):
     g,name,fn,acts,act,i,n=j
-    if name.startswith('hero-'): return tall.frame(fn,act,i)
+    if name.startswith('hero-'): return tall.frame(fn,act,i,room=18)
     ph=i/n
     if fn=='umber' and act=='dark': return big.umber(ph,'open',coat='dark').im()
     if fn in('ogre','deadwood','landlord','captain','undertow','umber','pondman'): return big.im(fn,ph,act)
@@ -34,7 +34,8 @@ if __name__=='__main__':
         F=[];M=[]
         for gg,n,fn,A in JOB:
             if gg!=g: continue
-            r=R[n]; r['fall']=falls(r['hurt'][0]);
+            r=R[n]; hero=n.startswith('hero-')
+            if not hero: r['fall']=falls(r['hurt'][0])
             if n=='skeleton': r['rise']=[*r['fall'][::-1][:4],r['hurt'][0]]
             acts={}; s0=len(F)
             size=(max(i.width for a in r.values() for i in a),max(i.height for a in r.values() for i in a))
@@ -42,6 +43,7 @@ if __name__=='__main__':
             idle=np.asarray(r['idle'][0])[...,3]; ys=np.nonzero((idle==255).any(1))[0]; foot=dict(ours=5,foes=5,boss=6)[g]
             foot={'pond-man':15,'undertow':14,'dune-ogre':None,'deadwood':None}.get(n,9 if g=='boss' and n!='tangle' else 6 if n=='tangle' or fn.startswith('s_') else 5); w,h=r['idle'][0].size
             ay=h-foot if foot else ys[-1]; ax=w//2 if foot else {'dune-ogre':104,'deadwood':78}[n]*w//{'dune-ogre':196,'deadwood':156}[n]
+            if hero: ax,ay=w//2-1,62
             M.append((n,w,h,ax,int(ay),acts,s0,len(F),dict(tall=int(ys[-1]-ys[0]+1))))
         S,q=trimpack(F,1024); savep(S,G+f'wee-{g}.png'); print(g,len(F),S.size,os.path.getsize(G+f'wee-{g}.png'))
         for n,w,h,ax,ay,acts,a,b,x in M: at['wee/'+n]=dict(s='wee-'+g,w=w,h=h,ax=ax,ay=ay,f=b-a,k='b',acts=acts,q=q[a:b]); print(n,w,h,ay,x['tall'],end=' | ')

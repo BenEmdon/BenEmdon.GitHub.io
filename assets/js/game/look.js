@@ -11,7 +11,7 @@ const canvas = (w, h) => { const c = document.createElement("canvas"); c.width =
 const image = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 
 // Frames a second and which frames, by act. One-shot acts hold their last frame.
-const ONCE = { wind: 1, attack: 1, cast: 1, swing: 1, hurt: 1, fall: 1, trick: 1, ult: 1, split: 1, spot: 1, open: 0 };
+const ONCE = { rise: 1, wind: 1, attack: 1, cast: 1, swing: 1, hurt: 1, fall: 1, trick: 1, ult: 1, split: 1, spot: 1, open: 0 };
 const FPS = { idle: 5, stand: 2, walk: 8, wind: 7, attack: 12, swing: 12, cast: 10, hurt: 10, fall: 8, trick: 8, ult: 9, sleep: 2, up: 6, split: 9 };
 const SIZES = { "map/landlord": [48, 48], "map/tangle": [48, 48], "map/captain": [40, 44], "map/undertow": [48, 40], "map/cat": [18, 14], "map/goose": [18, 18], "fight/landlord": [190, 170], "fight/pond-man": [320, 180], "fight/leftover": [50, 60] };
 
@@ -64,8 +64,10 @@ const coming = {};
 const fetchSheet = (n) => (coming[n] ||= image(new URL(n + ".png?v=" + V, BASE)).then(async (i) => {
   // Unpacked now, while nobody's moving, and not halfway through a step. What's on the map all the time is kept unpacked.
   try { await i.decode(); } catch { /* it'll unpack when it's drawn */ }
-  if (/^(people|props|beasts|builds)$/.test(n)) { const c = canvas(i.width, i.height); c.getContext("2d").drawImage(i, 0, 0); sheets[n] = c; } else sheets[n] = i;
+  if (/^(people|props|beasts|builds|gear)$/.test(n)) { const c = canvas(i.width, i.height); c.getContext("2d").drawImage(i, 0, 0); sheets[n] = c; } else sheets[n] = i;
 }, () => {}));
+// What goes on over what: shoes, then a cape, gloves, the torch, and a hat last.
+const layer = (g) => (g === "slippers" ? 0 : /cloak|cape/.test(g) ? 1 : /gloves/.test(g) ? 2 : g === "torch" ? 3 : 4);
 const ROW = { down: 0, up: 1, right: 2, left: 2 };
 
 export const Look = {
@@ -78,7 +80,7 @@ export const Look = {
     })());
   },
   // Fight figures are big, so each comes in when it's first wanted. Ask early: Look.want(["fight/vulture", ...]) resolves when they're here.
-  want: (names) => Promise.all(names.flatMap((n) => { const a = atlas[n]; return a ? [fetchSheet(a.s)] : []; })),
+  want: (names) => Promise.all(names.flatMap((n) => { const a = atlas[n]; return a ? [fetchSheet(a.s), ...(n.startsWith("wee/hero-") ? [fetchSheet("wee-gear")] : [])] : []; })),
   has: (name) => !!atlas[name],
   size(name) { const a = atlas[name]; if (a) return { w: a.w, h: a.h, ax: a.ax, ay: a.ay }; return standIn(name); },
   // How long an act runs, in ms
@@ -114,7 +116,7 @@ export const Look = {
       else ctx.drawImage(im, sx, sy, b.w, h, x - b.ax, y - b.ay - up, b.w, h);
     };
     const was = ctx.globalAlpha; if (o.alpha != null) ctx.globalAlpha = was * o.alpha;
-    const gear = o.gear || [], pre = name.startsWith("fight/back-") ? "fight-gear/back-" : name.startsWith("fight/") ? "fight-gear/" : "gear/", under = gear.map((g) => atlas[pre + g + "-back"]).filter(Boolean);
+    const gear = (o.gear || []).length > 1 ? [...o.gear].sort((g, h) => layer(g) - layer(h)) : o.gear || [], pre = name.startsWith("wee/hero-") ? `wee-gear/${name.slice(9)}-` : name.startsWith("fight/") ? "fight-gear/" : "gear/", under = gear.map((g) => atlas[pre + g + "-back"]).filter(Boolean);
     for (const g of under) put(g, o.flash);
     put(a, o.flash || (o.neck && o.neck.toLowerCase() !== "#d9594c" ? o.neck.toLowerCase() : null));
     for (const g of gear) { const e = atlas[pre + g]; if (e) put(e, o.flash || (g === "cloak" && o.neck && o.neck.toLowerCase() !== "#d9594c" ? o.neck.toLowerCase() : null)); }
