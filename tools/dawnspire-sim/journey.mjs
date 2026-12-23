@@ -16,7 +16,7 @@ const PLAYER = {
   careless: { play: careless, sneaks: 0.1, thinks: 0 },
   learning: { play: learning, sneaks: 0.2, thinks: 0.35 },
   sensible: { play: sensible, sneaks: 0.3, thinks: 0.6 },
-  knowing: { play: knowing, sneaks: 0.4, thinks: 0.8 },
+  knowing: { play: knowing, sneaks: Number(process.env.SNEAK ?? 0.4), thinks: 0.8 },
   strong: { play: strong, sneaks: 0.45, thinks: 1 },
 };
 export const BAGS = Object.keys(K.BAGS);
@@ -74,7 +74,7 @@ export function hands({ run, mode, bot, rng, st, put, wild = 0 }) {
     for (const id of f.settleDeck(run)) { put({ id }); st.hexed = (st.hexed || 0) + 1; }
     if (f.ate) run.deck = run.deck.filter((c) => c.id !== "cheeseroll");
     if (f.grew) { const s = run.deck.find((c) => c.id === "oldsword"); if (s) s.grown = (s.grown || 0) + f.grew; }
-    trail.push({ stop: run.step, foes: list.join("+"), lost: h0 - run.hp, of: run.max, turns: f.turn, bad: run.deck.filter(K.bad).length, won: f.over === "won", stuck: !f.over });
+    trail.push({ stop: run.step, was: h0 / run.max, deck: run.deck.length, keeps: run.keeps.length, rare: run.deck.reduce((n, c) => n + K.CARDS[c.id].rare, 0) / run.deck.length, ups: run.deck.reduce((n, c) => n + (c.up || 0), 0), foes: list.join("+"), lost: h0 - run.hp, of: run.max, turns: f.turn, bad: run.deck.filter(K.bad).length, won: f.over === "won", stuck: !f.over });
     if (f.over === "won" && run.keeps.includes("mug")) heal(5);
     return f.over === "won";
   };
@@ -97,7 +97,7 @@ export function meets({ run, rng, st, me }, choices, name) {
     return n + 1;
   }, 0);
   const ok = choices.filter((c) => FX.can(run, c.does || []) && !(c.does || []).some((e) => e.fight));
-  if (!ok.length) return;
+  if (!ok.length) return choices.length - 1;
   const c = who.thinks ? ok.map((o) => [(o.hide ? 0.8 : worth(o.does || [])) + rng() * 0.8, o]).sort((a, b) => b[0] - a[0])[0][1] : rng.pick(ok);
   const go = (does, at) => { for (const e of FX.inOrder(does)) {
     const r = L.stream(run, `event/${at}`);
@@ -110,6 +110,7 @@ export function meets({ run, rng, st, me }, choices, name) {
     if (e.wheel) { const w = e.wheel[FX.spin(r, e.wheel)]; go(w.slice(1), `${at}w`); }
   } };
   go(c.does || [], name);
+  return choices.indexOf(c);
 }
 const PEOPLE = Object.keys(E.EVENTS).filter((id) => !E.EVENTS[id].home);
 
@@ -168,14 +169,6 @@ export function journey(word, { mode = "normal", bot = "knowing", bag = null, sa
       if (o.gift === "coins") L.earn(run, PAY.coins(stop));
     }
     if (stop === R.TORCH_AT) run.torch = true;
-    // The camp: a fire, and somebody selling things.
-    if (stop < R.LAST) {
-      meets(all, E.FIRE.lit.choices(), `fire${stop}`);
-      if (cursed() && who.thinks && me.pay(L.postPrice(run))) { purge(); run.posted = (run.posted || 0) + 1; }
-      if (who.thinks && run.coins > PRICE.special + 20) { run.coins -= PRICE.special; keep(st(`shopkeep${stop}`), 2, 1); }
-      if (who.thinks && run.coins > L.postPrice(run) + 15) { run.coins -= L.postPrice(run); purge(); run.posted = (run.posted || 0) + 1; }
-      if (run.coins > PRICE.card + 10) { run.coins -= PRICE.card + 10; offer(`shop${stop}`, 4, 0.12); }
-    }
     if (process.env.HP) heal(Number(process.env.HP) * run.max);
     if (!fight([only || s.boss], "seen", `boss${stop}`, { sky: skyOf(st(`bosssky${stop}`), s.area) })) return done(false, s.boss);
     L.earn(run, PAY.boss(stop));
@@ -185,6 +178,14 @@ export function journey(word, { mode = "normal", bot = "knowing", bag = null, sa
     if (stop === 2) { const l = L.corners(run, `corner${stop}`); put(who.thinks || rng() < 0.5 ? l[0] : rng.pick(l)); }
     if (stop > 2 && stop < R.LAST) offer(`spoils${stop}`, 3, 0.32, 2);
     if (stop > 2 && stop < R.LAST) keep(st(`bosskeep${stop}`), 2, 3);
+    // Then the camp: a fire, and somebody selling things.
+    if (stop < R.LAST) {
+      if (me.pay(PRICE.oil)) meets(all, E.FIRE.lit.choices(), `fire${stop}`);
+      if (cursed() && who.thinks && me.pay(L.postPrice(run))) { purge(); run.posted = (run.posted || 0) + 1; }
+      if (who.thinks) { const tier = run.coins >= PRICE.special ? 2 : run.coins >= PRICE.keep ? 1 : 0; if (tier) { run.coins -= tier > 1 ? PRICE.special : PRICE.keep; keep(st(`shopkeep${stop}`), tier, 1); } }
+      if (who.thinks && run.coins > L.postPrice(run) + 15) { run.coins -= L.postPrice(run); purge(); run.posted = (run.posted || 0) + 1; }
+      if (run.coins > PRICE.card + 10) { run.coins -= PRICE.card + 10; offer(`shop${stop}`, 4, 0.12); }
+    }
   }
   if (R.isLastBoss) { run.step = 6; heal(run.max); if (!fight(["becalyn"], "seen", "becalyn")) return done(false, "becalyn"); return done(true); }
   // The lamp room: a cheese roll, and then the roof.

@@ -20,7 +20,9 @@ const swap = (a, b) => { if (!code.includes(a)) throw new Error(`the walker has 
 swap('const at = "../../assets/js/game/";', `const at = "${G}";`);
 code = code.replace(/\?v=k\d+/g, `?v=${V}`);
 swap('g.fightWith = async () => { out.fights += 1; return { result: "won" }; };', "");
-swap("g.away = async () => null;", "");
+swap("g.away = async (fn) => (/eventWith|shopWith/.test(String(fn)) ? fn() : null);", "");
+swap("g.eventWith = async", "g.oldEventWith = async");
+swap("g.shopWith = async () => { out.shops += 1; };", "");
 swap('g.run.w.flags.bag = "candle";', "globalThis.ours(g, out);");
 swap("export async function walk(seed, { most = 400000, log = null } = {}) {", 'export async function walk(seed, { most = 400000, log = null, mode = "normal" } = {}) {');
 // LEVEL is how far along the player is: 1 is the first morning, 20 is everything.
@@ -31,7 +33,7 @@ const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "walk-")), "walk.mj
 fs.writeFileSync(file, code);
 const { walk } = await import(pathToFileURL(file).href);
 const { K, R, Fight, mulberry32, hash } = await import("./bots.mjs");
-const { hands, journey } = await import("./journey.mjs");
+const { hands, journey, meets } = await import("./journey.mjs");
 const L = await import(`${G}loot.js?v=${V}`);
 
 const [bot = "sensible", mode = "normal", runs = "40", first = "0"] = process.argv.slice(2);
@@ -49,23 +51,25 @@ globalThis.ours = (g, out) => {
   g.run = run;
   w.flags.bag = bag;
   const st = (name) => L.stream(run, name);
-  const me = hands({ run, mode, bot, rng, st, season: L.season(run), put: (c) => L.put(run, c), wild: salt > 2 ? 2 : 0 });
+  const me = hands({ run, mode, bot, rng, st, put: (c) => L.put(run, c), wild: salt > 2 ? 2 : 0 });
   now = { seed, bag, run, fights: [], chests: 0, met: 0 };
   const got = (k) => { run.got = { ...run.got, [k]: ((run.got || {})[k] || 0) + 1 }; };
-  const cards = (name, n = 3, bonus = 0, skip = true) => me.take(L.cards(run, name, n, bonus), skip);
+  const cards = (name, n = 3, bonus = 0, skip = true, least = 1) => me.take(L.cards(run, name, n, bonus, least), skip);
   cards("home");
-  g.fightWith = async ({ foes, how, boss, gift, hard, name }) => {
+  g.fightWith = async ({ foes, how, boss, gift, hard, name, sky }) => {
     out.fights += 1;
     const h0 = run.hp;
-    const won = me.fight(foes, { behind: "ambush", ambush: "lurk", seen: boss ? "seen" : "lurk" }[how] || "seen", `fight${name}`, { hard });
-    now.fights.push({ stop: run.step, foes, how, lost: h0 - run.hp, won });
+    const won = me.fight(foes, { behind: "ambush", ambush: "lurk", seen: boss ? "seen" : "lurk" }[how] || "seen", `fight${name}`, { hard, sky });
+    now.fights.push({ stop: run.step, foes, how, lost: h0 - run.hp, won, was: h0 / run.max, max: run.max, deck: run.deck.length, rare: run.deck.reduce((n, c) => n + K.CARDS[c.id].rare, 0) / run.deck.length, ups: run.deck.reduce((n, c) => n + (c.up || 0), 0), met: now.met, chests: now.chests, posted: run.posted || 0, keeps: run.keeps.length, coins: run.coins, turns: 0 });
     if (!won) { now.by = foes.join("+"); run.hp = 0; return { result: "lost" }; }
     const n = foes.length;
     if (boss) {
       L.earn(run, L.PAY.boss(run.step));
       L.heal(run, run.max * R.MODES[mode].heal);
-      if (run.step === 1) L.put(run, L.corners(run, `corner${name}`)[0]); else cards(`spoils${name}`, 3, 0.32);
-      if (run.step > 1 && run.step < 5) { got("boss"); me.keep(st(`bosskeep${name}`), 2, 3); }
+      if (run.step === 1) cards(`spoils${name}`, 3, 0, true, 2);
+      if (run.step === 2) L.put(run, L.corners(run, `corner${name}`)[0]);
+      if (run.step > 2 && run.step < 5) cards(`spoils${name}`, 3, 0.32, true, 2);
+      if (run.step > 2 && run.step < 5) { got("boss"); me.keep(st(`bosskeep${name}`), 2, 3); }
       now.after = { ...now.after, [run.step]: run.hp / run.max };
       return { result: "won" };
     }
@@ -79,32 +83,22 @@ globalThis.ours = (g, out) => {
     if (hard) me.keep(st(`keep${name}`), 1, 3);
     return { result: "won" };
   };
-  const { gives } = g;
-  let what = "";
-  g.gives = function s(a, name) { what = a; now.chests += 1; return gives.call(g, a, name); };
+  const all = { run, rng, st, me };
+  g.eventWith = async (r, e, { name }) => { out.events += 1; now.met += 1; if (/^fire/.test(name)) { if (!me.pay(-e.choices[0].does[0].coins)) return 1; return 0; } return meets(all, e.choices, `event${name}`); };
+  // Somebody selling things: a card or two, something for the shelf, and one posted home.
+  g.shopWith = async (r, { name }) => {
+    out.shops += 1;
+    if (me.who.thinks && run.deck.some(K.bad) && me.pay(L.postPrice(run))) { me.purge(); run.posted = (run.posted || 0) + 1; }
+    const tier = me.who.thinks ? (run.coins >= L.PRICE.special ? 2 : run.coins >= L.PRICE.keep ? 1 : 0) : 0;
+    if (tier && me.pay(L.PRICE[tier > 1 ? "special" : "keep"])) { got("shop"); me.keep(st(`shopkeep${name}`), tier, 1); }
+    if (me.who.thinks && run.coins > L.postPrice(run) + 15 && me.pay(L.postPrice(run))) { me.purge(); run.posted = (run.posted || 0) + 1; }
+    if (me.pay(L.PRICE.card + 10)) cards(`shop${name}`, 4, 0.12);
+  };
   g.away = async (fn) => {
     const t = String(fn);
-    const name = `away${now.chests}.${run.step}.${run.deck.length}`;
-    if (/\.offer\(/.test(t)) cards(name, 3, what === "rare" ? 0.35 : 0);
-    else if (/\.keep\(/.test(t)) got("chest"), me.keep(st(name), what === "wear" ? 2 : 1, 3);
-    else if (/\.post\(/.test(t)) me.purge();
+    if (/eventWith|shopWith/.test(t)) return fn();
+    if (/\.chest\(/.test(t)) { now.chests += 1; cards(`chest${now.chests}.${run.step}`, 3, 0); }
     return null;
-  };
-  // The first time in a town, spend some money.
-  const been = new Set();
-  const { meet } = g;
-  g.meet = function s(o) {
-    const { stop } = g;
-    if (stop.type === "town" && !been.has(stop.id)) {
-      been.add(stop.id);
-      if (stop.area === "seaside") for (let i = 0; i < 2; i += 1) if (me.pay(L.PRICE.card)) cards(`shop${stop.id}${i}`, 5, 0.12);
-      if (stop.area === "forest") for (let i = 0; i < 2; i += 1) if (me.pay(L.PRICE.better)) me.better();
-      if (stop.area === "field" && run.hp < run.max * 0.65 && me.pay(L.PRICE.bed)) me.heal(run.max * 0.5);
-      if (stop.area === "seaside" && me.who.thinks) for (const [tier, p] of [[2, L.PRICE.special], [1, L.PRICE.keep]]) if (me.pay(p)) { got("shop"); me.keep(st(`shopkeep${stop.id}${tier}`), tier, 1); }
-      if (me.cursed() && me.who.thinks && me.pay(L.PRICE.post)) me.purge();
-      if (run.coins > 70 && me.pay(L.PRICE.oil)) run.lamps.push(stop.area);
-    }
-    return meet.call(g, o);
   };
 };
 
@@ -152,6 +146,6 @@ const ok = all.filter((r) => !r.odd);
 const end = ok.filter((r) => r.through);
 const tally = (k) => av((r) => ((r.run.got || {})[k] || 0), end);
 console.log(JSON.stringify({ bot, mode, items: { boss: tally("boss"), room: tally("room"), chest: tally("chest"), shop: tally("shop"), cutByFights: tally("cut"), held: av((r) => r.run.keeps.length, end) }, runs: all.length, odd: all.length - ok.length, walked: { past: [1, 2, 3, 4, 5].map((n) => pc((r) => (r.after || {})[n] !== undefined, ok)).join(" "), lastStop: Math.max(...ok.map((r) => r.last)), throughTheStretch: pc((r) => r.through, ok), wonItAll: pc((r) => r.won, ok), fights: av((r) => r.fights.length, end), seen: pc((f) => f.how === "seen", ok.flatMap((r) => r.fights)), chests: av((r) => r.chests, end), hpAtTheEnd: av((r) => 100 * r.left, end), deck: av((r) => r.size, end), swims: av((r) => r.water, end), caught: pc((r) => r.caught, ok) }, simulated: { throughTheStretch: pc((r) => r.simThrough, ok), wonItAll: pc((r) => r.simWon, ok), fights: av((r) => r.simFights, ok.filter((r) => r.simThrough)) } }));
-if (process.env.OUT) fs.writeFileSync(process.env.OUT, JSON.stringify(all.map((r) => ({ seed: r.seed, bag: r.bag, through: r.through, won: r.won, odd: r.odd, by: r.by, simThrough: r.simThrough, simWon: r.simWon, fights: r.fights }))));
+if (process.env.OUT) fs.writeFileSync(process.env.OUT, JSON.stringify(all.map((r) => ({ seed: r.seed, bag: r.bag, through: r.through, won: r.won, odd: r.odd, by: r.by, simThrough: r.simThrough, simWon: r.simWon, fights: r.fights, met: r.met }))));
 const why = {}; all.filter((r) => r.odd).forEach((r) => { (why[r.odd] ||= []).push(r.seed); }); for (const [k, v] of Object.entries(why)) console.log(`  ${k} [${v.slice(0, 4)}]${v.length}`);
 process.exit(0);
