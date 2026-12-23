@@ -327,6 +327,8 @@ export const BAND = {
   harp: { from: "harp", pan: -0.3, room: 0.3, legato: 1, ring: 0.5 },
   piano: { from: "piano", pan: -0.04, room: 0.36, legato: 1, ring: 0.7 },
   felt: { from: "piano", pan: -0.06, room: 0.4, legato: 1, ring: 1.1, tame: 1500 }, // the same one with a blanket in it
+  keys: { from: "piano", pan: -0.05, room: 0.3, legato: 1, ring: 0.45, tame: 3600 }, // with the lid half shut
+  low: { from: "piano", pan: 0.02, room: 0.14, legato: 0.96, ring: 0.25, tame: 1900 }, // its left hand, which is the bass when it matters
   oldpiano: { from: "piano", pan: -0.1, room: 0.5, legato: 1, ring: 0.8, sour: 0.02 }, // nobody's tuned it since
   dulcimer: { from: "piano", pan: 0.32, room: 0.3, legato: 1, ring: 0.35 },
   lute: { play: (m, s) => pluck(m, s, { bright: 0.86, ring: 3.4, soften: 4200, pick: 0.17, body: LUTE_BODY, rel: 0.22 }), pan: -0.28, room: 0.16, legato: 1, strum: 0.012 },

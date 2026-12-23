@@ -47,7 +47,7 @@ const FILES = {
   strings: [[55, "strings-55.mp3"], [62, "strings-62.mp3"], [69, "strings-69.mp3"], [72, "strings-72.mp3"]],
   cello: [[60, "cello-60.mp3"]],
   harp: [[48, "harp-48.mp3"], [72, "harp-72.mp3"]],
-  piano: [[60, "piano-60.mp3"], [72, "piano-72.mp3"], [84, "piano-84.mp3"]],
+  piano: [[36, "piano-36.mp3"], [48, "piano-48.mp3"], [60, "piano-60.mp3"], [72, "piano-72.mp3"], [84, "piano-84.mp3"]],
 };
 const RATE = 32000;
 const PHONE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
@@ -55,7 +55,7 @@ const PIECE = 48000; // samples in each piece: a second and a half
 const AHEAD = 5; // pieces waiting their turn
 const NOTES = PHONE ? 2e6 : 4e6; // samples of single notes the band keeps by
 const LOUD = [0.76, 0.76, 0.86]; // a place: as it is, a monster near, very near
-const FIGHT = [0.84, 1]; // a fight: how it starts, and when it matters
+const FIGHT = [0.84, 1, 1.08]; // a fight: how it starts, when it matters, and the very last of it
 const DAY = 0.8; // all of it, beside the noises
 const DARK = 0.68;
 const HOLD = 6; // seconds a fight has to have been easier before anybody leaves
@@ -72,8 +72,13 @@ const PLACES = {
   home: "kingdom", wick: "kingdom", nearly: "town", lowdamp: "town", underbough: "town", lastorders: "town",
   dunes: "desert", ruins: "desert", tide: "seaside", water: "seaside", beach: "seaside", field: "meadow", bigfield: "meadow", raft: "field", river: "field",
   quiet: "camp", rest: "camp", shrine: "camp", side: "cave", gardens: "grounds", castle: "halls", spire: "tower", dawnspire: "tower",
-  landlord: "boss", captain: "boss", tangle: "boss", undertow: "boss", pond: "pondman", asleep: "rest", driven: "gone", ending: "won",
+  captain: "boss", tangle: "boss", pond: "pondman", asleep: "rest", driven: "gone", ending: "won",
 };
+
+// Whoever has a tune to themselves. When one of the last ones goes down there's
+// still somebody standing there, so it's quiet until the game says what's next.
+const BOSSES = new Set(["boss", "landlord", "undertow", "umber", "becalyn", "pondman"]);
+const LAST = new Set(["umber", "becalyn"]);
 
 // Rooms you pass through on the way across somewhere. They're part of it, so
 // what's on stays on, unless there isn't anything.
@@ -295,6 +300,9 @@ export class Sound {
     this.ctx = null;
     this.name = null; // the scene the game says it is
     this.base = null; // the last place that was a place, and not a boss
+    this.heard = null; // whoever keeps the game's log
+    this.done = false; // game over's said, and nothing starts till there's somewhere to be
+    this.fell = null; // what was playing when you fell
     this.safe = false; // you've beaten the boss, so nothing here's uneasy
     this.clear = 0; // when whatever's finishing will have finished
     this.hot = 0; // whether there's a fight on
@@ -398,8 +406,11 @@ export class Sound {
 
   // The same, by the tune's own name and nothing else.
   go(name) {
+    // Straight back to the fight that floored you: that's "Never mind!"
+    if (this.done && name && (name === this.name || name === this.fell)) { this.name = name; this.mind(); return; }
     if (this.name === name || (!name && this.hot)) return;
     this.name = name;
+    this.done = false;
     this.safe = false;
     if (name && TUNES[name].low) this.base = name;
     this.hot = 0;
@@ -439,8 +450,9 @@ export class Sound {
   }
 
   heat(v) {
+    if (this.done) { if (v) this.mind(); return; } // it's over, unless you get up
     if (!!v === !!this.hot) return;
-    if (v) { this.shush("find"); this.shush("cheer"); } // there was something in the chest, and it wasn't pleased
+    if (v) { if (this.short) this.shush(this.short.id); } // there was something in the chest, and it wasn't pleased
     this.hot = v ? 1 : 0;
     this.fresh();
     clearTimeout(this.after);
@@ -467,10 +479,12 @@ export class Sound {
   }
 
   // Only a fight listens to this: 1 is how it starts, 2 is when it matters.
+  // The last fight has three stages and this says which. It never goes back.
   // Places sound the same however busy they are.
   energy(v) {
-    const n = Math.round(v) >= 2 ? 2 : 1;
-    if (n === this.asked) return;
+    const three = (TUNES[this.name] || { gains: [] }).gains.length === 3 && this.bossy();
+    const n = Math.max(1, Math.min(three ? 3 : 2, Math.round(v)));
+    if (n === this.asked || (three && n < this.level)) return;
     this.asked = n;
     clearTimeout(this.quieter);
     if (n > this.level) { this.level = n; this.swap(); }
@@ -491,7 +505,7 @@ export class Sound {
   take(id = this.want()) {
     const t = TUNES[id];
     if (!t || id !== this.want()) return 0;
-    if (t.grows) return this.level - 1;
+    if (t.grows) return Math.min(t.gains.length, this.level) - 1;
     return Math.min(t.gains.length - 1, Math.max(this.fear, this.safe || UNEASY.has(id) ? 0 : this.eerie || 0));
   }
 
@@ -562,12 +576,13 @@ export class Sound {
   up(id) {
     if (id === "cheer") { const d = this.deck; const f = d && TUNES[d.id].grows ? d.id : (TUNES[this.name] || {}).fight || this.name; return TUNES[f] && TUNES[f].grows ? suit(JINGLES.cheer.key, TUNES[f].key + (d && d.id === f ? d.up : this.up(f))) : 0; }
     const here = TUNES[this.base];
-    if (JINGLES[id]) return here && this.deck ? suit(JINGLES[id].key, here.key) : 0;
+    if (JINGLES[id]) return 0; // it's got the place to itself
     return here && here.fight === id ? suit(TUNES[id].key, here.key) : 0;
   }
 
   // Get from what's playing to what should be.
   async follow() {
+    if (this.done) return;
     const id = this.want();
     if (this.deck && this.deck.id === id) { this.swap(); return; }
     const mine = {};
@@ -595,6 +610,7 @@ export class Sound {
     this.deck.now = this.enter(this.deck, one, at, at, 0);
     this.deck.now.since = at;
     this.log.push(["start", id, Math.round(from * 10) / 10, take, up]);
+    this.deck.told = this.note(from ? "resume" : "start", id, at);
     this.swap();
     this.ahead();
   }
@@ -609,19 +625,22 @@ export class Sound {
 
   // One lot in, the other out. If it's quick, anybody still wandering off
   // from the change before goes with them.
-  change(deck, one, due, over) {
+  change(deck, one, due, over, apart = false) {
     const now = this.ctx.currentTime;
     const at = Math.max(due, now + 0.02);
     const old = deck.now;
     if (deck.going && over < 0.34) this.hush(deck.id, deck.going, at, over);
-    deck.now = this.enter(deck, one, due, at, over);
+    deck.now = this.enter(deck, one, due, at, apart ? 0.02 : over);
     deck.now.since = at;
     if (old.since > at) { // it was still waiting to come in
       old.gain.gain.cancelScheduledValues(0);
       old.gain.gain.setValueAtTime(0, now);
     } else {
-      old.gain.gain.setValueAtTime(loud(deck.id, old.take), at);
-      old.gain.gain.linearRampToValueAtTime(0, at + over);
+      // A mood's in another key, so it waits till the last one's gone.
+      const from = apart ? Math.max(now, at - over) : at;
+      old.gain.gain.setValueAtTime(loud(deck.id, old.take), from);
+      old.gain.gain.linearRampToValueAtTime(0, from + (apart ? at - from : over));
+      if (apart) old.src.stop(at + 0.01);
     }
     old.src.stop(at + over + 0.1);
     old.out = [at, over];
@@ -672,7 +691,7 @@ export class Sound {
     if (!got) return;
     if (deck.take !== take || deck.now.take === take) { got[0].drop(); return; }
     const more = take > deck.now.take;
-    this.change(deck, ...got, mood ? 0.18 : more ? 0.35 : 2.4);
+    this.change(deck, ...got, mood ? 0.14 : more ? 0.35 : 2.4, mood);
     this.log.push([mood ? (more ? "sour" : "sweet") : more ? "join" : "leave", deck.id, take]);
   }
 
@@ -698,65 +717,95 @@ export class Sound {
     const now = this.ctx.currentTime;
     if (now > d.at) this.left.set(d.id, this.where());
     const g = d.all.gain;
-    if (when > now) g.setTargetAtTime(0, when, over / 4); // it's a fight, and nothing else is moving it
-    else {
-      const was = d.from ? 0.4 + 0.6 * Math.max(0, Math.min(1, (now - d.at) / 2)) : 1;
-      g.cancelScheduledValues(0);
-      g.setValueAtTime(now > d.at ? was : 0, now);
-      g.setTargetAtTime(0, now, over / 4);
-    }
-    d.now.src.stop(when + over * 1.2);
+    // Down to nothing, and it's nothing when it gets there.
+    const was = when > d.at ? (d.from ? 0.4 + 0.6 * Math.max(0, Math.min(1, (when - d.at) / 2)) : 1) : 0;
+    g.cancelScheduledValues(now);
+    if (when <= now) g.cancelScheduledValues(0);
+    g.setValueAtTime(was, when);
+    if (was) { g.exponentialRampToValueAtTime(0.004, when + over); g.setValueAtTime(0, when + over + 0.001); }
+    d.now.src.stop(when + over + 0.01);
+    if (d.going) d.going.src.stop(when + over + 0.01);
     // It hardly matters how long it takes to go if it hadn't come.
     if (now > d.at) this.clear = Math.max(this.clear, when + over + (over > CUT ? BREATH : 0));
     this.log.push(["stop", d.id]);
+    if (now > d.at) { this.fell = d.id; this.note("stop", d.id, when + over); } else clearTimeout(d.told);
     this.deck = null;
   }
 
   /* ---------- short ones ---------- */
 
-  // One of the jingles, over the top. The tune steps back for it and
-  // carries on underneath. Resolves when it's done.
-  async jingle(id) {
+  // One of the jingles, by itself. The tune stops for it, and picks up again
+  // when the last of it has died away. Nothing's ever on top of anything.
+  // Resolves when it's done.
+  async jingle(what) {
+    const id = what === "gameover" ? "over" : what;
     if (!this.on || !JINGLES[id]) return;
     const asked = this.ctx.currentTime;
+    if (this.short) this.shush(this.short.id);
     this.short = { id, till: asked + 2 };
     const mine = this.short;
     const won = id === "cheer";
+    // Game over: the fight stops where it is, and nothing follows.
+    if (id === "over") { this.done = true; clearTimeout(this.after); this.drop(0.3); this.going = null; }
     if (won) {
       clearTimeout(this.after);
       // No boss, no boss music. Once he's gone it's only a place again. But
       // at the very top there's somebody waiting, so nothing yet.
-      if (this.name && this.bossy()) { this.name = this.name === "umber" ? null : this.base; this.safe = true; this.fresh(); }
+      if (this.name && this.bossy()) { this.name = LAST.has(this.name) ? null : this.base; this.safe = true; this.fresh(); }
     }
     let bit;
-    try { bit = await this.reel(id, 0, 0, this.up(id)); } catch { if (won) this.follow(); return; }
-    if (!this.on || mine.off || this.ctx.currentTime - asked > 2) { bit.drop(); if (won) this.follow(); return; } // too late to mean anything
+    try { bit = await this.reel(id, 0, 0, this.up(id)); } catch { this.follow(); return; }
+    if (!this.on || mine.off || this.ctx.currentTime - asked > 2) { bit.drop(); if (won && !mine.off) this.follow(); return; } // too late to mean anything
     const { ctx, deck } = this;
-    const long = lap(JINGLES[id]).to;
-    let t = ctx.currentTime + 0.02;
-    if (won) {
+    const long = JINGLES[id].rings;
+    let t;
+    if (won && deck && deck.fight && this.ctx.currentTime > deck.at) {
       // On the fight's own next beat, and the fight's gone when it lands.
-      if (deck && deck.fight) { t = this.next(deck, 60 / TUNES[deck.id].tempo); this.drop(0.1, t - 0.02); }
-      else if (deck) this.drop(CUT);
-    } else if (deck) {
-      const g = this.under.gain;
-      g.cancelScheduledValues(t);
-      g.setTargetAtTime(0.12, t, 0.04);
-      g.setTargetAtTime(1, t + long - 2.2, 0.5);
+      t = this.next(deck, 60 / TUNES[deck.id].tempo, 0.1);
+      this.drop(0.1, t - 0.12);
+    } else {
+      if (deck) this.drop(CUT);
+      t = Math.max(ctx.currentTime + 0.02, this.clear);
     }
-    // Nothing starts on top of it.
-    if (!this.deck) this.clear = Math.max(this.clear, t + long - 2.5 + BREATH);
-    if (won) this.follow();
-    if (this.over) this.over.stop(t + 0.05);
-    if (!this.solo) { this.solo = ctx.createGain(); this.solo.gain.value = 0.8; this.solo.connect(this.out); }
-    bit.start(t, this.solo);
+    const solo = ctx.createGain();
+    solo.gain.setValueAtTime(0.8, t);
+    solo.gain.setValueAtTime(0.8, t + long - 0.5);
+    solo.gain.linearRampToValueAtTime(0, t + long);
+    solo.connect(this.out);
+    bit.start(t, solo);
+    bit.stop(t + long + 0.01);
     this.over = bit;
+    this.solo = solo;
+    mine.at = t;
     mine.till = t + long;
+    this.clear = t + long + BREATH / 2; // nothing starts on top of it
     this.log.push(["jingle", id]);
-    await new Promise((yes) => { setTimeout(yes, (long - 2) * 1000); });
+    mine.told = [this.note("start", id, t), this.note("stop", id, t + long)];
+    this.follow();
+    await new Promise((yes) => { setTimeout(yes, (t - ctx.currentTime + long) * 1000); });
   }
 
-  bossy() { return ["boss", "umber"].includes(this.name); }
+  // A line in the game's log, when it's really heard and when it's really
+  // gone. Two starts with no stop between them would be two tunes at once.
+  note(what, id, at) {
+    return setTimeout(() => {
+      if (!this.heard) this.heard = import("./log.js?v=k3").then((l) => l.tune || (() => {})).catch(() => () => {});
+      Promise.resolve(this.heard).then((say) => say(what, id));
+    }, Math.max(0, at - this.ctx.currentTime) * 1000);
+  }
+
+  bossy() { return BOSSES.has(this.name); }
+
+  // Never mind! The sad tune breaks off, and the fight goes on from where it was.
+  mind() {
+    if (!this.done) return;
+    this.done = false;
+    const id = this.fell;
+    this.shush("over");
+    if (this.short && this.short.id === "over") this.short.off = true;
+    if (this.want() === id) this.exact = id;
+    if (this.on) this.follow();
+  }
 
   // Cut one off, if it's that one.
   shush(id) {
@@ -764,10 +813,15 @@ export class Sound {
     if (!b || b.id !== id || b.off || !this.ctx || b.till < this.ctx.currentTime) return;
     b.off = true;
     const t = this.ctx.currentTime;
-    if (this.over) this.over.stop(t + 0.03);
-    this.clear = t + 0.05;
-    this.under.gain.cancelScheduledValues(t);
-    this.under.gain.setTargetAtTime(1, t, 0.05);
+    if (this.over) {
+      const g = this.solo.gain;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(0.8, t);
+      g.linearRampToValueAtTime(0, t + 0.06);
+      this.over.stop(t + 0.07);
+    }
+    this.clear = t + 0.08;
+    if (b.told) { b.told.forEach(clearTimeout); if (t > b.at) this.note("stop", id, t + 0.07); }
   }
 
   // One deep bell, a long way off (0) to right here (1). It waits for the
