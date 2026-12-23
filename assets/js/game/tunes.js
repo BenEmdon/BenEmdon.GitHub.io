@@ -1,7 +1,7 @@
 /*
   The Long Road to Dawnspire: the music.
 
-  Twenty-four tunes. One is Greensleeves, which has been everybody's since
+  Forty-odd tunes. One is Greensleeves, which has been everybody's since
   about 1580. The rest are new.
 
   The tunes follow the rules that ones people can hum tend to: one short
@@ -27,9 +27,10 @@
   score.js explains the shorthand.
 */
 
-import { song, shelf, play, pad, bass, under, same, thread, answer, beat, bend, jingle, tuneSteps, calm, ease, softly } from "./score.js?v=k3";
+import { song, shelf, play, pad, bass, under, same, thread, answer, beat, bend, jingle, tuneSteps, calm, stroll, ease, softly } from "./score.js?v=k3";
 import { DRAFTS } from "./drafts.js?v=k3";
-import { landlord, undertow, becalyn, cured, pondman, over } from "./boss-tunes.js?v=k3";
+import { landlord, undertow, tangle, pondman, asker, twokings, strawking, mill, captain, bookwyrm, cellarmother, warden, wizard, becalyn, cured, grows, over } from "./boss-tunes.js?v=k3";
+import { templesea, templewood, templesand, templefield } from "./temple-tunes.js?v=k3";
 
 export { tuneSteps };
 
@@ -122,15 +123,19 @@ const kingdom = () => {
   const CB = "Gmaj7 F#m7 Em7 A7sus4,A7 | Gmaj7,G/B F#7/A# Bm7,E7/G# A7sus4,A7";
   const M = { "f#": "f", "c#": "c", b: "bb", "a#": "a", "g#": "g" };
   const DT = [bend(TOWN, M), "Dm,Dm/F Em7b5 Fmaj7,Bbmaj7 Em7b5,A7 | Dm,Dm/F Em7b5 Dm/F,Dm A7,Dm"];
-  return calm({
-    name: "Bread and Banners", where: "Home, where you set out", by: "New", tempo: 72, bar: 16, mode: "D E F# G A B C#", hall: 1.2, fight: "fight",
-    intro: { chords: "D Em7/D Gadd9 A7sus4" }, roll: ["guitar", ["0/2 1/2 2/2 3/4 2/2 1/4", "0/2 2/2 3/2 4/4 3/2 2/4"]],
+  const HALL = `d3/6 a2/2 b2/6 f#2/2 | e3/6 b2/2 a2/4 g2/4 | f#2/6 a2/2 b2/6 a2/2 | e2/6 g2/2 a2/4 c#3/4
+    | d3/6 a2/2 b2/6 f#2/2 | e3/6 b2/2 a2/4 g2/4 | f#2/6 f#2/2 g2/6 g#2/2 | a2/6 c#3/2 d3/8`;
+  const HC = "D,Bm7 Em7,A7 F#m7,Bm7 Em7,A7 | D,Bm7 Em7,A7 D/F#,G A7,D";
+  return stroll({
+    name: "Bread and Banners", where: "Home: the castle you set out from", by: "New", tempo: 78, bar: 16, mode: "D E F# G A B C#", hall: 1.4, fight: "fight",
+    intro: { chords: "D Bm7 G A7sus4", low: ["R/6 V/2 R/8"], chips: ["0/2 1/2 2/2 3/2 4/8"] },
+    chip: ["harp", ["-/2 0/2 1/2 2/2 -/2 0/2 1/2 2/2", "-/2 0/2 1/2 2/2 -/2 2/2 1/2 0/2"]], left: ["R/6 V/2 O/4 V/4", "R/6 V/2 R/4 w/4"],
     verses: [
-      { chords: TOWN_C, tune: ease(TOWN), by: "ocarina" },
-      { chords: TOWN_C, tune: ease(TOWN), by: "flute" },
-      { chords: CB, tune: ease(B), by: "clarinet" },
-      { chords: TOWN_C, tune: ease(TOWN), by: "viola" },
-      { chords: HER_ROAD_C, tune: HER_ROAD, by: "flute" },
+      { chords: HC, tune: TOWN, by: "strings", low: HALL },
+      { chords: HC, tune: TOWN, by: "ocarina", low: HALL, and: { cello: [6, thread(50, 62)] } },
+      { chords: CB, tune: B, by: "flute", and: { cello: [6, under(12, { least: 4 })] } },
+      { chords: HC, tune: TOWN, by: "strings", low: HALL, and: { ocarina: [6, answer(76, 88, { least: 4 })], cello: [6, thread(50, 62)] } },
+      { chords: HER_ROAD_C, tune: HER_ROAD, by: "flute", and: { strings: [6, pad(55, 70, 2)] } },
     ],
     dark: {
       intro: "Dm Gm Bbmaj7 A7sus4", mode: "D E F G A Bb C",
@@ -154,14 +159,14 @@ const town = () => {
   const STROLL = ["0/2' -/2 u/2' -/2 1/2' -/2 u/2' -/2", "0/2' -/2 u/2' -/2 1/2' -/2 u/2' u/2'"];
   const M = { b: "bb", e: "eb", "f#": "f", "g#": "g" };
   const DA = [bend(A, M), "Gm Cm6 Gm/Bb,F Dm | Gm/Bb Cm6,Gm Gm/Bb,Dm Gm"];
-  return calm({
-    name: "Almost Everybody", where: "The towns along the road", by: "New", tempo: 80, bar: 16, mode: "G A B C D E F#", hall: 1.2,
-    intro: { chords: "G D7" }, roll: ["felt2", ["0/4 2/2 3/2 4/4 3/4", "0/4 2/2 3/2 1/4 3/4"]],
+  return stroll({
+    name: "Almost Everybody", where: "The towns along the road", by: "New", tempo: 88, bar: 16, mode: "G A B C D E F#", hall: 1.2,
+    intro: { chords: "G D7" }, chip: ["keys", ["-/4 c/2' -/2 -/4 c/2' c/2'", "-/4 c/2' -/2 -/2 c/2' c/2' -/2"]], left: ["R/4 V/2 O/2 V/4 w/4", "R/4 V/4 O/4 w/4"],
     verses: [
-      { chords: CA, tune: ease(A), by: "clarinet" },
-      { chords: CA, tune: ease(A), by: "flute" },
-      { chords: CB, tune: ease(B), by: "viola" },
-      { chords: CA, tune: ease(A), by: "ocarina" },
+      { chords: CA, tune: A, by: "ocarina" },
+      { chords: CA, tune: A, by: "flute", and: { cello: [6, thread(50, 62)] } },
+      { chords: CB, tune: B, by: "strings", and: { harp: [6, play(["0/2 1/2 2/2 3/2 4/2 3/2 2/2 1/2"], {}, { lo: 53, hi: 70, n: 4 })] } },
+      { chords: CA, tune: A, by: "ocarina", and: { flute: [6, under(4, { least: 2 })], cello: [6, thread(50, 62)] } },
     ],
     dark: {
       intro: "Gm Dm", mode: "G A Bb C D Eb F",
@@ -187,15 +192,15 @@ const seaside = () => {
   const FEW_W1 = ["0/2 1/2 2/2 3/2 2/2 1/2", "0/2 2/2 3/2 1/2 2/2 3/2"];
   const M = { b: "bb", e: "eb", "f#": "f" };
   const DA = [bend(A, M), "Gm F Cm Dm | Gm F Cm7 Gm"];
-  return calm({
-    name: "Salt on the Lute", where: "The seaside", by: "New", tempo: 100, bar: 12, beat: 6, mode: "G A B C D E F", hall: 1.3, fight: "fight",
-    intro: { chords: "Gadd9 Fmaj7 Gadd9 Fmaj7,D7" }, roll: ["harp", ["0/2 1/2 2/2 4/2 3/2 2/2", "0/2 2/2 3/2 5/2 4/2 2/2"]], step: ["R/6 V/6", "R/6 V/4 w/2"],
+  return stroll({
+    name: "Salt on the Lute", where: "The seaside", by: "New", tempo: 104, bar: 12, beat: 6, mode: "G A B C D E F", hall: 1.3, fight: "fight",
+    intro: { chords: "Gadd9 Fmaj7 Gadd9 Fmaj7,D7" }, chip: ["harp", ["-/2 1/2 2/2 -/2 3/2 2/2", "-/2 2/2 3/2 -/2 2/2 1/2"], { n: 4 }], left: ["R/4 V/2 O/4 V/2", "R/4 V/2 R/4 w/2"],
     verses: [
-      { chords: CA, tune: ease(A), by: "flute" },
-      { chords: CA, tune: ease(A), by: "viola" },
-      { chords: CB, mode: "G A B C D E F#", tune: ease(B), by: "clarinet" },
-      { chords: CA, tune: ease(A), by: "ocarina" },
-      { chords: CC, tune: ease(C), by: "pan" },
+      { chords: CA, tune: A, by: "flute" },
+      { chords: CA, tune: A, by: "ocarina", and: { cello: [6, thread(50, 62)] } },
+      { chords: CB, mode: "G A B C D E F#", tune: B, by: "strings", and: { flute: [6, answer(76, 88, { least: 6 })] } },
+      { chords: CA, tune: A, by: "ocarina", and: { strings: [6, under(4, { least: 2 })], cello: [6, thread(50, 62)] } },
+      { chords: CC, tune: C, by: "flute", and: { strings: [6, pad(55, 70, 2)] } },
     ],
     dark: {
       intro: "Gm F Gm F,D7", mode: "G A Bb C D Eb F",
@@ -224,15 +229,15 @@ const desert = () => {
   const SAND = ["d--ee-e-d---e-e-", "x-xx--x-x-xx--x-"];
   const M = { "f#": "f" };
   const DA = [bend(A, M), "Dm Dm Cm,Eb Dm | Dm Gm Cm7,Eb Dm"];
-  return calm({
-    name: "The Long Dune", where: "The desert", by: "New", tempo: 90, bar: 16, mode: "D Eb F# G A Bb C", hall: 1.25, fight: "fight",
-    intro: { chords: "D D Eb D", roll: ["0/6 2/2 3/8", "0/6 2/2 4/4 3/4"] }, roll: ["oud", ["0/6 2/2 3/4 2/4", "0/6 2/2 4/4 3/4"]], step: ["R/6 V/2 R/8", "R/6 V/2 V/4 w/4"],
+  return stroll({
+    name: "The Long Dune", where: "The desert", by: "New", tempo: 96, bar: 16, mode: "D Eb F# G A Bb C", hall: 1.25, fight: "fight",
+    intro: { chords: "D D Eb D" }, chip: ["harp", ["-/3 1/3 2/2 -/2 3/2 2/2 1/2", "-/3 2/3 3/2 -/2 2/2 1/2 2/2"], { n: 4 }], left: ["R/3 V/3 O/2 R/4 V/4", "R/3 V/3 O/2 R/4 w/4"],
     verses: [
-      { chords: CA, tune: ease(A), by: "ocarina" },
-      { chords: CA, tune: ease(A), by: "clarinet" },
-      { chords: CB, mode: "G A Bb C D Eb F", tune: ease(B), by: "viola" },
-      { chords: CC, tune: ease(ASK), by: "guitar", loud: 11 },
-      { chords: CA, tune: ease(A), by: "flute" },
+      { chords: CA, tune: A, by: "ocarina" },
+      { chords: CA, tune: A, by: "strings", and: { marimba: [5, play(["-/8 4/2' -/2 3/2' -/2"], {}, { lo: 55, hi: 70, n: 4 })] } },
+      { chords: CB, mode: "G A Bb C D Eb F", tune: B, by: "flute", and: { cello: [6, thread(50, 62)] } },
+      { chords: CC, tune: ASK, by: "keys", loud: 11, and: { strings: [7, TELL] } },
+      { chords: CA, tune: A, by: "ocarina", and: { flute: [6, under(4, { least: 3 })], cello: [6, thread(50, 62)] } },
     ],
     dark: {
       intro: "Dm Dm Eb Dm", mode: "D Eb F G A Bb C",
@@ -257,15 +262,15 @@ const forest = () => {
   const TREAD = ["0/2' -/2 u/2' -/2 u/2' -/2", "0/2' -/2 u/2' 1/2' -/2 u/2'"];
   const M = { "c#": "c" };
   const DA = [bend(A, M), "Em Fmaj7 Cmaj7 Bm7 | Em G/B Am7,Am7,B7 Em"];
-  return calm({
-    name: "Moss and Owls", where: "The forest", by: "New", tempo: 94, bar: 12, mode: "E F# G A B C# D", hall: 1.4, fight: "fight",
-    intro: { chords: "Em9 A7/C# Em9 A7/C#" }, roll: ["harp", ["0/4 2/2 3/2 4/4", "0/4 1/2 3/2 2/4"]], step: ["R/8 V/4", "R/8 w/4"],
+  return stroll({
+    name: "Moss and Owls", where: "The forest", by: "New", tempo: 98, bar: 12, mode: "E F# G A B C# D", hall: 1.4, fight: "fight",
+    intro: { chords: "Em9 A7/C# Em9 A7/C#" }, chip: ["harp", ["-/2 1/2 2/2 3/2 -/2 2/2", "-/2 2/2 3/2 1/2 -/2 2/2"], { n: 4 }], left: ["R/4 V/2 O/2 V/4", "R/4 V/2 O/2 w/4"],
     verses: [
-      { chords: CA, tune: ease(A), by: "ocarina" },
-      { chords: CA, tune: ease(A), by: "pan" },
-      { chords: CB, mode: "E F# G A B C D", tune: ease(B), by: "flute" },
-      { chords: CA, tune: ease(A), by: "clarinet" },
-      { chords: CC, mode: "E F# G A B C D", tune: C, by: "viola" },
+      { chords: CA, tune: A, by: "ocarina" },
+      { chords: CA, tune: A, by: "strings", and: { marimba: [5, play(DRIP, {}, { lo: 57, hi: 72, n: 4 })] } },
+      { chords: CB, mode: "E F# G A B C D", tune: B, by: "flute", and: { cello: [6, thread(50, 62)] } },
+      { chords: CA, tune: A, by: "ocarina", and: { flute: [6, answer(78, 90, { least: 4 })], cello: [6, thread(50, 62)] } },
+      { chords: CC, mode: "E F# G A B C D", tune: C, by: "strings", and: { keys: [6, play(["0/2 1/2 2/2 3/2 2/2 1/2"], {}, { lo: 53, hi: 69, n: 4 })] } },
     ],
     dark: {
       intro: "Em Fmaj7 Em Fmaj7", mode: "E F# G A B C D",
@@ -305,34 +310,34 @@ const field = () => {
   const DCB = "Bbmaj7 C Fmaj7 Dm | Gm Ebmaj7 Dm/A,Bbmaj7 A7";
   const DCC = "Bbmaj7 A7 Gm Dm/A | C7 Dm Gm,A7 Dm";
   const MINOR = "D E F G A Bb C";
-  const STEPS = bass(["R/2' -/6 R/2' -/6", "R/2' -/6 R/2' -/2 w/2' -/2"]);
-  const PROWL = bass(["R/2' -/4 R/2' R/2' -/6", "R/2' -/4 R/2' R/2' -/2 w/2' -/2"]);
+  const STEPS = bass(["R/2' -/6 R/2' -/6", "R/2' -/6 R/2' -/2 w/2' -/2"], {}, { lo: 36, hi: 50 });
+  const PROWL = bass(["R/2' -/4 R/2' R/2' -/6", "R/2' -/4 R/2' R/2' -/2 w/2' -/2"], {}, { lo: 36, hi: 50 });
   const HEART = "K--K------------";
-  return calm({
-    name: "Big Sky Road", where: "The raft across the river", by: "New", tempo: 108, bar: 16, mode: "D E F# G A B C", hall: 1.35, fight: "fight",
-    intro: { chords: "Dadd9 Cadd9 G/B A7sus4" }, roll: ["felt2", ["0/2 1/2 2/2 3/2 4/4 3/4", "0/2 2/2 3/2 4/2 5/4 3/4"]], step: ["R/8 V/8", "R/8 V/4 w/4"],
+  return stroll({
+    name: "Big Sky Road", where: "The road out", by: "New", tempo: 108, bar: 16, mode: "D E F# G A B C", hall: 1.35, fight: "fight",
+    intro: { chords: "Dadd9 Cadd9 G/B A7sus4" }, chip: ["harp", ["-/2 1/2 2/2 3/2 -/2 3/2 2/2 1/2", "-/2 2/2 3/2 2/2 -/2 1/2 2/2 3/2"], { n: 4 }], left: ["R/4 V/4 O/2 V/2 R/4", "R/4 V/4 O/2 V/2 w/4"],
     verses: [
       { chords: FIELD_CA, tune: FIELD_A, by: "flute" },
-      { chords: FIELD_CA, tune: FIELD_A, by: "viola" },
-      { chords: CB, mode: "D E F G A B C", tune: B, by: "ocarina" },
-      { chords: FIELD_CA, tune: FIELD_A, by: "horn" },
-      { chords: CC, mode: "D E F# G A B C#", tune: C, by: "clarinet" },
+      { chords: FIELD_CA, tune: FIELD_A, by: "strings", and: { ocarina: [6, answer(76, 88, { least: 4 })] } },
+      { chords: CB, mode: "D E F G A B C", tune: B, by: "ocarina", and: { cello: [6, thread(50, 62)] } },
+      { chords: FIELD_CA, tune: FIELD_A, by: "strings", and: { flute: [7, under(-3, { least: 3 })], cello: [6, thread(50, 62)] } },
+      { chords: CC, mode: "D E F# G A B C#", tune: C, by: "ocarina", and: { strings: [6, pad(55, 70, 2)] } },
     ],
     near: [
-      { intro: true, chords: "Dm Gm C7 A7", mode: MINOR, band: { bass: [8, STEPS], ghosts: [4, pad(57, 72, 2)] } },
-      { chords: DCA, mode: MINOR, band: { ocarina: [10, DA], bass: [8, STEPS], ghosts: [4, pad(55, 70, 2)] } },
-      { chords: DCA, mode: MINOR, band: { fiddle: [10, DA], bass: [8, STEPS], cello: [6, thread(48, 60)] } },
-      { chords: DCB, mode: MINOR, band: { flute: [10, DB], ghosts: [5, pad(55, 72, 2)], bass: [8, STEPS] } },
-      { chords: DCA, mode: MINOR, band: { horn: [10, DA], cello: [6, thread(48, 60)], bass: [8, STEPS] } },
-      { chords: DCC, mode: MINOR, band: { ocarina: [10, DC], ghosts: [5, pad(55, 70, 2)], bass: [7, STEPS] } },
+      { intro: true, chords: "Dm Gm C7 A7", mode: MINOR, band: { low: [8, STEPS], ghosts: [4, pad(57, 72, 2)] } },
+      { chords: DCA, mode: MINOR, band: { ocarina: [10, DA], low: [8, STEPS], ghosts: [4, pad(55, 70, 2)] } },
+      { chords: DCA, mode: MINOR, band: { strings: [10, DA], low: [8, STEPS], cello: [6, thread(48, 60)] } },
+      { chords: DCB, mode: MINOR, band: { flute: [10, DB], ghosts: [5, pad(55, 72, 2)], low: [8, STEPS] } },
+      { chords: DCA, mode: MINOR, band: { ocarina: [10, DA], cello: [6, thread(48, 60)], low: [8, STEPS] } },
+      { chords: DCC, mode: MINOR, band: { ocarina: [10, DC], ghosts: [5, pad(55, 70, 2)], low: [7, STEPS] } },
     ],
     close: [
-      { intro: true, chords: "Dm Gm C7 A7", mode: MINOR, band: { bass: [8, PROWL], ghosts: [5, pad(57, 74)], drum: [3, beat(HEART)] } },
-      { chords: DCA, mode: MINOR, band: { ocarina: [10, DA], horn: [6, same(-12)], bass: [8, PROWL], ghosts: [5, pad(55, 72)], drum: [3, beat(HEART)] } },
-      { chords: DCA, mode: MINOR, band: { fiddle: [10, DA], strings: [6, pad(55, 70)], bass: [8, PROWL], cello: [6, thread(48, 60)], drum: [3, beat(HEART)] } },
-      { chords: DCB, mode: MINOR, band: { flute: [10, DB], choir: [5, pad(55, 72)], cello: [6, thread(48, 60)], bass: [8, PROWL], drum: [3, beat(HEART)] } },
-      { chords: DCA, mode: MINOR, band: { horn: [10, DA], fiddle: [6, thread(64, 76)], strings: [6, pad(55, 70)], bass: [8, PROWL], drum: [3, beat([HEART, "--h---h---h---h-"], { 8: "K---------------" })] } },
-      { chords: DCC, mode: MINOR, band: { ocarina: [10, DC], ghosts: [5, pad(55, 70)], cello: [6, thread(48, 60)], bass: [8, PROWL], drum: [3, beat(HEART)] } },
+      { intro: true, chords: "Dm Gm C7 A7", mode: MINOR, band: { low: [8, PROWL], ghosts: [5, pad(57, 74)], drum: [3, beat(HEART)] } },
+      { chords: DCA, mode: MINOR, band: { ocarina: [10, DA], horn: [6, same(-12)], low: [8, PROWL], ghosts: [5, pad(55, 72)], drum: [3, beat(HEART)] } },
+      { chords: DCA, mode: MINOR, band: { strings: [10, DA], strings2: [6, pad(55, 70)], low: [8, PROWL], cello: [6, thread(48, 60)], drum: [3, beat(HEART)] } },
+      { chords: DCB, mode: MINOR, band: { flute: [10, DB], choir: [5, pad(55, 72)], cello: [6, thread(48, 60)], low: [8, PROWL], drum: [3, beat(HEART)] } },
+      { chords: DCA, mode: MINOR, band: { ocarina: [10, DA], flute: [6, thread(64, 76)], strings: [6, pad(55, 70)], low: [8, PROWL], drum: [3, beat([HEART, "--h---h---h---h-"], { 8: "K---------------" })] } },
+      { chords: DCC, mode: MINOR, band: { ocarina: [10, DC], ghosts: [5, pad(55, 70)], cello: [6, thread(48, 60)], low: [8, PROWL], drum: [3, beat(HEART)] } },
     ],
   });
 };
@@ -392,28 +397,28 @@ const meadow = () => {
   return song({
     name: "The Grass Goes On", settled: true, where: "The big field", by: "New", tempo: 98, bar: 12, mode: "F G A Bb C D E", hall: 1.35, fight: "fight",
     simple: [
-      { intro: true, chords: "Fadd9 Bb6 Fadd9 Bb6", band: { felt2: [8, LI] } },
-      { ...one, band: { felt: [10, ONE], felt2: [8, L1] } },
-      { ...two, band: { flute: [10, TWO], felt2: [8, L2] } },
-      { chords: CB, band: { cello: [11, low(B)], felt2: [8, LB] } },
-      { chords: CC, mode: SAD, band: { viola: [10, C], harp: [8, LC] } },
-      { chords: CEND, band: { viola: [10, END], felt2: [8, LE] } },
+      { intro: true, chords: "Fadd9 Bb6 Fadd9 Bb6", band: { keys: [8, LI] } },
+      { ...one, band: { ocarina: [10, ONE], keys: [8, L1] } },
+      { ...two, band: { flute: [10, TWO], keys: [8, L2], cello: [5, thread(50, 62)] } },
+      { chords: CB, band: { cello: [11, low(B)], keys: [8, LB] } },
+      { chords: CC, mode: SAD, band: { strings: [10, C], harp: [8, LC] } },
+      { chords: CEND, band: { ocarina: [10, END], strings: [6, under(4, { least: 3 })], keys: [8, LE] } },
     ],
     near: [
       { intro: true, chords: "Fm Dbmaj7 Fm Dbmaj7", mode: MINOR, band: { bass: [8, BEATS], ghosts: [4, pad(57, 72, 2)] } },
       { ...D1, mode: MINOR, band: { oldpiano: [10, D1T], bass: [8, BEATS], ghosts: [4, pad(55, 70, 2)] } },
       { ...D2, mode: MINOR, band: { flute: [10, D2T], oldpiano2: [6, play(LURK)], bass: [8, BEATS], ghosts: [4, pad(55, 70, 2)] } },
       { ...D3, mode: MINOR, band: { cello: [11, low(DB)], bass: [7, BEATS], ghosts: [4, pad(60, 74, 2)] } },
-      { ...D4, mode: MINOR, band: { fiddle: [10, DC], oldpiano2: [6, play(LURK)], bass: [8, BEATS], cello: [6, thread(48, 60)] } },
-      { ...D5, mode: MINOR, band: { fiddle: [10, DEND], bass: [8, BEATS], ghosts: [4, pad(55, 70, 2)] } },
+      { ...D4, mode: MINOR, band: { strings: [10, DC], oldpiano2: [6, play(LURK)], bass: [8, BEATS], cello: [6, thread(48, 60)] } },
+      { ...D5, mode: MINOR, band: { strings: [10, DEND], bass: [8, BEATS], ghosts: [4, pad(55, 70, 2)] } },
     ],
     close: [
       { intro: true, chords: "Fm Dbmaj7 Fm Dbmaj7", mode: MINOR, band: { bass: [8, CREEP], ghosts: [5, pad(57, 74)], drum: [3, beat(HEART)] } },
       { ...D1, mode: MINOR, band: { oldpiano: [10, D1T], cello: [6, thread(48, 60)], ghosts: [5, pad(55, 70)], bass: [8, CREEP], drum: [3, beat(HEART)] } },
       { ...D2, mode: MINOR, band: { flute: [10, D2T], oldpiano2: [6, play(LURK)], strings: [6, pad(55, 70)], bass: [8, CREEP], drum: [3, beat(HEART)] } },
       { ...D3, mode: MINOR, band: { cello: [11, low(DB)], choir: [5, pad(60, 76)], oldpiano2: [6, play(LURK)], bass: [7, CREEP], drum: [3, beat(HEART)] } },
-      { ...D4, mode: MINOR, band: { fiddle: [10, DC], strings: [6, pad(55, 70)], cello: [6, thread(48, 60)], bass: [8, CREEP], drum: [3, beat(HEART)] } },
-      { ...D5, mode: MINOR, band: { fiddle: [10, DEND], horn: [6, same(-12)], strings: [6, pad(55, 72)], bass: [8, CREEP], drum: [3, beat(HEART, { 8: "K-----------" })] } },
+      { ...D4, mode: MINOR, band: { strings: [10, DC], strings2: [6, pad(55, 70)], cello: [6, thread(48, 60)], bass: [8, CREEP], drum: [3, beat(HEART)] } },
+      { ...D5, mode: MINOR, band: { strings: [10, DEND], horn: [6, same(-12)], strings2: [6, pad(55, 72)], bass: [8, CREEP], drum: [3, beat(HEART, { 8: "K-----------" })] } },
     ],
   });
 };
@@ -677,7 +682,7 @@ const umber = () => {
   const FEW_CHOP = "c/2' -/2 c/2' -/2 c/2' -/2 c/2' -/2";
   const FEW_KIT = "b---n---b-b-n---";
   return song({
-    name: "He Swallowed the Lamp", where: "Lord Umber, at the very top", by: "New", tempo: 136, bar: 16, mode: "D E F G A Bb C", hall: 1.3,
+    name: "He Swallowed the Lamp", where: "Lord Umber", by: "New", tempo: 136, bar: 16, mode: "D E F G A Bb C", hall: 1.3,
     full: softly([
       { intro: true, chords: "Dm Ebmaj7 Dm Bbmaj7,A7", band: { organ: [10, "d5/2 c#/2 d/2 f/2 e/2 d/2 c#/2 d/2 | eb/2 d/2 eb/2 g/2 f/2 eb/2 d/2 eb/2 | d/2 c#/2 d/2 f/2 a/2 f/2 e/2 d/2 | bb/2 a/2 g/2 f/2 e/2 d/2 c#/4"], horn: [8, pad(50, 67)], kettle: [7, bass("R/4 R/4 R/4 R/2 R/2", { 4: "R/2 R/2 R/2 R/2 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1" }, { lo: 38, hi: 50 })], bass: [8, bass("R/16", { 4: "R/8 R/4 w/4" })], drum: [5, beat("z---------------", { 2: "b---------------", 3: "b---q---b---q---", 4: "b-n-b-n-rrrrrrrr" })] } },
       { chords: CA, band: { horn: [12, low(A)], fiddle: [7, under(-8, { least: 2 })], strings: [7, play(CHOP, {}, { lo: 57, hi: 74, n: 3 })], cello: [7, play("0/1 1/1 2/1 1/1 0/1 1/1 2/1 1/1 0/1 1/1 2/1 1/1 0/1 1/1 2/1 1/1", {}, { lo: 45, hi: 62, n: 3 })], bass: [9, bass(MARCH)], drum: [6, beat(KIT, { 4: ["b---n---b-n-nnnn"], 8: ["b-n-b-n-q-q-QQQQ"] })] } },
@@ -804,6 +809,26 @@ const cave = () => {
   });
 };
 
+/* ================ the lamp's lit ================
+   Home's own tune, with everybody playing it, because that's what you can
+   see from up there. Once through. */
+
+const lit = () => {
+  const ROLL = play(["0/1 1/1 2/1 3/1 4/1 3/1 2/1 1/1 0/1 1/1 2/1 3/1 4/1 3/1 2/1 1/1"], {}, { lo: 52, hi: 70, n: 4 });
+  const LEFT = { lo: 36, hi: 50 };
+  const STRIDE = bass(["R/4 R/4 V/4 w/4"], { "-1": "R/8 V/4 R/4" }, LEFT);
+  const KIT = ["b---n---b-b-n---", "h-h-h-h-h-h-h-h-"];
+  const LAST = "a5/3 g/1 f#/2 d/2 f#/2 g/2 a/4 | b/6 a/2 g/4 b/4 | a/4 b/2 a/4 g/2 f#/4 | e/3 f#/1 e/4 a/8 | d6/16 | -/16";
+  return song({
+    name: "All the Way Home", where: "The tower, lit", by: "New", tempo: 120, bar: 16, mode: "D E F# G A B C#", hall: 1.45, once: true, settled: true, whole: true,
+    simple: [
+      { chords: "Bm7 G A7sus4 A7", band: { strings: [10, "d5/8 f#/8 | g/8 b/8 | a/8 d6/8 | c#/6 b5/2 a/8"], choir: [6, pad(57, 72)], harp: [8, ROLL], low: [9, bass(["R/16"], {}, LEFT)], drum: [5, beat("b---------------", { 3: "b-------b-------", 4: "b---b---rrrrrrrr" })] } },
+      { chords: TOWN_C, band: { strings: [11, TOWN], ocarina: [9, same(0)], horn: [8, pad(50, 66)], cello: [7, thread(50, 62)], harp: [7, ROLL], low: [9, STRIDE], drum: [6, beat(KIT, { 1: ["z---n---b-b-n---", KIT[1]], 4: "b---n---b-n-nnnn", 8: "b---n---q-q-QQQQ" })] } },
+      { up: 2, chords: "D,D/F# G D/A,Bm7 Em7,A7 D D", band: { strings: [11, LAST], ocarina: [9, same(0)], flute: [7, same(12)], horn: [9, same(-12)], choir: [7, pad(57, 74)], cello: [8, thread(50, 62)], harp: [7, play(["0/1 1/1 2/1 3/1 4/1 3/1 2/1 1/1 0/1 1/1 2/1 3/1 4/1 3/1 2/1 1/1"], { 5: "0/2 1/2 2/2 3/2 4/8", 6: "-/16" }, { lo: 52, hi: 70, n: 4 })], low: [10, bass(["R/4 R/4 V/4 w/4"], { 5: "R/16", 6: "-/16" }, LEFT)], drum: [7, beat(KIT, { 1: ["z---n---b-b-n---", KIT[1]], 4: "b-n-b-n-rrrrrrrr", 5: "z---------------", 6: "----------------" })] } },
+    ],
+  });
+};
+
 /* ================ short ones, played over the top ================ */
 
 // You found a torch. It's on fire. That's the good part.
@@ -840,9 +865,9 @@ const carried = () => jingle({
   form: [{ chords: "Eb Cm7 Abadd9 Ebadd9", band: { piano: [10, "g4/12 eb/4 | bb4/16 | ab4/8 c5/4 bb4/4 | g/16"], strings: [6, pad(55, 72)], cello: [7, thread(48, 60)], bass: [6, bass(["R/16"])], tower: [4, BELL] } }],
 });
 
-export const TUNES = shelf({ title, story, kingdom, town, seaside, desert, forest, field, meadow, fight, grounds, halls, cellars, tower, duel, boss, landlord, undertow, umber, becalyn, pondman, cured, camp, roof, won, cave, rest, gone, ...DRAFTS });
+export const TUNES = shelf({ title, story, kingdom, town, seaside, desert, forest, field, meadow, fight, grounds, halls, cellars, tower, duel, boss, landlord, undertow, tangle, pondman, asker, twokings, strawking, mill, captain, bookwyrm, cellarmother, umber, warden, wizard, lit, becalyn, cured, templesea, templewood, templesand, templefield, camp, roof, won, cave, rest, gone, ...DRAFTS });
 
 // These don't go round. They play once, over whatever's on.
-export const JINGLES = shelf({ torch, find, lamp, cheer, carried, over });
+export const JINGLES = shelf({ torch, find, lamp, cheer, carried, grows, over });
 
 export const TUNE_IDS = Object.keys(TUNES);
