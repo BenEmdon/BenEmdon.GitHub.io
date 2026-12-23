@@ -410,7 +410,7 @@ export class MapView {
     const u = o.go > 0 ? o.go / o.pace : 0;
     const [x, y] = [X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u)];
     const how = Math.max(0, Math.min(1, ((o.how || 0) - 0.12) / 0.46));
-    list.push({ y: 0, z: -1, paint: () => {
+    list.push({ y: y - 70, z: -1, paint: () => {
       const long = Math.round(16 + how * 44), wide = 4 + how * 5;
       ctx.fillStyle = "#141830";
       for (let j = 2; j < long; j += 1) {
@@ -559,7 +559,7 @@ export class MapView {
     const less = g.unseenBy();
     const on = new Map();
     const add = (x, y, how) => { const k = y * p.w + x; if (!on.has(k) || how === "hunt") on.set(k, how); };
-    for (const f of p.foes) if (!f.gone && f.state !== "alert" && !f.hid) for (const [x, y] of seenBy(p, f, less)) add(x, y, f.watcher ? "eye" : f.state === "hunt" ? "hunt" : "look");
+    for (const f of p.foes) if (!f.gone && !f.seems && f.state !== "alert" && !f.hid) for (const [x, y] of seenBy(p, f, less)) add(x, y, f.watcher ? "eye" : f.state === "hunt" ? "hunt" : "look");
     // Where it stands is part of the shape when it sees all round itself, or there'd be a hole under it.
     for (const f of p.foes) if (!f.gone && [[0, -1], [0, 1], [-1, 0], [1, 0]].every(([i, j]) => on.has((f.y + j) * p.w + f.x + i))) add(f.x, f.y, on.get((f.y + 1) * p.w + f.x));
     for (const b of p.animals || []) if (b.key && !b.off) for (const [x, y] of seenBy(p, { ...b, face: b.dir, sight: 4, wide: true, state: "round" })) add(x, y, "look");

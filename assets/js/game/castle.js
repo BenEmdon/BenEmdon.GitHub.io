@@ -409,7 +409,7 @@ export function tidy(p) {
     for (const [a, b] of lump) p.t[b][a] = ".";
     // Not if it leaves a gap only one square wide.
     const open = (i, j) => p.t[j] && !["#", "o", "X", undefined].includes(p.t[j][i]);
-    if (lump.some(([a, b]) => ![[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([i, j]) => open(a + i, b + j) && open(a + i + 1, b + j) && open(a + i, b + j + 1) && open(a + i + 1, b + j + 1)))) for (const [a, b] of lump) { p.t[b][a] = "o"; (p.as = p.as || {})[b * p.w + a] = "bookcase"; } // then it's shelves
+    if (!/^(temple|palace)/.test(p.look) && lump.some(([a, b]) => ![[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([i, j]) => open(a + i, b + j) && open(a + i + 1, b + j) && open(a + i, b + j + 1) && open(a + i + 1, b + j + 1)))) for (const [a, b] of lump) { p.t[b][a] = "o"; (p.as = p.as || {})[b * p.w + a] = "bookcase"; } // then it's shelves
   }
   const c = p.start && p.start[0];
   p.t.forEach((r, y) => r.forEach((k, x) => { if (k === "," && (x === c || p.exits.some((e) => x >= e.x && x < e.x + (e.w || 1) && y < 4))) r[x] = "."; }));

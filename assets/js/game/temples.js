@@ -38,9 +38,9 @@ export const HALL = {
     ".......:.......",
   ],
   put: [
-    P("throne", 2, 1, 2, 1), P("banner-blue", 1, 0, 1, 1, flat), P("banner-blue", 4, 0, 1, 1, flat), P("banner-blue", 10, 0, 1, 1, flat), P("banner-blue", 13, 0, 1, 1, flat),
-    P("urn", 11, 2), P("urn", 13, 2),
-    P("armour", 0, 9), P("armour", 14, 9), P("statue", 1, 12, 2, 1), P("statue", 12, 12, 2, 1), P("armour", 0, 15), P("armour", 14, 15),
+    P("throne", 2, 0, 2, 2), P("banner-blue", 1, 0, 1, 1, flat), P("banner-blue", 4, 0, 1, 1, flat), P("banner-blue", 10, 0, 1, 1, flat), P("banner-blue", 13, 0, 1, 1, flat),
+    P("urn", 13, 1), P("urn", 14, 1),
+    P("armour", 0, 11), P("armour", 14, 11), P("statue", 0, 12, 2, 1), P("statue", 13, 12, 2, 1), P("armour", 0, 16), P("armour", 14, 16),
   ],
   people: [["queen", 3, 2, "d", "queen"]],
 };
@@ -62,7 +62,7 @@ export const TEMPLES = {
       I5,
       I5,
       ".......:.......",
-      ".o...........o.",
+      ".......:.......",
       "...............",
       "4......:......4",
       "..~~~.....~~~..",
@@ -73,7 +73,7 @@ export const TEMPLES = {
       "5.............5",
       ".......:.......",
       ".......:.......",
-    ], put: [P("statue", 6, 9, 2, 1)] },
+    ], put: [P("statue", 0, 9, 2, 1), P("statue", 13, 9, 2, 1)] },
     { mood: "Two stairs up either side of a still pool, and something with moss on it that you'd have sworn was a boulder.", map: [
       ".......:.......",
       ".......:.......",
@@ -113,8 +113,8 @@ export const TEMPLES = {
       "...............",
       "...o.......o...",
       "...............",
-      "5......:......5",
-      ".......T.......",
+      "5..T...:......5",
+      ".......:.......",
       ".......:.......",
     ] },
     { mood: "Steps up between two rows of pillars, every one leaning a little, all of them the same way.", map: [
@@ -136,14 +136,14 @@ export const TEMPLES = {
       "5.o.........o.5",
       "...............",
       ".......:.......",
-    ], put: [P("statue", 2, 1, 2, 1), P("statue", 11, 1, 2, 1)] },
+    ], put: [P("statue", 2, 0, 2, 1), P("statue", 11, 0, 2, 1)] },
   ],
   seaside: [
     { mood: "Blue stone with pools left in it by the last tide, coral up the pillars, and the sea somewhere just behind the wall.", map: [
       ".......:.......",
       ".......:.......",
-      ".~~.........~~.",
-      ".~~....:....~~.",
+      "~~...........~~",
+      "~~.....:.....~~",
       "3.............3",
       ".....T.........",
       I5,
@@ -203,7 +203,7 @@ export const TEMPLES = {
       "...............",
       ".......:.......",
       ".......:.......",
-    ], put: [P("statue", 6, 9, 2, 1)] },
+    ], put: [P("statue", 0, 9, 2, 1), P("statue", 13, 9, 2, 1)] },
     { mood: "A wide low barrow with steps up to where the light gets in, and long stone boxes nobody should open.", map: [
       ".......:.......",
       ".......:.......",
@@ -223,7 +223,7 @@ export const TEMPLES = {
       "5.............5",
       ".......:.......",
       ".......:.......",
-    ], put: [P("statue", 1, 13, 2, 1), P("statue", 12, 13, 2, 1)] },
+    ], put: [P("statue", 0, 13, 2, 1), P("statue", 13, 13, 2, 1)] },
   ],
   halls: [
     { mood: "The lamp chapel. Rows of candles that somebody keeps lighting and somebody else keeps putting out.", look: "halls", map: [

@@ -226,6 +226,7 @@ export class Game {
     [h.x, h.y] = this.place.start;
     h.dir = "u";
     if (saved && saved.at) { [h.x, h.y, h.dir] = saved.at; }
+    else if (stop.type === "home") h.y -= 4; // clear of the words
     h.up = !!(saved && saved.at && saved.at[3]);
     this.tray = false;
     // The wind that was blowing is still blowing.

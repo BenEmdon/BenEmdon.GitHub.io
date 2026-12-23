@@ -12,7 +12,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-stage > canvas { position: absolute; left: 0; top: 0; max-width: none; }
 .dw p, .dw h1, .dw h2 { margin: 0; }
 /* Words straight on the picture: a dot of ink all the way round. */
-.dw-flash, .dw-words span, .dw-name, .dw-home, .dw-hint, .dw-version { text-shadow: 1d 0 var(--ink), -1d 0 var(--ink), 0 1d var(--ink), 0 -1d var(--ink), 1d 1d var(--ink), -1d 1d var(--ink), 1d -1d var(--ink), -1d -1d var(--ink); }
+.dw-flash, .dw-words b, .dw-words span, .dw-name, .dw-home, .dw-hint, .dw-version { text-shadow: 1d 0 var(--ink), -1d 0 var(--ink), 0 1d var(--ink), 0 -1d var(--ink), 1d 1d var(--ink), -1d 1d var(--ink), 1d -1d var(--ink), -1d -1d var(--ink); }
 
 .dw .lf-btn, .dw .k-box { color: var(--cream); }
 .dw .k-cream .lf-btn:not(.lf-btn--go) { --cream: #fff2d2; }
