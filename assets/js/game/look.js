@@ -181,13 +181,13 @@ export const Look = {
   light(ctx, room, t, lights) {
     const H = HOURS[room.hour || "day"], dark = room.dark; if (!H && !dark) return; const g = room._look, W = g.W, h = g.H;
     if (H) { ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = H; ctx.fillRect(0, 0, W, h); ctx.restore(); }
-    const all = [...lights]; for (const q of room.things || []) { const e = GLOW[q.name]; if (e && (!e.act || (q.act || "lit") === e.act)) { const s = place(q); all.push({ x: s.x, y: s.y - e.up, r: e.r, c: e.c }); } }
+    const all = [...lights]; for (const q of room.things || []) { const e = GLOW[q.name]; if (e && (!e.act || (q.act || "lit") === e.act)) { const s = place(q); all.push({ x: s.x, y: s.y - e.up, r: e.r, c: e.c, k: e.k }); if (e.k) all.push({ x: s.x, y: s.y - 2, r: e.r * 0.6, k: e.k }, { x: s.x, y: s.y - 14, r: 15, k: 0.4, c: "rgba(255,150,50,A)" }); } }
     if (dark) {
       const m = (g.dark ||= canvas(W, h)), x = m.getContext("2d"); x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, W, h); x.fillStyle = "rgba(12,10,34," + (dark === true ? 0.88 : dark) + ")"; x.fillRect(0, 0, W, h); x.globalCompositeOperation = "destination-out";
       for (const l of all) { const p = pool(Math.round(l.r + Math.sin(t / 160 + l.x) * 1.3), "#000", 1); x.drawImage(p, Math.round(l.x) - (p.width >> 1), Math.round(l.y) - (p.height >> 1)); }
       ctx.drawImage(m, 0, 0);
     }
-    if ((H && room.hour !== "day") || dark) { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.c || l.r > 60) { const p = pool(Math.round(l.r * 0.9 + Math.sin(t / 170 + l.x) * 1), (l.c || "rgba(255,176,84,A)").replace("A", 0.16), 0); ctx.drawImage(p, Math.round(l.x) - (p.width >> 1), Math.round(l.y) - (p.height >> 1)); } ctx.restore(); }
+    if ((H && room.hour !== "day") || dark) { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.c || l.r > 60 || l.k) { const p = pool(Math.round(l.r * 0.9 + Math.sin(t / 170 + l.x) * 1), (l.c || "rgba(255,176,84,A)").replace("A", l.k || 0.16), 0); ctx.drawImage(p, Math.round(l.x) - (p.width >> 1), Math.round(l.y) - (p.height >> 1)); } ctx.restore(); }
   },
   // Backdrops for fights and scenes, painted at the size asked for (backs.js).
   // o: { w, h, floor } is the window, and where the ground should start in it.
@@ -212,7 +212,7 @@ function sheen(ctx, name, x, y, o, u, a) {
   if (u > 0.72) { const q = u < 0.86 ? 2 : 1, sx = a.k === "p" ? x + 8 : x - a.ax + a.w - 2, sy = a.k === "p" ? y - 27 : y - a.ay + 1; ctx.fillStyle = "#fffef0"; ctx.fillRect(sx - q, sy, q * 2 + 1, 1); ctx.fillRect(sx, sy - q, 1, q * 2 + 1); }
 }
 const HOURS = { day: null, sunset: "#ffe6d0", night: "#7c88cc", gloom: "#a2aee4", deep: "#5c64a8", dawn: "#d8b4d0" };
-const GLOW = { "prop/lamp": { act: "lit", up: 16, r: 44 }, "prop/fire": { up: 5, r: 40 }, "prop/torch": { up: 18, r: 40 }, "prop/torch-stand": { act: "lit", up: 12, r: 40 }, "prop/candle": { act: "lit", up: 8, r: 28 }, "prop/brazier": { act: "lit", up: 10, r: 46 } };
+const GLOW = { "prop/bonfire": { act: "lit", up: 10, r: 92, k: 0.17 }, "prop/lamp": { act: "lit", up: 16, r: 44 }, "prop/fire": { up: 5, r: 40 }, "prop/torch": { up: 18, r: 40 }, "prop/torch-stand": { act: "lit", up: 12, r: 40 }, "prop/candle": { act: "lit", up: 8, r: 28 }, "prop/brazier": { act: "lit", up: 10, r: 46 } };
 const css = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
 // A pool of light in dots: whole in the middle, thinning out through the checker. Made once a size.
 const pools = new Map();

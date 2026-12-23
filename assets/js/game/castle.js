@@ -395,7 +395,8 @@ export function kinds(p, flood = false) {
 // Indoors, what isn't doing anything goes: stubs of wall in the corners, ferns
 // in the middle of the carpet, windows stood on the floor.
 export function tidy(p) {
-  if (!["halls", "dawnspire", "spire"].includes(p.look)) return p;
+  if (!["halls", "dawnspire", "spire"].includes(p.look) || p.tidied) return p;
+  p.tidied = true;
   const seen = new Set(), inside = (x, y) => x > 0 && x < p.w - 1 && y > 1 && y < p.h - 1 && p.t[y][x] === "#";
   for (let y = 2; y < p.h - 1; y += 1) for (let x = 1; x < p.w - 1; x += 1) {
     if (seen.has(y * p.w + x) || !inside(x, y)) continue;
@@ -411,5 +412,14 @@ export function tidy(p) {
   const c = p.start && p.start[0];
   p.t.forEach((r, y) => r.forEach((k, x) => { if (k === "," && (x === c || p.exits.some((e) => x >= e.x && x < e.x + (e.w || 1) && y < 4))) r[x] = "."; }));
   p.things = p.things.filter((o) => o.name !== "window" || o.view || o.yard);
+  // A window you can look out of is in the wall, clear of the stairs.
+  for (const o of p.things) if (o.name === "window") {
+    const ok = (x) => x > 0 && x < p.w - 1 && p.exits.every((e) => x < e.x - 2 || x > e.x + (e.w || 1) + 1) && ".:".includes(p.t[o.y][x]) && !["#", "o"].includes((p.t[2] || [])[x]) && !p.things.some((q) => q !== o && q.y <= o.y + 1 && x >= q.x - 1 && x <= q.x + (q.w || 1));
+    for (let d = 0; d < p.w; d += 1) { const x = [o.x + d, o.x - d].find(ok); if (x !== undefined) { o.x = x; break; } }
+  }
   return p;
+}
+// Ferns are for hiding in, so where there's nobody to hide from they go too.
+export function bare(p) {
+  if (["halls", "dawnspire", "spire"].includes(p.look) && !p.foes.length) p.t.forEach((r) => r.forEach((k, x) => { if (k === ",") r[x] = "."; }));
 }
