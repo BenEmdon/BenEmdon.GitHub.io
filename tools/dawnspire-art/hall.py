@@ -71,6 +71,57 @@ def armour():
     for s in(-1,1): ell(a,cx+s*6,17,3,3,lambda x,y,d:lit(STONE,x,cx+s*6,3,y,.15)); rect(a,cx+s*7-1,20,cx+s*7+1,26,STONE[2]); rect(a,cx+s*7-1,26,cx+s*7+1,28,STONE[3])
     ell(a,cx,9,4.6,5.4,lambda x,y,d:lit(STONE,x,cx,4.6,y,.12)); rect(a,8,9,14,10,O); [P(a,x,12,STONE[0]) for x in(9,11,13)]; [P(a,11+i,2-i//3+abs(i)//2,RED[2]) for i in range(-1,5)]; [P(a,11+i,3-i//3+abs(i)//2,RED[1]) for i in range(-1,6)]
     b=edge(a); rect(b,20,6,21,40,O); [P(b,20,y,WOOD[3]) for y in range(12,40)]; box(b,18,3,22,11,STONE[3]); shadow(b,12,41,11,2.6); return Image.fromarray(b)
+GREYS=['4a4e62','767c92','a2a8ba','cacfdc','eef1f8']
+def knight(k=0):
+    """a stone knight on a plinth, both hands on a sword stood point down; a blue sash, so he belongs to the house"""
+    w,h=28,58; a=new(w,h); cx=13.5; S=GREYS; B=['203064','2f50a0','5080d0','90b8f0']
+    box(a,3,45,23,54,S[2]); rect(a,4,46,22,46,S[3]); rect(a,17,47,22,53,S[1]); box(a,1,41,25,45,S[3]); rect(a,2,42,24,42,S[4]); rect(a,18,43,24,44,S[2])
+    for y in range(20,42): # cloak
+        t=(y-20)/22; r=7.4+t*2.4; [P(a,x,y,tone(S[:3],max(0,min(1,.62-(x-cx)/r*.5-t*.2)),x,y)) for x in range(int(cx-r),int(cx+r)+1)]
+    for x0 in(8,14): rect(a,x0,30,x0+4,40,S[2]); rect(a,x0,30,x0,40,S[3]); rect(a,x0+4,30,x0+4,40,S[1]); rect(a,x0,34,x0+4,34,S[1]); rect(a,x0-1,39,x0+4,41,S[3])
+    for y in range(17,31): r=6.4-abs(y-19)*.13; [P(a,x,y,lit(S,x,cx,r,y,.1)) for x in range(int(cx-r),int(cx+r)+1)]
+    for y in range(26,33): [P(a,x,y,B[2] if x<cx else B[1]) for x in range(8,20)]
+    rect(a,8,25,19,25,GOLD[1]); rect(a,8,33,19,33,B[0])
+    for s_ in(-1,1): ell(a,cx+s_*7,19,3.6,3.4,lambda x,y,d:lit(S,x,cx+s_*7,3.6,y,.2 if s_<0 else -.02)); rect(a,int(cx+s_*7-1.4),22,int(cx+s_*7+1.6),26,S[2 if s_<0 else 1])
+    ell(a,cx,10.6,5.2,6.4,lambda x,y,d:lit(S,x,cx,5.2,y,.16)); rect(a,9,10,18,11,O); rect(a,13,11,14,15,O); [P(a,x,14,S[0]) for x in(10,17)]
+    for i in range(7): P(a,13+i//4,int(3-i*.2),B[2]); 
+    for t in np.linspace(0,1,12): x=13+t*7; y=4-math.sin(t*2.6)*3+t*3; [P(a,x,y+q,B[2 if q<2 else 1]) for q in range(3)]
+    rect(a,13,22,14,40,S[4]); rect(a,14,22,14,40,S[2]); rect(a,9,22,18,23,GOLD[2]); rect(a,9,23,18,23,GOLD[1]); rect(a,13,18,14,21,GOLD[1]); ell(a,13.5,17,1.6,1.6,lambda x,y,d:GOLD[2])
+    for x in(11,15): rect(a,x-1,19,x+1,21,S[3]); rect(a,x-1,21,x+1,21,S[1])
+    b=edge(a); shadow(b,15,54,13,3); return Image.fromarray(b)
+LEAFS=['1e4534','2b5c46','3e7f45','5da24e','8fbc5e','bcd26c']
+def leafy_(im):
+    """the same shape, grown and clipped: its light and dark, in leaves"""
+    rng=np.random.RandomState(4); a=np.asarray(im).copy(); h,w=a.shape[:2]; o=a.copy(); n=rng.rand(h//2+1,w//3+2)
+    for y in range(h):
+        for x in range(w):
+            if a[y,x,3]!=255: continue
+            r,g,b=map(int,a[y,x,:3]); L=(r*3+g*6+b)/2550
+            if (r,g,b)==tuple(O): c=LEAFS[0]
+            else: v=L*.62+(n[y//2,(x+(y//2)%2)//3]-.5)*.34+.12; c=tone(LEAFS[1:],max(0,min(1,v)),x,y)
+            P(o,x,y,c)
+    return Image.fromarray(o)
+def pot(a,cx,y0,w,h):
+    for y in range(y0,y0+h):
+        r=w-(y-y0)*.28; [P(a,x,y,tone(['8c4c3c','c0704c','e8a070'],max(0,min(1,.75-(x-cx)/r*.45)),x,y)) for x in range(int(cx-r),int(cx+r)+1)]
+    rect(a,int(cx-w-1),y0,int(cx+w+1),y0+2,'e8a070'); rect(a,int(cx+2),y0,int(cx+w+1),y0+2,'c0704c')
+def topiary():
+    w,h=26,50; a=new(w,h); cx=12.5; rect(a,12,18,13,42,'8c5830'); rect(a,13,18,13,42,'5c3824')
+    for cy,r in((30,8.6),(17,6.8),(7,4.6)): ell(a,cx,cy,r,r*.86,lambda x,y,d:('f4f0f8' if 0 else GREYS[max(0,min(4,int(2.6-(x-cx)/r*1.2-(y-cy)/r*1.7+((x+y)%2)*.5)))]))
+    b=edge(a); g=np.asarray(leafy_(Image.fromarray(b))).copy(); m=np.zeros((h,w),bool); m[37:]=True; g[m]=a[m]; pot(g,cx,39,6,8); b=edge(g); shadow(b,14,46,9,2.4); return Image.fromarray(b)
+def topknight():
+    im=knight(); a=np.asarray(im).copy(); a[41:]=0; g=np.asarray(leafy_(Image.fromarray(a))).copy(); h=np.zeros((58,28,4),np.uint8); h[3:44]=g[:41]; pot(h,13.5,43,9,9); b=edge(h); shadow(b,15,53,12,2.6); return Image.fromarray(b)
+def throne2(pal,flip=0):
+    a=new(36,60); 
+    for y in range(6,42):
+        r=11 if y>14 else 11-(14-y)*.9; [P(a,x,y,GOLD[2] if x<17.5-r+2 else GOLD[1] if x>17.5+r-2 else tone(pal,.86-(x-7)/22*.5-(y-6)/90,x,y)) for x in range(int(17.5-r),int(17.5+r)+1)]
+    for y in range(18,40,7):
+        for x in(12,17,22): P(a,x+(y//7%2)*2,y,GOLD[3])
+    ell(a,17.5,5,3.4,3.4,lambda x,y,d:GOLD[3 if x<17 else 2]); 
+    for x in(7,27): ell(a,x+.5,12,2,2,lambda x_,y,d:GOLD[2])
+    rect(a,5,34,30,43,pal[2]); rect(a,5,34,30,35,pal[3]); rect(a,5,42,30,43,pal[1]); rect(a,5,44,30,50,GOLD[1]); rect(a,5,44,30,44,GOLD[3]); [rect(a,x,46,x,49,GOLD[0]) for x in range(9,30,5)]
+    for x in(2,29): rect(a,x,29,x+4,51,GOLD[1]); rect(a,x-(x<9),28,x+4+(x>9),31,GOLD[2]); rect(a,x-(x<9),28,x+4+(x>9),28,GOLD[3]); rect(a,x,32,x,51,GOLD[2])
+    b=edge(a); shadow(b,18,52,16,3); return Image.fromarray(b)
 def hearth(f):
     a=new(48,46); box(a,2,8,45,42,STONE[2])
     for y in range(9,42):
@@ -146,7 +197,7 @@ def bottle():
     a=new(18,12); ell(a,10,6,5.6,3.4,lambda x,y,d:'58a88c' if y>6 else '84d0a8'); rect(a,1,5,4,7,'58a88c'); rect(a,1,5,2,7,'c98a4e'); rect(a,7,5,12,7,'fff0d0'); P(a,8,3,'e0fff0'); P(a,9,3,'e0fff0'); return Image.fromarray(edge(a))
 OUT.clear()
 reg('prop/fountain',[fountain(f) for f in range(4)],53,dict(run=[0,4,7])); reg('prop/statue',[statue(0),statue(1)],49,dict(dark=[0,1],lit=[1,1])); reg('prop/banner',banner(RED,'sun'),37); reg('prop/banner-blue',banner(['203064','2f50a0','5080d0','90b8f0'],'sun'),37)
-reg('prop/armour',armour(),41); reg('prop/hearth',[hearth(f) for f in range(4)],42,dict(lit=[0,4,7])); reg('prop/throne',throne(),46); reg('prop/urn',urn(['2c4478','3c64a0','5490c4','8cc0dc']),27)
+reg('prop/armour',armour(),41); reg('prop/throne',throne2(RED),52); reg('prop/throne-blue',throne2(['203064','2f50a0','5080d0','90b8f0']),52); reg('prop/knight',knight(),54); reg('prop/topiary',topiary(),46); reg('prop/topiary-knight',topknight(),53); reg('prop/urn',urn(['2c4478','3c64a0','5490c4','8cc0dc']),27)
 reg('prop/tree-dead',dead_tree(),53); reg('prop/headstone',headstone(),20); reg('prop/glowcap',[glowcap(0),glowcap(1)],18,dict(idle=[0,2,2])); reg('prop/shell',shell(),9); reg('prop/bottle',bottle(),8)
 if __name__=='__main__':
     W=512;x=y=rh=0;pos={}

@@ -435,7 +435,7 @@ export function dress(p) {
   for (let y = 3; y < p.h - 1; y += 1) {
     if (y - last < 3 || !free(y)) continue;
     if (pane) p.panes.push(y);
-    else if (!temple && roomy(y)) { for (const x of [1, p.w - 2]) { p.things.push({ name: "armour", x, y, w: 1, h: 1 }); p.t[y][x] = "X"; } } else continue;
+    else if (!temple && roomy(y)) { for (const x of [1, p.w - 2]) { p.things.push({ name: p.look === "palace" ? "knight" : "armour", x, y, w: 1, h: 1 }); p.t[y][x] = "X"; } } else continue;
     pane = !pane || temple;
     last = y;
   }
