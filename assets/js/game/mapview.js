@@ -665,7 +665,7 @@ export class MapView {
       const wide = 13 + (((tick >> 5) + x) & 1);
       ctx.fillStyle = "rgba(150,255,210,.5)";
       for (let j = -wide; j <= wide; j += 1) for (let i = -wide; i <= wide; i += 1) if (((i + a) & 1) === 0 && ((j + b) & 1) === 0 && i * i + j * j < wide * wide) ctx.fillRect(a + i, b - 6 + j, 1, 1);
-      Stand.draw(ctx, "prop/glowcap", a, b, { look: p.look });
+      if (Look.has("prop/glowcap")) Look.draw(ctx, "prop/glowcap", a, b); else Stand.draw(ctx, "prop/glowcap", a, b, { look: p.look });
     }
     for (const [x, y] of p.peeps) {
       const near = Math.abs(g.hero.x - x) + Math.abs(g.hero.y - y) < 4;

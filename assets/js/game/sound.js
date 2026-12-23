@@ -148,7 +148,7 @@ async function recordings() {
   const raw = {};
   await Promise.all(Object.entries(FILES).map(async ([name, files]) => {
     raw[name] = await Promise.all(files.map(async ([root, file]) => {
-      const r = await fetch(AUDIO + file);
+      const r = await fetch(`${AUDIO}${file}?v=k3`);
       if (!r.ok) throw new Error(`${file}: ${r.status}`);
       const buf = await new Off(1, 1, RATE).decodeAudioData(await r.arrayBuffer());
       return [root, buf.getChannelData(0).slice()];
