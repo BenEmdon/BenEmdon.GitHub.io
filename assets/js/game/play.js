@@ -29,7 +29,7 @@ const Fights = F.Fights || F.default || F;
 const { T, FACE } = C;
 const SAVE = "dawnspire-run";
 const PAST = "dawnspire-past";
-const VERSION = 4;
+const VERSION = 6;
 const WALK = 11; // frames to a tile
 const RUN = 7;
 const OIL = 35;
@@ -307,6 +307,7 @@ export class Game {
     await this.fadeTo(0);
     this.busy = false;
     if (other.name && !other.named) { other.named = true; this.ui.banner(other.name); }
+    if (l.to === "forge" && !this.w.flags.bag) this.frames(24).then(() => { if (this.room.at === "forge" && !this.busy) this.shed(); });
     if (other.under) this.tip("dark");
     if (other.sun && other.sun.beam && !other.opened) this.tip("mirror");
     this.save();
@@ -1336,12 +1337,11 @@ export class Game {
     if (o.off) return false;
     switch (o.name) {
       case "chest": case "hum-chest": return !o.open;
-      case "torch": case "lever": case "mirror": case "stall": case "crate": case "barrel": case "pot": case "tray": case "paperbird": case "shell": return true;
+      case "torch": case "lever": case "mirror": case "crate": case "barrel": case "pot": case "tray": case "paperbird": case "shell": return true;
       case "torch-stand": return !o.lit && !!this.run.torch;
       case "candle": return !!this.place.glim;
       case "odd": return !o.done;
       case "bonfire": return !this.w.flags[`warm${this.stop.id}`];
-      case "shed": return !this.w.flags.bag;
       case "plate": return !!this.w.flags.roll && !this.w.flags.bird;
       case "bench": case "steps": case "gatehouse": return !!o.sit && !this.w.flags[`sat${this.stop.id}`];
       case "table": return !!o.soup && !o.used;
@@ -1498,8 +1498,7 @@ export class Game {
   // What they call out as you go by, and whether they've had their turn.
   lines() {
     const { stop } = this;
-    if (stop.type === "home") return;
-    for (const p of Object.values(this.room.floors)) for (const o of [...p.people, ...p.things.filter((q) => q.name === "odd")]) {
+    for (const p of Object.values(this.room.floors)) for (const o of [...(stop.type === "home" ? [] : p.people), ...p.things.filter((q) => q.name === "odd")]) {
       o.is = this.isFor(o);
       o.say = o.role === "shop" ? E.CAMPS[stop.area].shop[1] : o.is && o.is.hail;
       o.done = !!this.w.flags[this.doneKey(o)];
@@ -1800,8 +1799,6 @@ export class Game {
       case "mirror": return "turn it";
       case "odd": return o.is.word || "look";
       case "bonfire": return o.lit ? "sit by it" : "look";
-      case "stall": return "shop";
-      case "shed": return "pack";
       case "crate": case "barrel": case "pot": return "smash it";
       case "bench": case "steps": case "gatehouse": return "sit down";
       case "table": return "eat it";
@@ -1812,7 +1809,7 @@ export class Game {
   tread(o) {
     if (o.name === "shell") { o.off = true; this.puff(o.x, o.y, "#ffe9f0", 8); if (o.what === "bottle") { this.noise("pick"); this.ui.toast(S.SURF.bottle[(this.w.bottles = (this.w.bottles || 0) + 1) % S.SURF.bottle.length]); this.coins(4); } else { this.coins(2); this.tip("shell"); } }
     else if (o.name === "tray" && !this.tray) { o.off = true; this.tray = true; this.hero.held = "tray"; this.noise("pick"); this.ui.toast(S.FINDS.tray); } else if (o.name === "torch") this.takeTorch(o);
-    else if (o.name === "paperbird") { o.off = true; this.w.birds += 1; this.noise("rustle"); this.hold("bird", 90); this.ui.letter([S.DRAFT[(this.stream("lines/draft").int(5) + this.w.birds) % S.DRAFT.length]], () => this.save(), { small: true, note: S.BIRD[Math.min(1, this.w.birds - 1)] }); }
+    else if (o.name === "paperbird") { o.off = true; this.w.birds += 1; this.coins(8); this.noise("rustle"); this.hold("bird", 90); this.ui.letter([S.DRAFT[(this.stream("lines/draft").int(5) + this.w.birds) % S.DRAFT.length]], () => this.save(), { small: true, note: S.BIRD[Math.min(1, this.w.birds - 1)] }); }
   }
 
   use(o) {
@@ -1827,8 +1824,6 @@ export class Game {
       case "candle": o.lit = !o.lit; this.noise(o.lit ? "wick" : "snuff"); this.puff(o.x, o.y - 1, o.lit ? "#ffd35c" : "#b8b0c8", 6); this.save(); break;
       case "odd": this.happens(o); break;
       case "bonfire": this.fire(o); break;
-      case "stall": this.shop(o); break;
-      case "shed": this.shed(); break;
       case "bench": case "steps": case "gatehouse": this.sit(o); break;
       case "crate": case "barrel": case "pot": o.off = true; this.smash(o.x, o.y, TOUCH[o.name]); break;
       case "table": o.used = true; this.ui.toast(S.FINDS.soup.join(" ")); this.heal(10); this.coins(-Math.min(1, this.run.coins)); this.save(); break;

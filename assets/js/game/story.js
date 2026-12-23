@@ -29,7 +29,7 @@ export const HOME = {
   smith: { first: ["You're going WHERE?", "Take something off the wall."], more: [["Whatever it does to you, it did to me first."], ["No refunds. Mostly because nobody's come back to ask."]] },
   pip: [["pip", "I ate the rolls. I washed the plate so you'd think she was back."], ["pip", "I believe you. I also believe in the pond man."]],
   pipMore: [["He's real. He's enormous. He's got a bell."], ["The map's right except for the bits I made up."]],
-  pipEarly: { roll: "Is that a roll? Where are you taking the roll?", bird: "You can't go yet. Nothing's happened.", bag: "You can't fight things with your hands. Look on the shed wall." },
+  pipEarly: { roll: "Is that a roll? Where are you taking the roll?", bird: "You can't go yet. Nothing's happened.", bag: "You can't fight things with your hands. Try the shed." },
   osk: [["I'd come with you, but I've got a thing.", "The thing is that I don't want to."], ["Say hello to my sister. Say I was busy."], ["I've been standing here looking brave since breakfast."]],
   lamp: "There's a nest in it.", sign: "DAWNSPIRE: that way. Quite far that way.", house: "They're asleep. You can hear them.", hers: "Her door. Still got her boots outside it.", palace: "Four hundred people, all asleep in there. You can hear that too.", bed: "Your bed. You've made it. Of course you've made it.", table: "Breakfast for one. You wash up.", window: "Nice day for it.", well: "You drop a penny in. After a while, something says thank you.", bakery: "Warm. Smells like every morning you've ever had.", pond: "It's a pond. It's got four little bays along the top, like toes.",
 };
@@ -102,7 +102,7 @@ export const ENDS = {
 export const CARRIED = ["Something picks you up.", "Very carefully."];
 export const WAKE = ["Your own bed. There's grass on the blanket.", "Your own bed. Somebody's put your boots together, neatly.", "Your own bed. The whole room smells of rain.", "Your own bed. There's a very large, round dent in the garden."];
 export const STRETCH = { name: "The sun's gone down", lines: ["That's as far as the road goes today."] };
-export const BIRD = ["A paper bird. It got lost on the way to you.", "Another one of hers."];
+export const BIRD = ["A paper bird, with a coin folded in it.", "Another one of hers."];
 export const HOUSE = ["Nobody in. Something smells good, though.", "\"We're not in!\" says somebody.", "Locked. There's a note: BACK IN A MINUTE. It's very old.", "They've left the washing-up. You look away."];
 export const GOOSE = ["Honk.", "HONK.", "Honk?"];
 export const CART = { off: ["Hup! Bit heavy today, the sand.", "And we're off."], tea: ["Whoa. Tea.", "Tea time. It's always tea time somewhere. Here."], found: "There's somebody in my sand!", ready: "All aboard that's not aboard!", there: "This is as far as I go. It's all desert after this. It was all desert before." };

@@ -44,6 +44,47 @@ export const HOME = {
   put: [P("bed", 5, 0, 2, 2), P("table", 3, 3, 1, 1), P("window", 1, 0, 1, 1, { flat: true })],
 };
 
+// Everything else at home you can walk into. at: the step outside, on WICK.
+export const INSIDES = {
+  hers: { at: [12, 20], name: "Her Room", look: "inside", mood: "The princess's room in town. Boots by the door, a bed nobody's slept in for nine days, and drafts of a letter.", map: [
+    "oo.....o",
+    "........",
+    "........",
+    ".b......",
+    "........",
+    "....:...",
+  ], put: [P("bed", 5, 0, 2, 2), P("window", 3, 0, 1, 1, { flat: true }), P("paperbird", 6, 3, 1, 1, { flat: true })] },
+  forge: { at: [12, 14], name: "The Shed", look: "inside", mood: "One room, one fire, and three things hanging on the wall.", map: [
+    "b.......",
+    "........",
+    "........",
+    "........",
+    ".......b",
+    "....:...",
+  ], put: [P("hearth", 4, 0, 3, 1)], people: [["smith", 3, 2]] },
+  palace: { at: [11, 7], name: "The Palace", look: "halls", mood: "A tall quiet hall with a fountain running in the middle of it and four hundred people asleep upstairs.", map: [
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    ".......:.......",
+  ], put: [
+    P("throne", 6, 0, 2, 1), P("banner-blue", 3, 0, 1, 1, { flat: true }), P("banner-blue", 10, 0, 1, 1, { flat: true }), P("hearth", 12, 0, 3, 1), P("statue", 0, 0, 2, 1),
+    P("fountain", 5, 5, 4, 2), P("armour", 0, 4), P("armour", 14, 4), P("armour", 0, 8), P("armour", 14, 8), P("statue", 0, 12, 2, 1), P("statue", 13, 12, 2, 1),
+    P("odd", 11, 9, 1, 1, { id: "cupboard", pic: "urn" }),
+  ] },
+};
+
 export const WICK = {
   look: "wick", mood: "A small town with blue roofs at sunrise, a round pond, long grass, and one green hill sitting right behind the houses.",
   map: [
@@ -81,7 +122,7 @@ export const WICK = {
   ],
   put: [
     P("house", 3, 27, 3, 2, { mine: true }),
-    P("bakery", 1, 21, 3, 2), P("house", 11, 18, 3, 2, { hers: true, tone: 1 }), P("plate", 12, 20, 1, 1, { flat: true }),
+    P("stall", 1, 22, 2, 1, { bread: true }), P("house", 11, 18, 3, 2, { hers: true, tone: 1 }), P("plate", 11, 20, 1, 1, { flat: true }),
     P("shed", 12, 12, 2, 2), P("gatehouse", 10, 5, 3, 2, { palace: true }), P("lamp", 9, 23, 1, 1, { town: "wick", nest: true }),
   ],
   people: [["baker", 4, 23], ["queen", 10, 8], ["pip", 10, 1]],

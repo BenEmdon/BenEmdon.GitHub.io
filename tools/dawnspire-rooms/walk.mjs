@@ -175,12 +175,14 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
         been.set(f + pick[0], (been.get(f + pick[0]) || 0) + 1);
         await go(pick[1]);
         await until(() => g.room.at !== f && idle(), 300);
+        // Somebody got in the way. Have another go.
+        if (side && g.room.at === f && been.get(f + pick[0]) < 4) { const k = f + pick[0]; const n2 = been.get(k); been.delete(k); if ((out.tries = (out.tries || 0) + 1) > 60 || n2 > 3) been.set(k, 9); continue; }
         if (g.room.at !== f) been.set(g.room.at + pick[0], (been.get(g.room.at + pick[0]) || 0) + 1);
       }
       const shut = Object.values(room.floors).flatMap((q) => q.things).filter((t) => t.name === "chest" && !t.open).length;
       if (shut) out.left = (out.left || []).concat(`${s.way || s.type}${s.map ?? ""}`);
       (out.all = out.all || []).push(`${s.way || s.type}${s.map ?? ""}`);
-      out.rooms.push(`${String(out.ticks - t0).padStart(6)}  ${s.type.padEnd(7)}${what}${shut ? `, ${shut} chest left` : ""}`);
+      out.rooms.push(`${String(out.ticks - t0).padStart(6)}  ${s.type.padEnd(7)}${what}${shut ? `, chest left in ${Object.entries(room.floors).filter(([, q]) => q.things.some((t) => t.name === "chest" && !t.open)).map(([k]) => k).join(" and ")}` : ""}`);
       if (!left()) { out.stuck.push(`no way out: ${what} ${s.id} on ${g.room.at}`); break; }
       if (out.over) { out.done = true; break; }
       if (log) log(out.rooms[out.rooms.length - 1]);

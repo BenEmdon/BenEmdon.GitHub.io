@@ -165,7 +165,7 @@ export const EVENTS = {
   /* ---------- odd things, lying about ---------- */
   statue: {
     odd: true, pic: "statue", word: "look",
-    words: ["A small stone figure, hands in its lap.", "It's waiting to be asked."],
+    words: ["A stone figure, hands in its lap.", "It's waiting to be asked."],
     choices: () => [
       { say: "Leave a few coins", does: [{ coins: -15 }, { next: { block: 8 }, n: 3 }], after: "It isn't smiling. It wasn't not smiling before, though." },
       { say: "Leave something you'll miss", does: [{ lose: "keep" }, { max: 12 }], after: "It holds it very carefully." },
@@ -235,6 +235,18 @@ export const EVENTS = {
       { say: "Leave a note", does: [{ hp: 6 }], after: "CALLED, YOU WERE OUT." },
     ],
   },
+  // At home, in the hall. Everybody's asleep upstairs, so nobody can say no.
+  cupboard: {
+    odd: true, home: true, pic: "urn", word: "look in",
+    words: ["The palace lost property. It's a very big pot.", "HELP YOURSELF, it says. ONE THING."],
+    choices: (r) => r.shuffle([
+      { say: "Somebody's purse", does: [{ coins: 25 }], after: "It's got a button in it as well. You leave the button." },
+      { say: "Somebody's lunch", does: [{ max: 4 }], after: "It's a very old lunch. It's made you stronger, or it's made you ill." },
+      { say: "Somebody's notebook", does: [{ better: 1 }], after: "It's all about elbows." },
+      { say: "Somebody's glove", does: [{ steer: r.pick(TYPES), n: 3 }], after: "Just the one. It points at things." },
+      { say: "Somebody's umbrella", does: [{ next: { block: 10 }, n: 2 }], after: "It's got one good go left in it. Perhaps two." },
+    ]).slice(0, 3),
+  },
   coldfire: {
     odd: true, pic: "brazier", word: "look",
     words: ["A fire that's giving off cold.", "Somebody's put a chair next to it. They've kept their distance."],
@@ -270,7 +282,7 @@ export const CAMPS = {
   field: { tone: "gold", shop: ["innkeeper", "Last orders! It's always last orders."], two: ["gardener"], fire: ["old-lord", "gardener"] },
 };
 export const PASSING = ["witch", "peddler", "old-knight", "beekeeper", "osk"];
-export const ODDITIES = Object.keys(EVENTS).filter((id) => EVENTS[id].odd);
+export const ODDITIES = Object.keys(EVENTS).filter((id) => EVENTS[id].odd && !EVENTS[id].home);
 
 // The bonfire. Nobody's been allowed one for nine days.
 export const FIRE = {

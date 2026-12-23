@@ -196,8 +196,8 @@ export const following = (road, stop) => road.rows[stop.row + 1] || [];
 
 /* ---------- one room ---------- */
 
-const TALL = new Set([...["red", "blue", "green", "gold", "plum", "shop", "bakes", "charms"].map((k) => `wagon-${k}`), "house", "bakery", "shed", "palace", "wreck", "stall", "cart", "waterfall", "inn"]);
-const FLAT = new Set(["plate", "window", "steps", "paperbird"]);
+const TALL = new Set(["hearth", "throne", "fountain", "statue", "armour", ...["red", "blue", "green", "gold", "plum", "shop", "bakes", "charms"].map((k) => `wagon-${k}`), "house", "bakery", "shed", "palace", "wreck", "stall", "cart", "waterfall", "inn"]);
+const FLAT = new Set(["banner", "banner-blue", "plate", "window", "steps", "paperbird"]);
 const LINKS = "jklmn";
 const SPOOKED = new Set(["forest", "field"]);
 const OUT = new Set(["wick", "desert", "seaside", "forest", "field"]);
@@ -333,6 +333,16 @@ export function* roomSlowly(run, road, stop) {
     floors.house.links.a = { x: floors.house.start[0], y: floors.house.h - 2, name: "door", to: "main", shut: false };
     floors.house.t[floors.house.h - 2][floors.house.start[0]] = "L";
     floors.house.start = [floors.house.X(4), 1 + OY];
+    // And everywhere else with a door on it.
+    let k = 0;
+    for (const [name, spec2] of Object.entries(R.INSIDES)) {
+      const f = floors[name] = yield* floor(spec2, { ...base, look: spec2.look, way: null });
+      const key = "bcdefg"[k]; k += 1;
+      link(main, key, main.X(spec2.at[0]), spec2.at[1] + OY, "door", name);
+      f.links[key] = { x: f.start[0], y: f.h - 2, name: "door", to: "main", shut: false };
+      f.t[f.h - 2][f.start[0]] = "L";
+      f.start = [f.start[0], f.h - 3];
+    }
   }
   for (const f of Object.values(floors)) { tidy(f); f.type = stop.type; f.road = stop.type === "home" ? null : road.odd; }
   if (stop.type === "cave") main.from = stop.from;
