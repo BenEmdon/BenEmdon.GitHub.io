@@ -47,6 +47,37 @@ function stairs(x, a, foot, w, C, shut) {
   for (let i = 0; i < 6; i += 1) { const y = foot - 28 + i * 5, k = ["#1c1834", "#2c2648", "#40385e", "#5a4e78", "#786a94", "#9a8cb0"][i]; box(k, a, y, w, 5); box("rgba(255,240,220,.28)", a, y, w, 1); box("rgba(10,8,24,.45)", a, y + 4, w, 1); }
 }
 
+// The face of an upper floor, a tile of it: a rail along the top to lean on,
+// bricks, and the panels at the bottom. It's drawn where it stands.
+export function ledge(ctx, a, b, p, x, y, C) {
+  const on = (i, j) => (p.t[y + j] || [])[x + i] === "K";
+  const [, line, brick, light, trim, wood, rail] = C, box = (k, i, j, w, h) => { ctx.fillStyle = k; ctx.fillRect(a + i, b + j, w, h); };
+  const [up, down] = [on(0, -1), on(0, 1)];
+  for (let j = 0; j < 16; j += 1) for (let i = 0; i < 16; i += 1) { const r = Math.floor((j + (up ? 16 : 0)) / 6), o = i + x * 16 + (r % 2) * 7, q = (j + (up ? 16 : 0)) % 6 === 5 || o % 14 === 0, v = 0.5 - (j + (up ? 16 : 0)) / 70 + (grain(Math.floor(o / 14), r, 5) - 0.5) * 0.24; box(q ? line : v * 16 > bayer(a + i, j) ? light : brick, i, j, 1, 1); }
+  if (!up) {
+    // Balusters, with the upper floor showing between them.
+    box(line, 0, -8, 16, 2); box(trim, 0, -7, 16, 2); box(rail, 0, -5, 16, 1);
+    for (let i = 1; i < 16; i += 5) { box(line, i, -4, 4, 5); box(trim, i + 1, -4, 2, 5); }
+    box(trim, 0, 0, 16, 2); box(rail, 0, 2, 16, 1); box(line, 0, 3, 16, 1);
+  }
+  if (!down) { box(rail, 0, 6, 16, 1); box(line, 0, 7, 16, 1); box(wood, 0, 8, 16, 8); box(line, 2, 10, 12, 4); box(rail, 3, 11, 10, 2); box("rgba(10,8,24,.35)", 0, 16, 16, 3); }
+}
+// A flight of stairs going up through it, a tile at a time, with a runner
+// up the middle and a stone rail at each side.
+export function flight(ctx, a, b, p, x, y, C) {
+  const at = (i, j) => (p.t[y + j] || [])[x + i];
+  const [, line, , , trim, , rail] = C, red = C[7] || ["#a8344a", "#8c2840", "#f0c068"], box = (k, i, j, w, h) => { ctx.fillStyle = k; ctx.fillRect(a + i, b + j, w, h); };
+  let l = 0, r = 0; while (at(-l - 1, 0) === "I") l += 1; while (at(r + 1, 0) === "I") r += 1;
+  const top = at(0, -1) === "I" ? 0 : -3, end = at(0, 1) === "I" ? 16 : 18, first = at(0, -1) !== "I";
+  const wide = l + r + 1, mid = (l * 16) - ((wide * 16) >> 1); // from the middle of the flight to here
+  for (let j = top; j < end; j += 4) {
+    const k = (j + (first ? 0 : 16)) / 36; // paler towards the bottom, where the light is
+    box(k < 0.3 ? "#8c7c98" : k < 0.65 ? "#a090ac" : "#b4a4bc", 0, j, 16, 2); box("#d8c8d4", 0, j, 16, 1); box("#5c4c74", 0, j + 2, 16, 2);
+    for (let i = 0; i < 16; i += 1) { const u = Math.abs(mid + i + 0.5); if (u < 16) box(u > 14 ? red[2] : j < top + 1 && first ? red[0] : red[0], i, j, 1, 2); if (u < 16) box(u > 14 ? "#b08038" : red[1], i, j + 2, 1, 2); }
+  }
+  for (const [is, i] of [[l === 0, 0], [r === 0, 11]]) if (is) { box(line, i, top - 5, 5, end - top + 5); box(trim, i + 1, top - 4, 3, end - top + 3); box(rail, i + 3, top - 4, 1, end - top + 3); if (first) { box(line, i - 1, top - 9, 7, 5); box(trim, i, top - 8, 5, 3); } if (at(0, 1) !== "I") { box(line, i - 1, end - 8, 7, 9); box(trim, i, end - 7, 5, 7); } }
+}
+
 export function castle(ctx, p, C, { PX, PY, ground, dim }) {
   const [out, line, , , trim] = C;
   const [a, b, c, d] = [(1 + PX) * T, (2 + PY) * T, (p.w - 1 + PX) * T, (p.h - 1 + PY) * T];

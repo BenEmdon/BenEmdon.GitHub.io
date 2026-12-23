@@ -213,7 +213,9 @@ export class MapView {
           if (m > 1) { list.push({ y: Y(y), z: 0, paint: () => ctx.drawImage(In.table(m), X(x) - 9, Y(y) - 21) }); continue; }
         }
         if (n && !(indoors && n === "window")) thing(n, x, y, 1, 1, null, { gx: x, gy: y, shine: TOUCH[n] && TOUCH[n].breaks ? shine({}, x, y, true) : 0 });
-      } else if (k === "K") built(y, 0, Stand.wall, x);
+      } else if (indoors && k === "K") built(y, 0, In.ledge, x, CASTLE[p.look]);
+      else if (indoors && k === "I") built(y, -13, In.flight, x, CASTLE[p.look]);
+      else if (k === "K") built(y, 0, Stand.wall, x);
       else if (k === "I" && p.way === "treetops") built(y, p.t[y + 1][x] === "A" ? -2 : -13, Stand.climb, x);
       else if (k === "I") built(y, p.way === "arches" && p.t[y + 1][x] === "A" ? -2 : -13, Stand.steps, x, p.way === "arches" ? "stone" : "pink");
       else if (k === "A") built(y, 6, p.way === "treetops" ? Stand.deck : Stand.walk, x);
@@ -243,7 +245,7 @@ export class MapView {
     for (const o of p.things) {
       if (o.off) continue;
       if (indoors && o.name === "window") { const u = shine(o, o.x, o.y, true); if (u) list.push({ y: 0, z: 0, paint: () => In.glint(ctx, X(o.x), (PY + 2) * T - 41, u) }); continue; }
-      const act = { lamp: o.lit ? "lit" : o.catching ? "catching" : "dead", bonfire: o.lit ? "lit" : o.catching ? "catching" : "dead", hearth: "lit", fountain: "run", statue: "dark", "torch-stand": o.lit ? "lit" : "dead", chest: o.open ? "open" : o.shaking ? "shaking" : "shut", "hum-chest": o.open ? "open" : "shut", lever: p.lever ? "on" : "off", candle: o.lit ? "lit" : "out", brazier: "lit" }[o.name] || null;
+      const act = { lamp: o.lit ? "lit" : o.catching ? "catching" : "dead", bonfire: o.lit ? "lit" : o.catching ? "catching" : "dead", odd: "lit", hearth: "lit", fountain: "run", statue: "dark", "torch-stand": o.lit ? "lit" : "dead", chest: o.open ? "open" : o.shaking ? "shaking" : "shut", "hum-chest": o.open ? "open" : "shut", lever: p.lever ? "on" : "off", candle: o.lit ? "lit" : "out", brazier: "lit" }[o.name] || null;
       thing(o.name === "odd" ? o.pic : o.name === "paperbird" ? "bird" : o.name === "shell" ? o.what : o.name, o.x, o.y, o.w, o.h, act, { shine: shine(o, o.x, o.y, (o.name === "chest" || o.name === "hum-chest") ? !o.open : o.name === "lever" && !p.lever), tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers }, o.flat ? -14 : 0);
       if (o.name === "nest") { const up = o.up && g.tick - o.up < 200 ? g.tick - o.up : -1; put("map/gull", X(o.x) + (up >= 0 ? Math.round(Math.sin(up / 14) * 22) : 0), Y(o.y) - (up >= 0 ? 26 + Math.round(Math.cos(up / 10) * 6) : 5), { act: up >= 0 ? "walk" : "stand", dir: (tick >> 7) % 2 ? "left" : "right", t: t + o.x * 200 }, 2); }
       if (o.name === "plate" && o.roll) put("prop/roll", X(o.x), Y(o.y) - 2, {}, -13);

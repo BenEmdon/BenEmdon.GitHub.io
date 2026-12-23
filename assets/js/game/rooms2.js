@@ -10,6 +10,8 @@
     d       a pair of dancers, going round in a square
 */
 
+import { GREAT } from "./great.js?v=k3";
+
 const P = (name, x, y, w = 1, h = 1, more = {}) => ({ name, x, y, w, h, ...more });
 
 /* ---------- the forest ---------- */
@@ -582,7 +584,7 @@ const SPIRE = [
 export const LATER = {
   forest: { brambles: BRAMBLES, chimes: CHIMES },
   field: { beam: BEAM, barley: BARLEY },
-  halls: { candles: CANDLES, party: PARTY },
+  halls: { candles: CANDLES, party: PARTY, great: GREAT },
   cellars: { lamps: LAMPS, levers: LEVERS },
   dawnspire: { shadows: SPIRE },
 };

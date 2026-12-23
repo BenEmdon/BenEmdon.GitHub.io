@@ -27,7 +27,7 @@ export const stream = (seed, name) => mulberry32(hash(`${seed}/${name}`));
   double-length rooms, the hidden places. game-plan/later.md has the list.
 */
 export const SIMPLE = true;
-const WAYS = { desert: ["dunes", "caravan"], seaside: ["shore", "cliffs"], forest: ["arches", "brambles"], field: ["beam", "barley"], halls: ["candles", "party"], cellars: ["lamps"], dawnspire: ["shadows"] };
+const WAYS = { desert: ["dunes", "caravan"], seaside: ["shore", "cliffs"], forest: ["arches", "brambles"], field: ["beam", "barley"], halls: ["great", "candles", "party"], cellars: ["lamps"], dawnspire: ["shadows"] };
 // The same map with nothing in the way that has to be worked out first.
 function plainer(spec) {
   if (!SIMPLE || !spec.map) return spec;
@@ -73,6 +73,7 @@ const NAMES = {
   beam: ["The Stubble", "Haystack Row", "The Scarecrow", "The Long Wall", "Two Carts"],
   barley: ["In the Barley", "The Crooked Path", "The Ring", "The Gate With No Fence", "Something Rustling"],
   candles: ["The Long Hall", "The Library", "The Small Dog Gallery", "Dinner for Forty", "The Blue Room"],
+  great: ["The Fountain Hall", "The Two Stairs", "The Warm Hall", "The Indoor Garden", "Four Hundred Coats"],
   party: ["The Ballroom", "The Birthday", "Under the Long Table", "The Last Dance", "The Cloakroom"],
   lamps: ["Three Cold Lamps", "Barrels: Do Not", "The Crossroads", "Somebody Lives Here", "The Old Drain"],
   levers: ["The Wheel Room", "Green Water", "The Slow Stream", "The Long Drop", "The Knitted Lever"],
@@ -137,7 +138,7 @@ export function plan(run) {
   for (const o of rows.flat()) {
     const toss = eerie() < 0.5;
     o.spooky = o.type === "cave" || (o.type === "lair" && o.boss !== "landlord") || o.area === "cellars" || (o.area === "dawnspire" && o.type !== "quiet") || (o.type === "danger" && (["brambles", "candles"].includes(o.way) || (toss && ["arches", "treetops", "barley", "lamps"].includes(o.way))));
-    o.hour = o.type === "home" ? "day" : o.type === "town" ? "sunset" : OUT.has(o.area) ? (o.spooky ? "night" : o.step >= 3 ? "sunset" : "day") : o.hour;
+    o.hour = o.type === "home" || (o.type === "danger" && o.way === "great") ? "day" : o.type === "town" ? "sunset" : OUT.has(o.area) ? (o.spooky ? "night" : o.step >= 3 ? "sunset" : "day") : o.hour;
   }
   // A well by the road, in most places you're out of doors, and somewhere at the bottom of it.
   const s = stream(seed, "wells");

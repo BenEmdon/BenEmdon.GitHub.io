@@ -1364,6 +1364,15 @@ export class Game {
     for (const l of Object.values(p.links)) l.use = !l.shut && !["door", "ladder", "gap", "stairs"].includes(l.name);
   }
 
+  // Anything that stirs when you brush past it.
+  nudge(x, y) {
+    const how = TOUCH[nameAt(this.place, x, y)];
+    if (!how) return;
+    (this.wob = this.wob || new Map()).set(`${x},${y}`, [this.tick, how.move]);
+    if (how.puff) this.puff(x, y, how.puff, 3);
+    if (how.noise) this.noise(how.noise);
+  }
+
   // Things that notice you going by.
   passing() {
     const h = this.hero;
