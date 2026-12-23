@@ -9,7 +9,8 @@ self.onmessage = ({ data }) => {
   if (data.done) { band.done(data.done); return; }
   const { job, id, take } = data;
   try {
-    const { chans, rate } = band.piece({ tune: (TUNES[id] || JINGLES[id]).takes[take], key: `${id} ${take} ${data.up || 0}`, gain: (about.TUNES[id] || about.JINGLES[id]).gains[take], ...data });
+    const known = about.TUNES[id] || about.JINGLES[id];
+    const { chans, rate } = band.piece({ trims: known.trims && known.trims[take], tune: (TUNES[id] || JINGLES[id]).takes[take], key: `${id} ${take} ${data.up || 0}`, gain: known.gains[take], ...data });
     self.postMessage({ job, chans, rate }, chans.map((c) => c.buffer));
   } catch (e) { self.postMessage({ job, error: String(e) }); }
 };

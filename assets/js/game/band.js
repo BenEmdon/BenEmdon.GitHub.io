@@ -327,7 +327,7 @@ export const BAND = {
   harp: { from: "harp", pan: -0.3, room: 0.3, legato: 1, ring: 0.5 },
   piano: { from: "piano", pan: -0.04, room: 0.36, legato: 1, ring: 0.7 },
   felt: { from: "piano", pan: -0.06, room: 0.4, legato: 1, ring: 1.1, tame: 1500 }, // the same one with a blanket in it
-  oldpiano: { from: "piano", pan: -0.1, room: 0.5, legato: 1, ring: 0.8, sour: 0.045 }, // nobody's tuned it since
+  oldpiano: { from: "piano", pan: -0.1, room: 0.5, legato: 1, ring: 0.8, sour: 0.02 }, // nobody's tuned it since
   dulcimer: { from: "piano", pan: 0.32, room: 0.3, legato: 1, ring: 0.35 },
   lute: { play: (m, s) => pluck(m, s, { bright: 0.86, ring: 3.4, soften: 4200, pick: 0.17, body: LUTE_BODY, rel: 0.22 }), pan: -0.28, room: 0.16, legato: 1, strum: 0.012 },
   guitar: { play: (m, s) => pluck(m, s, { bright: 0.72, ring: 3.6, soften: 2100, pick: 0.23, body: [[110, 1.3, 3], [230, 1.5, 3], [2600, 1, -4]], rel: 0.45 }), pan: -0.24, room: 0.26, legato: 1, strum: 0.012 },
@@ -338,9 +338,9 @@ export const BAND = {
   shawm: { play: (m, s) => blow(m, s, { dark: (k, f) => (1 / k ** 0.75) * (0.25 + bump(f, 1100, 420, 1) + bump(f, 2500, 500, 0.3)) / (1 + (f / 3600) ** 4), att: 0.018, rel: 0.05, vib: 9, scoop: 30 }), pan: 0.06, room: 0.24, legato: 0.92 },
   organ: { play: (m, s) => blow(m, s, { dark: pipe([1, 0.55, 0.12, 0.3, 0.02, 0.06, 0, 0.1]), breath: 0.05, att: 0.025, rel: 0.08, vib: 0, sag: 1 }), pan: 0.2, room: 0.32, legato: 0.97 },
   gurdy: { play: (m, s) => blow(m, s, { dark: (k, f) => (1 / k ** 0.8) * (0.3 + bump(f, 900, 500, 0.8)) / (1 + (f / 2200) ** 3), att: 0.1, rel: 0.15, vib: 4, late: 0, sag: 1, many: [[0, 3.1, 0], [7, 2.7, 2, 0.35]] }), pan: 0, room: 0.2, legato: 1 },
-  choir: { play: (m, s) => blow(m, s, { dark: aah, att: 0.12, rel: 0.22, vib: 16, late: 0.1, sag: 1, many: [[0, 4.9, 0], [-13, 5.4, 1.7, 0.4], [12, 5.1, 3.9, 0.4], [21, 4.6, 5.2, 0.2]] }), pan: -0.08, room: 0.5, legato: 1 },
-  ghosts: { play: (m, s) => blow(m, s, { dark: ooh, att: 0.2, rel: 0.3, vib: 22, late: 0, sag: 1, many: [[0, 4.1, 0], [-15, 4.6, 2.2, 0.4], [14, 3.7, 4.1, 0.35]] }), pan: -0.1, room: 0.6, legato: 1 },
-  fiddle: { play: (m, s) => blow(m, s, { dark: (k, f) => (1 / k ** 0.95) * (0.35 + bump(f, 480, 200, 0.7) + bump(f, 1300, 450, 0.8) + bump(f, 2900, 700, 0.7)) / (1 + (f / 5200) ** 4), att: 0.045, rel: 0.09, vib: 15, late: 0.16, scoop: 18 }), pan: -0.16, room: 0.3, legato: 0.98 },
+  choir: { play: (m, s) => blow(m, s, { dark: aah, att: 0.12, rel: 0.22, vib: 9, late: 0.1, sag: 1, many: [[0, 4.9, 0], [-6, 5.4, 1.7, 0.32], [6, 5.1, 3.9, 0.32]] }), pan: -0.08, room: 0.5, legato: 1 },
+  ghosts: { play: (m, s) => blow(m, s, { dark: ooh, att: 0.2, rel: 0.3, vib: 11, late: 0.1, sag: 1, many: [[0, 4.1, 0], [-6, 4.6, 2.2, 0.3], [6, 3.7, 4.1, 0.26]] }), pan: -0.1, room: 0.6, legato: 1 },
+  fiddle: { play: (m, s) => blow(m, s, { dark: (k, f) => (1 / k ** 0.95) * (0.35 + bump(f, 480, 200, 0.7) + bump(f, 1300, 450, 0.55) + bump(f, 2900, 700, 0.22)) / (1 + (f / 3800) ** 4), att: 0.045, rel: 0.09, vib: 11, late: 0.2, scoop: 8 }), pan: -0.16, room: 0.3, legato: 0.98 },
   viola: { play: (m, s) => blow(m, s, { dark: (k, f) => (1 / k ** 1.25) * (0.4 + bump(f, 420, 220, 0.8) + bump(f, 1100, 420, 0.4)) / (1 + (f / 2600) ** 3), att: 0.1, rel: 0.2, vib: 10, late: 0.3, sag: 0.95 }), pan: -0.16, room: 0.36, legato: 1 },
   clarinet: { play: (m, s) => blow(m, s, { dark: (k, f) => (k % 2 ? 1 / k ** 1.25 : 0.1 / k) / (1 + (f / 2000) ** 3), breath: 0.015, att: 0.045, rel: 0.12, vib: 4, late: 0.4, sag: 0.95 }), pan: 0.12, room: 0.34, legato: 1 },
   whistle: { play: (m, s) => blow(m, s, { dark: pipe([1, 0.22, 0.1, 0.03]), breath: 0.07, att: 0.018, rel: 0.05, vib: 11, late: 0.2, scoop: 14 }), pan: 0.14, room: 0.34, legato: 0.94 },
@@ -357,23 +357,45 @@ export const BAND = {
   drum: { hits: DRUMS, pan: -0.04, room: 0.12, legato: 1 },
 };
 
+// Everybody who blows, bows or sings. The rest ring until they stop.
+const SINGS = new Set(["ocarina", "flute", "strings", "cello", "horn", "shawm", "organ", "gurdy", "choir", "ghosts", "fiddle", "viola", "clarinet", "whistle", "pan", "squeeze", "trumpet"]);
+
 /* ---------- the recordings ---------- */
 
 // shapeSample wants something that makes buffers. This will do.
 const shelf = { createBuffer: (chans, len, sampleRate) => { const d = Array.from({ length: chans }, () => new Float32Array(len)); return { numberOfChannels: chans, length: len, sampleRate, duration: len / sampleRate, getChannelData: (c) => d[c] }; } };
 
-// Two of the recordings are a hair flat. In cents.
-const FLAT = { harp: { 72: 11 }, strings: { 69: 6 } };
+// One of the recordings is a hair flat. In cents.
+const FLAT = { harp: { 72: 11 } };
+
+// The plucked ones were all played differently: one dies away in a second,
+// the next rings for three. So the dying away is taken out of each here, and
+// one that suits the pitch is put back when it's played.
+const RINGS = { harp: 4.8, piano: 4.6 }; // seconds for middle C to be gone
+function hold(d) {
+  const hop = 320;
+  const n = Math.ceil(d.length / hop);
+  const env = new Float32Array(n);
+  for (let k = 0; k < n; k += 1) { let e = 0; const a = Math.max(0, (k - 1) * hop); const b = Math.min(d.length, (k + 3) * hop); for (let i = a; i < b; i += 1) e += d[i] * d[i]; env[k] = Math.sqrt(e / (b - a)); }
+  let top = 0;
+  for (let k = 0; k < n; k += 1) if (env[k] > env[top]) top = k;
+  const g = env.map((v, k) => (k <= top ? 1 : Math.min(9, env[top] / Math.max(v, 1e-6))));
+  for (let k = 1; k < n; k += 1) g[k] = g[k - 1] + (g[k] - g[k - 1]) * 0.35; // no sudden turns
+  const out = new Float32Array(d.length);
+  for (let i = 0; i < d.length; i += 1) { const x = i / hop; const k = x | 0; const a = g[k]; const b = g[Math.min(n - 1, k + 1)]; out[i] = d[i] * (a + (b - a) * (x - k)); }
+  return out;
+}
 
 // raw: { ocarina: [[72, Float32Array at RATE], ...], ... }
 export function tuneUp(raw) {
   const sets = {};
   for (const [name, list] of Object.entries(raw)) {
-    sets[name] = list.map(([root, d]) => {
+    // One of the strings was never in tune with itself. The ones either side cover for it.
+    sets[name] = list.filter(([root]) => name !== "strings" || root !== 69).map(([root, d]) => {
       const buf = shelf.createBuffer(1, d.length, RATE);
       buf.getChannelData(0).set(d);
       const { buf: b, loop } = shapeSample(shelf, buf, name);
-      return { root: root - (FLAT[name]?.[root] || 0) / 100, d: b.getChannelData(0), loop: loop && loop.map((s) => s * RATE) };
+      return { root: root - (FLAT[name]?.[root] || 0) / 100, d: RINGS[name] ? hold(b.getChannelData(0)) : b.getChannelData(0), loop: loop && loop.map((s) => s * RATE) };
     }).sort((a, b) => a.root - b.root);
   }
   return sets;
@@ -381,15 +403,61 @@ export function tuneUp(raw) {
 
 const EASE = { ocarina: [0.012, 0.06], flute: [0.02, 0.07], strings: [0.045, 0.14], cello: [0.03, 0.1], harp: [0.002, 0], piano: [0.002, 0] };
 
+// How far either side of halfway between two recordings they're mixed, in
+// semitones. Without it an arpeggio changes instrument on the way up.
+const MIX = { harp: 7, piano: 4 };
+
 function recorded(name, set, midi, secs, ring) {
   let s = set[0];
   for (const o of set) if (Math.abs(o.root - midi) < Math.abs(s.root - midi)) s = o;
+  const wide = MIX[name];
   const [att, rel] = EASE[name];
-  const step = 2 ** ((midi - s.root) / 12);
   const tail = ring ?? rel;
   const n = Math.round((secs + tail) * RATE);
   const out = new Float32Array(n);
+  if (wide) {
+    const at = set.indexOf(s);
+    const two = set[at + (midi > s.root ? 1 : -1)];
+    if (two) {
+      const off = Math.abs(midi - (s.root + two.root) / 2);
+      if (off < wide) {
+        const w = 0.5 + (0.5 * off) / wide;
+        strip(name, s, midi, n, out, Math.sqrt(w));
+        strip(name, two, midi, n, out, Math.sqrt(1 - w));
+      } else strip(name, s, midi, n, out, 1);
+    } else strip(name, s, midi, n, out, 1);
+  } else strip(name, s, midi, n, out, 1);
+  const die = RINGS[name] ? RINGS[name] * 2 ** ((60 - midi) / 30) : 0;
+  const fast = die ? 10 ** (-3 / (0.5 * die * RATE)) : 1;
+  const slow = die ? 10 ** (-3 / (1.25 * die * RATE)) : 1;
+  let [f, g] = die ? [0.65, 0.35] : [1, 0];
+  for (let i = 0; i < n; i += 1) {
+    const t = i / RATE;
+    const up = t < att ? t / att : 1;
+    const down = t > secs ? (1 - (t - secs) / tail) ** 1.5 : 1;
+    out[i] *= up * down * (f + g);
+    f *= fast; g *= slow;
+  }
+  return out;
+}
+
+// One recording at another pitch, added in.
+function strip(name, s, midi, n, out, much) {
+  const step = 2 ** ((midi - s.root) / 12);
   const vib = name === "ocarina" || name === "flute" ? (name === "ocarina" ? 9 : 5) : 0;
+  // The low harp's a wire: all edge, and its third note louder than its
+  // first. The higher it's asked to go the more of that has to come off.
+  let d = s.d;
+  if (name === "strings" && s.root < 72) d = s.soft ||= filter(s.d, biquad("low", 900, 0.6), new Float32Array(s.d.length)); // so they sit with the high one
+  if (name === "harp" && s.root < 60) {
+    s.soft = s.soft || new Map();
+    const near = Math.round((midi - 40) / 4);
+    d = s.soft.get(near);
+    if (!d) { d = filter(s.d, biquad("low", 131 * Math.max(1.5, 4.2 - near * 0.55), 0.6), new Float32Array(s.d.length)); s.soft.set(near, d); }
+    much *= Math.sqrt(power(s.d) / power(d));
+  }
+  const over = s.loop ? Infinity : Math.min(n, Math.floor((d.length - 4) / step)); // where the recording stops
+  const ease = Math.round(0.12 * RATE);
   let p = 0;
   let inc = step;
   for (let i = 0; i < n; i += 1) {
@@ -397,20 +465,18 @@ function recorded(name, set, midi, secs, ring) {
     if (vib && (i & 31) === 0) inc = step * 2 ** ((vib * clamp((t - 0.25) / 0.3, 0, 1) * Math.sin(TAU * 5.1 * t)) / 1200);
     if (s.loop && p >= s.loop[1]) p -= s.loop[1] - s.loop[0];
     const a = p | 0;
-    if (a + 2 >= s.d.length) break;
+    if (a + 2 >= d.length) break;
     // Four points and a curve through them: no fizz on the high notes.
-    const y0 = s.d[a > 0 ? a - 1 : 0]; const y1 = s.d[a]; const y2 = s.d[a + 1]; const y3 = s.d[a + 2];
+    const y0 = d[a > 0 ? a - 1 : 0]; const y1 = d[a]; const y2 = d[a + 1]; const y3 = d[a + 2];
     const w = p - a;
     const c1 = 0.5 * (y2 - y0);
     const c2 = y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3;
     const c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
-    const up = t < att ? t / att : 1;
-    const down = t > secs ? (1 - (t - secs) / tail) ** 1.5 : 1;
-    out[i] = (((c3 * w + c2) * w + c1) * w + y1) * up * down;
+    out[i] += (((c3 * w + c2) * w + c1) * w + y1) * much * (i > over - ease ? Math.max(0, (over - i) / ease) : 1);
     p += inc;
   }
-  return out;
 }
+const power = (d) => { let e = 1e-9; const n = Math.min(d.length, 16000); for (let i = 0; i < n; i += 1) e += d[i] * d[i]; return e; };
 
 /* ---------- the hall ---------- */
 
@@ -460,8 +526,11 @@ const soften = (v) => { const a = Math.abs(v); return a > 0.6 ? Math.sign(v) * (
 
 // Every note there is: who plays it, from which sample, how loud, where.
 // Working this out plays nothing, so it's quick.
-// up moves everybody but the drums, in semitones.
-function read(tune, up = 0) {
+// up moves everybody but the drums, in semitones. trims is how much to turn
+// up whoever has the tune, and then everybody else, in each verse: worked out
+// by ear-weighted level beforehand (about.js), because a piano and a flute
+// playing equally hard aren't equally loud.
+function read(tune, up = 0, trims = null) {
   const step = 60 / tune.tempo / 4; // seconds in a sixteenth
   const steps = Math.max(...tune.parts.map((p) => p.steps));
   // A tune with an opening goes back to where the opening ends. It's played
@@ -473,6 +542,7 @@ function read(tune, up = 0) {
   const tail = tune.once ? 2.5 : 0; // room to ring
   const frames = Math.round(((steps + over) * step + tail) * RATE);
   const notes = [];
+  const verse = (step) => { let k = 0; while (k + 1 < tune.sections.length && tune.sections[k + 1].from <= step) k += 1; return k; };
   for (const part of tune.parts) {
     const who = BAND[part.on];
     const roll = dice(part.on.length * 97 + part.notes.length);
@@ -482,8 +552,14 @@ function read(tune, up = 0) {
     const [gl, gr] = [Math.cos(pan) * Math.SQRT2, Math.sin(pan) * Math.SQRT2];
     let was = -1;
     let nth = 0;
+    const sings = !who.hits && SINGS.has(part.on);
+    // Whoever sings runs one note into the next, and lets go of the last one
+    // before a breath. When that is, is whenever they next come in.
+    const starts = sings ? [...new Set(part.notes.map((n) => n.step))].sort((a, b) => a - b) : [];
+    const breath = (n) => { const end = n.step + n.len; const k = starts.findIndex((x) => x >= end); return k < 0 || starts[k] - end >= 2; };
     for (const n of part.notes) {
-      const secs = n.len * step * (n.short ? 0.45 : who.legato);
+      const secs = n.len * step * (n.short ? 0.45 : sings && tune.calm ? 1 : who.legato);
+      const tail = !sings || n.short ? 0 : breath(n) ? 0.26 : tune.calm ? 0.08 : 0;
       nth = n.step === was ? nth + 1 : 0;
       was = n.step;
       // Nobody plays every note the same. The first beat leans, the last
@@ -491,27 +567,37 @@ function read(tune, up = 0) {
       const beat = n.step % tune.bar;
       const lean = beat === 0 ? 1.1 : n.step % (tune.beat || 4) === 0 ? 1 : 0.88;
       const arch = who.hits ? 1 : clamp(1 + (n.midi - mid) * 0.012, 0.88, 1.12);
-      const g = (n.vol / 10) * lean * arch * (1 + roll() * 0.04);
-      const late = who.strum ? nth * who.strum : 0;
+      // Four bars is a breath: a little more in the middle of it, less by the end.
+      const x = ((n.step - (n.step >= back ? back : 0)) % (tune.bar * 4)) / (tune.bar * 4);
+      const swell = who.hits ? 1 : n.lead ? 0.86 + 0.22 * Math.sin(Math.PI * Math.min(1, x * 1.08 + 0.08)) : 0.93 + 0.1 * Math.sin(Math.PI * x);
+      const trim = trims ? trims[verse(n.step)][n.lead ? 0 : 1] : 1;
+      const g = (n.vol / 10) * lean * arch * swell * trim * (1 + roll() * 0.04);
+      const late = (who.strum ? nth * who.strum : 0) + (tune.calm && !n.lead && nth ? 0.004 * nth : 0);
       const slip = late + (n.step ? Math.abs(roll()) * 0.004 : 0);
       const at = Math.round((n.step * step + slip) * RATE);
       const midi = n.hit ? n.midi : n.midi + up;
-      notes.push({ on: part.on, midi, hit: n.hit, secs, key: `${part.on}|${n.hit || midi}|${Math.round(secs * 1000)}`, at, l: g * gl, r: g * gr, send: g * who.room, again: n.step >= back, soon: n.step >= back && n.step < back + over });
+      notes.push({ on: part.on, midi, hit: n.hit, secs, tail, key: `${part.on}|${n.hit || midi}|${Math.round(secs * 1000)}|${tail}`, at, l: g * gl, r: g * gr, send: g * who.room, again: n.step >= back, soon: n.step >= back && n.step < back + over });
     }
   }
   return { notes, round, frames, back, over, once: !!tune.once, size: tune.hall || 1, from: over ? frames - round : 0 };
 }
 
 // One note, on its own, at the standard level.
-function sound({ on, midi, hit, secs }, sets) {
+function sound({ on, midi, hit, secs, tail = 0 }, sets) {
   const who = BAND[on];
+  const long = secs + tail;
   let d;
   if (who.hits) d = who.hits[hit]();
-  else if (who.play) d = who.play(midi, secs);
-  else d = recorded(who.from, sets[who.from], midi, secs, who.ring);
+  else if (who.play) d = who.play(midi, long);
+  else d = recorded(who.from, sets[who.from], midi, long, who.ring);
+  if (tail) { // letting go
+    const a = Math.round(secs * RATE);
+    const n = Math.round(tail * RATE);
+    for (let i = a; i < d.length; i += 1) d[i] *= i < a + n ? (1 - (i - a) / n) ** 1.6 : 0;
+  }
   if (who.sour) { // a second string that's drifted off the first
     const two = recorded(who.from, sets[who.from], midi - who.sour * 2, secs, who.ring);
-    for (let i = 0; i < d.length; i += 1) d[i] += two[i] * 0.8;
+    for (let i = 0; i < d.length; i += 1) d[i] += two[i] * 0.55;
   }
   if (who.tame) filter(d, biquad("low", who.tame, 0.6));
   return level(d);
@@ -588,9 +674,9 @@ export function stage(sets, most = 3e6) {
     // n samples of a take from `at`, and LAP more. key names the take and
     // gain is how loud it is (levels.js). An opening starts dead on; anything
     // else fades in over the end of the one before.
-    piece({ tune, key, gain, up = 0, at, n, line: who, opening = false }) {
+    piece({ tune, key, gain, trims, up = 0, at, n, line: who, opening = false }) {
       let s = scores.get(key);
-      if (!s) { s = read(tune, up); scores.set(key, s); }
+      if (!s) { s = read(tune, up, trims); scores.set(key, s); }
       if (s.once) n = Math.max(0, Math.min(n, s.frames - LAP - at));
       let line = lines.get(who);
       const fresh = !line || line.due !== at || line.key !== key;
@@ -624,8 +710,8 @@ export function stage(sets, most = 3e6) {
 
 // Only the tools do this now, to see how loud a take comes out and to
 // check that the pieces add up to the whole.
-export function perform(tune, sets) {
-  const s = read(tune);
+export function perform(tune, sets, trims = null) {
+  const s = read(tune, 0, trims);
   const { frames, round, over } = s;
   const [L, R, send] = [new Float32Array(frames), new Float32Array(frames), new Float32Array(frames)];
   const done = new Map();

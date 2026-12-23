@@ -446,14 +446,26 @@ export const ease = (text) => {
   the chords held, a low line, and whoever keeps the tune company (and).
 */
 export function calm({ intro, verses, roll: [who, bars], step, whole, ...about }) {
-  const rolls = (own) => held(play(own || bars));
+  // At the end of a verse the hand stops moving and lets the last chord ring,
+  // unless there's another chord still to come in that bar.
+  const last = (sec) => !/,\S*$/.test(sec.chords.trim());
+  const stop = (bar) => { const out = []; let n = 0; const all = bar.trim().split(/\s+/).map((t) => t.split("/")); const long = all.reduce((a, [, k]) => a + parseFloat(k), 0); for (const [w, k] of all) { if (n >= long / 2 - 1) break; out.push([w, parseFloat(k)]); n += parseFloat(k); } out[out.length - 1][1] += long - n; return out.map(([w, k]) => `${w}/${k}`).join(" "); };
+  const rolls = (own, sec) => held(play(own || bars, sec && last(sec) ? { "-1": stop([].concat(own || bars)[0]) } : {}));
+  // Alone first. A cello keeps the second half company, and when the tune
+  // comes round for the last time somebody sings along underneath.
+  const friends = (sec, by, k) => {
+    if (whole) return {};
+    const again = verses.findIndex((v) => v.tune === sec.tune) < k && !verses.slice(k + 1).some((v) => v.tune === sec.tune);
+    return { ...(k >= Math.ceil(verses.length / 2) && by !== "cello" ? { cello: [step ? 3.5 : 4.5, thread(50, 62)] } : {}), ...(again && k > 1 ? { [other(by === "clarinet" ? "viola" : "clarinet", [by])]: [4.5, under(3, { least: 3 })] } : {}) };
+  };
   const other = (name, taken) => (taken.includes(name) ? `${name}2` : name);
   const simple = verses.map(({ tune, by, and, loud = 10, roll, ...sec }, k) => ({ ...sec, band: {
-    [by]: [loud, tune], ...(and ? { [other(and[0], [by])]: [6, and[1]] } : {}), [other(who, [by])]: [7, rolls(roll)],
+    [by]: [loud, tune], ...(and ? { [other(and[0], [by])]: [6, and[1]] } : {}), [other(who, [by])]: [7, rolls(roll, sec)],
+    ...friends({ tune }, by, k),
     ...(step ? { bass: [6, bass(step, {}, { calm: true })] } : {}),
     ...(whole ? { strings: [6, pad(55, 72, 3)], cello: [6, thread(48, 60)], bass: [7, bass(["R/16", "R/12 w/4"], {}, { calm: true })], ...(k === verses.length - 1 ? { choir: [3, pad(55, 70, 2)] } : {}) } : {}),
   } }));
-  if (intro) simple.unshift({ ...intro, intro: true, band: { [who]: [8, rolls(intro.roll)] } });
+  if (intro) simple.unshift({ ...intro, intro: true, band: { [who]: [8, rolls(intro.roll, null)] } });
   const { dark } = about;
   return song({ ...about, step: !!step, whole, ...(dark ? { dark: { ...dark, parts: dark.parts.map(([tune, ...rest]) => [ease(tune), ...rest]) } } : {}), calm: true, settled: true, simple });
 }
