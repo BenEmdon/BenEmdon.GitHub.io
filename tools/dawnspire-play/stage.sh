@@ -1,6 +1,12 @@
 #!/bin/bash
 # stage.sh "message": copies the branch into staging/game with one fresh stamp
-set -e; R=/home/claude/benemdon.github.io; S=/home/claude/staging; cd $R; sha=$(git rev-parse --short HEAD); T=$(mktemp -d); git archive HEAD | tar -x -C $T; rm -rf $T/.well-known $T/CNAME $T/tools $T/look-test.html $T/back-test.html $T/ground-test.html $T/AGENTS.md $T/docs
+set -e; R=/home/claude/benemdon.github.io; S=/home/claude/staging
+# The number on the title: if staging already shows this one, raise the last part and commit it. Push the branch afterwards.
+git -C $S pull -q --ff-only; F=assets/js/game/version.js; num() { sed -n 's/^export const VERSION = "\(.*\)";/\1/p' "$1" 2>/dev/null; }
+cd $R; now=$(num $F); if [ "$now" = "$(num $S/game/$F)" ]; then new=${now%.*}.$((${now##*.} + 1)); sed -i "s/^export const VERSION = .*/export const VERSION = \"$new\";/" $F; git commit -qm "Version $new
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>" -- $F; now=$new; fi; echo "version $now"
+sha=$(git rev-parse --short HEAD); T=$(mktemp -d); git archive HEAD | tar -x -C $T; rm -rf $T/.well-known $T/CNAME $T/tools $T/look-test.html $T/back-test.html $T/ground-test.html $T/AGENTS.md $T/docs
 (cd $T && st=d$(date -u +%d%H%M%S) && echo $st > version.txt && sed -i -E "s#\?v=k3#?v=$st#g; s#^const V = \"[a-z0-9]+\"#const V = \"$st\"#" assets/js/game/*.js assets/js/dawnspire.js assets/css/kit.css dawnspire.html fight-test.html game-tunes.html assets/js/game-tunes.js)
 cd $S; git pull -q --ff-only; for f in index.html music.html assets/css/components.css; do cp game/$f /tmp/keep.$(basename $f); done
 python3 - $T <<'P'

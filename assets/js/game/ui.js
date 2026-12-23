@@ -7,6 +7,7 @@
   The fights and everything about cards draw themselves (fights.js).
 */
 
+import { VERSION } from "./version.js?v=k3";
 import { Look } from "./look.js?v=k3";
 import * as S from "./story.js?v=k3";
 import * as F from "./fights.js?v=k3";
@@ -314,6 +315,7 @@ export class UI {
     this.sheet(`<h1 class="sr-only">The Long Road to Dawnspire</h1>
       <div class="dw-list">${saved ? `<button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>Carry on <small>${esc(PLACES[(saved.run.road.steps[saved.run.step] || {}).area || "wick"].name)}, ${saved.run.hp} HP</small></button>` : ""}<button type="button" class="lf-btn ${saved ? "" : "lf-btn--go"}" data-act="1" ${saved ? "" : "data-first"}>${first ? "Get up" : "A new morning"}</button></div>
       <a class="dw-home" href="./">&larr; the rest of the site</a>`, null, "is-title");
+    this.root.querySelector("[data-version]").textContent = `v${VERSION}`;
     this.root.classList.add("is-titled");
     this.acts = [() => { this.game.noise("yes"); this.game.resume(); }, () => { this.game.noise("yes"); this.who(past); }];
   }

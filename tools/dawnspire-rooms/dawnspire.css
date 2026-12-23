@@ -13,7 +13,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw.is-throwing .dw-stage { cursor: crosshair; }
 .dw p, .dw h1, .dw h2 { margin: 0; }
 /* Words straight on the picture: a dot of ink all the way round. */
-.dw-flash, .dw-words span, .dw-name, .dw-home, .dw-hint { text-shadow: 1d 0 var(--ink), -1d 0 var(--ink), 0 1d var(--ink), 0 -1d var(--ink), 1d 1d var(--ink), -1d 1d var(--ink), 1d -1d var(--ink), -1d -1d var(--ink); }
+.dw-flash, .dw-words span, .dw-name, .dw-home, .dw-hint, .dw-version { text-shadow: 1d 0 var(--ink), -1d 0 var(--ink), 0 1d var(--ink), 0 -1d var(--ink), 1d 1d var(--ink), -1d 1d var(--ink), 1d -1d var(--ink), -1d -1d var(--ink); }
 
 .dw .lf-btn, .dw .k-box { color: var(--cream); }
 .dw .k-cream .lf-btn:not(.lf-btn--go) { --cream: #fff2d2; }
@@ -130,3 +130,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 
 @media (max-height: 460px) { .dw-bar { height: calc(25d + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion: reduce) { .dw *, .dw *::before, .dw *::after { animation: none !important; transition: none !important; } }
+
+/* Which version this is: small and quiet, in the corner of the title only. */
+.dw-version { display: none; position: absolute; z-index: 11; right: 5d; bottom: calc(4d + env(safe-area-inset-bottom, 0px)); margin: 0; font: 10d/10d "Dawnspire Small", monospace; color: var(--cream); pointer-events: none; }
+.dw:has(.is-title:not([hidden])) .dw-version { display: block; }

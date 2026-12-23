@@ -39,6 +39,8 @@ Staging is the repo `BenEmdon/staging`, folder `game/`: https://benemdon.github.
 
 `tools/dawnspire-play/stage.sh "what's new"` copies the branch there, leaves out tools and docs, and puts one stamp on every file. Set the two paths on its second line first. **Write `?v=k3` on every import, picture, font and data address:** the script turns it into the stamp, and the title screen uses `version.txt` to fetch a newer version whole.
 
+The number in the corner of the title comes from `assets/js/game/version.js` and nowhere else. `stage.sh` raises its last part with every upload and commits that, so push the branch after staging.
+
 ## Which file does what
 All in `assets/js/game/`, started by `assets/js/dawnspire.js`.
 
