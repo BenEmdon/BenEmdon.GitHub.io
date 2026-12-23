@@ -239,13 +239,11 @@ function chart() {
 export async function bag(run, piles = null) {
   const sorted = run.deck.slice().sort((a, b) => K.CARDS[b.id].rare - K.CARDS[a.id].rare || a.id.localeCompare(b.id));
   const keepsHtml = run.keeps.length ? `<div class="lf-keeps">${run.keeps.map((id) => `<div class="k-box k-cream lf-keep">${pic(`keep:${K.KEEPS[id].icon}`)}<b>${esc(K.KEEPS[id].name)}</b><span>${esc(K.KEEPS[id].text)}</span></div>`).join("")}</div>` : "";
-  const s = sheet("lf-bag", `<div class="lf-tabs" role="tablist"><button type="button" class="lf-btn is-on" data-tab="deck" data-first>Deck (${run.deck.length})</button><button type="button" class="lf-btn" data-tab="keeps">Keepsakes (${run.keeps.length})</button><button type="button" class="lf-btn" data-tab="types">Types</button><button type="button" class="lf-btn lf-btn--go" data-out data-shut>Close</button></div>
+  const s = sheet("lf-bag", `<div class="lf-tabs" role="tablist"><button type="button" class="lf-btn is-on" data-tab="deck" data-first>Deck (${run.deck.length})</button><button type="button" class="lf-btn" data-tab="keeps">Keepsakes (${run.keeps.length})</button><button type="button" class="lf-btn" data-tab="types">Types</button><button type="button" class="lf-btn" data-log-open>Log</button><button type="button" class="lf-btn lf-btn--go" data-out data-shut>Close</button></div>
     <div data-pane="deck" class="lf-row lf-row--wrap">${sorted.map((c) => cardHtml(c, { tag: "div" })).join("")}</div><div data-pane="keeps" hidden>${keepsHtml || "<p>Nothing yet. Bosses drop good ones.</p>"}</div><div data-pane="types" hidden>${chart()}<dl class="lf-words">${Object.entries(K.WORDS).map(([, t]) => `<div>${esc(t)}</div>`).join("")}</dl></div>`);
   void piles;
-  const foot = el("div", "lf-foot");
-  foot.append(Log.button("lf-btn lf-btn--sm lf-btn--quiet"));
-  s.querySelector(".lf-sheet__in").append(foot);
   s.addEventListener("click", (e) => {
+    if (e.target.closest("[data-log-open]")) { Log.open(); return; }
     const t = e.target.closest("[data-tab]");
     if (!t) return;
     noise("tap");
@@ -637,6 +635,7 @@ class Screen {
     this.bind();
     void him;
     if (how === "behind") this.say("You got the jump on them.", "1 more energy and 2 more cards.");
+    else if (how === "seen" && !boss) this.say("They saw you first.", "1 less energy and 1 less card.");
     else if (how === "ambush") this.say("It was hiding.", "1 less energy and 1 less card.");
     else if (boss) { this.say(FOES[boss].name); voice(boss, "g"); }
     let last = performance.now();
@@ -1400,7 +1399,7 @@ async function run_(run, fight, more) {
 
 // start({ run, foes, ... }) or start(game, { foes, ... }), where the run is game.run.
 export async function start(a, b) {
-  const { run, foes, how = "seen", boss = false, gift = "cards", name = `f${Date.now()}`, area = null, prize = true, hard = false, sky = null } = b ? { run: a.run, ...b } : a;
+  const { run, foes, how = "even", boss = false, gift = "cards", name = `f${Date.now()}`, area = null, prize = true, hard = false, sky = null } = b ? { run: a.run, ...b } : a;
   const list = Array.isArray(foes) ? foes : [foes];
   const big = boss || !!FOES[list[0]].boss;
   const where = FOES[list[0]].place || area || (run.road.steps[run.step] || {}).area || "field";
@@ -1409,9 +1408,9 @@ export async function start(a, b) {
   tell("danger", 0);
   await want(run.who, big ? [...list, "shade", "halberdier"] : list, where);
   // Ours has its own words for these.
-  const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk" }[how] || "seen", { hard });
+  const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk", seen: big ? "seen" : "lurk" }[how] || "seen", { hard });
   if (FOES[list[0]].place && sky) sky.under = false;
-  Log.fight(f, { foes: list, how: { behind: "behind", ambush: "ambush" }[how] || "seen", sky });
+  Log.fight(f, { foes: list, how: big ? "even" : how, sky });
   const result = await run_(run, f, { area: where, boss: big ? list[0] : null, how, sky });
   for (const id of f.hexed) L.put(run, { id });
   const lifted = f.lifted;
