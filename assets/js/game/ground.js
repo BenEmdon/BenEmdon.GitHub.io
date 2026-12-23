@@ -99,10 +99,19 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
   if (room.probe) { const m = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) m[y * W + x] = inS(x, y) ? 1 : wmask[y * W + x] ? 2 : 0; return { mask: m, W, H }; }
   // A strip of rock with ground above it and ground below it is a step up: all of it is the front, and the ground above ends at its lip.
   const STEP = 52, riser = (x, y) => { let u = 1; while (u < STEP && inS(x, y - u)) u++; if (u >= STEP || y - u < 0) return 0; let d = 1; while (u + d <= STEP && inS(x, y + d)) d++; return u + d <= STEP && y + d < H ? [u, d] : 0; };
+  // A bit of clifftop too small to stand on is rock all over. With grass on it, it looked like a doorway.
+  let slim = null;
+  if (!brick && !woods && look.grassTop) {
+    const top = new Uint8Array(W * H); slim = new Uint8Array(W * (H + 1));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!inS(x, y)) continue; let f = 0; for (let k = 1; k <= FH; k++) if (!inS(x, y + k)) { f = 1; break; } if (!f && !riser(x, y)) top[y * W + x] = 1; }
+    const lump = new Int32Array(W * H);
+    for (let i = 0; i < W * H; i++) if (top[i] === 1) { let n = 0, m = 1, edge = 0; lump[0] = i; top[i] = 2; while (n < m) { const q = lump[n++], x = q % W; if (x === 0 || x === W - 1 || q < W || q >= W * (H - 1)) edge = 1; if (x > 0 && top[q - 1] === 1) { top[q - 1] = 2; lump[m++] = q - 1; } if (x < W - 1 && top[q + 1] === 1) { top[q + 1] = 2; lump[m++] = q + 1; } if (q >= W && top[q - W] === 1) { top[q - W] = 2; lump[m++] = q - W; } if (q < W * (H - 1) && top[q + W] === 1) { top[q + W] = 2; lump[m++] = q + W; } } if (m < 1500 && !edge) for (let k = 0; k < m; k++) slim[lump[k]] = 1; }
+  }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!inS(x, y)) { let d = 0; for (let k = 1; k <= 6; k++) if (inS(x - (k >> 1), y - k)) { d = k; break; } if (d && dith(x, y) > (d - 4.5) / 4) p.set(x, y, at(path, x, y) > 0.5 ? P[2] : laid === 'lawn' ? mk : at(water, x, y) > 0.5 ? Q[0] : mk); continue; }
     if (woods) { p.set(x, y, E[woods[y * W + x]]); continue; }
     let f = 0; for (let k = 1; k <= FH; k++) if (!inS(x, y + k)) { f = k; break; }
+    if (!f && slim && slim[y * W + x]) { let d = 1; while (d < 90 && slim[(y + d) * W + x]) d++; f = ((d - 1) % 15) + 1; if (f > 12 && slim[Math.max(0, y - 2) * W + x]) f = 12; }
     const up = brick ? 0 : riser(x, y); if (up) { // the lip is the colour of the ground up there
       if (up[0] <= 3) { p.set(x, y, up[0] === 1 ? E[5] : up[0] === 2 ? F[0] : E[0]); continue; }
       f = ((up[1] - 1) % 15) + 1; if (f > 12 && up[1] > 15) f = 12;
