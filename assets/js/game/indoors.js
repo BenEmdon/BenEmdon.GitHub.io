@@ -106,7 +106,7 @@ export function flight(ctx, a, b, p, x, y, C) {
   const wide = l + r + 1, mid = (l * 16) - ((wide * 16) >> 1); // from the middle of the flight to here
   for (let j = top; j < end; j += 4) {
     const k = (j + (first ? 0 : 16)) / 36; // paler towards the bottom, where the light is
-    box(k < 0.3 ? "#8c7c98" : k < 0.65 ? "#a090ac" : "#b4a4bc", 0, j, 16, 2); box("#d8c8d4", 0, j, 16, 1); box("#5c4c74", 0, j + 2, 16, 2);
+    box(k < 0.3 ? C[5] : k < 0.65 ? C[2] : C[3], 0, j, 16, 2); box(trim, 0, j, 16, 1); box(line, 0, j + 2, 16, 2);
     if (isTemple(p.look)) { for (let i = 0; i < 16; i += 1) if (Math.abs(mid + i + 0.5) < 18 - bayer(i, j) * 0.7) box("#f0e4d8", i, j, 1, 2); continue; } // worn pale up the middle
     for (let i = 0; i < 16; i += 1) { const u = Math.abs(mid + i + 0.5); if (u < 16) box(u > 14 ? red[2] : j < top + 1 && first ? red[0] : red[0], i, j, 1, 2); if (u < 16) box(u > 14 ? "#b08038" : red[1], i, j + 2, 1, 2); }
   }

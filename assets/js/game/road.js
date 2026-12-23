@@ -225,7 +225,7 @@ export const following = (road, stop) => road.rows[stop.row + 1] || [];
 
 /* ---------- one room ---------- */
 
-const TALL = new Set(["hearth", "throne", "fountain", "statue", "armour", ...["red", "blue", "green", "gold", "plum", "shop", "bakes", "charms"].map((k) => `wagon-${k}`), "house", "bakery", "shed", "palace", "wreck", "stall", "cart", "waterfall", "inn"]);
+const TALL = new Set(["throne", "throne-blue", "knight", "fountain", "statue", "armour", ...["red", "blue", "green", "gold", "plum", "shop", "bakes", "charms"].map((k) => `wagon-${k}`), "house", "bakery", "shed", "palace", "wreck", "stall", "cart", "waterfall", "inn"]);
 const FLAT = new Set(["banner", "banner-blue", "plate", "window", "steps", "paperbird"]);
 const LINKS = "jklmn";
 const SPOOKED = new Set(["forest", "field"]);

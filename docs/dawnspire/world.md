@@ -1,6 +1,19 @@
 # The Long Road to Dawnspire: world and story plan
 The world, the people and the story. **The code is newer than this in four places:** road towns are caravan camps with a bonfire in place of the lamp (`camps.js`), everybody you meet is a shop or an event with choices (`events.js`), words show in one box at the bottom and never over heads, and side paths are kept short (`SIMPLE` in `road.js`). Numbers in brackets point at reference pictures that aren't in the repo.
 
+
+## The road since the second playthrough (Dec 23). This wins where it differs from the rest of the page
+1. **Home.** You start inside the castle. `HALL`: grey brick, windows only in the side walls, knights between them, a blue carpet, no fireplaces. The King and Queen are worried about Becalyn and ask you to go. Then the hedge garden (`GARDEN`, `hedge.js`).
+2. **Every area:** its road, its temple (`TEMPLES`, dressed by `sanctum.js`), whoever's in the innermost room, a camp of wagons (`camps.js`, each laid out its own way). Leaving the camp starts a new chapter, with the road and its marks: tall for a boss, middling for a temple, red for a camp.
+3. **Order:** four areas, Lord Umber's castle, Dawnspire. At the top the wizard, then the lamp is lit (a comic page).
+4. **Home again, on foot.** She walks two steps behind you. Her shadow falls ahead of both of you, grows, and has horns. It gets darker. On the bare hill she's the last fight. Cured, she comes home to breakfast.
+- **Weather** comes from the seed and the place: `SKIES` in `road.js`. Rain, fog, snow, sun and wind each change a fight and the look of the ground. None indoors.
+- **Fires:** once you've got the torch (area 3 on), a temple may be dark until its fires are lit, and Lord Umber's chapel wants them in the order of the dots. Never two such rooms running.
+- **The lamp sister** turns up on about a third of roads: a blessing (heals, takes status cards off you) or a good card.
+- **Dithered light** is how anything soft is drawn on the map: beams, leaf shade, mist, snow, lamp glow, her shadow. Baked once, then only moved.
+- **Pages:** words in `PAGES` (`story.js`), pictures in `comic.js`. A page with no picture yet has a plain one in `cuts.js`.
+- **Checks:** `node tools/dawnspire-rooms/check.mjs 90`, `walk.mjs 12`, `events.mjs`. Slowed four times, a walk through 13 rooms had no pause over 60 ms.
+
 ## The idea
 One road, one tower at the end of it, one day and night to get there. You're a tidy young villager who takes the bakery's rolls round every morning. You leave at sunrise with your satchel and nothing else, find the torch on the way, and reach the top just before dawn.
 

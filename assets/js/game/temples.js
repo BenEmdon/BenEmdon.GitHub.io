@@ -42,7 +42,7 @@ export const HALL = {
     ".....::.....",
     ".....::.....",
   ],
-  put: [P("throne", 1, 0, 2, 1), P("throne", 9, 0, 2, 1), P("banner-blue", 0, 0, 1, 1, flat), P("banner-blue", 3, 0, 1, 1, flat), P("banner-blue", 8, 0, 1, 1, flat), P("banner-blue", 11, 0, 1, 1, flat)],
+  put: [P("throne-blue", 1, 0, 2, 1), P("throne-blue", 9, 0, 2, 1), P("banner-blue", 0, 0, 1, 1, flat), P("banner-blue", 3, 0, 1, 1, flat), P("banner-blue", 8, 0, 1, 1, flat), P("banner-blue", 11, 0, 1, 1, flat)],
   people: [["king", 2, 2, "d", "king"], ["queen", 9, 2, "d", "queen"]],
 };
 
