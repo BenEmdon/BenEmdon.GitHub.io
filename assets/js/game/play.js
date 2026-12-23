@@ -1113,7 +1113,7 @@ export class Game {
   }
 
   // What it's like in here: a fight has the same light and the same weather.
-  sky() { const p = this.place; const under = !!p.under || p.look === "inside" || C.INSIDE.has(p.look); return { weather: under ? "" : p.weather || "", hour: p.hour || this.stop.hour || "day", under, dark: !!p.dark }; }
+  sky() { const p = this.place; const under = !!p.under || p.look === "inside" || C.INSIDE.has(p.look); return { weather: under ? "" : p.weather || "", way: p.way, hour: p.hour || this.stop.hour || "day", under, dark: !!p.dark }; }
 
   async boss(f) {
     if (this.busy) return;
