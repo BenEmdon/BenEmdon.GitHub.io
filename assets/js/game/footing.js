@@ -236,6 +236,9 @@ export function* footing(p, { hide = true, road = false } = {}) {
     if (!fine) t.forEach((r) => r.forEach((k, x) => { if (pair.includes(k)) r[x] = "."; }));
   }
 
+  // ---- and which two squares you come in by, so one room's road runs on into the next's
+  { const y = p.start[1]; const pair = (x) => (opens(x, y) && opens(x + 1, y) ? 1 + (at(x, y) === ":") + (at(x + 1, y) === ":") : 0); const s = p.start[0]; p.door = pair(s) >= pair(s - 1) ? s : s - 1; }
+
   // ---- the road itself, if any of that went across it
   if (road) relay();
   return p;

@@ -22,21 +22,15 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-hud { position: absolute; z-index: 3; left: 0; right: 0; top: 0; display: flex; align-items: flex-start; gap: calc(var(--d) * 3); padding: calc((var(--d) * 4) + env(safe-area-inset-top)) calc(var(--d) * 50) 0 calc(var(--d) * 4); pointer-events: none; }
 .dw-hud .dw-hp { flex: none; width: calc(var(--d) * 52); }
 .dw-coins b { color: #ffd98a; margin-right: calc(var(--d) * 3); }
-.dw-where { overflow: hidden; min-width: 0; }
-.is-tall .dw-where { display: none; }
 
-.dw-bubbles, .dw-tags { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.dw-bubble { position: absolute; left: 0; top: 0; max-width: min(calc(var(--d) * 150), 80%); padding: 0 calc(var(--d) * 2) calc(var(--d) * 1); text-wrap: balance; animation: dw-pop 0.14s steps(3); }
-.dw-bubble::after { content: ""; position: absolute; left: calc(var(--tail, 50%) - (var(--d) * 8)); top: calc(100% + (var(--d) * 3)); width: calc(var(--d) * 7); height: calc(var(--d) * 4);
-  background:
-    linear-gradient(var(--face), var(--face)) calc(var(--d) * 1) 0 / calc(var(--d) * 5) calc(var(--d) * 1) no-repeat, linear-gradient(var(--face), var(--face)) calc(var(--d) * 2) calc(var(--d) * 1) / calc(var(--d) * 3) calc(var(--d) * 1) no-repeat, linear-gradient(var(--face), var(--face)) calc(var(--d) * 3) calc(var(--d) * 2) / calc(var(--d) * 1) calc(var(--d) * 1) no-repeat,
-    linear-gradient(var(--ink), var(--ink)) 0 0 / calc(var(--d) * 7) calc(var(--d) * 1) no-repeat, linear-gradient(var(--ink), var(--ink)) calc(var(--d) * 1) calc(var(--d) * 1) / calc(var(--d) * 5) calc(var(--d) * 1) no-repeat, linear-gradient(var(--ink), var(--ink)) calc(var(--d) * 2) calc(var(--d) * 2) / calc(var(--d) * 3) calc(var(--d) * 1) no-repeat, linear-gradient(var(--ink), var(--ink)) calc(var(--d) * 3) calc(var(--d) * 3) / calc(var(--d) * 1) calc(var(--d) * 1) no-repeat; }
+.dw-tags { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 @keyframes dw-pop { from { scale: 0.8; } }
 .dw-tag { position: absolute; left: 0; top: 0; }
 
 .dw-toast { position: absolute; z-index: 4; left: 50%; bottom: calc(var(--d) * 5); transform: translateX(-50%); width: max-content; max-width: min(calc(var(--d) * 200), calc(100% - (var(--d) * 10))); padding: 0 calc(var(--d) * 3) calc(var(--d) * 1); text-align: center; text-wrap: balance; pointer-events: none; animation: dw-pop 0.14s steps(3); }
-.dw-banner { position: absolute; z-index: 4; left: 0; right: 0; top: 24%; padding: calc(var(--d) * 7) calc(var(--d) * 8); background: #161a4e; border-block: calc(var(--d) * 1) solid var(--ink); box-shadow: inset 0 calc(var(--d) * 1) #2c3a92, inset 0 calc(var(--d) * -1) #0f1138; text-align: center; text-wrap: balance; pointer-events: none; animation: dw-roll 0.16s steps(4); }
-@keyframes dw-roll { from { transform: scaleY(0.1); } }
+.dw-toast.is-said { text-align: left; }
+.dw-toast b { display: block; color: #ffd98a; font: calc(var(--d) * 10)/calc(var(--d) * 10) "Dawnspire Small", monospace; }
+.dw-banner { position: absolute; z-index: 4; left: 50%; bottom: calc(var(--d) * 5); transform: translateX(-50%); width: max-content; max-width: min(calc(var(--d) * 200), calc(100% - (var(--d) * 10))); margin: 0; padding: calc(var(--d) * 1) calc(var(--d) * 5) calc(var(--d) * 2); text-align: center; text-wrap: balance; pointer-events: none; animation: dw-pop 0.14s steps(3); }
 .dw-banner strong { display: block; font: calc(var(--d) * 12)/calc(var(--d) * 14) "Dawnspire Big", monospace; color: #ffd98a; }
 .dw-banner span { display: block; margin-top: calc(var(--d) * 1); color: #cfd6ff; }
 .dw-flash { position: absolute; z-index: 5; left: 0; right: 0; top: 34%; font: calc(var(--d) * 12)/calc(var(--d) * 14) "Dawnspire Big", monospace; text-align: center; color: #ffd98a; pointer-events: none; animation: dw-shout 0.18s steps(4); }
@@ -64,7 +58,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-pebble { display: inline-block; width: calc(var(--d) * 6); height: calc(var(--d) * 5); background: linear-gradient(#b4aeca, #b4aeca) calc(var(--d) * 1) 0 / calc(var(--d) * 4) calc(var(--d) * 1) no-repeat, linear-gradient(#8b84a8, #8b84a8) 0 calc(var(--d) * 1) / calc(var(--d) * 6) calc(var(--d) * 2) no-repeat, linear-gradient(#5f5880, #5f5880) 0 calc(var(--d) * 3) / calc(var(--d) * 6) calc(var(--d) * 1) no-repeat, linear-gradient(#5f5880, #5f5880) calc(var(--d) * 1) calc(var(--d) * 4) / calc(var(--d) * 4) calc(var(--d) * 1) no-repeat; }
 
 /* Somebody else has the picture. */
-.is-quiet .dw-hud, .is-quiet .dw-bar, .is-quiet .dw-toast, .is-quiet .dw-banner, .is-quiet .dw-bubbles, .is-quiet .dw-tags { visibility: hidden; }
+.is-quiet .dw-hud, .is-quiet .dw-bar, .is-quiet .dw-toast, .is-quiet .dw-banner, .is-quiet .dw-tags { visibility: hidden; }
 
 /* ---------- screens ---------- */
 .dw-sheet { position: absolute; z-index: 10; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: calc(var(--d) * 6); overflow: auto; background: rgba(20, 16, 64, 0.7); }
