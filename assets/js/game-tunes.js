@@ -31,15 +31,16 @@ const WALK = [
 ];
 
 const GROUPS = [
+  ["home: which one? three new, then the one in the game", ["homeD", "homeE", "homeF", "kingdom"]],
+  ["the road: which one? three new, then the one in the game", ["roadD", "roadE", "roadF", "field"]],
   ["the exciting ones, all new", ["becalyn", "lit", "warden", "wizard", "templewood", "templesea", "templesand", "templefield"]],
   ["a boss each", ["landlord", "undertow", "tangle", "pondman", "asker", "twokings", "strawking", "mill", "captain", "bookwyrm", "cellarmother", "umber"]],
-  ["home: which one?", ["kingdom", "homeA", "homeB", "homeC"]],
-  ["the road out: which one?", ["field", "roadA", "roadB", "roadC"]],
   ["everywhere else on the road", ["town", "seaside", "desert", "forest", "meadow", "cave"]],
   ["the castle", ["grounds", "halls", "cellars", "tower"]],
   ["any other boss", ["boss"]],
   ["fights", ["fight", "duel"]],
   ["the story", ["title", "story", "camp", "roof"]],
+  ["home and the road, earlier tries", ["homeA", "homeB", "homeC", "roadA", "roadB", "roadC"]],
   ["the endings", ["cured", "rest", "gone", "won"]],
 ];
 
