@@ -192,16 +192,21 @@ export const ENDS = {
   desert: ["asker", "twokings"], seaside: ["landlord", "undertow"], forest: ["tangle", "pondman"], field: ["strawking", "mill"],
   halls: ["umber"], cellars: ["umber"], dawnspire: ["firstwarden"],
 };
-// While somebody isn't drawn yet, who stands in. The Pond Man's still the end of the story until the
-// demon princess is there, and Lord Umber's still on the roof until somebody else is.
-export const STANDINS = { desert: ["captain", "landlord"], field: ["captain", "tangle", "undertow"], halls: ["captain", "undertow", "landlord"], cellars: ["captain", "undertow", "landlord"] };
+// The new road: Lord Umber's at home in his castle, always, and the tower's somebody else's. Off until the
+// map's on it too. Then this is the only word to change.
+export const NEW_ROAD = { on: false };
+// While somebody isn't drawn yet, who stands in, in order. The Pond Man's still the end of the story until the
+// demon princess is there.
+const STANDINS = { desert: ["captain", "landlord"], field: ["captain", "tangle", "undertow"], halls: ["captain", "undertow", "landlord"], cellars: ["captain", "undertow", "landlord"], dawnspire: ["captain", "tangle", "landlord", "undertow"] };
 export function endsAt(area) {
   const top = ["firstwarden", "gloam"].find(isDrawn);
-  if (area === "dawnspire") return [top || "umber"];
-  if (["halls", "cellars"].includes(area)) return top ? ENDS[area] : STANDINS[area];
+  if (area === "dawnspire") return top ? [top] : NEW_ROAD.on ? STANDINS.dawnspire : ["umber"];
+  if (["halls", "cellars"].includes(area)) return top || NEW_ROAD.on ? ENDS[area] : STANDINS[area];
   const l = ENDS[area].filter((id) => isDrawn(id) && (id !== "pondman" || isDrawn("becalyn")));
   return l.length ? l : STANDINS[area];
 }
+// The way home. Somebody has to be standing there.
+export const lastOne = () => (isDrawn("becalyn") ? "becalyn" : "undertow");
 
 // How much bigger everything is, by stop and not by area, since the areas
 // come in any order. 1 to 3 are the road, 4 the castle, 5 Dawnspire, 6 the way home.

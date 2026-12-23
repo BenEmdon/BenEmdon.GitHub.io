@@ -69,12 +69,11 @@ export function dealRun(word, modeName = "normal", level = undefined) {
   });
   // Nobody's at the end of two areas in one run.
   const deal = (step, used) => {
-    if (step === LAST) return true;
+    if (step === LAST) { const list = endsAt("dawnspire"); steps[step].boss = list.find((id) => !used.includes(id)) || list[0]; return true; }
     for (const id of rng.shuffle(endsAt(steps[step].area))) if (!used.includes(id)) { steps[step].boss = id; if (deal(step + 1, [...used, id])) return true; }
     return false;
   };
   deal(1, []);
-  [steps[LAST].boss] = endsAt("dawnspire");
 
   // How many are out there that each sort of hurt is good against, counting big ones double.
   const force = {};
