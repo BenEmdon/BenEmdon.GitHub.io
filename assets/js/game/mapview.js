@@ -11,7 +11,7 @@ import { Look } from "./look.js?v=k3";
 import { LOOKS } from "./ground.js?v=k3";
 import { Sheet, bayer, stone, roof, slot } from "./places.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
-import { nameAt, lean, pickOf, chance as grain } from "./touch.js?v=k3";
+import { TOUCH, nameAt, lean, pickOf, chance as grain } from "./touch.js?v=k3";
 import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds } from "./castle.js?v=k3";
 
 // Ground painted past the edge of the map, for windows wider than a room.
@@ -183,7 +183,7 @@ export class MapView {
     const built = (y, z, how, x, ...more) => { const key = `${y},${z}`; if (!rows.has(key)) rows.set(key, [y, z, []]); rows.get(key)[2].push([how, x, more]); };
     for (let y = 0; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) {
       const k = p.t[y][x];
-      if (k === "o" || k === "b") { const n = nameAt(p, x, y); if (n) thing(n, x, y, 1, 1, null, { gx: x, gy: y }); } else if (k === "K") built(y, 0, Stand.wall, x);
+      if (k === "o" || k === "b") { const n = nameAt(p, x, y); if (n) thing(n, x, y, 1, 1, null, { gx: x, gy: y, use: !!(TOUCH[n] && TOUCH[n].breaks) }); } else if (k === "K") built(y, 0, Stand.wall, x);
       else if (k === "I" && p.way === "treetops") built(y, p.t[y + 1][x] === "A" ? -2 : -13, Stand.climb, x);
       else if (k === "I") built(y, p.way === "arches" && p.t[y + 1][x] === "A" ? -2 : -13, Stand.steps, x, p.way === "arches" ? "stone" : "pink");
       else if (k === "A") built(y, 6, p.way === "treetops" ? Stand.deck : Stand.walk, x);
@@ -208,12 +208,12 @@ export class MapView {
     for (const e of p.exits) if (e.shut) for (let i = 0; i < (e.w || 1); i += 1) thing("gate", e.x + i, e.y, 1, 1, "shut");
     for (const l of Object.values(p.links)) {
       if (l.shut) thing("sandheap", l.x, l.y, 1, 1, null, {}, -14);
-      else if (LINK[l.name] && !(l.name === "door" && p.type === "home" && p.look !== "inside")) thing(LINK[l.name], l.x, l.y, 1, 1, null, {}, l.name === "well" ? 0 : -14);
+      else if (LINK[l.name] && !(l.name === "door" && p.type === "home" && p.look !== "inside")) thing(LINK[l.name], l.x, l.y, 1, 1, null, { use: !!l.use }, l.name === "well" ? 0 : -14);
     }
     for (const o of p.things) {
       if (o.off) continue;
       const act = { lamp: o.lit ? "lit" : o.catching ? "catching" : "dead", "torch-stand": o.lit ? "lit" : "dead", chest: o.open ? "open" : o.shaking ? "shaking" : "shut", "hum-chest": o.open ? "open" : "shut", lever: p.lever ? "on" : "off", candle: o.lit ? "lit" : "out", brazier: "lit" }[o.name] || null;
-      thing(o.name === "paperbird" ? "bird" : o.name === "shell" ? o.what : o.name, o.x, o.y, o.w, o.h, act, { tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers }, o.flat ? -14 : 0);
+      thing(o.name === "paperbird" ? "bird" : o.name === "shell" ? o.what : o.name, o.x, o.y, o.w, o.h, act, { tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers, use: !!o.use }, o.flat ? -14 : 0);
       if (o.name === "nest") { const up = o.up && g.tick - o.up < 200 ? g.tick - o.up : -1; put("map/gull", X(o.x) + (up >= 0 ? Math.round(Math.sin(up / 14) * 22) : 0), Y(o.y) - (up >= 0 ? 26 + Math.round(Math.cos(up / 10) * 6) : 5), { act: up >= 0 ? "walk" : "stand", dir: (tick >> 7) % 2 ? "left" : "right", t: t + o.x * 200 }, 2); }
       if (o.name === "plate" && o.roll) put("prop/roll", X(o.x), Y(o.y) - 2, {}, -13);
     }
@@ -230,7 +230,7 @@ export class MapView {
       const [bx, by] = [b.x + (b.fx - b.x) * u, b.y + (b.fy - b.y) * u];
       thing(p.way === "river" ? "raft" : "boat", bx, by + (Math.sin(tick / 26 + b.x) > 0.5 ? 1 / T : 0), b.w, 1, null, {}, -15);
     }
-    for (const o of p.people) if (!o.off) put(`map/${Look.has(`map/${o.who}`) ? o.who : STANDS[o.who] || o.who}`, X(o.x), Y(o.y) - (tick - (o.said ?? -99) < 14 ? Math.round(Math.sin((tick - o.said) / 4.5) * 3) : 0), { act: o.act || "stand", dir: DIR[o.dir || "d"], t: o.since ? t - o.since : t + o.x * 170 });
+    for (const o of p.people) if (!o.off) put(`map/${Look.has(`map/${o.who}`) ? o.who : STANDS[o.who] || o.who}`, X(o.x), Y(o.y) - (tick - (o.said ?? -99) < 14 ? Math.round(Math.sin((tick - o.said) / 4.5) * 3) : 0), { use: !!o.use, act: o.act || "stand", dir: DIR[o.dir || "d"], t: o.since ? t - o.since : t + o.x * 170 });
     for (const o of p.animals || []) if (!o.off) { const u = o.go > 0 ? o.go / (o.pace || 12) : 0; put(`map/${o.who}`, X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u), { act: o.go > 0 ? "walk" : o.act || "stand", dir: DIR[o.dir], t: t + o.x * 170 }); }
     const marks = [];
     p.foes.forEach((f) => {

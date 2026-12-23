@@ -1,16 +1,15 @@
 /*
-  The Long Road to Dawnspire: everything answers.
+  The Long Road to Dawnspire: what stands on a tile, and what it does.
 
-  What stands on a tile, why it's there, and what it does when you walk
-  past it, bump into it or tap it. The table is also in joins.md.
+  Everything's one of two things. It does something when you touch it, and
+  then it always does it: a crate always has coins in. Or it's scenery, and
+  touching it is only walking up to it. Nothing's in between.
 
-    kind   "pass" does something as you go by, "tap" when you touch it,
-           "show" is only there to be itself (and still gives a little)
+    kind   "pass" stirs as you go by
     move   sway, shake, hop or none, for a third of a second
     puff   colour of what comes off it        noise  what you hear
-    far    how far off a monster hears it, if it does
-    breaks the tap that opens it up and leaves clear floor
-    says   what you get told, once each a run
+    breaks it opens, pays you, and leaves clear floor
+    far    how far off a monster hears that
 */
 
 import { tileAt } from "./castle.js?v=k3";
@@ -20,7 +19,7 @@ export const pickOf = (list, x, y) => list[Math.floor(grain(x, y, 9) * list.leng
 
 // What stands on a tile that's in the way, by place.
 const TALLS = { wick: ["tree", "fruit", "tree"], desert: ["bigrock", "palm", "bigrock"], seaside: ["rock-pink", "palm"], forest: ["tree-deep", "tree"], field: ["tree-autumn", "haystack"], cave: ["rock-grey", "rock"], ruins: ["pillar", "rock-grey"], inside: ["bookcase"], halls: ["pillar"], cellars: ["barrel"], spire: ["pillar"], dawnspire: ["pillar"] };
-const LOWS = { wick: ["crate", "barrel"], desert: ["pot"], seaside: ["lobster-pot", "barrel"], forest: ["stump", "bush"], field: ["crate", "bush2"], cave: ["rock"], ruins: ["pot"], inside: ["crate"], halls: ["table"], cellars: ["barrel", "crate"], dawnspire: ["table"] };
+const LOWS = { wick: ["crate", "barrel"], desert: ["pot"], seaside: ["barrel", "pot"], forest: ["stump", "bush"], field: ["crate", "bush2"], cave: ["rock"], ruins: ["pot"], inside: ["crate"], halls: ["table"], cellars: ["barrel", "crate"], dawnspire: ["table"] };
 const EERIE = { forest: [["tree-dead", "tree-deep"], ["headstone", "glowcap"]], field: [["tree-dead", "haystack"], ["headstone"]], cave: [["rock-grey"], ["glowcap"]] };
 const INDOORS = new Set(["halls", "dawnspire", "spire"]);
 
@@ -37,30 +36,30 @@ export function nameAt(p, x, y) {
 }
 
 export const TOUCH = {
-  tree: { kind: "tap", move: "sway", puff: "#8fbc5e", noise: "leaves", drops: "apple", says: ["An apple. It was aiming for you."] },
-  fruit: { kind: "tap", move: "sway", puff: "#8fbc5e", noise: "leaves", drops: "apple", says: ["Two apples. You keep the good one."] },
-  "tree-deep": { kind: "tap", move: "sway", puff: "#3e7452", noise: "leaves", drops: "bird", says: ["Somebody lives up there, and now they're awake."] },
-  "tree-autumn": { kind: "tap", move: "sway", puff: "#e4a83c", noise: "leaves", drops: "apple", says: ["Half the leaves come down. The tree looks relieved."] },
-  "tree-dead": { kind: "tap", move: "sway", puff: "#5a5068", noise: "creaky", drops: "bird", says: ["The crow was only resting. So was the tree.", "It leans in. You lean out."] },
-  headstone: { kind: "tap", move: "none", puff: "#98a4bc", noise: "stonetap", says: ["HERE LIES BOB. Underneath: BACK SOON.", "It says SHHH. So you do.", "It's got your name on it. Somebody's spelled it wrong, so it can't be you."] },
-  glowcap: { kind: "pass", move: "hop", puff: "#a8f0c8", noise: "boing", says: ["It giggles."] },
-  palm: { kind: "tap", move: "sway", puff: "#a8c46a", noise: "leaves", drops: "coconut", far: 6, says: ["A coconut. Everybody heard that."] },
-  haystack: { kind: "tap", move: "shake", puff: "#f4cc64", noise: "brush", drops: "needle", says: ["You found the needle. Nobody's ever going to believe you."] },
-  bush: { kind: "pass", move: "shake", puff: "#6ca05c", noise: "leaves", drops: "coin", says: ["Berries. And somebody's change."] },
-  bush2: { kind: "pass", move: "shake", puff: "#c8b04c", noise: "leaves", drops: "coin", says: ["A coin. Bushes don't even have pockets."] },
-  barrel: { kind: "tap", move: "shake", puff: "#c79a5b", noise: "knock", breaks: 2, far: 4, holds: "coin", says: ["Pickles. It was all pickles."], broke: "woodbreak" },
-  crate: { kind: "tap", move: "shake", puff: "#c79a5b", noise: "knock", breaks: 2, far: 4, holds: "coin", says: ["THIS WAY UP, it says, on the bottom."], broke: "woodbreak" },
-  pot: { kind: "tap", move: "shake", puff: "#d8885a", noise: "pot", breaks: 1, far: 5, holds: "coin", says: ["You broke somebody's pot. There was a coin in it, so that's all right."], broke: "potbreak" },
-  "lobster-pot": { kind: "tap", move: "hop", puff: "#e8fbff", noise: "boards", says: ["Occupied."] },
-  stump: { kind: "tap", move: "none", puff: "#b89466", noise: "knock", says: ["Two hundred and six rings. Somebody's written it on the side."] },
-  bigrock: { kind: "show", move: "none", puff: "#e6bb78", says: ["It's a rock. It's very good at it."], noise: "stonetap" },
-  rock: { kind: "show", move: "none", puff: "#98a4bc", says: ["Cold. A bit wet. It doesn't mind."], noise: "stonetap" },
-  "rock-pink": { kind: "show", move: "none", puff: "#f8bc94", says: ["Warm from the sun. You nearly sit down."], noise: "stonetap" },
-  "rock-grey": { kind: "show", move: "none", puff: "#98a4bc", says: ["It's a rock. It's very good at it."], noise: "stonetap" },
-  pillar: { kind: "show", move: "none", puff: "#d8c8b0", says: ["It's holding the roof up. You leave it to it."], noise: "stonetap" },
-  ruin: { kind: "show", move: "none", puff: "#7ba060", says: ["Moss, all the way up. It's softer than your pillow."], noise: "stonetap" },
-  bookcase: { kind: "tap", move: "none", puff: "#d8c8b0", noise: "page", says: ["\"Moss: A Life\", in nine volumes.", "\"How to Get Out of Libraries\". Somebody's got it out."] },
-  table: { kind: "tap", move: "shake", puff: "#e8dcc0", noise: "knock", says: ["Crumbs. Good ones."] },
+  tree: { kind: "tap", move: "sway", puff: "#8fbc5e", noise: "leaves" },
+  fruit: { kind: "tap", move: "sway", puff: "#8fbc5e", noise: "leaves" },
+  "tree-deep": { kind: "tap", move: "sway", puff: "#3e7452", noise: "leaves" },
+  "tree-autumn": { kind: "tap", move: "sway", puff: "#e4a83c", noise: "leaves" },
+  "tree-dead": { kind: "tap", move: "sway", puff: "#5a5068", noise: "creaky" },
+  headstone: { kind: "tap", move: "none", puff: "#98a4bc", noise: "stonetap" },
+  glowcap: { kind: "pass", move: "hop", puff: "#a8f0c8", noise: "boing" },
+  palm: { kind: "tap", move: "sway", puff: "#a8c46a", noise: "leaves", far: 6 },
+  haystack: { kind: "tap", move: "shake", puff: "#f4cc64", noise: "brush" },
+  bush: { kind: "pass", move: "shake", puff: "#6ca05c", noise: "leaves" },
+  bush2: { kind: "pass", move: "shake", puff: "#c8b04c", noise: "leaves" },
+  barrel: { kind: "tap", move: "shake", puff: "#c79a5b", noise: "knock", breaks: 1, far: 4,  broke: "woodbreak" },
+  crate: { kind: "tap", move: "shake", puff: "#c79a5b", noise: "knock", breaks: 1, far: 4,  broke: "woodbreak" },
+  pot: { kind: "tap", move: "shake", puff: "#d8885a", noise: "pot", breaks: 1, far: 5,  broke: "potbreak" },
+  "lobster-pot": { kind: "tap", move: "hop", puff: "#e8fbff", noise: "boards" },
+  stump: { kind: "tap", move: "none", puff: "#b89466", noise: "knock" },
+  bigrock: { kind: "show", move: "none", puff: "#e6bb78", noise: "stonetap" },
+  rock: { kind: "show", move: "none", puff: "#98a4bc", noise: "stonetap" },
+  "rock-pink": { kind: "show", move: "none", puff: "#f8bc94", noise: "stonetap" },
+  "rock-grey": { kind: "show", move: "none", puff: "#98a4bc", noise: "stonetap" },
+  pillar: { kind: "show", move: "none", puff: "#d8c8b0", noise: "stonetap" },
+  ruin: { kind: "show", move: "none", puff: "#7ba060", noise: "stonetap" },
+  bookcase: { kind: "tap", move: "none", puff: "#d8c8b0", noise: "page" },
+  table: { kind: "tap", move: "shake", puff: "#e8dcc0", noise: "knock" },
   water: { kind: "tap", move: "none", noise: "plop" },
   washing: { kind: "pass", move: "sway", noise: "cloth" }, window: { kind: "tap", move: "none", noise: "knock" }, plate: { kind: "tap", move: "hop", noise: "pot" }, bed: { kind: "tap", move: "none", noise: "cloth" },
   gatehouse: { kind: "tap", move: "none", noise: "knock" }, inn: { kind: "tap", move: "none", noise: "knock" }, wreck: { kind: "tap", move: "none", puff: "#c79a5b", noise: "boards" }, tray: { kind: "tap", move: "hop", noise: "pot" }, waterfall: { kind: "show", move: "none", puff: "#e8fbff", noise: "wade" },

@@ -204,6 +204,7 @@ export class Game {
     if (this.place.gust && old && old.floors.main.gust && old !== this.room && !saved) Object.assign(this.place.gust, old.floors.main.gust, this.place.sand ? { state: "still", clock: Math.max(120, old.floors.main.gust.clock) } : {});
     this.lines();
     this.settle();
+    this.shine();
     if (fresh) this.save();
   }
 
@@ -585,11 +586,11 @@ export class Game {
     const who = C.personAt(p, x, y) || C.beastAt(p, x, y);
     const thing = C.thingAt(p, x, y);
     const boat = C.boatAt(p, x, y);
-    const near = !!foe || !!who || (!!thing && !thing.flat);
+    const live = !!thing && this.uses(thing);
+    const near = !!foe || !!who || (live && !thing.flat);
     let to = [x, y];
     if (boat && !C.boatAt(p, h.x, h.y)) { this.goal = { boat, to }; this.mark = to; this.noise("tap"); return; }
-    let poke = !near && C.solid(p, x, y) && TOUCH[nameAt(p, x, y)] ? [x, y] : null;
-    if (poke) this.nudge(x, y); else if (near && thing) this.nudge(thing.x, thing.y, thing);
+    let poke = !near && C.solid(p, x, y) && (TOUCH[nameAt(p, x, y)] || {}).breaks ? [x, y] : null;
     if (!near && C.solid(p, x, y)) {
       // Not a place to stand: the nearest place that is, with a small sign to say so.
       const can = C.reachable(p, [h.x, h.y], h.up);
@@ -1244,6 +1245,7 @@ export class Game {
       }
       if (this.fish) this.fishing();
     }
+    if (this.tick % 10 === 0) this.shine();
     if (this.tick % 20 === 0) { this.listen(); if (this.tips && this.tips.length && !this.busy && !this.ui.open && !this.ui.saying) { const id = this.tips.shift(); this.tip(id); } this.hintNear(); }
     if (this.slide) return;
     // It moves when you do and stops when you do. Only a long way off does it hurry.
@@ -1314,45 +1316,57 @@ export class Game {
 
   /* ---------- everything answers ---------- */
 
-  // The first thing that happens, wherever you are when you tap it.
-  nudge(x, y, o = null) {
-    const name = o ? o.name : nameAt(this.place, x, y);
-    const how = TOUCH[name];
-    if (!how) return;
-    this.wob = this.wob || new Map();
-    this.wob.set(`${x},${y}`, [this.tick, how.move]);
-    if (name === "water") { this.rings.push([x, y, this.tick]); this.noise("plop"); return; }
-    if (how.puff) this.puff(x, y - (["sway"].includes(how.move) ? 1 : 0), how.puff, how.kind === "show" ? 3 : 6);
-    if (how.noise && !o) this.noise(how.noise);
-  }
-
-  // And what happens once you've got a hand on it.
+  // A crate, a barrel or a pot. There's always something in it.
   poke(x, y) {
     const p = this.place;
-    const name = nameAt(p, x, y);
-    const how = TOUCH[name];
-    if (!how || (this.poked && this.poked[0] === y * p.w + x && this.tick - this.poked[1] < 24)) return;
-    this.poked = [y * p.w + x, this.tick];
-    this.nudge(x, y);
-    const key = y * p.w + x;
-    const n = (p.pokes = p.pokes || new Map()).set(key, (p.pokes.get(key) || 0) + 1).get(key);
-    const luck = chance(x * 7 + this.stop.row * 31, y * 13, this.run.seed.length + 3);
-    const tell = () => { const said = (this.w.said = this.w.said || {}); const i = said[name] || 0; if (how.says && how.says[i]) { said[name] = i + 1; this.ui.toast(how.says[i]); } };
-    if (name === "water") { if (luck < 0.3) { this.puff(x, y, "#e8fbff", 12); if (!this.w.said || !this.w.said.fish) { (this.w.said = this.w.said || {}).fish = 1; this.ui.toast("A fish looks at you. It's seen better."); } } return; }
-    if (how.far && (how.breaks ? n >= how.breaks : n === 1) && !this.quiet) C.noise(p, x, y, how.far);
-    if (how.breaks && n >= how.breaks) {
-      p.smashed.push(key);
-      this.noise(how.broke || "crumble");
-      this.puff(x, y, how.puff, 16);
-      if (luck < 0.5) { this.coins(1 + Math.floor(luck * 8)); tell(); }
-      this.save();
-      return;
+    const how = TOUCH[nameAt(p, x, y)];
+    if (!how || !how.breaks) return;
+    p.smashed.push(y * p.w + x);
+    this.smash(x, y, how);
+  }
+
+  smash(x, y, how) {
+    if (!this.quiet) C.noise(this.place, x, y, how.far);
+    this.noise(how.broke);
+    this.puff(x, y, how.puff, 16);
+    this.coins(1 + Math.floor(chance(x * 7 + this.stop.row * 31, y * 13, this.run.seed.length + 3) * 3));
+    this.save();
+  }
+
+  // Does this do anything, right now? If it does it shines, it has a word on
+  // the button, and touching it works. If it doesn't, it's scenery.
+  uses(o) {
+    if (o.off) return false;
+    switch (o.name) {
+      case "chest": case "hum-chest": return !o.open;
+      case "torch": case "lever": case "mirror": case "stall": case "crate": case "barrel": case "pot": case "tray": case "paperbird": case "shell": return true;
+      case "torch-stand": return !o.lit && !!this.run.torch;
+      case "candle": return !!this.place.glim;
+      case "lamp": return !o.lit && o.town !== "wick";
+      case "shed": return !this.w.flags.bag;
+      case "plate": return !!this.w.flags.roll && !this.w.flags.bird;
+      case "bench": case "steps": case "gatehouse": return !!o.sit && !this.w.flags[`sat${this.stop.id}`];
+      case "table": return !!o.soup && !o.used;
+      default: return false;
     }
-    if (how.drops && n === 1) {
-      if (how.drops === "apple" && luck < 0.45) { this.heal(2); tell(); } else if (how.drops === "coin" && luck < 0.5) { this.coins(1); tell(); } else if (how.drops === "coconut") { this.noise("land"); this.shake = 4; tell(); } else if (how.drops === "bird" && luck < 0.5) { this.noise("bird"); for (let i = 0; i < 3; i += 1) this.sparks.push({ x: x * T + 6, y: y * T - 14, vx: 0.7 + i * 0.3, vy: -1 - i * 0.2, g: 0, life: 70, c: "#fbf3df", big: true }); tell(); } else if (how.drops === "needle" && luck < 0.3) { this.coins(5); tell(); }
-      return;
-    }
-    if (!how.breaks && !how.drops) tell();
+  }
+
+  // People with something for you, and not only something to say.
+  wants(o) {
+    const f = this.w.flags;
+    if (this.stop.type === "home") return (o.who === "baker" && !f.roll) || (o.who === "pip" && !f.map && !!f.bird) || (o.who === "smith" && !f.bag);
+    if (o.who === "owl") return !o.done;
+    if (o.who === "cook" && this.stop.type === "quiet") return !o.fed;
+    if (o.who === "fisher") return !f.fished;
+    return !!o.job && !this.run.torch && !f[`key${this.stop.area}`];
+  }
+
+  // Tell the drawing which ones those are.
+  shine() {
+    const { place: p, hero: h } = this;
+    for (const o of p.things) o.use = this.uses(o) && (o.name !== "candle" || away(o, h) <= 3);
+    for (const o of p.people) o.use = this.wants(o);
+    for (const l of Object.values(p.links)) l.use = !l.shut && !["door", "ladder", "gap", "stairs"].includes(l.name);
   }
 
   // Things that notice you going by.
@@ -1865,21 +1879,21 @@ export class Game {
   act() { const o = this.offer(); if (this.ui.speech && !this.ui.open && this.tick - this.ui.speech.from > 20) this.ui.nextLine(); else if (o) o.fn(); else if (this.cut && this.cut.age > 40 && this.cut.done) this.cut.done(); }
 
   wordFor(o) {
-    const f = this.w.flags;
+    if (!this.uses(o)) return null;
     switch (o.name) {
-      case "chest": return o.open ? null : "open it";
-      case "hum-chest": return o.open ? null : "open it?";
+      case "chest": return "open it";
+      case "hum-chest": return "open it?";
       case "torch": return "take it";
-      case "torch-stand": return o.lit ? null : this.run.torch ? "light it" : "look";
+      case "torch-stand": return "light it";
       case "lever": return "pull it";
       case "candle": return o.lit ? "snuff it" : this.run.torch ? "light it" : null;
-      case "statue": return "look";
       case "mirror": return "turn it";
-      case "lamp": return o.lit ? null : o.town === "wick" ? "look" : "the lamp";
+      case "lamp": return "the lamp";
       case "stall": return "shop";
-      case "shed": return f.bag ? "look" : "pack";
-      case "bench": case "steps": case "gatehouse": return o.sit ? (f[`sat${this.stop.id}`] ? null : "sit down") : o.palace ? "look" : null;
-      case "house": case "bakery": case "bed": case "table": case "window": case "sign": case "well": case "eye": return "look";
+      case "shed": return "pack";
+      case "crate": case "barrel": case "pot": return "smash it";
+      case "bench": case "steps": case "gatehouse": return "sit down";
+      case "table": return "eat it";
       default: return null;
     }
   }
@@ -1891,8 +1905,7 @@ export class Game {
   }
 
   use(o) {
-    const H = S.HOME;
-    const r = this.stream(`lines/${this.stop.id}.${o.x}.${o.y}`);
+    if (!this.uses(o)) return;
     switch (o.name) {
       case "chest": if (!o.open) this.openChest(o); break;
       case "hum-chest": if (!o.open) this.humChest(o); break;
@@ -1901,18 +1914,12 @@ export class Game {
       case "lever": this.place.lever = this.place.lever ? 0 : 1; this.noise("lever"); this.shake = 10; if (this.place.wet) this.noise("splash"); if (!this.quiet) C.noise(this.place, o.x, o.y, 6); this.save(); break;
       case "mirror": this.turn(o); break;
       case "candle": o.lit = !o.lit; this.noise(o.lit ? "wick" : "snuff"); this.puff(o.x, o.y - 1, o.lit ? "#ffd35c" : "#b8b0c8", 6); this.save(); break;
-      case "statue": if (o.coin && !this.w.flags.statue && this.run.coins > 0) { this.w.flags.statue = true; this.coins(-1); this.past.statue = (this.past.statue || 0) + 1; this.keepPast(); this.ui.toast(S.FINDS.statue[0]); } else this.ui.toast(this.past.statue ? S.FINDS.statue[1] : S.FINDS.statue[2]); break;
-      case "eye": this.ui.toast("A stone eye. It's shut. It looks like it wants the sun."); break;
       case "lamp": this.lamp(o); break;
       case "stall": this.shop(o); break;
       case "shed": this.shed(); break;
-      case "bench": case "steps": case "gatehouse": if (o.sit) this.sit(o); else if (o.palace) this.ui.toast(H.palace); break;
-      case "house": this.ui.toast(this.stop.type === "home" ? (o.hers ? H.hers : o.mine ? "Home. You've only just left it." : H.house) : r.pick(S.HOUSE)); this.noise("knock"); break;
-      case "window": if (o.view || o.yard) { const n = this.run.lamps.length; this.ui.toast(o.yard ? "There's a pond in the courtyard, shaped like a foot. You decide that's a coincidence." : n ? `The whole road, down there in the dark. ${n === 1 ? "One light on it." : `${n} lights on it.`}` : "The whole road, down there in the dark. All of it dark."); break; }
-      // falls through
-      case "bakery": case "bed": case "sign": this.ui.toast(H[o.name] || "It's a sign."); break;
-      case "table": if (o.soup && !o.used) { o.used = true; this.ui.toast(S.FINDS.soup.join(" ")); this.heal(10); this.run.coins = Math.max(0, this.run.coins - 1); this.save(); } else this.ui.toast(o.soup ? "An empty bowl, and your coin." : H.table); break;
-      case "well": if (!this.w.flags.penny && this.run.coins > 0) { this.w.flags.penny = true; this.coins(-1); this.noise("splash"); this.ui.toast(H.well); } else this.ui.toast("It's a well. It goes down."); break;
+      case "bench": case "steps": case "gatehouse": this.sit(o); break;
+      case "crate": case "barrel": case "pot": o.off = true; this.smash(o.x, o.y, TOUCH[o.name]); break;
+      case "table": o.used = true; this.ui.toast(S.FINDS.soup.join(" ")); this.heal(10); this.coins(-Math.min(1, this.run.coins)); this.save(); break;
       default:
     }
   }
