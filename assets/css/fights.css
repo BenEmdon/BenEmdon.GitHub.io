@@ -151,6 +151,12 @@
 
 /* ---------- sheets ---------- */
 .lf-sheet { position: absolute; inset: 0; z-index: 20; display: flex; overflow: auto; background: #141040 var(--k-veil) 0 0 / calc(var(--d) * 2) calc(var(--d) * 2); image-rendering: pixelated; animation: lf-in 0.16s both; }
+.lf-gameover { position: absolute; inset: 0; z-index: 50; display: flex; background: #0a0818; animation: lf-in 0.3s both; }
+.lf-gameover.is-going { opacity: 0; transition: opacity 0.18s; }
+.lf-gameover div { margin: auto; }
+.lf-gameover p { display: flex; justify-content: center; margin: 0 0 calc(var(--d) * 6); }
+.lf-gameover b { font: calc(var(--d) * 36)/calc(var(--d) * 36) "Dawnspire Big", monospace; letter-spacing: 0; margin: 0 calc(var(--d) * 1); color: var(--sun); text-shadow: 0 calc(var(--d) * 2) 0 #c2473f, 0 calc(var(--d) * 4) 0 #4a1a3c; animation: lf-land 0.16s calc(0.42s + var(--i) * 0.11s) steps(4) both; }
+@keyframes lf-land { from { transform: translateY(calc(var(--d) * -60)); opacity: 0; } 1% { opacity: 1; } to { transform: none; opacity: 1; } }
 .lf-log { z-index: 60; }
 .lf-log__text { display: block; width: 100%; height: calc(var(--d) * 150); margin: 0 auto calc(var(--d) * 4); padding: calc(var(--d) * 3); resize: none; font: 13px/1.35 ui-monospace, Menlo, monospace; color: #2a2148; user-select: text; -webkit-user-select: text; touch-action: auto; }
 .lf-sheet.is-going { animation: lf-out 0.16s both; }

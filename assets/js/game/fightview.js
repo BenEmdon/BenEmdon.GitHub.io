@@ -189,7 +189,7 @@ export class FightView {
     const tint = HOUR[s.under ? "under" : s.hour];
     if (tint) { ctx.fillStyle = tint; ctx.fillRect(-8, -8, w + 16, h + 16); }
     if (s.weather === "rain") { ctx.fillStyle = "rgba(28,40,84,.24)"; ctx.fillRect(-8, -8, w + 16, h + 16); this.fall(tick, 0.55, at); }
-    if (s.weather === "fog") for (let n = 0; n < 4; n += 1) this.bank(tick * (0.1 + n * 0.05) + n * 90, at.floor - 30 + n * 26, n % 2 ? 0.2 : 0.28);
+    if (s.weather === "fog") { ctx.fillStyle = "rgba(206,214,230,.3)"; ctx.fillRect(-8, -8, w + 16, h + 16); for (let n = 0; n < 5; n += 1) this.bank(tick * (0.1 + n * 0.05) + n * 90, at.floor - 60 + n * 28, n % 2 ? 0.3 : 0.42); }
   }
 
   front(m, tick, at) {
@@ -199,7 +199,7 @@ export class FightView {
     if (s.weather === "rain") this.fall(tick + 40, 1, at);
     if (s.weather === "snow") for (let n = 0; n < w / 5; n += 1) { const v = 0.35 + ((n * 7) % 10) / 14; this.rect((((n * 53 + tick * v * 0.4 + Math.sin(tick / 30 + n) * 6) % w) + w) % w, (n * 37 + tick * v) % h, v > 0.8 ? 2 : 1, v > 0.8 ? 2 : 1, "bone4"); }
     if (s.weather === "wind") for (let n = 0; n < w / 9; n += 1) { const v = 3 + ((n * 7) % 10) / 4; this.rect(((n * 61 + tick * v) % (w + 20)) - 10, ((n * 43) % h) + Math.sin(tick / 9 + n) * 3, 3 + (n % 4), 1, m.area === "desert" ? "floor4" : "bone4"); }
-    if (s.weather === "fog") this.bank(tick * 0.3, h - 26, 0.22);
+    if (s.weather === "fog") { this.bank(tick * 0.3, h - 26, 0.34); this.bank(300 - tick * 0.2, at.floor + 6, 0.2); };
   }
 
   // Rain, in slanted strokes, and where it lands.
@@ -219,7 +219,7 @@ export class FightView {
   bank(x0, y, a) {
     const { ctx, w } = this;
     ctx.fillStyle = `rgba(214,222,236,${a})`;
-    for (let x = -8; x < w + 8; x += 2) { const t = 9 + Math.sin((x + x0) / 26) * 6 + Math.sin((x - x0) / 11) * 3; for (let j = -Math.round(t); j < t; j += 2) if ((x / 2 + j / 2) % 2 === 0 || Math.abs(j) < t - 5) ctx.fillRect(x, Math.round(y + j), 2, 2); }
+    for (let x = -8; x < w + 8; x += 2) { const t = 13 + Math.sin((x + x0) / 31) * 8 + Math.sin((x - x0) / 13) * 4; for (let j = -Math.round(t); j < t; j += 2) if ((x / 2 + j / 2) % 2 === 0 || Math.abs(j) < t - 5) ctx.fillRect(x, Math.round(y + j), 2, 2); }
   }
 
   tide(m, tick, at) {

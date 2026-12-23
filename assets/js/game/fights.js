@@ -489,6 +489,7 @@ async function wheel(list, i, run) {
 }
 
 export const { forgetAll } = K;
+export const nameOf = (id) => (FOES[id] ? FOES[id].name : id);
 
 /* ---------- after a run ---------- */
 
@@ -533,16 +534,25 @@ export async function fillBar(root, won) {
   }
 }
 
-/* ---------- before you set off ---------- */
-
-export async function pickMode() {
-  const m = [["easy", "Easy", "For the story. Fewer of them, simpler tricks, more rest, and somebody catches you the first time you fall. No curses.", "Most people get there."], ["normal", "Normal", "The real road. They come in twos and threes, they hide, they curse you, and falling has a price.", "About one in five gets there."]];
-  const s = sheet("lf-start", `<h2>How hard is the road?</h2><div class="lf-row">${m.map(([id, n, t, u], i) => `<button type="button" class="k-box k-cream lf-choice" data-mode="${id}" ${i ? "" : "data-first"}><b>${n}</b><span>${t}</span><em>${u}</em></button>`).join("")}</div>`);
-  const b = await choice(s, "mode");
-  noise("yes");
-  await close(s);
-  return b.dataset.mode;
+// The words everybody knows. A beat of dark, then the letters land, and it stays till you've had time
+// to believe it. A tap moves it along. Falling anywhere but in a fight wants this too.
+export function gameOver() {
+  tell("scene", null);
+  tell("jingle", "gameover");
+  const s = el("div", "lf-gameover", `<div role="alert" aria-label="Game over">${["GAME", "OVER"].map((w, r) => `<p aria-hidden="true">${[...w].map((c, i) => `<b style="--i:${r * 4 + i}">${c}</b>`).join("")}</p>`).join("")}</div>`);
+  (host || document.body).append(s);
+  for (let i = 0; i < 8; i += 1) setTimeout(() => { if (s.isConnected) noise("clang"); }, still() ? 0 : 420 + i * 110);
+  return new Promise((done) => {
+    const born = performance.now();
+    const go = () => { clearTimeout(t); window.removeEventListener("keydown", tap); s.classList.add("is-going"); setTimeout(() => { s.remove(); }, 200); done(); };
+    const tap = (e) => { e.stopPropagation(); if (performance.now() - born > 700) go(); };
+    const t = setTimeout(go, 3600);
+    s.addEventListener("pointerdown", tap);
+    window.addEventListener("keydown", tap);
+  });
 }
+
+/* ---------- before you set off ---------- */
 
 // Pass the run's seed and there are three to choose from. Without one, all seven.
 export async function pickBag(seed) {
@@ -627,7 +637,7 @@ class Screen {
     this.bind();
     void him;
     if (how === "behind") this.say("You got the jump on them.", "1 more energy and 2 more cards.");
-    else if (how === "ambush") this.say("It was hiding.", "1 less energy, 2 fewer cards.");
+    else if (how === "ambush") this.say("It was hiding.", "1 less energy and 1 less card.");
     else if (boss) { this.say(FOES[boss].name); voice(boss, "g"); }
     let last = performance.now();
     let owed = 0;
@@ -1127,8 +1137,14 @@ class Screen {
       case "doubt": case "butter": noise("no"); this.pop(me, e.type === "doubt" ? "Second thoughts: 1 less energy" : `Dropped ${K.CARDS[e.id].name}`, "is-bad"); return 18;
       case "blessed": case "cleanse": noise("cleanse"); this.spray(me.x, me.mid, 40, ["glow4", "bone4"], { speed: 1.4, up: 1, g: -0.02, life: 44 }); return 18;
       case "breath": noise("heal"); float(me, `+${e.n}`, "leaf3"); this.say("A deep breath first", `${e.n} HP back. You'll want it.`); return 50;
-      case "caught": case "again": m.white = 16; m.whiteKey = "gold4"; noise("caught"); this.say(e.type === "caught" ? "Somebody catches you" : "The spare wick", e.type === "caught" ? "Up you get. Just the once, mind." : "Half your HP, and it's used up."); return 70;
-      case "bargain": m.dark = 0.8; noise("bargain"); this.say("\"Not yet,\" says something", "15 HP, and two curses. You don't remember agreeing."); return 84;
+      case "again": m.white = 16; m.whiteKey = "gold4"; noise("caught"); this.say("The spare wick", "Half your HP, and it's used up."); return 70;
+      // Story mode: down you go, the whole thing, and then up again.
+      case "nevermind": {
+        const tune = sound && sound.name;
+        mine("fall"); m.anim.keep = true; noise("out");
+        gameOver().then(() => { if (this.gone) return; if (tune) tell("scene", tune); if (!this.boss) tell("heat", 1); mine("win"); m.white = 14; m.whiteKey = "gold4"; noise("caught"); this.said = null; this.say("\"Never mind!\""); this.hold = 46; });
+        return 1e6;
+      }
       case "again-turn": noise("prize"); this.say("Second breakfast", "Go again."); return 34;
       case "town": noise("townlamp"); shake(8); this.say(TOWNS[e.id] || "Somebody's here", e.attack ? "They throw everything they've got." : "They hold the roof."); return 60;
       case "run": noise("jump"); return 10;
@@ -1411,6 +1427,7 @@ export async function start(a, b) {
     const owed = FX.count(run, f.foes.map((o) => o.id));
     if (owed) { await note("That's the promise kept", FX.says(owed, run), "Collect"); await does(run, owed, { name: `bounty${name}` }); }
   }
+  if (result === "lost") { run.fell = f.foes.filter((o) => o.hp > 0).map((o) => o.id); await gameOver(); }
   ui.end();
   ui = null;
   return { result, foes: list, seen: [...new Set(f.foes.map((o) => o.id))] };

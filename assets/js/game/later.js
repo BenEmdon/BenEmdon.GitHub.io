@@ -43,9 +43,9 @@ export const levelOf = (sort, id) => AT.get(`${sort}/${id}`) || 1;
 export const open = (sort, id, level) => level === undefined || level === null || levelOf(sort, id) <= level;
 export const only = (sort, list, level) => { const some = list.filter((id) => open(sort, id, level)); return some.length ? some : list; };
 
-export const codeOf = ({ word, mode = "normal", level = TOP }) => `${word}-${mode[0]}${level}`;
+export const codeOf = ({ word, mode = "normal", level = TOP }) => `${word}-${mode === "story" ? "s" : "n"}${level}`;
 export function readCode(text) {
   const said = String(text || "").trim().toLowerCase();
-  const m = said.match(/^(.+)-([en])(\d{1,2})$/);
-  return m ? { word: m[1], mode: m[2] === "e" ? "easy" : "normal", level: Math.max(1, Math.min(TOP, Number(m[3]))) } : { word: said };
+  const m = said.match(/^(.+)-([ens])(\d{1,2})$/);
+  return m ? { word: m[1], mode: m[2] === "n" ? "normal" : "story", level: Math.max(1, Math.min(TOP, Number(m[3]))) } : { word: said };
 }

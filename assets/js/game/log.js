@@ -61,7 +61,7 @@ export const begin = safe((r, { version = VERSION } = {}) => {
   // Picking a deck a moment after the start is still the same run.
   if (b.now && b.now.lines.length) { b.old.unshift(b.now); b.old.length = Math.min(b.old.length, OLD); }
   run = r;
-  b.now = { head: `v${version} ${r.seed} ${r.mode}, ${r.who === "him" ? "him" : "her"}, ${r.bag}, level ${r.level || "all"}`, at: Date.now(), lines: [] };
+  b.now = { head: `v${version} ${r.seed} ${r.mode === "story" ? "STORY MODE" : "normal"}, ${r.who === "him" ? "him" : "her"}, ${r.bag}, level ${r.level || "all"}`, at: Date.now(), lines: [] };
   put(`START ${b.now.head}`);
   put(`HP ${r.hp}/${r.max}, ${r.coins} coins, ${deckOf(r)}${keepsOf(r)}`);
 });
@@ -75,7 +75,7 @@ export const end = safe((how) => {
   const b = book();
   if (!b.now || b.now.over) return;
   if (run) put(`${deckOf(run)}${keepsOf(run)}`);
-  put(`END ${how}, ${mins(run)} min, HP ${run ? `${run.hp}/${run.max}` : "?"}`);
+  put(`END ${how}, ${mins(run)} min,${run && run.falls ? ` fell ${run.falls} times,` : ""} HP ${run ? `${run.hp}/${run.max}` : "?"}`);
   b.now.over = true;
   keep();
 });
@@ -151,7 +151,8 @@ export const events = safe((list, f) => {
       case "fetch": last(` finds ${card(e.card || e.id)}`); break;
       case "rage": F.bits.push(`${who(e.uid)} RAGES`); break;
       case "note": F.bits.push(e.text); break;
-      case "caught": case "bargain": case "again": F.bits.push("YOU FELL, and got back up"); break;
+      case "again": F.bits.push("YOU FELL, spare wick"); break;
+      case "nevermind": F.bits.push(`YOU FELL (${e.n}), never mind`); break;
       case "torch": F.bits.push("torch"); break;
       case "won": flush(); put(`  WON in ${f.turn} turns, HP ${f.run.hp} (${f.run.hp - F.from}), ${F.played} cards`); break;
       case "lost": flush(); put(`  LOST in ${f.turn} turns to ${f.foes.filter((o) => o.hp > 0).map((o) => `${foe(o.id)} ${o.hp}/${o.max}`).join(" + ")}`); break;
