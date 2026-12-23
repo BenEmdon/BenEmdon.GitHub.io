@@ -202,8 +202,11 @@ export const under = (gap = 3, { least = 1, rests = 0 } = {}) => (room) => ({
   }),
 });
 
-// Whatever the tune does, somewhere else.
-export const same = (up = 0) => (room) => ({ steps: room.steps, notes: room.lead.map((l) => ({ ...l, midi: l.midi + up })) });
+// Whatever the tune does, somewhere else. Nobody's sent up where it whistles.
+export const same = (up = 0) => (room) => {
+  const by = up > 0 && Math.max(...room.lead.map((l) => l.midi + up)) > 94 ? up - 12 : up;
+  return { steps: room.steps, notes: room.lead.map((l) => ({ ...l, midi: l.midi + by })) };
+};
 
 // A slow line of its own through the thirds and sevenths.
 export const thread = (lo, hi) => (room) => {
@@ -396,22 +399,25 @@ export const jingle = ({ form, ...about }) => { const t = take({ ...about, form,
 // A place has its tune in the simple way, and two more for when a monster's
 // about: near, and very near. That's all, however busy it gets. A fight has
 // two, and grows from one into the other when it matters.
-export function song({ simple, few, full, near, close, dark, ...about }) {
-  if (!simple) return { ...about, ...both(about, few, full) };
+export function song({ simple, few, full, all, near, close, dark, ...about }) {
+  if (!simple) return { ...about, ...both(about, few, full, all) };
   if (dark) ({ near, close } = shadow(simple, dark));
   const takes = [take({ ...about, form: simple, level: about.whole ? LEVEL : about.step ? 1 : 0.8 })];
   if (near) takes.push(take({ ...about, form: near, level: 1, cap: dark ? CAP : 9 }), take({ ...about, form: close, level: 1.35 }));
   return { ...takes[0], takes };
 }
 // The two sizes of a fight from one list: `band` is who starts it, and
-// `more` is who else turns up when it matters.
+// `more` is who else turns up when it matters. `most` is everybody, for
+// the one fight that has a third stage.
 export const sizes = (form) => {
-  const few = form.map(({ more, ...sec }) => sec);
-  const full = form.map(({ more, ...sec }) => ({ ...sec, band: { ...sec.band, ...more } }));
-  return { few, full };
+  const few = form.map(({ more, most, ...sec }) => sec);
+  const full = form.map(({ more, most, ...sec }) => ({ ...sec, band: { ...sec.band, ...more } }));
+  if (!form.some((sec) => sec.most)) return { few, full };
+  return { few, full, all: form.map(({ more, most, ...sec }) => ({ ...sec, band: { ...sec.band, ...more, ...most } })) };
 };
-const both = (about, few, full) => {
+const both = (about, few, full, all) => {
   const takes = [take({ ...about, form: few, level: 1.1 }), take({ ...about, form: full, level: LEVEL })];
+  if (all) takes.push(take({ ...about, form: all, level: 1.7 }));
   return { ...takes[1], takes, grows: true };
 };
 

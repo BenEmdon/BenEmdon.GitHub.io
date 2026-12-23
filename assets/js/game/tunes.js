@@ -1,7 +1,7 @@
 /*
   The Long Road to Dawnspire: the music.
 
-  Twenty-four tunes. One is Greensleeves, which has been everybody's since
+  Forty-odd tunes. One is Greensleeves, which has been everybody's since
   about 1580. The rest are new.
 
   The tunes follow the rules that ones people can hum tend to: one short
@@ -29,7 +29,8 @@
 
 import { song, shelf, play, pad, bass, under, same, thread, answer, beat, bend, jingle, tuneSteps, calm, ease, softly } from "./score.js?v=k3";
 import { DRAFTS } from "./drafts.js?v=k3";
-import { landlord, undertow, becalyn, cured, pondman, over } from "./boss-tunes.js?v=k3";
+import { landlord, undertow, tangle, pondman, asker, twokings, strawking, mill, captain, bookwyrm, cellarmother, warden, wizard, becalyn, cured, grows, over } from "./boss-tunes.js?v=k3";
+import { templesea, templewood, templesand, templefield } from "./temple-tunes.js?v=k3";
 
 export { tuneSteps };
 
@@ -804,6 +805,26 @@ const cave = () => {
   });
 };
 
+/* ================ the lamp's lit ================
+   Home's own tune, with everybody playing it, because that's what you can
+   see from up there. Once through. */
+
+const lit = () => {
+  const ROLL = play(["0/1 1/1 2/1 3/1 4/1 3/1 2/1 1/1 0/1 1/1 2/1 3/1 4/1 3/1 2/1 1/1"], {}, { lo: 52, hi: 70, n: 4 });
+  const LEFT = { lo: 36, hi: 50 };
+  const STRIDE = bass(["R/4 R/4 V/4 w/4"], { "-1": "R/8 V/4 R/4" }, LEFT);
+  const KIT = ["b---n---b-b-n---", "h-h-h-h-h-h-h-h-"];
+  const LAST = "a5/3 g/1 f#/2 d/2 f#/2 g/2 a/4 | b/6 a/2 g/4 b/4 | a/4 b/2 a/4 g/2 f#/4 | e/3 f#/1 e/4 a/8 | d6/16 | -/16";
+  return song({
+    name: "All the Way Home", where: "The tower, lit", by: "New", tempo: 120, bar: 16, mode: "D E F# G A B C#", hall: 1.45, once: true, settled: true, whole: true,
+    simple: [
+      { chords: "Bm7 G A7sus4 A7", band: { strings: [10, "d5/8 f#/8 | g/8 b/8 | a/8 d6/8 | c#/6 b5/2 a/8"], choir: [6, pad(57, 72)], harp: [8, ROLL], low: [9, bass(["R/16"], {}, LEFT)], drum: [5, beat("b---------------", { 3: "b-------b-------", 4: "b---b---rrrrrrrr" })] } },
+      { chords: TOWN_C, band: { strings: [11, TOWN], ocarina: [9, same(0)], horn: [8, pad(50, 66)], cello: [7, thread(50, 62)], harp: [7, ROLL], low: [9, STRIDE], drum: [6, beat(KIT, { 1: ["z---n---b-b-n---", KIT[1]], 4: "b---n---b-n-nnnn", 8: "b---n---q-q-QQQQ" })] } },
+      { up: 2, chords: "D,D/F# G D/A,Bm7 Em7,A7 D D", band: { strings: [11, LAST], ocarina: [9, same(0)], flute: [7, same(12)], horn: [9, same(-12)], choir: [7, pad(57, 74)], cello: [8, thread(50, 62)], harp: [7, play(["0/1 1/1 2/1 3/1 4/1 3/1 2/1 1/1 0/1 1/1 2/1 3/1 4/1 3/1 2/1 1/1"], { 5: "0/2 1/2 2/2 3/2 4/8", 6: "-/16" }, { lo: 52, hi: 70, n: 4 })], low: [10, bass(["R/4 R/4 V/4 w/4"], { 5: "R/16", 6: "-/16" }, LEFT)], drum: [7, beat(KIT, { 1: ["z---n---b-b-n---", KIT[1]], 4: "b-n-b-n-rrrrrrrr", 5: "z---------------", 6: "----------------" })] } },
+    ],
+  });
+};
+
 /* ================ short ones, played over the top ================ */
 
 // You found a torch. It's on fire. That's the good part.
@@ -840,9 +861,9 @@ const carried = () => jingle({
   form: [{ chords: "Eb Cm7 Abadd9 Ebadd9", band: { piano: [10, "g4/12 eb/4 | bb4/16 | ab4/8 c5/4 bb4/4 | g/16"], strings: [6, pad(55, 72)], cello: [7, thread(48, 60)], bass: [6, bass(["R/16"])], tower: [4, BELL] } }],
 });
 
-export const TUNES = shelf({ title, story, kingdom, town, seaside, desert, forest, field, meadow, fight, grounds, halls, cellars, tower, duel, boss, landlord, undertow, umber, becalyn, pondman, cured, camp, roof, won, cave, rest, gone, ...DRAFTS });
+export const TUNES = shelf({ title, story, kingdom, town, seaside, desert, forest, field, meadow, fight, grounds, halls, cellars, tower, duel, boss, landlord, undertow, tangle, pondman, asker, twokings, strawking, mill, captain, bookwyrm, cellarmother, umber, warden, wizard, lit, becalyn, cured, templesea, templewood, templesand, templefield, camp, roof, won, cave, rest, gone, ...DRAFTS });
 
 // These don't go round. They play once, over whatever's on.
-export const JINGLES = shelf({ torch, find, lamp, cheer, carried, over });
+export const JINGLES = shelf({ torch, find, lamp, cheer, carried, grows, over });
 
 export const TUNE_IDS = Object.keys(TUNES);
