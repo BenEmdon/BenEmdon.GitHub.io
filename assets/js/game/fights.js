@@ -14,9 +14,11 @@ import * as K from "./cards.js?v=k3";
 import * as L from "./loot.js?v=k3";
 import { MODES, canPost, needs, waiting, bagsFor } from "./run.js?v=k3";
 import { FOES } from "./foes.js?v=k3";
+import * as FX from "./effects.js?v=k3";
+import { found } from "./levels.js?v=k3";
 import { FightView, layout, enough, hue } from "./fightview.js?v=k3";
-import { loadLook, want, picture, long, portrait } from "./figures.js?v=k3";
-import { kit, count, kick, Lean, tips, frame, sign } from "./kit.js?v=k3";
+import { loadLook, want, picture, long, portrait, somebody, load } from "./figures.js?v=k3";
+import { kit, count, kick, Lean, tips, frame, sign, PAINT } from "./kit.js?v=k3";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const el = (tag, cls = "", html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
@@ -44,7 +46,7 @@ function hang() {
   e.className = "lf-pics";
   e.textContent = fresh.splice(0).map((id) => {
     if (id.startsWith("frame:")) { const [, k, t, n] = id.split(":"); return `.${frameClass(k, t, n)}{border-image:${frame(k, t, Number(n))} 80 fill / calc(var(--d) * 10) stretch}`; }
-    const c = id.startsWith("wee:") ? portrait({ kind: "foe", id: id.slice(4) }, 84, 66) : id.startsWith("foe:") ? portrait({ kind: "foe", id: id.slice(4) }, 120, 120) : id.startsWith("hero:") ? portrait({ kind: "hero", id: "hero", who: id.slice(5) }, 100, 124) : id.startsWith("kit:") ? sign(id.slice(4)) : picture(id);
+    const c = id.startsWith("wee:") ? portrait({ kind: "foe", id: id.slice(4) }, 84, 66) : id.startsWith("foe:") ? portrait({ kind: "foe", id: id.slice(4) }, 120, 120) : id.startsWith("hero:") ? portrait({ kind: "hero", id: "hero", who: id.slice(5) }, 100, 124) : id.startsWith("kit:") ? sign(id.slice(4)) : id.startsWith("face:") ? somebody(id.slice(5)) : picture(id);
     return `.p-${id.replace(/[^a-z0-9]/gi, "-")}{--w:${c.width};--h:${c.height};background-image:url(${c.toDataURL("image/png")})}`;
   }).join("\n");
   document.head.append(e);
@@ -291,30 +293,171 @@ export function stock(run, kind = "cards", name = `shop${run.step}`) {
   if (kind === "keeps") return L.keeps(run, name, 1).map((id) => ({ kind, id, name: K.KEEPS[id].name, text: K.KEEPS[id].text, price: 70 }));
   return L.cards(run, name, 5, 0.12).map((c) => ({ kind: "cards", ...c, name: K.nameOf(c), text: K.textOf(c), price: price(c) }));
 }
+const priceKeep = (id) => L.PRICE[K.KEEPS[id].tier > 1 ? "special" : "keep"];
 const price = (c) => L.PRICE.card + (K.CARDS[c.id].rare === 3 ? 30 : K.CARDS[c.id].rare === 2 ? 10 : 0);
 
-// Five cards at 45, one posting at 40. What you've seen stays on the shelf.
+// Four cards, two keepsakes that cost a lot, and somebody who'll take a card
+// off your hands. What's on the shelf stays there till you come back.
 export async function shop(run, { name = `shop${run.step}`, who = "Take your time. It's all yesterday's.", extra = false } = {}) {
-  const stock = L.cards(run, name, extra ? 6 : 5, 0.12);
-  const gone = new Set((run.sold && run.sold[name]) || []); // what you've bought stays bought
+  const shelf = (run.shelf ||= {})[name] ||= [...L.cards(run, name, extra ? 5 : 4, 0.12), ...[1, 2].flatMap((tier) => L.keeps(run, `${name}/keep${tier}`, tier, 1)).map((keep) => ({ keep }))];
+  const cost = (o) => (o.keep ? priceKeep(o.keep) : price(o));
   for (;;) {
-    const s = sheet("lf-shop", `<h2>${esc(who)}</h2><p>You have <b>${run.coins}</b> coins.</p><div class="lf-row lf-row--wrap">${stock.map((c, i) => (gone.has(i) ? '<div class="lf-card lf-card--gone k-night">sold</div>' : cardHtml(c, { attrs: `data-buy="${i}" ${run.coins < price(c) ? "disabled" : ""}`, foot: `<span class="lf-card__price k-tag k-sun">${price(c)}</span>` }))).join("")}</div>
-      <div class="lf-foot"><button type="button" class="lf-btn" data-buy="post" ${run.coins < L.PRICE.post ? "disabled" : ""}>Post a card home (${L.PRICE.post})</button><button type="button" class="lf-btn lf-btn--quiet" data-buy="bag">Your deck</button><button type="button" class="lf-btn lf-btn--go" data-buy="no" data-out>That's all</button></div>`);
+    const post$ = L.postPrice(run);
+    const goods = (o, i) => {
+      if (o.sold) return '<div class="lf-card lf-card--gone k-night">sold</div>';
+      const attrs = `data-buy="${i}" ${run.coins < cost(o) ? "disabled" : ""}`;
+      const tag = `<span class="lf-card__price k-tag k-sun">${cost(o)}</span>`;
+      if (!o.keep) return cardHtml(o, { attrs, foot: tag });
+      const k = K.KEEPS[o.keep];
+      return `<button type="button" class="lf-card lf-ware k-box k-cream" ${attrs}>${pic(`keep:${k.icon}`)}<b>${esc(k.name)}</b><span>${esc(k.text)}</span>${tag}</button>`;
+    };
+    const s = sheet("lf-shop", `<h2>${esc(who)}</h2><p>You have <b>${run.coins}</b> coins.</p><div class="lf-row lf-row--wrap">${shelf.map(goods).join("")}</div>
+      <div class="lf-foot"><button type="button" class="lf-btn" data-buy="post" ${run.coins < post$ || !FX.cutable(run).length ? "disabled" : ""}>Be rid of a card (${post$})</button><button type="button" class="lf-btn lf-btn--quiet" data-buy="bag">Your deck</button><button type="button" class="lf-btn lf-btn--go" data-buy="no" data-out>That's all</button></div>`);
     const b = await choice(s, "buy");
     const what = b.dataset.buy;
     if (what === "no") { await close(s); return; }
     if (what === "bag") { await bag(run); s.remove(); continue; }
-    if (what === "post") { s.remove(); if (await post(run)) { run.coins -= L.PRICE.post; noise("coins", 3); } continue; }
-    const c = stock[Number(what)];
-    run.coins -= price(c);
-    gone.add(Number(what));
-    (run.sold ||= {})[name] = [...gone];
-    L.put(run, c);
+    if (what === "post") { s.remove(); if (await post(run)) { run.coins -= post$; run.posted = (run.posted || 0) + 1; noise("coins", 3); } continue; }
+    const o = shelf[Number(what)];
+    run.coins -= cost(o);
+    o.sold = true;
+    if (o.keep) L.takeKeep(run, o.keep); else L.put(run, o);
     b.classList.add("is-posted");
     noise("buy");
+    if (o.keep) noise("take", 3);
     await wait(420);
     s.remove();
   }
+}
+
+/* ---------- somebody offers you something ---------- */
+
+async function note(title, text, go = "All right", more = "") {
+  const s = sheet("lf-told", `<h2>${esc(title)}</h2>${more}${text ? `<p>${esc(text)}</p>` : ""}<div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-shut data-first>${esc(go)}</button></div>`);
+  await choice(s, "shut");
+  await close(s);
+}
+export const { can, says, bounty } = FX;
+
+// Two or three things you could do about it. What each costs and gives is
+// written underneath, unless it's one you find out by trying.
+export async function event(run, { who = null, words = "", choices }, { name = "event" } = {}) {
+  if (typeof who === "string") await load([who]);
+  const face = who ? `<span class="lf-event__who">${typeof who === "string" ? pic(`face:${who}`) : ""}</span>` : "";
+  const s = sheet("lf-event", `${face}<p class="lf-event__words">${esc(Array.isArray(words) ? words.join(" ") : words)}</p><div class="lf-event__list">${choices.map((c, i) => {
+    const ok = FX.can(run, c.does || []);
+    const what = c.hide ? "?" : FX.says(c.does || [], run);
+    return `<button type="button" class="lf-offer k-box k-cream" data-say="${i}" ${ok ? "" : "disabled"} ${i ? "" : "data-first"}><b>${esc(c.say)}</b>${what ? `<span>${esc(what)}</span>` : ""}</button>`;
+  }).join("")}</div>`);
+  if (who && typeof who !== "string") s.querySelector(".lf-event__who").append(who);
+  const b = await choice(s, "say");
+  const i = Number(b.dataset.say);
+  noise("yes");
+  b.classList.add("is-chosen");
+  s.classList.add("is-took");
+  await wait(260);
+  await close(s);
+  const c = choices[i];
+  const told = await does(run, c.does || [], { name: `${name}/${i}`, hidden: !!c.hide });
+  if (told === "lost") return "lost";
+  if (c.after) await note(c.say, c.after);
+  return i;
+}
+
+// Makes it all happen, one thing at a time. "lost" if there was a fight in it and it went badly.
+export async function does(run, list, { name = "does", hidden = false } = {}) {
+  const got = []; // small things, told together at the end
+  const tellAll = async () => { if (got.length) { const l = got.splice(0); const s = sheet("lf-won", `<ul>${l.map((t, i) => `<li style="--i:${i}">${t}</li>`).join("")}</ul><div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-shut data-first>Go on</button></div>`); await choice(s, "shut"); await close(s); } };
+  let k = 0;
+  for (const e of FX.inOrder(list)) {
+    const at = `${name}.${(k += 1)}`;
+    const rng = L.stream(run, `event/${at}`);
+    const r = FX.quietly(run, e, rng);
+    if (r) {
+      if (r.coins) { noise("coins", 4); got.push(`${pic("mini:coin")}${r.coins > 0 ? "+" : "-"}${Math.abs(r.coins)} coins`); }
+      if (r.hp || r.max) { noise(r.hp < 0 ? "ouch" : "heal"); got.push(`${pic(r.hp > 0 ? "small:heal" : "kit:heart")}${r.hp ? `${r.hp > 0 ? "+" : "-"}${Math.abs(r.hp)} HP` : `${Math.abs(r.max)} ${r.max > 0 ? "more" : "less"} HP for good`}`); }
+      if (r.got) { noise("take", K.CARDS[r.got].rare); got.push(cardHtml({ id: r.got }, { tag: "div" })); }
+      if (r.lost) { noise("snip"); got.push(`${esc(K.nameOf(r.was))} is gone`); }
+      if (r.bettered) { noise("anvil"); got.push(cardHtml(r.bettered, { tag: "div" })); }
+      if (r.cursed) { noise("curse"); for (const id of r.cursed) got.push(cardHtml({ id }, { tag: "div" })); }
+      if (r.bounty || r.steer || r.next) { noise("yes"); got.push(esc(FX.says([e], run))); }
+      continue;
+    }
+    await tellAll();
+    if (e.card) { const l = FX.threeOf(run, rng, e.card, e.rare); if (l && l.length) await pickOne(run, l, { title: "Take one card" }); else await offer(run, { name: at }); }
+    if (e.cut) for (let i = 0; i < e.cut; i += 1) await post(run);
+    if (e.better) for (let i = 0; i < e.better; i += 1) await better(run);
+    if (e.copy) await pickFrom(run, run.deck.filter((c) => !["curse", "junk"].includes(K.CARDS[c.id].kind)), { title: "Which one, twice?", line: "", none: "Nothing worth having twice.", act: async (c) => { L.put(run, c); noise("take", K.CARDS[c.id].rare); await wait(400); } });
+    if (e.swap) await pickFrom(run, FX.cutable(run).filter((c) => !["curse", "junk"].includes(K.CARDS[c.id].kind)), { title: "Swap which one?", line: "You'll get a lucky one, just as rare.", none: "You'd better hang on to what you've got.", act: async (c) => { const id = FX.lucky(run, rng, "any", Math.min(3, K.CARDS[c.id].rare)); run.deck.splice(run.deck.indexOf(c), 1); L.put(run, { id }); got.push(cardHtml({ id }, { tag: "div" })); noise("snip"); await wait(300); } });
+    if (e.keep) await keep(run, { tier: e.keep, name: at });
+    if (e.lose === "keep") await lose(run);
+    if (e.wheel) { const i = await wheel(e.wheel, FX.spin(rng, e.wheel), run); const [, ...what] = e.wheel[i]; if (await does(run, what, { name: `${at}w`, hidden }) === "lost") return "lost"; }
+    if (e.fight) { const { result } = await start({ run, foes: e.fight, hard: !!e.hard, prize: false, name: at }); if (result !== "won") return "lost"; if (e.pays) await does(run, e.pays, { name: `${at}f` }); }
+  }
+  await tellAll();
+  return got;
+}
+
+// Give one up. Somebody else wants it more, apparently.
+async function lose(run) {
+  const s = sheet("lf-pick lf-pick--keep", `<h2>Which one goes?</h2><div class="lf-row">${run.keeps.map((id) => `<button type="button" class="k-box k-cream lf-keep lf-keep--pick" data-take="${id}">${pic(`keep:${K.KEEPS[id].icon}`)}<b>${esc(K.KEEPS[id].name)}</b><span>${esc(K.KEEPS[id].text)}</span></button>`).join("")}</div>`);
+  const b = await choice(s, "take");
+  L.dropKeep(run, b.dataset.take);
+  noise("snip");
+  await close(s);
+}
+
+// Round it goes. Which one was settled before it started, by the seed.
+const WEDGE = ["sun", "cobalt", "coral", "mint", "grey", "cream"];
+const wheelSign = (e) => (e.coins ? "mini:coin" : e.curse || e.coins < 0 ? "small:curse" : e.keep ? "kit:charm" : e.hp || e.max ? "kit:heart" : e.better ? "small:power" : "kit:card");
+async function wheel(list, i, run) {
+  const s = sheet("lf-wheel", `<h2>Round it goes</h2><canvas width="112" height="118"></canvas><p class="lf-wheel__said">&nbsp;</p><div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-shut data-first disabled>All right</button></div>`);
+  const c = s.querySelector("canvas");
+  const x = c.getContext("2d");
+  const all = list.reduce((n, [w]) => n + w, 0);
+  let a = 0;
+  const parts = list.map(([w, e], n) => { const from = a; a += (w / all) * Math.PI * 2; return { from, to: a, tone: PAINT[WEDGE[n % WEDGE.length]], sign: wheelSign(e).startsWith("kit:") ? sign(wheelSign(e).slice(4)) : picture(wheelSign(e)), e }; });
+  const draw = (turn) => {
+    const img = x.createImageData(112, 112);
+    for (let y = 0; y < 112; y += 1) for (let u = 0; u < 112; u += 1) {
+      const [dx, dy] = [u - 55.5, y - 55.5];
+      const r = Math.hypot(dx, dy);
+      if (r > 55) continue;
+      let k = "#1c1636";
+      if (r < 52 && r > 9) { const g = (((Math.atan2(dy, dx) + Math.PI / 2 - turn) % TAU) + TAU) % TAU; const p = parts.find((o) => g < o.to) || parts.at(-1); const edge = Math.min(g - p.from, p.to - g) * r; k = edge < 0.7 ? "#1c1636" : r > 48 ? p.tone[2] : r < 13 ? "#1c1636" : p.tone[r > 45 ? 1 : 0]; } else if (r < 7) k = "#fff2d2";
+      const v = parseInt(k.slice(1), 16);
+      img.data.set([v >> 16, (v >> 8) & 255, v & 255, 255], (y * 112 + u) * 4);
+    }
+    x.putImageData(img, 0, 6);
+    for (const p of parts) { const g = (p.from + p.to) / 2 + turn - Math.PI / 2; if (p.sign && p.sign.width) x.drawImage(p.sign, Math.round(56 + Math.cos(g) * 32 - p.sign.width / 2), Math.round(62 + Math.sin(g) * 32 - p.sign.height / 2)); }
+    // The pin at the top.
+    for (let k = 0; k < 11; k += 1) { const w = k < 5 ? 5 : 10 - k; x.fillStyle = "#1c1636"; x.fillRect(56 - w - 1, k, w * 2 + 2, 2); }
+    for (let k = 1; k < 10; k += 1) { const w = k < 5 ? 4 : 9 - k; x.fillStyle = "#fff2d2"; x.fillRect(56 - w, k, w * 2, 1); }
+  };
+  const goal = TAU * 4 - (parts[i].from + parts[i].to) / 2;
+  draw(0);
+  if (!still()) {
+    const n = 60;
+    let was = -1;
+    for (let k = 0; k <= n; k += 1) {
+      const u = 1 - (1 - k / n) ** 3;
+      const turn = goal * u;
+      draw(turn);
+      const on = parts.findIndex((p) => ((((-turn) % TAU) + TAU) % TAU) < p.to);
+      if (on !== was) { noise("tap"); was = on; }
+      await wait(34);
+      if (!s.isConnected) break;
+    }
+  }
+  draw(goal);
+  const good = !(parts[i].e.curse || parts[i].e.coins < 0 || parseFloat(parts[i].e.hp) < 0);
+  noise(good ? "prize" : "curse");
+  s.querySelector(".lf-wheel__said").textContent = FX.says(list[i].slice(1), run);
+  s.querySelector("[data-shut]").disabled = false;
+  s.querySelector("[data-shut]").focus({ preventScroll: true });
+  await choice(s, "shut");
+  await close(s);
+  return i;
 }
 
 export const { forgetAll } = K;
@@ -325,7 +468,8 @@ export const { forgetAll } = K;
 export function levelBar(won) {
   const first = won.steps[0];
   return `<div class="lf-level"><div class="lf-level__top"><b class="lf-level__n k-tag k-sun">${first.level}</b><span class="lf-level__bar"><i style="transform:scaleX(${first.from.toFixed(3)})"></i></span><span class="lf-level__add">+${won.worth.all}</span></div>
-    <div class="lf-level__why">${won.worth.rows.map(([what, n]) => `<span>${esc(what)} <b>${n}</b></span>`).join("")}</div><div class="lf-level__new"></div></div>`;
+    <div class="lf-level__why">${won.worth.rows.map(([what, n]) => `<span>${esc(what)} <b>${n}</b></span>`).join("")}</div>
+    <div class="lf-level__found">Cards that can turn up: <b>${found(won.level).cards}</b> of ${found().cards}</div><div class="lf-level__new"></div></div>`;
 }
 const WHAT = { foe: "New creature", area: "New place", way: "New rooms", who: "New face", odd: "New weather" };
 export async function fillBar(root, won) {
@@ -401,7 +545,8 @@ export async function prizes(run, { lifted = [], gift = "cards", foes, boss = fa
     noise("coins", 6);
     await purse(run, { title: `${FOES[foes[0]].name} is done`, list, go: "What did it leave?" });
     if (stop >= 5) return;
-    if (stop === 1) await corner(run, `corner${name}`); else await offer(run, { name: `spoils${name}`, bonus: 0.32, title: "Take one card" });
+    if (stop === 1) { await corner(run, `corner${name}`); return; } // a cornerstone's plenty for one day
+    await offer(run, { name: `spoils${name}`, bonus: 0.32, title: "Take one card" });
     await keep(run, { tier: 2, name: `bosskeep${name}`, title: "And one thing off the shelf" });
     return;
   }
@@ -409,12 +554,11 @@ export async function prizes(run, { lifted = [], gift = "cards", foes, boss = fa
   if (gift === "coins") list.push(`${pic("mini:coin")}${L.earn(run, L.PAY.coins(stop))} more, under a rock`);
   if (gift === "heart") { run.max += L.PAY.heartMax; const h = L.heal(run, L.PAY.heart(n)); list.push(`${pic("small:heal")}${h} HP, and ${L.PAY.heartMax} more for good`); }
   noise("coins", 4);
-  const more = { cards: "Pick a card", anvil: "Make a card better", keep: "See what it had", purge: "Post a card home" }[gift];
+  const more = { cards: "Pick a card", anvil: "Make a card better", keep: "See what it had" }[gift];
   await purse(run, { title: n > 1 ? "That's all of them" : "Got it", list, go: more || "Go on" });
   if (gift === "cards") await offer(run, { name: `cards${name}`, bonus: 0.05 * n });
   if (gift === "anvil") await better(run);
   if (gift === "keep") await keep(run, { name: `keep${name}` });
-  if (gift === "purge") await post(run);
 }
 
 /* ---------- the fight itself ---------- */
@@ -425,9 +569,8 @@ class Screen {
     this.f = fight;
     this.boss = boss;
     this.root = el("div", `lf${boss ? " lf--boss" : ""}`, `
-      <div class="lf-stage"><canvas aria-hidden="true"></canvas><div class="lf-plates"></div><div class="lf-pops" aria-hidden="true"></div><div class="lf-banner" hidden></div>
-        <div class="lf-top"><div class="lf-mine"></div></div><div class="lf-works" role="group" aria-label="In play"></div>
-        <div class="lf-tally" hidden aria-hidden="true"></div></div>
+      <div class="lf-stage"><canvas aria-hidden="true"></canvas><div class="lf-plates"></div><div class="lf-pops" aria-hidden="true"></div>
+        <div class="lf-works" role="group" aria-label="In play"></div></div>
       <div class="lf-tools"><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="throw" hidden>Throw everything</button><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="holdup" hidden>Hold the roof</button><button type="button" class="lf-btn lf-btn--sm" data-do="pay" hidden>Pay him 60</button><button type="button" class="lf-btn lf-btn--sm" data-do="torch" hidden>${pic("small:light")}Torch</button><button type="button" class="lf-btn lf-btn--sm" data-do="bag">Bag</button><button type="button" class="lf-btn lf-btn--sm" data-do="run">Run</button></div>
       <div class="lf-desk">
         <div class="lf-note"></div>
@@ -437,7 +580,7 @@ class Screen {
       <div class="lf-live sr-only" aria-live="polite"></div>`);
     host.append(this.root);
     const q = (c) => this.root.querySelector(c);
-    this.e = { stage: q(".lf-stage"), plates: q(".lf-plates"), pops: q(".lf-pops"), banner: q(".lf-banner"), mine: q(".lf-mine"), up: q(".lf-up"), energy: q(".lf-energy b"), hp: q(".lf-hp"), marks: q(".lf-marks"), works: q(".lf-works"), tally: q(".lf-tally"), shield: q(".lf-shield"), hand: q(".lf-hand"), note: q(".lf-note"), live: q(".lf-live"), torch: q("[data-do=torch]"), end: q("[data-do=end]"), flee: q("[data-do=run]"), pay: q("[data-do=pay]"), towns: [q("[data-do=throw]"), q("[data-do=holdup]")] };
+    this.e = { stage: q(".lf-stage"), plates: q(".lf-plates"), pops: q(".lf-pops"), up: q(".lf-up"), energy: q(".lf-energy b"), hp: q(".lf-hp"), marks: q(".lf-marks"), works: q(".lf-works"), shield: q(".lf-shield"), hand: q(".lf-hand"), note: q(".lf-note"), live: q(".lf-live"), torch: q("[data-do=torch]"), end: q("[data-do=end]"), flee: q("[data-do=run]"), pay: q("[data-do=pay]"), towns: [q("[data-do=throw]"), q("[data-do=holdup]")] };
     this.view = new FightView(q("canvas"));
     this.plates = new Map();
     this.queue = [];
@@ -450,8 +593,6 @@ class Screen {
     this.later = [];
     this.m = { foes: [], pals: [], hp: run.hp, max: run.max, block: 0, me: { ...fight.me, energy: 0 }, target: fight.target, traps: [], fx: [], floats: [], beams: [], sparks: [], shake: 0, hurt: 0, white: 0, ult: null, anim: null, who: run.who, gear: run.wear, neck: run.neck, area, boss: !!boss, dark: 1, water: 0 };
     hang(this.root);
-    this.e.mine.innerHTML = run.keeps.map((id) => `<span class="lf-mini k-tag k-cream" data-tip="${esc(`${K.KEEPS[id].name}: ${K.KEEPS[id].text}`)}">${pic(`mini:${K.KEEPS[id].icon}`)}</span>`).join("");
-    hang(this.e.mine);
     this.fit();
     this.see(fight.log[0] && fight.log[0].now);
     this.drain();
@@ -768,19 +909,19 @@ class Screen {
   after(n, fn) { this.later.push({ n, fn }); }
   spray(x, y, n, keys, { speed = 1, up = 0.3, g = 0.05, life = 26 } = {}) { for (let i = 0; i < n; i += 1) { const a = i * 2.4 + this.tick; const v = speed * (0.4 + ((i * 7) % 10) / 10); this.m.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, g, life: life * (0.6 + ((i * 3) % 8) / 10), k: keys[i % keys.length], big: i % 4 === 0 }); } }
 
-  // Words that jump up over somebody and go.
-  pop(o, text, cls = "") {
-    const colour = (cls.match(/lf-t-(\w+)/) || [])[1] || Object.entries({ "is-super": "sun", "is-weak": "grey", "is-none": "grey", "is-bad": "bad", "is-good": "mint", "is-turn": "mint", "is-plan": "cobalt" }).filter(([k]) => cls.includes(k)).map(([, v]) => v)[0] || "cream";
-    const p = el("span", `lf-pop k-tag k-${colour}`, esc(text));
-    // One thing at a time: a new one takes the place of any it would land on.
-    for (const was of [...this.e.pops.children]) if (was.at && Math.abs(was.at[1] - (o.top ?? 40)) < 34) was.remove();
-    p.at = [o.x || 60, o.top ?? 40];
-    const half = Math.min(this.view.w / 2, (14 + text.length * 3.5) * this.m.z);
-    p.style.left = `${Math.max(half, Math.min(this.view.w - half, o.x || 60)) * this.v}px`;
-    p.style.top = `${Math.max(12, o.top ?? 40) * this.v}px`;
-    this.e.pops.append(p);
-    setTimeout(() => p.remove(), 1300);
-    this.e.live.textContent = text;
+  // One voice at a time, and always in the same place: the strip between the
+  // picture and your cards. A new line takes the place of the last. Nothing is
+  // ever written over anybody's head but numbers.
+  pop(o, text, cls = "") { void o; this.line(esc(text), (cls.match(/lf-t-(\w+)/) || [])[1] || (/is-bad/.test(cls) ? "bad" : /is-super/.test(cls) ? "sun" : ""), 1300, text); }
+  say(big, small = "") { this.line(`<b>${esc(big)}</b>${small ? `<span>${esc(small)}</span>` : ""}`, "loud", small ? 2600 : 1700, `${big} ${small}`); }
+  line(html, tone, ms, said) {
+    // Something said out loud isn't talked over by a small remark.
+    if (this.said && this.said.tone === "loud" && tone !== "loud" && performance.now() < this.said.until) return;
+    this.said = { html, tone, until: performance.now() + ms };
+    this.e.live.textContent = said;
+    this.note();
+    clearTimeout(this.lineTimer);
+    this.lineTimer = setTimeout(() => { this.said = null; if (!this.gone) this.note(); }, ms);
   }
 
   // What a card would do as far as you know. A weak spot you haven't found isn't given away.
@@ -791,28 +932,18 @@ class Screen {
     return q;
   }
 
-  // Found out: a big sign over it, and from now on that sign stays by its name.
+  // Found out: its sign jumps up over it, once, and from now on you know.
   learnt(o, type, weak) {
-    const p = el("span", `lf-learnt k-tag k-${type}`, `${pic(`small:${type}`)}<b>${weak ? "Weak spot!" : "Shrugs it off"}</b>`);
-    p.style.left = `${Math.max(34 * this.m.z, Math.min(this.view.w - 34 * this.m.z, o.x || 60)) * this.v}px`;
+    const p = el("span", `lf-learnt k-tag k-${type}`, pic(`small:${type}`));
+    p.style.left = `${Math.max(20 * this.m.z, Math.min(this.view.w - 20 * this.m.z, o.x || 60)) * this.v}px`;
     p.style.top = `${Math.max(20 * this.m.z, o.top ?? 40) * this.v}px`;
     hang(p);
     this.e.pops.append(p);
     setTimeout(() => p.remove(), 1500);
     noise(weak ? "solved" : "weak");
     if (weak) { this.spray(o.x, o.mid, 40, hue(type), { speed: 3 }); this.m.shake = Math.max(this.m.shake, 16); this.pause = still() ? 0 : 10; }
-    this.e.live.textContent = `${o.name} ${weak ? "is weak to" : "shrugs off"} ${K.TYPES[type].name}`;
-  }
-
-  say(big, small = "") {
-    this.e.banner.innerHTML = `<b>${esc(big)}</b>${small ? `<span>${esc(small)}</span>` : ""}`;
-    this.e.banner.hidden = false;
-    this.e.banner.classList.remove("is-in");
-    void this.e.banner.offsetWidth;
-    this.e.banner.classList.add("is-in");
-    this.e.live.textContent = `${big} ${small}`;
-    clearTimeout(this.bannerTimer);
-    this.bannerTimer = setTimeout(() => { this.e.banner.hidden = true; }, small ? 2600 : 1600);
+    this.said = null;
+    this.say(weak ? `${o.name}: ${K.TYPES[type].name} hurts twice as much` : `${o.name}: ${K.TYPES[type].name} only half hurts`);
   }
 
   effect(e) {
@@ -822,20 +953,26 @@ class Screen {
     const me = { x: m.hx || this.view.w / 2, y: m.hy || 120, mid: (m.hy || 120) - (m.tall || 100) * 0.5, top: (m.hy || 120) - (m.tall || 100) };
     const act = (o, what, id, extra = {}) => { o.anim = { act: what, age: 0, long: long(id || o.id || "hero", what), ...extra }; };
     const mine = (what) => { m.anim = { act: what, age: 0, long: long("hero", what) }; };
-    const float = (o, text, k, { big = false, small = false } = {}) => m.floats.push({ text, x: Math.max(16, Math.min(this.view.w - 16, Math.round(o.x + (((m.floats.length * 17) % 30) - 15)))), y: Math.round((o.mid ?? 60) + 6), age: 0, for: big ? 60 : 48, k, big, small, k2: o.boss ? 1.3 : (o.tall || 90) < 62 ? 0.75 : 1 });
+    // One number for each of them: hits that come close together add up.
+    const float = (o, text, k, { big = false, small = false } = {}) => {
+      const n = /^\d+$/.test(text) ? Number(text) : null;
+      const was = n !== null && o.uid && m.floats.find((x) => x.of === o.uid && x.age < 34);
+      if (was) { was.sum += n; was.text = `${was.sum}`; was.age = Math.min(was.age, 3); if (n) was.k = k; was.big = was.big || big || was.sum >= 20; was.small = false; return; }
+      if (n === null) m.floats = m.floats.filter((x) => x.of !== `${o.uid || "me"}+`);
+      m.floats.push({ of: n === null ? `${o.uid || "me"}+` : o.uid, sum: n || 0, text, x: Math.max(16, Math.min(this.view.w - 16, Math.round(o.x))), y: Math.round((o.mid ?? 60) + 6), age: 0, for: big ? 60 : 48, k, big, small, k2: o.boss ? 1.3 : (o.tall || 90) < 62 ? 0.75 : 1 });
+    };
     const boom = (o, type, { big = false, small = false, twice = false } = {}) => m.fx.push({ x: o.x, y: o.mid ?? o.y, type: type || "plain", big, small, twice, age: 0, for: big ? 34 : small ? 18 : 25, seed: (this.seed = (this.seed || 0) + 7), k: (big ? 1.35 : small ? 0.6 : 1) * bulk(o) });
     const flash = (n, key = "bone4") => { if (!still()) { m.white = Math.max(m.white, n); m.whiteKey = key; } };
     const pan = (o) => { try { if (sound && sound.from) sound.from((o.x / this.view.w) * 1.4 - 0.7); } catch { /* mono, then */ } };
     const shake = (n) => { if (!still()) m.shake = Math.max(m.shake, n); };
     switch (e.type) {
-      case "turn": noise("yourturn"); this.count = { cards: 0, dealt: 0 }; this.tally(); if (e.n > 1) this.pop({ x: this.view.w / 2, top: this.view.h * 0.42 }, "Your turn", "is-turn"); return e.n > 1 ? 8 : 4;
+      case "turn": noise("yourturn"); return e.n > 1 ? 8 : 4;
       case "draw": noise("draw", 1); return 3;
       case "shuffle": noise("draw", 6); return 10;
       case "play": {
         const d = K.CARDS[e.card.id];
         const swing = d.kind === "strike";
-        this.count.cards += 1; this.tally(true);
-        noise("card", d.type ? TYPE_NO[d.type] : 0);
+                noise("card", d.type ? TYPE_NO[d.type] : 0);
         noise(swing ? "swing" : d.kind === "guard" ? "shelter" : "cast", d.type ? TYPE_NO[d.type] : 0);
         mine(swing ? "swing" : d.kind === "guard" ? "guard" : "cast");
         this.thrown = this.away.get(e.card.uid) || null; this.away.delete(e.card.uid);
@@ -859,7 +996,6 @@ class Screen {
         const news = def && e.kind && ([...def.weak, ...def.tough].includes(e.kind)) && K.find(o.id, e.kind);
         if (news) this.learnt(o, e.kind, def.weak.includes(e.kind));
         if (e.n > 0) { act(o, "hurt"); o.tint = hue(type)[0]; }
-        this.dealt(e.lost);
         noise(e.lost <= 0 ? "blocked" : strong ? "super" : e.x < 1 ? "weak" : "hit", Math.min(8, Math.floor(e.lost / 5)), type);
         boom(o, type, { big: strong || e.lost >= 20, small: e.x < 1 || e.lost <= 0, twice: e.x > 2 });
         float(o, `${e.n}`, e.lost <= 0 ? "ice3" : strong ? "ember3" : e.x < 1 ? "steel3" : "bone4", { big: strong || e.lost >= 20, small: e.x < 1 });
@@ -875,11 +1011,11 @@ class Screen {
       case "smash": { const o = foe(e.uid); noise("crumble"); shake(12); this.spray(o.x - 16, o.mid, 30, ["steel4", "steel3", "bark3"], { speed: 2.8, up: 1 }); this.pop(o, "Shield broken!", "is-super"); return 14; }
       case "rises": { const o = foe(e.uid); act(o, "rise", o.id); noise("rustle"); noise("boards"); this.spray(o.x, o.y ?? o.mid, 26, ["bone4", "bone3", "purple3"], { speed: 1.4, up: 1.6 }); this.pop(o, "Gets up again!", "is-weak"); return 26; }
       case "grow": { const o = pal(e.uid); o.more = (o.more || 0) + 1; if (o.id === "bear" && [3, 6].includes(o.more)) { this.pop(o, "Bigger!", "is-good"); this.crowd = -1; } noise("rustle"); this.spray(o.x, o.mid, 14, ["leaf4", "leaf3", "gold4"], { speed: 0.7, up: 1 }); float(o, `+${e.n}`, "leaf3", { small: true }); return 7; }
-      case "clang": { const o = foe(e.uid); pan(o); noise("clang"); act(o, "trick"); shake(7); this.pause = still() ? 0 : 5; this.spray(o.x - 24, o.mid, 22, ["gold4", "bone4", "steel4"], { speed: 2.6 }); this.pop(o, "Clang!", "is-weak"); return 18; }
+      case "clang": { const o = foe(e.uid); pan(o); noise("clang"); act(o, "trick"); shake(7); this.pause = still() ? 0 : 5; this.spray(o.x - 24, o.mid, 22, ["gold4", "bone4", "steel4"], { speed: 2.6 }); this.pop(o, "Its shield took that one", "is-weak"); return 18; }
       case "split": { const o = foe(e.uid); noise("split"); shake(8); this.spray(o.x, o.mid, 40, ["ice4", "ice3", "bone4"], { speed: 2.4, up: 1 }); act(o, "split", o.id); for (const x of m.foes) x.shown = o.x; this.pop(o, "Now there are two", ""); return 24; }
       case "fall": { const o = foe(e.uid); o.dying = true; o.gone = 0.01; act(o, "fall", o.id, { keep: true }); pan(o); noise(o.boss ? "bigfall" : "fall"); voice(o.id, "f"); shake(o.boss ? 26 : 10); if (o.boss) { flash(16); for (let i = 0; i < 5; i += 1) this.after(i * 9 + 1, () => boom({ x: o.x + ((i * 37) % 60) - 30, mid: o.mid + ((i * 23) % 50) - 25 }, ["light", "fire", "light", "storm", "light"][i], { big: true })); } this.spray(o.x, o.mid, o.boss ? 110 : 46, ["purple4", "purple3", "bone4", "ember3"], { speed: o.boss ? 3 : 1.8, up: 0.6, g: -0.01, life: 46 }); return o.boss ? 64 : 24; }
       case "prick": { const o = foe(e.uid); act(o, "hurt"); o.tint = "leaf4"; float(o, `${e.n}`, "leaf3"); boom(o, "growth", { small: true }); noise("weak", 1); return 9; }
-      case "burned": { const o = foe(e.uid); act(o, "hurt"); o.tint = "ember4"; this.dealt(e.n); float(o, `${e.n}`, "ember3"); boom(o, "fire", { small: e.n < 8 }); noise("ember"); return 17; }
+      case "burned": { const o = foe(e.uid); act(o, "hurt"); o.tint = "ember4"; float(o, `${e.n}`, "ember3"); boom(o, "fire", { small: e.n < 8 }); noise("ember"); return 17; }
       case "burn": case "chill": case "shock": { const o = foe(e.uid); boom(o, { burn: "fire", chill: "ice", shock: "lightning" }[e.type], { small: true }); noise({ burn: "ember", chill: "glass", shock: "zap" }[e.type]); return 8; }
       case "solid": { const o = foe(e.uid); noise("glass"); noise("clang"); flash(5, "ice4"); shake(8); this.pop(o, "Frozen solid! Next hit x3", "is-super lf-t-ice"); return 24; }
       case "feed": { const o = pal(e.uid); this.spray(o.x, o.mid, 12, ["ember4", "ember3", "gold4"], { speed: 0.6, up: 1 }); float(o, `+${e.n}`, "ember3", { small: true }); noise("power"); return 6; }
@@ -892,10 +1028,10 @@ class Screen {
       case "energy": noise("lit"); this.spray(me.x, me.mid, 12, ["glow4", "gold4"], { speed: 0.9, up: 1, g: -0.02 }); return 7;
       case "place": { const d = K.CARDS[e.id]; noise("place"); if (d.rare === 4) { noise("cornerstone"); flash(10, "gold4"); shake(14); this.spray(me.x, me.mid, 70, hue(d.type), { speed: 2.6, up: 1, g: -0.01, life: 50 }); this.say(d.name, K.textOf({ id: e.id })); return 60; } this.pop(me, d.name); return 12; }
       case "stir": { const w = this.e.works.querySelector(`[data-work="${e.id}"]`); if (w) kick(w, "is-stirred"); noise("power"); this.pop({ x: 40, top: 26 }, K.CARDS[e.id].name, "is-good"); return 9; }
-      case "set": noise("trapset"); this.pop({ x: me.x + 40, top: me.top + 30 }, "Trap set"); return 12;
+      case "set": noise("trapset"); return 12;
       case "spring": { const o = foe(e.uid); noise("trap"); shake(8); this.spray(o.x - 20, o.y ?? o.mid, 24, ["bone4", "gold4", "bark3"], { speed: 2.2, up: 1.2 }); this.pop(o, K.CARDS[e.id].name + "!", ""); return 16; }
       case "charm": { const o = pal(e.uid); noise("yes"); this.spray(o.x, o.mid, 14, ["gold4", "bone4"], { speed: 1, up: 0.8 }); return 9; }
-      case "join": { const o = pal(e.uid); act(o, "join", o.id); o.anim.long = 420; noise("join"); this.pop({ x: o.x || 80, top: Math.min(o.top || me.top, me.top) - 16 }, K.ALLIES[e.id].name, ""); return 16; }
+      case "join": { const o = pal(e.uid); act(o, "join", o.id); o.anim.long = 420; noise("join"); return 16; }
       case "lunge": {
         const o = pal(e.uid);
         const src = f.allies.find((a) => a.uid === e.uid);
@@ -976,18 +1112,6 @@ class Screen {
     }
   }
 
-  // This turn so far. It gets bigger as you do.
-  dealt(n) { if (!n || !this.count) return; this.count.dealt += n; this.tally(true); }
-  tally(bump = false) {
-    const { tally } = this.e;
-    const { cards, dealt } = this.count;
-    // Only once it's worth cheering about.
-    tally.hidden = dealt < 20;
-    if (!tally.firstChild) tally.innerHTML = "<b>0</b><span>damage this turn</span>";
-    if (bump) count(tally.firstChild, dealt); else tally.firstChild.textContent = dealt;
-    tally.style.setProperty("--big", Math.min(1.3, 1 + dealt / 200).toFixed(2));
-    tally.classList.toggle("is-hot", dealt >= 30 || cards >= 6);
-  }
   jolt() { kick(this.e.hp, "is-hit"); }
 
   // Whoever's hitting comes in with it.
@@ -1089,7 +1213,7 @@ class Screen {
     this.put(this.e.works, table.map(({ id, card, key }) => `<button type="button" tabindex="-1" class="lf-work" ${key} data-tip="${esc(`${K.CARDS[id].name}: ${K.textOf(card)}`)}">${pic(`work:${id}`)}</button>`).join(""));
     for (const b of this.e.towns) { b.hidden = !(f.towns && f.towns.length); b.disabled = !calm || f.sent === f.turn; }
     this.e.pay.hidden = !f.rent; this.e.pay.disabled = !calm;
-    this.e.torch.hidden = !this.run.torch;
+    this.e.torch.hidden = !this.run.torch || !m.foes.some((o) => !o.gone && FOES[o.id].type === "dark");
     this.e.torch.disabled = !calm || !f.canRaise;
     this.e.flee.hidden = !f.canFlee && !f.over;
     this.e.end.disabled = !calm && !(this.mine && !f.over);
@@ -1144,10 +1268,14 @@ class Screen {
     this.e.hp.classList.toggle("is-lit", m.pick === "self");
     this.root.classList.toggle("is-choosing", m.pick === "one" && m.many);
     this.root.classList.toggle("is-lifted", !!c && ["one", "all"].includes(m.pick));
+    // Weak spots show while you're choosing who to hit. What your side hits for shows while that's the question.
+    this.root.classList.toggle("is-hitting", !!c && m.pick === "one" && !!K.CARDS[c.id].type);
+    this.root.classList.toggle("is-rallying", !!c && (["summon", "charm"].includes(K.CARDS[c.id].kind) || ["whistle", "banner", "helping"].includes(c.id)));
     for (const o of m.foes) {
       const p = this.plates.get(o.uid);
       if (!p) continue;
       p.classList.toggle("is-aim", m.many && m.target === o.uid);
+      p.classList.toggle("is-target", m.target === o.uid);
       const real = f.foe(o.uid);
       let html = "";
       let cls = "";
@@ -1156,7 +1284,7 @@ class Screen {
         const q = this.guess(c, real);
         if (q && (q.all ? !real.def.gentle : q.random || !m.many || m.target === o.uid)) {
           const ko = !q.random && !real.guard && q.total >= real.hp + real.block;
-          html = `<b>${q.random ? `${q.v}×${q.times}` : q.total}</b>${q.x > 1 ? `<i>×${q.x}</i>` : q.x === 0 ? "<i>nothing</i>" : q.x < 1 ? "<i>½</i>" : ""}${ko ? "<em>KO</em>" : ""}`;
+          html = ko ? "<b>KO</b>" : `<b>${q.random ? `${q.v}×${q.times}` : q.total}</b>`; // the color says how well it goes
           cls = q.x > 1 ? "is-super" : q.x < 1 ? "is-weak" : "";
           if (!q.random) bite = Math.max(0, Math.min(o.hp, q.total - (o.block || 0)));
         }
@@ -1199,10 +1327,14 @@ class Screen {
     } else if (warn) html = `<span class="is-warn">${esc(warn)}</span>`;
     else if (!f.over && this.coming && this.coming.last) html = '<span class="is-warn">As it stands, this turn finishes you.</span>';
     else if (!f.over && f.aim && ["charge", "ult"].includes(f.planOf(f.aim).icon)) html = `<span>${esc(f.planOf(f.aim).text)}</span>`;
+    // Anything being said comes first. A warning about to matter waits its turn.
+    const { said } = this;
+    if (!warn && said) html = said.html;
     this.put(this.e.note, html);
+    this.e.note.className = `lf-note${!warn && said && said.tone ? ` is-${said.tone}` : ""}`;
   }
 
-  end() { this.gone = true; cancelAnimationFrame(this.frame); window.removeEventListener("resize", this.onsize); window.removeEventListener("keydown", this.onkey); clearTimeout(this.bannerTimer); this.root.remove(); }
+  end() { this.gone = true; cancelAnimationFrame(this.frame); window.removeEventListener("resize", this.onsize); window.removeEventListener("keydown", this.onkey); clearTimeout(this.lineTimer); this.root.remove(); }
 }
 
 // How big a card is while you're holding it, next to the one you read.
@@ -1224,7 +1356,7 @@ async function run_(run, fight, more) {
 
 // start({ run, foes, ... }) or start(game, { foes, ... }), where the run is game.run.
 export async function start(a, b) {
-  const { run, foes, how = "seen", boss = false, gift = "cards", name = `f${Date.now()}`, area = null, prize = true } = b ? { run: a.run, ...b } : a;
+  const { run, foes, how = "seen", boss = false, gift = "cards", name = `f${Date.now()}`, area = null, prize = true, hard = false } = b ? { run: a.run, ...b } : a;
   const list = Array.isArray(foes) ? foes : [foes];
   const big = boss || !!FOES[list[0]].boss;
   const where = area || (run.road.steps[run.step] || {}).area || "field";
@@ -1233,7 +1365,7 @@ export async function start(a, b) {
   tell("danger", 0);
   await want(run.who, big ? [...list, "shade", "halberdier"] : list, where);
   // Ours has its own words for these.
-  const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk" }[how] || "seen");
+  const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk" }[how] || "seen", { hard });
   const result = await run_(run, f, { area: where, boss: big ? list[0] : null, how });
   for (const id of f.hexed) L.put(run, { id });
   const lifted = f.lifted;
@@ -1244,7 +1376,10 @@ export async function start(a, b) {
   if (result === "won") {
     tell("jingle", "cheer");
     if (run.keeps.includes("mug")) L.heal(run, 5);
-    if (prize) await prizes(run, { lifted, gift, foes: list, boss: big, name });
+    // An ordinary fight's worth cards and coins. Keepsakes are for bosses and the hard ones.
+    if (prize) await prizes(run, { lifted, gift: hard ? "keep" : gift === "keep" ? "cards" : gift, foes: list, boss: big, name });
+    const owed = FX.count(run, f.foes.map((o) => o.id));
+    if (owed) { await note("That's the promise kept", FX.says(owed, run), "Collect"); await does(run, owed, { name: `bounty${name}` }); }
   }
   ui.end();
   ui = null;

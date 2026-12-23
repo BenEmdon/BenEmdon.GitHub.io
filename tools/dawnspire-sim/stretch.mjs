@@ -51,12 +51,13 @@ globalThis.ours = (g, out) => {
   const st = (name) => L.stream(run, name);
   const me = hands({ run, mode, bot, rng, st, season: L.season(run), put: (c) => L.put(run, c), wild: salt > 2 ? 2 : 0 });
   now = { seed, bag, run, fights: [], chests: 0, met: 0 };
+  const got = (k) => { run.got = { ...run.got, [k]: ((run.got || {})[k] || 0) + 1 }; };
   const cards = (name, n = 3, bonus = 0, skip = true) => me.take(L.cards(run, name, n, bonus), skip);
   cards("home");
-  g.fightWith = async ({ foes, how, boss, gift, name }) => {
+  g.fightWith = async ({ foes, how, boss, gift, hard, name }) => {
     out.fights += 1;
     const h0 = run.hp;
-    const won = me.fight(foes, { behind: "ambush", ambush: "lurk" }[how] || "seen", `fight${name}`);
+    const won = me.fight(foes, { behind: "ambush", ambush: "lurk" }[how] || "seen", `fight${name}`, { hard });
     now.fights.push({ stop: run.step, foes, how, lost: h0 - run.hp, won });
     if (!won) { now.by = foes.join("+"); run.hp = 0; return { result: "lost" }; }
     const n = foes.length;
@@ -64,7 +65,7 @@ globalThis.ours = (g, out) => {
       L.earn(run, L.PAY.boss(run.step));
       L.heal(run, run.max * R.MODES[mode].heal);
       if (run.step === 1) L.put(run, L.corners(run, `corner${name}`)[0]); else cards(`spoils${name}`, 3, 0.32);
-      me.keep(st(`bosskeep${name}`), 2, 3);
+      if (run.step > 1 && run.step < 5) { got("boss"); me.keep(st(`bosskeep${name}`), 2, 3); }
       now.after = { ...now.after, [run.step]: run.hp / run.max };
       return { result: "won" };
     }
@@ -73,8 +74,9 @@ globalThis.ours = (g, out) => {
     if (gift === "heart") { run.max += L.PAY.heartMax; L.heal(run, L.PAY.heart(n)); }
     if (!gift || gift === "cards") cards(`cards${name}`, 3, 0.05 * n);
     if (gift === "anvil") me.better();
-    if (gift === "keep") me.keep(st(`keep${name}`), 1, 3);
-    if (gift === "purge") me.purge();
+    if (gift === "keep" && !hard) cards(`cards${name}`, 3, 0.05 * n);
+    if (hard) got("room");
+    if (hard) me.keep(st(`keep${name}`), 1, 3);
     return { result: "won" };
   };
   const { gives } = g;
@@ -84,7 +86,7 @@ globalThis.ours = (g, out) => {
     const t = String(fn);
     const name = `away${now.chests}.${run.step}.${run.deck.length}`;
     if (/\.offer\(/.test(t)) cards(name, 3, what === "rare" ? 0.35 : 0);
-    else if (/\.keep\(/.test(t)) me.keep(st(name), what === "wear" ? 2 : 1, 3);
+    else if (/\.keep\(/.test(t)) got("chest"), me.keep(st(name), what === "wear" ? 2 : 1, 3);
     else if (/\.post\(/.test(t)) me.purge();
     return null;
   };
@@ -98,6 +100,7 @@ globalThis.ours = (g, out) => {
       if (stop.area === "seaside") for (let i = 0; i < 2; i += 1) if (me.pay(L.PRICE.card)) cards(`shop${stop.id}${i}`, 5, 0.12);
       if (stop.area === "forest") for (let i = 0; i < 2; i += 1) if (me.pay(L.PRICE.better)) me.better();
       if (stop.area === "field" && run.hp < run.max * 0.65 && me.pay(L.PRICE.bed)) me.heal(run.max * 0.5);
+      if (stop.area === "seaside" && me.who.thinks) for (const [tier, p] of [[2, L.PRICE.special], [1, L.PRICE.keep]]) if (me.pay(p)) { got("shop"); me.keep(st(`shopkeep${stop.id}${tier}`), tier, 1); }
       if (me.cursed() && me.who.thinks && me.pay(L.PRICE.post)) me.purge();
       if (run.coins > 70 && me.pay(L.PRICE.oil)) run.lamps.push(stop.area);
     }
@@ -147,7 +150,8 @@ const pc = (f, l = all) => `${Math.round((100 * l.filter(f).length) / Math.max(1
 const av = (f, l = all) => (l.reduce((n, r) => n + f(r), 0) / Math.max(1, l.length)).toFixed(1);
 const ok = all.filter((r) => !r.odd);
 const end = ok.filter((r) => r.through);
-console.log(JSON.stringify({ bot, mode, runs: all.length, odd: all.length - ok.length, walked: { past: [1, 2, 3, 4, 5].map((n) => pc((r) => (r.after || {})[n] !== undefined, ok)).join(" "), lastStop: Math.max(...ok.map((r) => r.last)), throughTheStretch: pc((r) => r.through, ok), wonItAll: pc((r) => r.won, ok), fights: av((r) => r.fights.length, end), seen: pc((f) => f.how === "seen", ok.flatMap((r) => r.fights)), chests: av((r) => r.chests, end), hpAtTheEnd: av((r) => 100 * r.left, end), deck: av((r) => r.size, end), swims: av((r) => r.water, end), caught: pc((r) => r.caught, ok) }, simulated: { throughTheStretch: pc((r) => r.simThrough, ok), wonItAll: pc((r) => r.simWon, ok), fights: av((r) => r.simFights, ok.filter((r) => r.simThrough)) } }));
+const tally = (k) => av((r) => ((r.run.got || {})[k] || 0), end);
+console.log(JSON.stringify({ bot, mode, items: { boss: tally("boss"), room: tally("room"), chest: tally("chest"), shop: tally("shop"), cutByFights: tally("cut"), held: av((r) => r.run.keeps.length, end) }, runs: all.length, odd: all.length - ok.length, walked: { past: [1, 2, 3, 4, 5].map((n) => pc((r) => (r.after || {})[n] !== undefined, ok)).join(" "), lastStop: Math.max(...ok.map((r) => r.last)), throughTheStretch: pc((r) => r.through, ok), wonItAll: pc((r) => r.won, ok), fights: av((r) => r.fights.length, end), seen: pc((f) => f.how === "seen", ok.flatMap((r) => r.fights)), chests: av((r) => r.chests, end), hpAtTheEnd: av((r) => 100 * r.left, end), deck: av((r) => r.size, end), swims: av((r) => r.water, end), caught: pc((r) => r.caught, ok) }, simulated: { throughTheStretch: pc((r) => r.simThrough, ok), wonItAll: pc((r) => r.simWon, ok), fights: av((r) => r.simFights, ok.filter((r) => r.simThrough)) } }));
 if (process.env.OUT) fs.writeFileSync(process.env.OUT, JSON.stringify(all.map((r) => ({ seed: r.seed, bag: r.bag, through: r.through, won: r.won, odd: r.odd, by: r.by, simThrough: r.simThrough, simWon: r.simWon, fights: r.fights }))));
 const why = {}; all.filter((r) => r.odd).forEach((r) => { (why[r.odd] ||= []).push(r.seed); }); for (const [k, v] of Object.entries(why)) console.log(`  ${k} [${v.slice(0, 4)}]${v.length}`);
 process.exit(0);

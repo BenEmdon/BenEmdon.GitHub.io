@@ -210,4 +210,12 @@ export function picture(id) { // "card:match", "keep:mug", "type:fire", "small:s
 }
 // Somebody's portrait for a sheet, standing still.
 export function portrait(o, w, h) { const c = make(w, h); const x = c.getContext("2d"); one(x, { act: "idle", t: 0, ...o }, w / 2, h - 4); return c; }
+export async function load(names) { try { if (Look && Look.want) await Look.want(names); } catch { /* a stand-in will do */ } }
+// Somebody from the map, or from the talking scenes, by their name in the atlas.
+export function somebody(name) {
+  const z = has(name) && Look.size ? Look.size(name) : { w: 20, h: 26 };
+  const c = make(z.w + 4, z.h + 4);
+  if (has(name)) Look.draw(c.getContext("2d"), name, c.width / 2, c.height - 2, { act: "idle", dir: "d", t: 0 });
+  return c;
+}
 export { stamp as surface, make, LIT };
