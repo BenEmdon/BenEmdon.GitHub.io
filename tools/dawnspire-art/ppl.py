@@ -181,12 +181,17 @@ FROGH=dict(x=5,y=2,down=["..ddd......ddd..",".daaad....daaad.",".dawed....dewad.
 OWLH=dict(x=5,y=1,down=["...kk........kk.","..kVVkkkkkkkkVVk","..kVVVVVVVVVVWk.",".kVVVVVVVVVVVWWk",".kVVkkkkkkkkVWWk","kVVkXXXYYXXXkWWk","kVVkXeeXXeeXkWWk","kVkXewexxewexkWk".replace('x','X'),"kVkXeeeTTeeeXkWk","kVkXXeXTTXeXXkWk","kVkYXXXXUXXXYkWk","kVVkYXXXXXXYkWWk",".kVWkYYXXYYkWWk.",".kVVWkkkkkkWWWk.","..kkkkkkkkkkkk.."],
  up=["...kk........kk.","..kVVkkkkkkkkVVk","..kVVVVVVVVVVWk.",".kVVVVVVVVVVVWWk",".kVVVVVVVVVVVWWk","kVVVVVVVVVVVVWWk","kVVVVWVVVVWVVWWk","kVVVVWVVVVWVVWWk","kVVVVVVVVVVVWWWk","kVVVVVWVVWVVWWWk","kVVWVVVVVVVWWWWk","kVVVVVVVVVWWWWWk",".kVVWVVVWVWWWWk.",".kWWWWWWWWWWWWk.","..kkkkkkkkkkkk.."],
  side=[".....kk.........","....kVVkkkkk....","...kVVVVVVVWkk..","..kVVVVVVVVVWWk.",".kVVVVVVVkkkkkk.",".kVVVVVVkXXXXXk.","kVVVVVVVkXXeeXk.","kVVVWVVkXXewe Xk".replace(' ',''),"kVVVVVVkXXeeeTTk","kVVVVVVkXXXeXTUk","kVVWVVVkYXXXXXk.","kVVVVVVVkYXXXYk.",".kVVWVVWWkYYYk..",".kWWVVVWWWkkk...","..kkkkkkkkk....."])
+def ermine(g,d,y,f):
+    if d=='down': put(g,["NNNNNNNNNN","NNkNNNNkNN",".NNNNkNNN."],8,y+14); put(g,["NM","Nk","NM","NM","kM","NM","NM","Nk"],11,y+17)
+    elif d=='up': put(g,["NNNNNNNNNN","NkNNNNNNkN","MNNNkNNNNM"],8,y+14)
+    else: put(g,["NNNNNN","NkNNNN"],10,y+14)
 C=lambda **k:k
 def P(*ds,**k): 
     o={}; [o.update(d) for d in ds]; o.update(k); return o
 CAST={'hero-him':HERO['him'],'hero-her':HERO['her'],
  'becalyn':C(hair='long',kind='gown',face='lash',pal=P(BROWN,t='2a9c94',V='2ea89a',W='1c7a84',N='c86e4c',M='8e483e'),extra=many(at([".G.","GgG",".G."],16,3,('down',)),at([".G.","GgG",".G."],13,3,('side',)))),
  'queen':C(hair='plait',kind='coat',face='lash',pal=P(GREY,t='6a5a9c',V='8a62a8',W='644684',N='f2ead8',M='c8bcc4',R='f0a8b8',S='d07890'),extra=CROWN),
+ 'king':C(hair='boy',kind='coat',pal=P(GREY,t='34589c',V='4870c0',W='30509c',N='f8f4f0',M='d0c8d4',G='ffd05c',g='d9594c',R='c8a060',S='94703c'),extra=many(ermine,CROWN,BEARD)),
  'baker':C(hair='none',kind='apron',ears='elf',pal=P(ORC,V='f0e2c8',W='c8b498',P='7a6a64',Q='5a4a4c',N='d8c8a8',U='c8b498'),extra=many(COOK,tusks,TRAY,ROLLS)),
  'guard':C(hair='boy',kind='coat',pal=P(BROWN,V='7c98b8',W='587498',N='c8d0d8',M='98a4b4',j='a8b4c4',l='dce4ec',J='7c8aa0'),extra=HELM),
  'pip':C(hair='boy',kind='coat',short=3,ears='elf',pal=P(GOB,{'1':'4a2c30','2':'74443c','3':'98604c','4':'bc8460','5':'d8a87c'},V='f0c040',W='c88c30',N='f0c040',M='c88c30',G='a86c28',h='f2e4c4',H='c4ac8c'),extra=horns),

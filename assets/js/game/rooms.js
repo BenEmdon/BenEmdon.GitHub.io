@@ -28,7 +28,7 @@ import { LATER, QUIET2, LAIRS2 } from "./rooms2.js?v=k3";
 import { THIRD } from "./rooms3.js?v=k3";
 import { INNER, POND, ALONE } from "./temples.js?v=k3";
 
-export { HALL, TEMPLES, TEMPLE_NAMES, HOMEWARD } from "./temples.js?v=k3";
+export { HALL, GARDEN, TEMPLES, TEMPLE_NAMES, HOMEWARD } from "./temples.js?v=k3";
 
 const P = (name, x, y, w = 1, h = 1, more = {}) => ({ name, x, y, w, h, ...more });
 
@@ -435,7 +435,6 @@ export const CAVE = {
 };
 
 export const LAIRS = {
-  ...LAIRS2,
   // Always by the sea, whichever road it's on: the tide on both sides, and his ship lying in the edge of it.
   landlord: { look: "seaside", mood: "A shipwreck on its side in the shallows with curtains in the portholes, a doormat, and a very large crab.", map: [
     "~~~~....:....~~~~",

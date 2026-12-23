@@ -165,14 +165,13 @@ export class Game {
     this.audience();
   }
 
-  // The Queen, who doesn't get up. You can be halfway to the door by the time she's done.
+  // The King and the Queen. You can be halfway to the door by the time they're done.
   audience() {
-    if (this.w.flags.queen) return;
-    this.w.flags.queen = true;
-    const queen = this.place.people.find((o) => o.who === "queen");
-    if (!queen) return;
-    const lines = this.past.tries > 1 ? this.stream("lines/queen").pick(S.QUEEN.again) : S.QUEEN.first;
-    this.ui.talk(lines.map((t) => [queen, t]));
+    if (this.w.flags.court) return;
+    this.w.flags.court = true;
+    const who = (id) => this.place.people.find((o) => o.who === id);
+    const lines = this.past.tries > 1 ? this.stream("lines/court").pick(S.COURT.again) : S.COURT.first;
+    this.ui.talk(lines.map(([id, t]) => [who(id), t]).filter(([o]) => o));
     this.save();
   }
 
@@ -284,11 +283,11 @@ export class Game {
   tuneName() {
     const { stop, place: p } = this;
     if (p.look === "inside" && stop.type !== "home") return "rest";
-    if (stop.type === "home") return "home";
+    if (["home", "garden"].includes(stop.type)) return "home";
     if (stop.type === "town") return "town";
     if (stop.type === "quiet") return "quiet";
-    if (stop.type === "homeward") return "homeward";
-    if (stop.temple) return "temple";
+    if (stop.type === "homeward") return "lit";
+    if (stop.temple && Road.OUT.has(stop.area)) return `${stop.area}temple`;
     if (p.look === "cave") return "cave";
     if (p.look === "ruins") return "ruins";
     return stop.area;
@@ -370,7 +369,7 @@ export class Game {
     this.busy = false;
     const P = Road.PLACES[next.area];
     if (next.type === "homeward") this.behind();
-    if (next.type !== "home") this.ui.along = true;
+    if (!["home", "garden"].includes(next.type)) this.ui.along = true;
     // A new chapter says so, and shows you the road.
     if (next.first) this.ui.banner(P.name, [this.chapterOf(next), Road.SKY[next.weather] || (next.step === 1 && this.road.odd ? `${Road.ODD[this.road.odd].name}. ${Road.ODD[this.road.odd].line}` : P.line)].filter(Boolean), true);
     else this.ui.banner(next.name, next.spooky && next.type === "danger" ? this.stream(`lines/spooky/${next.id}`).pick([...S.SPOOKY, ...(S.SPOOKY_TOO[next.area] || []), ...(S.SPOOKY_TOO[next.area] || [])]) : "");
@@ -846,7 +845,7 @@ export class Game {
     h.fy = h.y;
     h.x = x;
     h.y = y;
-    h.pace = this.running ? RUN : WALK;
+    h.pace = p.follow ? 15 : this.running ? RUN : WALK; // nobody hurries, going home
     h.go = h.pace;
     // A floor that was only ever going to take it once.
     if (C.tileAt(p, h.fx, h.fy) === "%") { p.gone.push(h.fy * p.w + h.fx); this.noise("crumble"); this.puff(h.fx, h.fy, "#b89060", 8); }
@@ -1113,7 +1112,7 @@ export class Game {
   }
 
   // What it's like in here: a fight has the same light and the same weather.
-  sky() { const p = this.place; const under = !!p.under || p.look === "inside" || C.INSIDE.has(p.look); return { weather: under ? "" : p.weather || "", way: p.way, hour: p.hour || this.stop.hour || "day", under, dark: !!p.dark }; }
+  sky() { const p = this.place; const under = !!p.under || p.look === "inside" || C.INSIDE.has(p.look); return { weather: under ? "" : p.weather || "", hour: p.hour || this.stop.hour || "day", under, dark: !!p.dark, way: p.way }; }
 
   async boss(f) {
     if (this.busy) return;
@@ -1135,6 +1134,8 @@ export class Game {
     if (this.stop.ending === "her") {
       await this.until(() => !this.ui.speech);
       await this.fadeTo(16);
+      this.band("scene", null);
+      this.band("jingle", "grows");
       await this.page("change");
     }
     this.busy = false;
@@ -1156,9 +1157,9 @@ export class Game {
     this.busy = true;
     this.halt();
     await this.fadeTo(16);
-    this.band("scene", "roof");
+    this.band("scene", null);
     await this.page("freed");
-    this.band("jingle", "lamp");
+    this.band("scene", "lit");
     await this.page("tower");
     this.run.hp = this.run.max;
     this.w.flags.tower = true;
@@ -1194,7 +1195,7 @@ export class Game {
     if (!f.stay) {
       const last = f.trail[f.trail.length - 1];
       if (h.x !== last[0] || h.y !== last[1]) f.trail.push([h.x, h.y]);
-      if (!f.go && f.trail.length > 1) {
+      if (!f.go && f.trail.length > 2) {
         const [x, y] = f.trail.shift();
         if (x !== f.x || y !== f.y) Object.assign(f, { dir: C.dirTo(f, [x, y]), fx: f.x, fy: f.y, x, y, pace: h.pace, go: h.pace });
       }
@@ -1207,7 +1208,7 @@ export class Game {
       if (f.told === 3) this.band("energy", 0);
       if (f.told === L.length) { f.stay = true; f.dir = "d"; }
     }
-    if (f.stay && !f.off && h.y < f.y - 5) { f.off = true; this.band("scene", null); this.ui.toast(S.HOMEWARD_STILL); }
+    if (f.stay && !f.off && h.y < f.y - 6) { f.off = true; this.band("scene", null); this.ui.toast(S.HOMEWARD_STILL); }
   }
 
   // It's out of her. And then you really do go home.
@@ -1215,7 +1216,7 @@ export class Game {
     this.busy = true;
     this.halt();
     await this.fadeTo(16);
-    this.band("scene", "asleep");
+    this.band("scene", "cured");
     await this.page("cure");
     this.band("scene", "ending");
     this.band("energy", 2);
@@ -1603,7 +1604,7 @@ export class Game {
     if (o.dance || o.who === "cat") return;
     if (o.who === "goose") { this.shoo(o); return; }
     if (o.follow) return;
-    if (this.stop.type === "home") { if (!this.ui.speech) this.speak(o, this.stream(`lines/queen${(o.n = (o.n || 0) + 1)}`).pick(S.QUEEN.again)); return; }
+    if (this.stop.type === "home") { if (!this.ui.speech) { const L = S.COURT.more[o.who] || ["..."]; o.n = (o.n || 0) + 1; this.speak(o, [L[(o.n - 1) % L.length]]); } return; }
     o.greeted = true;
     if (o.role === "shop") this.shop(o);
     else if (!o.done) this.happens(o);

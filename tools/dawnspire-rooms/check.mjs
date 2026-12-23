@@ -110,7 +110,7 @@ const SHELVES = new Set(["halls", "cellars", "dawnspire"]);
 function crowd({ floors, stop }) {
   if (!Road.SIMPLE) return;
   for (const [n, p] of Object.entries(floors)) {
-    const all = [...p.people.map((o) => [o.x, o.y, "people"]), ...p.foes.map((o) => [o.x, o.y, "foes"]), ...p.things.map((o) => [o.x, o.y, "things"])];
+    const all = [...p.people.map((o) => [o.x, o.y, "people"]), ...p.foes.map((o) => [o.x, o.y, "foes"]), ...p.things.filter((o) => !/^(flower|hedge|topiary)/.test(o.name)).map((o) => [o.x, o.y, "things"])];
     if (!SHELVES.has(p.look) && p.look !== "inside") p.t.forEach((r, y) => r.forEach((k, x) => { if (k === "o" || k === "b") all.push([x, y, "things"]); }));
     for (let y = 0; y <= Math.max(0, p.h - 14); y += 1) for (let x = 0; x <= Math.max(0, p.w - 11); x += 1) {
       const c = { people: 0, foes: 0, things: 0 };

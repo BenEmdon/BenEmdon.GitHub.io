@@ -12,6 +12,7 @@ import { Look } from "./look.js?v=k3";
 import { LOOKS } from "./ground.js?v=k3";
 import { Sheet, bayer, stone, roof, slot } from "./places.js?v=k3";
 import * as In from "./indoors.js?v=k3";
+import * as Hedge from "./hedge.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
 import { TOUCH, nameAt, lean, pickOf, chance as grain } from "./touch.js?v=k3";
 import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds } from "./castle.js?v=k3";
@@ -48,10 +49,12 @@ export const PAD = { x: PX, y: PY };
 const DIR = { u: "up", d: "down", l: "left", r: "right" };
 const FOE = { ogre: "dune-ogre", crab: "teapot-crab", sandgolem: "sand-golem", cavewolf: "cave-wolf", woodwolf: "wood-wolf", crow: "storm-crow", boiler: "boiler-golem", longshadow: "long-shadow", nightwatch: "night-watch", lampmoths: "lamp-moths" };
 export const mapName = (id) => `map/${FOE[id] || id}`;
-const CASTLE = { halls: ["#1b1230", "#3a1c34", "#8c3a50", "#a84c60", "#f0c878", "#5c3038", "#7c4848"], dawnspire: ["#0f0d20", "#241d40", "#3c3462", "#4c4478", "#a8a0d8", "#2c2448", "#544c80"] };
+const CASTLE = { halls: ["#14121e", "#35323f", "#63606f", "#7b7888", "#b9b4c4", "#4c4957", "#8f8b9d"], dawnspire: ["#0f0d20", "#241d40", "#3c3462", "#4c4478", "#a8a0d8", "#2c2448", "#544c80"] };
 CASTLE.dawnspire.push(["#3c4c98", "#2c3878", "#a8b8e8"]);
 // outside, lines, bricks, their light side, trim, panels, rail; the carpet; and what's in the windows, light to dark
-CASTLE.palace = ["#1c2448", "#8494c4", "#c4d0ec", "#e4ecfa", "#f8dc8c", "#7c90c8", "#e8bc5c", ["#3c62b8", "#2c4a98", "#f4d070"], ["#f8fcff", "#b4dcf8", "#74b0e8", "#fff4c8"]];
+// Grey brick, whoever's castle it is. The carpet's what's different: blue at home, red at Lord Umber's.
+CASTLE.halls.push(["#a8344a", "#8c2840", "#e8b860"], ["#dce8f8", "#8ca4d0", "#4c5c94", "#c4d0ec"]);
+CASTLE.palace = ["#1c2030", "#4c5268", "#8088a0", "#a0a8bc", "#dce0ec", "#646c84", "#b4bccc", ["#3c62b8", "#2c4a98", "#f4d070"], ["#fffdf0", "#cfe4f4", "#8cb0d8", "#fff4c8"]];
 CASTLE["temple-forest"] = ["#0c1c1c", "#28463c", "#567a62", "#7ca47c", "#a8c490", "#34584a", "#86a878", ["#5e9454", "#4a7a48", "#a8cc78"], ["#f0fcc0", "#a4d488", "#4c8c64", "#dcfcb8"]];
 CASTLE["temple-desert"] = ["#2c1620", "#7c4838", "#cc9860", "#e8bc80", "#fce0a4", "#a06848", "#f0c074", ["#b04c38", "#8c382c", "#f4cc70"], ["#fff4c0", "#f8c464", "#b87040", "#fff0b0"]];
 CASTLE["temple-seaside"] = ["#0c1c34", "#2c4c6c", "#648ca4", "#94bcc8", "#f4ccb8", "#44687c", "#e8a498", ["#d88478", "#b8645c", "#fcd8c0"], ["#d8fff8", "#74ccd4", "#30809c", "#c8fcf4"]];
@@ -251,12 +254,13 @@ export class MapView {
     if (p.lamps && !p.opened && !p.t.some((r) => r.includes("G")) && p.exits[0]) { const e = p.exits[0], on = p.things.filter((o) => o.name === "torch-stand" && o.lit).length, mx = Math.round((e.x + (e.w || 1) / 2 + PX) * T), my = Math.round((e.y + PY) * T) - 30; list.push({ y: Y(e.y) + 40, z: 0, paint: () => this.pips(mx, my, p.lamps, on) }); } else if (p.lamps && !p.opened) { const ys = p.t.findIndex((r) => r.includes("G")), xs = ys < 0 ? [] : p.t[ys].map((k, x) => (k === "G" ? x : -1)).filter((x) => x >= 0); if (xs.length) { const on = p.things.filter((o) => o.name === "torch-stand" && o.lit).length, mx = Math.round(((xs[0] + xs[xs.length - 1] + 1) / 2 + PX) * T), my = Y(ys) - 24; list.push({ y: Y(ys) + 30, z: 0, paint: () => this.pips(mx, my, p.lamps, on) }); } }
     if (p.chimes) for (const e of p.exits) put("prop/chime", X(e.x), Y(e.y) - 2, { up: 6, act: e.rings ? "swinging" : "still", t: e.rings ? t : 0, frame: e.rings ? undefined : 0, flip: e.rings && Math.floor(tick / 14) % 2 === 0 }, 8);
     for (const e of p.exits) if (e.shut) for (let i = 0; i < (e.w || 1); i += 1) thing("gate", e.x + i, e.y, 1, 1, "shut");
+    for (const o of p.things) if (o.name === "hedge" || o.name.startsWith("topiary")) list.push({ y: Y(o.y + o.h - 1), z: 0, paint: () => Hedge.draw(ctx, o, X(o.x) - (T >> 1), Y(o.y + o.h - 1) + 4, g.wob && g.wob.get(`${o.x},${o.y}`), tick) });
     for (const l of Object.values(p.links)) {
       if (l.shut) thing("sandheap", l.x, l.y, 1, 1, null, {}, -14);
       else if (LINK[l.name] && !(l.name === "door" && p.type === "home" && p.look !== "inside")) thing(LINK[l.name], l.x, l.y, 1, 1, null, { shine: shine(l, l.x, l.y, l.name === "well") }, l.name === "well" ? 0 : -14);
     }
     for (const o of p.things) {
-      if (o.off) continue;
+      if (o.off || o.name === "hedge" || o.name.startsWith("topiary")) continue;
       if (indoors && o.name === "window") { const u = shine(o, o.x, o.y, true); if (u) list.push({ y: 0, z: 0, paint: () => In.glint(ctx, X(o.x), (PY + 2) * T - 41, u) }); continue; }
       const act = { lamp: o.lit ? "lit" : o.catching ? "catching" : "dead", bonfire: o.lit ? "lit" : o.catching ? "catching" : "dead", odd: "lit", hearth: "lit", fountain: "run", statue: "dark", "torch-stand": o.lit ? "lit" : "dead", chest: o.open ? "open" : o.shaking ? "shaking" : "shut", "hum-chest": o.open ? "open" : "shut", lever: p.lever ? "on" : "off", candle: o.lit ? "lit" : "out", brazier: "lit" }[o.name] || null;
       thing(o.name === "odd" ? o.pic : o.name === "paperbird" ? "bird" : o.name === "shell" ? o.what : o.name, o.x, o.y, o.w, o.h, act, { shine: shine(o, o.x, o.y, (o.name === "chest" || o.name === "hum-chest") ? !o.open : o.name === "lever" && !p.lever), tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers }, o.flat ? -14 : 0);
@@ -449,6 +453,17 @@ export class MapView {
   }
 
   // The castle's rooms (indoors.js).
+  // Dust, where the light comes in.
+  motes(p, tick) {
+    const { ctx } = this;
+    const [ox, oy] = this.over();
+    ctx.fillStyle = "#fffbe8";
+    p.panes.forEach((y, n) => { for (const d of [1, -1]) for (let i = 0; i < 4; i += 1) {
+      const u = (grain(i, n, d + 5) + tick / 900) % 1, a = 10 + u * 70, x = d > 0 ? T + a : (p.w - 1) * T - a, q = y * T + a * 0.5 + grain(n, i, 7) * 24 + Math.sin(tick / 50 + i * 2) * 3;
+      if ((tick + i * 40 + n * 23) % 160 < 110) ctx.fillRect(Math.round(x - ox), Math.round(q - oy), 1, 1);
+    } });
+  }
+
   castle(p) { In.castle(this.ctx, p, CASTLE[p.look], { PX, PY, ground: Look.ground(this.room(p)), dim: p.under || p.glim }); }
 
   // Indoors stops where the walls do. There's nothing outside it.
@@ -742,6 +757,7 @@ export class MapView {
   // Whatever's in the air. It belongs to the place and not to you.
   air(g, p, tick) {
     if (p.spooky) this.eerie(g, p, tick);
+    if (CASTLE[p.look] && p.panes && !p.glim) this.motes(p, tick);
     if (p.under || p.look === "inside" || CASTLE[p.look]) return;
     const { ctx, w, h } = this;
     const [ox, oy] = this.over();

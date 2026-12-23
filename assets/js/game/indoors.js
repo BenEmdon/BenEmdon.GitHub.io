@@ -1,7 +1,7 @@
 /*
-  The Long Road to Dawnspire: the insides of the castle. A back wall with
-  arched windows and the moon coming through them, one carpet to the stairs,
-  doorways off to the side, long tables and potted ferns you can stand behind.
+  The Long Road to Dawnspire: the insides of the castle. Grey brick, tall
+  windows down both sides with the light falling across the floor, one carpet
+  up the middle to the stairs, doorways off to the side, long tables and potted ferns you can stand behind.
   Everything here has a job or it isn't here.
 */
 import { bayer } from "./places.js?v=k3";
@@ -36,8 +36,40 @@ const window = (C) => once(`win${C[2]}`, () => {
   x.fillStyle = "#f4e8d4"; x.fillRect(0, 25, 18, 2); x.fillStyle = "#6c5868"; x.fillRect(0, 27, 18, 1);
   return c;
 });
-// What the moon leaves on the floor under it, leaning a little.
-const moon = (C) => once(`moon${C[2]}`, () => { const c = make(34, 38), x = c.getContext("2d"); x.fillStyle = (C[8] && C[8][3]) || "#cfe2ff"; for (let b = 0; b < 38; b += 1) for (let a = 0; a < 34; a += 1) { const u = a - 6 - b * 0.32; if (u >= 0 && u < 13 && u !== 6 && b !== 17 && bayer(a, b) < 9 - b * 0.21) x.fillRect(a, b, 1, 1); } return c; });
+
+// The wall down each side, seen nearly edge on: its top, and a strip of brick.
+export const BAND = 13;
+const side = (h, C) => once(`side${C[2]}${h}`, () => {
+  const [, line, brick, light, trim, , rail] = C, c = make(BAND, h), x = c.getContext("2d"), box = (k, a, b, m, n) => { x.fillStyle = k; x.fillRect(a, b, m, n); };
+  for (let y = 0; y < h; y += 1) for (let a = 4; a < BAND; a += 1) { const r = Math.floor(y / 12), v = 0.62 - (a - 4) / 22 + (grain(r, 2, 6) - 0.5) * 0.3; box(y % 12 === 11 || (a === 8 && r % 2) ? line : v * 16 > bayer(a, y) ? light : brick, a, y, 1, 1); }
+  box(trim, 0, 0, 3, h); box(rail, 2, 0, 1, h); box(line, 3, 0, 1, h); box(line, BAND - 1, 0, 1, h);
+  return c;
+});
+// A window in it, nearly edge on too, and the light it lets fall across the floor.
+const slot = (C) => once(`slot${C[2]}`, () => {
+  const [w1, w2, w3] = C[8] || ["#a8ccf4", "#5c84cc", "#34509c"], c = make(BAND, 38), x = c.getContext("2d");
+  for (let a = 3; a < BAND; a += 1) { const top = Math.round((BAND - a) * 0.5), end = 37 - Math.round((a - 3) * 0.2); for (let y = top; y < end; y += 1) { const rim = a < 5 || a > BAND - 2 || y < top + 2 || y > end - 3, v = 1 - (y - top) / 40 - a / 40; x.fillStyle = rim ? (y > end - 3 || a > BAND - 2 ? C[4] : C[6]) : y === top + 11 || y === top + 22 ? C[1] : v * 16 > bayer(a, y) ? w1 : v * 16 + 8 > bayer(a, y) ? w2 : w3; x.fillRect(a, y, 1, 1); } }
+  return c;
+});
+const LONG = 124, FALL = 0.52;
+const beam = (C) => once(`beam${C[2]}`, () => {
+  const c = make(LONG, 110), x = c.getContext("2d"); x.fillStyle = (C[8] && C[8][3]) || "#cfe2ff";
+  for (let a = 0; a < LONG; a += 1) for (let y = 0; y < 110; y += 1) { const wide = 27 + a * 0.12, v = y - a * FALL; if (v < 0 || v > wide) continue; const u = v / wide, bar = Math.abs(u - 0.34) < 0.03 || Math.abs(u - 0.68) < 0.03, edge = Math.min(v, wide - v) < 2 ? 3 : 0; if (!bar && bayer(a, y) < 10 - a * 0.075 - edge) x.fillRect(a, y, 1, 1); }
+  return c;
+});
+
+// The big doors, wide open, and a garden out there in the sun.
+function doors(x, a, foot, w, C) {
+  const [, line, , , trim, , rail] = C, box = (k, p, q, m, n) => { x.fillStyle = k; x.fillRect(p, q, m, n); };
+  box(trim, a - 6, foot - 38, w + 12, 38); box(line, a - 2, foot - 36, w + 4, 36); box(trim, a - 3, foot - 42, w + 6, 5); box(rail, a - 3, foot - 38, w + 6, 1); box("#f4d070", a + w / 2 - 3, foot - 42, 6, 4);
+  for (let j = 0; j < 35; j += 1) for (let i = 0; i < w; i += 1) {
+    const hedge = 15 + Math.round(Math.abs(Math.sin(i / 5.1)) * 2), mid = Math.abs(i - w / 2 + 0.5) < 4 + (j - 18) * 0.42;
+    x.fillStyle = j < hedge ? (bayer(i, j) < 16 - j ? "#a4d4f4" : "#e4f4fc") : j < 21 ? (bayer(i, j) < 8 ? "#4c8c44" : "#386c40") : mid ? (bayer(i, j) < 5 ? "#e8d4a0" : "#f4e4b8") : bayer(i, j) < 6 ? "#8cc45c" : "#74b050";
+    x.fillRect(a + i, foot - 35 + j, 1, 1);
+  }
+  for (const d of [0, 1]) { const p = d ? a + w - 6 : a; box("#6c4430", p, foot - 35, 6, 35); box("#8c5c3c", p + (d ? 2 : 1), foot - 34, 3, 33); for (const q of [6, 16, 26]) box("#f4d070", p + 1, foot - 35 + q, 4, 1); }
+  box("rgba(255,250,220,.5)", a + 6, foot - 1, w - 12, 1);
+}
 
 // Stairs going up into the dark, with a pale arch round them.
 function stairs(x, a, foot, w, C, shut) {
@@ -73,7 +105,7 @@ export function flight(ctx, a, b, p, x, y, C) {
   const wide = l + r + 1, mid = (l * 16) - ((wide * 16) >> 1); // from the middle of the flight to here
   for (let j = top; j < end; j += 4) {
     const k = (j + (first ? 0 : 16)) / 36; // paler towards the bottom, where the light is
-    box(k < 0.3 ? "#8c7c98" : k < 0.65 ? "#a090ac" : "#b4a4bc", 0, j, 16, 2); box("#d8c8d4", 0, j, 16, 1); box("#5c4c74", 0, j + 2, 16, 2);
+    box(k < 0.3 ? C[5] : k < 0.65 ? C[2] : C[3], 0, j, 16, 2); box(trim, 0, j, 16, 1); box(line, 0, j + 2, 16, 2);
     for (let i = 0; i < 16; i += 1) { const u = Math.abs(mid + i + 0.5); if (u < 16) box(u > 14 ? red[2] : j < top + 1 && first ? red[0] : red[0], i, j, 1, 2); if (u < 16) box(u > 14 ? "#b08038" : red[1], i, j + 2, 1, 2); }
   }
   for (const [is, i] of [[l === 0, 0], [r === 0, 11]]) if (is) { box(line, i, top - 5, 5, end - top + 5); box(trim, i + 1, top - 4, 3, end - top + 3); box(rail, i + 3, top - 4, 1, end - top + 3); if (first) { box(line, i - 1, top - 9, 7, 5); box(trim, i, top - 8, 5, 3); } if (at(0, 1) !== "I") { box(line, i - 1, end - 8, 7, 9); box(trim, i, end - 7, 5, 7); } }
@@ -85,24 +117,32 @@ export function castle(ctx, p, C, { PX, PY, ground, dim }) {
   const box = (k, x, y, w, h) => { ctx.fillStyle = k; ctx.fillRect(x, y, w, h); };
   const W = (p.w + PX * 2) * T, H = (p.h + PY * 2) * T;
   box(out, 0, 0, W, b); box(out, 0, d, W, H - d); box(out, 0, 0, a, H); box(out, c, 0, W - c, H);
-  box(line, a - 4, b - 48, c - a + 8, d - b + 52); box(trim, a - 4, b - 48, c - a + 8, 1);
+  box(line, a - BAND - 1, b - 48, c - a + BAND * 2 + 2, d - b + 52); box(trim, a - BAND - 1, b - 48, c - a + BAND * 2 + 2, 2);
   ctx.drawImage(ground, a, b, c - a, d - b, a, b, c - a, d - b);
   ctx.drawImage(wall(c - a, C), a, b - 44);
   box("rgba(20,10,30,.3)", a, b, c - a, 4); box("rgba(20,10,30,.3)", a, b, 2, d - b); box("rgba(20,10,30,.3)", c - 2, b, 2, d - b);
-  // Windows in pairs either side of the stairs, never behind anything tall.
-  const main = p.exits[0], mid = main ? (main.x + PX + (main.w || 1) / 2) * T : (a + c) / 2;
-  const clear = (x) => x > a + 10 && x < c - 10 && p.exits.every((e) => Math.abs((e.x + PX + (e.w || 1) / 2) * T - x) > 20 + 8 * (e.w || 1)) && [-8, 7].every((k) => { const t = (p.t[2] || [])[Math.floor((x + k) / T) - PX]; return t !== "o" && t !== "#"; });
-  const own = p.things.filter((o) => o.name === "window").map((o) => (o.x + PX + 0.5) * T), at = [...own];
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i += 1) { const x = Math.round(mid + s * (52 + i * 44)); if (clear(x) && own.every((k) => Math.abs(k - x) > 26)) at.push(x); }
-  for (const x of at) { ctx.drawImage(window(C), x - 9, b - 41); if (!dim) { ctx.globalAlpha = C[8] ? 0.5 : 0.34; ctx.drawImage(moon(C), x - 12, b + 2); ctx.globalAlpha = 1; } }
+  // The walls down the sides. The windows are in those, and nowhere else.
+  const band = side(d - b + 44, C);
+  ctx.drawImage(band, a - BAND, b - 44);
+  ctx.save(); ctx.translate(c + BAND, b - 44); ctx.scale(-1, 1); ctx.drawImage(band, 0, 0); ctx.restore();
+  for (const y of p.panes || []) for (const right of [false, true]) {
+    const q = (y + PY) * T - 14;
+    ctx.save(); ctx.translate(right ? c + BAND : a - BAND, q); if (right) ctx.scale(-1, 1);
+    ctx.drawImage(slot(C), 0, 0);
+    if (!dim) { ctx.globalAlpha = p.look === "palace" ? 0.62 : p.look === "halls" ? 0.3 : 0.42; ctx.drawImage(beam(C), BAND, 6); ctx.globalAlpha = 1; }
+    ctx.restore();
+  }
+  // Only one you're meant to look out of is ever in the far wall.
+  const main = p.exits[0];
+  for (const o of p.things) if (o.name === "window") ctx.drawImage(window(C), (o.x + PX + 0.5) * T - 9, b - 41);
   // One carpet, from the door you came in by up to the stairs.
   const s = p.start, red = C[7] || ["#a8344a", "#8c2840", "#f0c068"];
   if (main && s) {
-    const x = (s[0] + PX) * T, w = T, top = Math.abs(main.x + (main.w || 1) / 2 - 0.5 - s[0]) < 1.1 ? b : d - T * 2;
+    const wide = p.look === "palace" ? T * 2 + 4 : T * 2, x = Math.round((p.look === "palace" ? main.x + 1 : s[0] + 0.5) * T + PX * T - wide / 2), w = wide, top = Math.abs(main.x + (main.w || 1) / 2 - 0.5 - s[0]) < 1.1 ? b : d - T * 2;
     let y0 = d; for (let y = p.h - 2; y >= (top - PY * T) / T; y -= 1) { const k = (p.t[y] || [])[s[0]]; if ("#oS~%b".includes(k)) break; y0 = (y + PY) * T; }
-    if (d - y0 >= T) { box(red[1], x, y0, w, d - y0); box(red[0], x + 2, y0, w - 4, d - y0); box(red[2], x + 1, y0, 1, d - y0); box(red[2], x + w - 2, y0, 1, d - y0); ctx.fillStyle = red[1]; for (let y = y0 + 6; y < d - 3; y += 12) { ctx.fillRect(x + 7, y, 2, 1); ctx.fillRect(x + 6, y + 1, 4, 2); ctx.fillRect(x + 7, y + 3, 2, 1); } if (y0 > b) box(red[2], x + 1, y0, w - 2, 1); }
+    if (d - y0 >= T) { box(red[1], x, y0, w, d - y0); box(red[0], x + 2, y0, w - 4, d - y0); box(red[2], x + 1, y0, 1, d - y0); box(red[2], x + w - 2, y0, 1, d - y0); ctx.fillStyle = red[1]; for (let y = y0 + 6; y < d - 3; y += 12) { const m = x + (w >> 1); ctx.fillRect(m - 1, y, 2, 1); ctx.fillRect(m - 2, y + 1, 4, 2); ctx.fillRect(m - 1, y + 3, 2, 1); } box(red[2], x + 4, y0, 1, d - y0); box(red[2], x + w - 5, y0, 1, d - y0); if (y0 > b) box(red[2], x + 1, y0, w - 2, 1); }
   }
-  for (const e of p.exits) stairs(ctx, (e.x + PX) * T, b, T * (e.w || 1), C, e.shut);
+  for (const e of p.exits) if (p.look === "palace") doors(ctx, (e.x + PX) * T, b, T * (e.w || 1), C); else stairs(ctx, (e.x + PX) * T, b, T * (e.w || 1), C, e.shut);
   // Doorways off to the side: a gap in the wall with the floor going on through it.
   for (const l of Object.values(p.links)) if (l.name === "gap") {
     const left = l.x <= 1, y = (l.y + PY) * T, h = T * (l.h || 1), x = left ? a - 22 : c, w = 22;
@@ -110,7 +150,7 @@ export function castle(ctx, p, C, { PX, PY, ground, dim }) {
     box(trim, x, y - 3, w, 3); box(line, x, y - 4, w, 1); box(trim, x, y + h, w, 2); box(trim, left ? a - 4 : c, y - 8, 4, 8); box(trim, left ? a - 4 : c, y + h, 4, 5);
   }
   // And the way you came in, at the bottom.
-  if (s && p.type !== "side") { const x = (s[0] + PX) * T; box(trim, x - 4, d, 24, 4); box(line, x - 1, d, 18, 4); box(red[1], x, d, 16, 4); }
+  if (s && p.type !== "side") { const w = p.look === "palace" ? T * 2 + 4 : T * 2, x = Math.round((p.look === "palace" ? main.x + 1 : s[0] + 0.5) * T + PX * T - w / 2); box(trim, x - 4, d, w + 8, 4); box(line, x - 1, d, w + 2, 4); box(red[1], x, d, w, 4); }
 }
 
 const FERN = ["......k....kk......", "..kk.kgk..kggk.....", ".kggkkggkkgghk.kk..", "..kgggkgggghkkkggk.", "kk.kkhggkghkkgggk..", "ggkkggkhggkkgghkk..", ".khgggghkgkggkkggk.", "..kkkhggkggkhggggk.", ".kggggkhgghgggkkk..", "kgghkkkghgkkkhggk..", ".kk..kghkghk..kkk..", "....kgk.khkgk......", ".....kkkkkkkk......", "....kaaaaaabck.....", "....kkkkkkkkkk.....", ".....kaaabbck......", ".....kaaabbck......", "......kabbck.......", "......kkkkkk......."];

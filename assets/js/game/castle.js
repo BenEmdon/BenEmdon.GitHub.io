@@ -409,7 +409,7 @@ export function tidy(p) {
     for (const [a, b] of lump) p.t[b][a] = ".";
     // Not if it leaves a gap only one square wide.
     const open = (i, j) => p.t[j] && !["#", "o", "X", undefined].includes(p.t[j][i]);
-    if (!/^(temple|palace)/.test(p.look) && lump.some(([a, b]) => ![[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([i, j]) => open(a + i, b + j) && open(a + i + 1, b + j) && open(a + i, b + j + 1) && open(a + i + 1, b + j + 1)))) for (const [a, b] of lump) { p.t[b][a] = "o"; (p.as = p.as || {})[b * p.w + a] = "bookcase"; } // then it's shelves
+    if (!/^(temple|palace)/.test(p.look) && p.way !== "great" && lump.some(([a, b]) => ![[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([i, j]) => open(a + i, b + j) && open(a + i + 1, b + j) && open(a + i, b + j + 1) && open(a + i + 1, b + j + 1)))) for (const [a, b] of lump) { p.t[b][a] = "o"; (p.as = p.as || {})[b * p.w + a] = "bookcase"; } // then it's shelves
   }
   const c = p.start && p.start[0];
   p.t.forEach((r, y) => r.forEach((k, x) => { if (k === "," && (x === c || p.exits.some((e) => x >= e.x && x < e.x + (e.w || 1) && y < 4))) r[x] = "."; }));
@@ -418,6 +418,26 @@ export function tidy(p) {
   for (const o of p.things) if (o.name === "window") {
     const ok = (x) => x > 0 && x < p.w - 1 && p.exits.every((e) => x < e.x - 2 || x > e.x + (e.w || 1) + 1) && ".:".includes(p.t[o.y][x]) && !["#", "o"].includes((p.t[2] || [])[x]) && !p.things.some((q) => q !== o && q.y <= o.y + 1 && x >= q.x - 1 && x <= q.x + (q.w || 1));
     for (let d = 0; d < p.w; d += 1) { const x = [o.x + d, o.x - d].find(ok); if (x !== undefined) { o.x = x; break; } }
+  }
+  return p;
+}
+// Down both sides of a hall, turn and turn about: a tall window, a knight.
+// A row counts if there's nothing on it at either side.
+export function dress(p) {
+  if (!INSIDE.has(p.look) || p.panes) return p;
+  const temple = p.look.startsWith("temple");
+  const free = (y) => y > 2 && y < p.h - 1 && [1, p.w - 2].every((x) => ".:,".includes(p.t[y][x]) && ".:,".includes(p.t[y][x === 1 ? 2 : x - 1]) && !p.foes.some((f) => f.home[0] === x && Math.abs(f.home[1] - y) < 1))
+    && !p.things.some((o) => (o.x <= 1 || o.x + (o.w || 1) >= p.w - 1) && y >= o.y - 1 && y <= o.y + (o.h || 1) + 1) && !Object.values(p.links).some((l) => Math.abs(l.y - y) < 3) && !p.people.some((o) => (o.x <= 1 || o.x >= p.w - 2) && Math.abs(o.y - y) < 2);
+  // Never where it'd leave you one square to squeeze by, or stand on somebody.
+  const roomy = (y) => [1, p.w - 2].every((x) => { const d = x === 1 ? 1 : -1; for (let j = -2; j <= 2; j += 1) for (let i = 0; i < 4; i += 1) if ((i || Math.abs(j) < 2) && !".:,DKI".includes((p.t[y + j] || [])[x + i * d] || "K")) return false; return !p.foes.some((f) => Math.abs(f.home[0] - x) < 3 && Math.abs(f.home[1] - y) < 4); });
+  p.panes = [];
+  let last = 0, pane = true;
+  for (let y = 3; y < p.h - 1; y += 1) {
+    if (y - last < 3 || !free(y)) continue;
+    if (pane) p.panes.push(y);
+    else if (!temple && roomy(y)) { for (const x of [1, p.w - 2]) { p.things.push({ name: p.look === "palace" ? "knight" : "armour", x, y, w: 1, h: 1 }); p.t[y][x] = "X"; } } else continue;
+    pane = !pane || temple;
+    last = y;
   }
   return p;
 }
