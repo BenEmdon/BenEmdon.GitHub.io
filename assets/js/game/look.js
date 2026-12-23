@@ -172,7 +172,7 @@ export const Look = {
     if (k >= 0) waiting.splice(k, 1)[0].ok();
     const g = room._look;
     if (!g) return;
-    for (const c of [g.c, g.dark]) if (c) { c.width = 0; c.height = 0; }
+    for (const c of [g.c, g.dark, g.warm]) if (c) { c.width = 0; c.height = 0; }
     room._look = null;
   },
   // Things in front of people when you sort yourself. scene() already does it.
@@ -180,14 +180,22 @@ export const Look = {
   // The hour, and pools of light. lights: [{x, y, r, c}]
   light(ctx, room, t, lights) {
     const H = HOURS[room.hour || "day"], dark = room.dark; if (!H && !dark) return; const g = room._look, W = g.W, h = g.H;
-    if (H) { ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = H; ctx.fillRect(0, 0, W, h); ctx.restore(); }
-    const all = [...lights]; for (const q of room.things || []) { const e = GLOW[q.name]; if (e && (!e.act || (q.act || "lit") === e.act)) { const s = place(q); all.push({ x: s.x, y: s.y - e.up, r: e.r, c: e.c, k: e.k }); if (e.k) all.push({ x: s.x, y: s.y - 2, r: e.r * 0.6, k: e.k }, { x: s.x, y: s.y - 14, r: 15, k: 0.4, c: "rgba(255,150,50,A)" }); } }
+    const all = [...lights]; for (const q of room.things || []) { const e = GLOW[q.name]; if (e && (!e.act || (q.act || "lit") === e.act)) { const s = place(q); all.push({ x: s.x, y: s.y - e.up, r: e.r, c: e.c, k: e.k }); } }
+    if (H) { // The hour's colour over everything, except round a big fire, where it's warm instead.
+      const hot = all.filter((l) => l.k); let f = H;
+      if (hot.length) {
+        const m = (g.warm ||= canvas(W, h)), x = m.getContext("2d"); x.fillStyle = H; x.fillRect(0, 0, W, h);
+        for (const l of hot) for (const [r, c] of [[1.15, "#c89a94"], [0.86, "#f0c49c"], [0.5, "#fff0d0"]]) { const p = pool(Math.round(l.r * r + Math.sin(t / 170 + l.x)), c, 1); x.drawImage(p, Math.round(l.x) - (p.width >> 1), Math.round(l.y) - (p.height >> 1)); }
+        f = m;
+      }
+      ctx.save(); ctx.globalCompositeOperation = "multiply"; if (f === H) { ctx.fillStyle = H; ctx.fillRect(0, 0, W, h); } else ctx.drawImage(f, 0, 0); ctx.restore();
+    }
     if (dark) {
       const m = (g.dark ||= canvas(W, h)), x = m.getContext("2d"); x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, W, h); x.fillStyle = "rgba(12,10,34," + (dark === true ? 0.88 : dark) + ")"; x.fillRect(0, 0, W, h); x.globalCompositeOperation = "destination-out";
       for (const l of all) { const p = pool(Math.round(l.r + Math.sin(t / 160 + l.x) * 1.3), "#000", 1); x.drawImage(p, Math.round(l.x) - (p.width >> 1), Math.round(l.y) - (p.height >> 1)); }
       ctx.drawImage(m, 0, 0);
     }
-    if ((H && room.hour !== "day") || dark) { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.c || l.r > 60 || l.k) { const p = pool(Math.round(l.r * 0.9 + Math.sin(t / 170 + l.x) * 1), (l.c || "rgba(255,176,84,A)").replace("A", l.k || 0.16), 0); ctx.drawImage(p, Math.round(l.x) - (p.width >> 1), Math.round(l.y) - (p.height >> 1)); } ctx.restore(); }
+    if ((H && room.hour !== "day") || dark) { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.c || l.r > 60 || l.k) { const p = pool(Math.round(l.r * 0.9 + Math.sin(t / 170 + l.x) * 1), (l.c || "rgba(255,176,84,A)").replace("A", l.k ? 0.1 : 0.16), 0); ctx.drawImage(p, Math.round(l.x) - (p.width >> 1), Math.round(l.y) - (p.height >> 1)); } ctx.restore(); }
   },
   // Backdrops for fights and scenes, painted at the size asked for (backs.js).
   // o: { w, h, floor } is the window, and where the ground should start in it.
