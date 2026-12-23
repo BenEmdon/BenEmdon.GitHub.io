@@ -19,13 +19,11 @@
       <div class="dw-stage" data-stage>
         <canvas data-canvas width="176" height="192" aria-hidden="true"></canvas>
         <div class="dw-tags" data-tags></div>
-        <div class="dw-bubbles" data-bubbles aria-hidden="true"></div>
         <div class="dw-hud" data-hud hidden>
           <span class="dw-hp k-bar k-mint"><i data-hpfill></i><b><span class="sr-only">hit points </span><span data-hp></span></b></span>
           <span class="dw-coins k-tag k-glass"><b data-coins>0</b> coins</span>
-          <span class="dw-where k-tag k-glass" data-where></span>
         </div>
-        <p class="dw-banner" data-banner hidden></p>
+        <p class="dw-banner k-box k-night" data-banner hidden></p>
         <p class="dw-flash" data-flash hidden></p>
         <p class="dw-toast k-box k-night" data-toast hidden></p>
         <p class="dw-words" data-words hidden></p>
@@ -40,9 +38,32 @@
       </div>
       <button type="button" class="dw-sound k-tag k-glass" data-sound aria-pressed="true" aria-label="Sound">sound on</button>
       <div class="dw-sheet" data-sheet hidden role="dialog" aria-modal="true"><div class="dw-sheet__in" data-sheetin></div></div>
+      <p class="dw-version" data-version></p>
       <p class="sr-only" data-live aria-live="polite"></p>
     </main>
     <noscript><p style="color:#fff;font:16px sans-serif;padding:2em">This one needs JavaScript. Sorry. It's a game.</p></noscript>
+    <script>
+      // One whole version at a time. A browser may hold on to this page for ten minutes, so on the
+      // title it asks which version is the newest, and fetches the page afresh if it isn't this one.
+      (() => {
+        const mine = (document.querySelector('link[href*="dawnspire.css"]').href.split("?v=")[1] || "");
+        if (!/^d\d+$/.test(mine)) return;
+        const playing = () => !document.querySelector("[data-hud]").hidden;
+        const ask = async () => {
+          if (playing()) return;
+          try {
+            const r = await fetch(`version.txt?${Date.now()}`, { cache: "no-store" });
+            const newest = r.ok ? (await r.text()).trim() : "";
+            if (!/^d\d+$/.test(newest) || newest === mine || playing() || sessionStorage.getItem("dawnspire-version") === newest) return;
+            sessionStorage.setItem("dawnspire-version", newest);
+            await fetch(location.href, { cache: "reload" });
+            location.reload();
+          } catch { /* no signal: what's here will do */ }
+        };
+        ask();
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) ask(); });
+      })();
+    </script>
     <script type="module" src="assets/js/dawnspire.js?v=k3"></script>
   </body>
 </html>

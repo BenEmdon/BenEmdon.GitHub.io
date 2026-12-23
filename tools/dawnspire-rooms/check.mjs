@@ -13,7 +13,7 @@ const say = (key, word) => { if (!bad.has(key)) bad.set(key, word); };
 
 // The maps themselves: every row as long as the first.
 const each = (o, path = "") => { if (!o || typeof o !== "object") return; if (Array.isArray(o.map)) { o.map.forEach((r, i) => { if (typeof r !== "string" || r.length !== o.map[0].length) say(`${path} row ${i} is ${r.length}, not ${o.map[0].length}`, "map"); }); } for (const [k, v] of Object.entries(o)) if (typeof v === "object") each(v, `${path}/${k}`); };
-each({ HOME: R.HOME, WICK: R.WICK, ROOMS: R.ROOMS, QUIET: R.QUIET, TOWNS: R.TOWNS, CAVE: R.CAVE, LAIRS: R.LAIRS, SECRETS: R.SECRETS, BYWAYS: R.BYWAYS });
+each({ HOME: R.HOME, WICK: R.WICK, ROOMS: R.ROOMS, QUIET: R.QUIET, TOWNS: R.TOWNS, CAVE: R.CAVE, LAIRS: R.LAIRS, WELLS: R.WELLS, BYWAYS: R.BYWAYS });
 
 export function walk(room, { torch = true } = {}) {
   const { floors } = room;
@@ -134,7 +134,7 @@ for (let i = from; i < from + many; i += 1) {
     let r;
     try { r = Road.room(run, road, stop); } catch (e) { say(`${stop.type} ${stop.area} ${stop.way} ${stop.map}: ${e.stack.split("\n").slice(0, 3).join(" ")}`, "crash"); continue; }
     rooms += 1;
-    if (stop.secret) secrets += 1;
+    if (stop.well) secrets += 1;
     shapes.add(`${stop.type}${stop.area}${stop.way}${stop.map}${stop.top ?? ""}${stop.flip}${stop.byway ?? ""}`);
     walk(r);
     crowd(r);
@@ -143,6 +143,6 @@ for (let i = from; i < from + many; i += 1) {
     for (const [n, p] of Object.entries(r.floors)) { const o = look(p, { paint: false }); const key = `${stop.type} ${stop.area} ${stop.way || ""}${stop.map ?? ""}/${n}`; if (o.thin.length > 2) say(`${key}: ${o.thin.length} squares one wide, ${seed} at ${o.thin[0]}`, "thin"); if (o.cut.length) say(`${key}: the way out's one wide, ${seed}`, "thin"); }
   }
 }
-console.log(`${many} roads, ${rooms} rooms, ${shapes.size} different ones, ${secrets} side trips`);
+console.log(`${many} roads, ${rooms} rooms, ${shapes.size} different ones, ${secrets} wells`);
 for (const [k, v] of bad) console.log(`${v}: ${k}`);
 if (!bad.size) console.log("nothing wrong");

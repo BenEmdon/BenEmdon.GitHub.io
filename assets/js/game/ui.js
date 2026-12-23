@@ -1,12 +1,13 @@
 /*
   The Long Road to Dawnspire: everything on the map that's made of words.
 
-  Bubbles over heads, the little label for what's in front of you, a
+  Whoever's talking, the little label for what's in front of you, a
   letter, a map, and the screens before and after a run. Text is ordinary
   page text over the picture, so it stays sharp and can be read aloud.
   The fights and everything about cards draw themselves (fights.js).
 */
 
+import { VERSION } from "./version.js?v=k3";
 import { Look } from "./look.js?v=k3";
 import * as S from "./story.js?v=k3";
 import * as F from "./fights.js?v=k3";
@@ -22,7 +23,7 @@ export class UI {
     this.game = game;
     this.root = root;
     const q = (n) => root.querySelector(`[data-${n}]`);
-    this.el = Object.fromEntries(["stage", "canvas", "hud", "hp", "hpfill", "coins", "where", "bubbles", "tags", "banner", "toast", "flash", "prompt", "words", "bar", "sheet", "sheetin", "live", "deck", "map", "torch", "pebble", "sound", "titled"].map((n) => [n, q(n)]));
+    this.el = Object.fromEntries(["stage", "canvas", "hud", "hp", "hpfill", "coins", "tags", "banner", "toast", "flash", "prompt", "words", "bar", "sheet", "sheetin", "live", "deck", "map", "torch", "pebble", "sound", "titled"].map((n) => [n, q(n)]));
     this.sheetOn = false;
     this.back = null;
     this.speech = null;
@@ -36,8 +37,9 @@ export class UI {
     on(this.el.torch, () => game.flipTorch());
     on(this.el.pebble, () => game.aimPebble());
     on(this.el.prompt, () => game.act());
-    this.el.stage.addEventListener("click", (e) => {
-      if (this.sheetOn) return;
+    // The moment you touch it, not when you let go: by then you've walked on and the ground's moved.
+    this.el.stage.addEventListener("pointerdown", (e) => {
+      if (this.sheetOn || e.button > 0 || !e.isPrimary || e.target.closest("button, a")) return;
       const r = this.el.canvas.getBoundingClientRect();
       game.tapAt((e.clientX - r.left) / this.scale, (e.clientY - r.top) / this.scale);
     });
@@ -101,24 +103,44 @@ export class UI {
   // Everything off the picture, while somebody else has it.
   quietly(on = false) { this.root.classList.toggle("is-quiet", !!on); this.el.words.hidden = true; }
 
-  hushAll() { this.speech = null; this.el.bubbles.innerHTML = ""; this.el.toast.hidden = true; this.toasting = false; this.el.banner.hidden = true; clearTimeout(this.toastTimer); }
+  /* ---------- words ---------- */
 
-  toast(text) {
-    this.el.toast.textContent = text;
+  // One voice at a time, and always in the same place: along the bottom of the
+  // picture. Somebody talking comes first. Anything else waits its turn.
+  hushAll() { this.speech = null; this.later = []; this.unsay(); this.el.banner.hidden = true; clearTimeout(this.bannerTimer); }
+
+  unsay() { this.el.toast.hidden = true; this.toasting = false; clearTimeout(this.toastTimer); }
+
+  // Is anybody using the one place there is for words?
+  get saying() { return !!this.speech || this.toasting || !this.el.banner.hidden; }
+
+  words(text, who = "") {
+    this.el.toast.innerHTML = `${who ? `<b>${esc(who)}</b>` : ""}${esc(text)}`;
+    this.el.toast.classList.toggle("is-said", !!who);
     this.el.toast.hidden = false;
-    this.toasting = true;
-    this.speakUp(text);
-    clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => { this.el.toast.hidden = true; this.toasting = false; }, Math.max(2200, text.length * 62));
+    this.speakUp(who ? `${who}: ${text}` : text);
   }
 
+  toast(text) {
+    if (!text) return;
+    if (this.speech || !this.el.banner.hidden) { this.later = [...(this.later || []).filter((t) => t !== text), text].slice(-2); return; }
+    this.words(text);
+    this.toasting = true;
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => { this.unsay(); this.nextUp(); }, Math.max(2200, text.length * 62));
+  }
+
+  // Whatever's been waiting for a quiet moment.
+  nextUp() { if (this.later && this.later.length && !this.saying) this.toast(this.later.shift()); }
+
   banner(name, line = "") {
+    this.unsay();
     this.el.banner.innerHTML = `<strong>${esc(name)}</strong>${line ? `<span>${esc(line)}</span>` : ""}${this.along ? this.roadBar() : ""}`;
     this.along = false;
     this.el.banner.hidden = false;
     this.speakUp(`${name}. ${line}`);
     clearTimeout(this.bannerTimer);
-    this.bannerTimer = setTimeout(() => { this.el.banner.hidden = true; }, line ? 3600 : 2000);
+    this.bannerTimer = setTimeout(() => { this.el.banner.hidden = true; this.nextUp(); }, line ? 3200 : 1700);
   }
 
   // How far along the road you are: a dot for every stop, and the tower.
@@ -137,17 +159,19 @@ export class UI {
     this.flashTimer = setTimeout(() => { this.el.flash.hidden = true; }, 900);
   }
 
-  /* ---------- bubbles ---------- */
+  /* ---------- people talking ---------- */
 
   // [[who, words], ...], one after another, while you carry on walking.
   talk(said, { short = false } = {}) {
     if (!said.length) return;
-    // Two rows to a bubble. Anything longer waits for the next one, at the end of a sentence.
+    // Two rows at a time. Anything longer waits for the next one, at the end of a sentence.
     const list = said.flatMap(([o, text]) => {
       const out = [""];
-      for (const bit of text.match(/[^.!?]+[.!?]+["']?\s*|.+$/g) || [text]) { const n = out.length - 1; if (out[n] && (out[n] + bit).trim().length > 54) out.push(bit); else out[n] += bit; }
+      for (const bit of text.match(/[^.!?]+[.!?]+["']?\s*|.+$/g) || [text]) { const n = out.length - 1; if (out[n] && (out[n] + bit).trim().length > 72) out.push(bit); else out[n] += bit; }
       return out.map((t) => [o, t.trim()]);
     });
+    this.unsay();
+    this.el.banner.hidden = true;
     this.speech = { list, at: -1, until: 0, short, from: this.game.tick };
     this.nextLine();
   }
@@ -156,43 +180,21 @@ export class UI {
     const s = this.speech;
     if (!s) return;
     s.at += 1;
-    this.el.bubbles.innerHTML = "";
-    if (s.at >= s.list.length) { this.speech = null; return; }
+    if (s.at >= s.list.length) { this.speech = null; this.unsay(); this.nextUp(); return; }
     const [o, text] = s.list[s.at];
-    const b = document.createElement("div");
-    b.className = "dw-bubble k-box k-cream";
-    b.textContent = text;
-    this.el.bubbles.append(b);
-    s.el = b;
-    s.o = o;
-    s.until = this.game.tick + Math.max(s.short ? 70 : 110, 44 + text.length * 3.4);
-    this.speakUp(text);
+    this.words(text, this.called(o));
+    o.said = this.game.tick; // a little hop, so you can see who it was
+    s.until = this.game.tick + Math.max(s.short ? 80 : 110, 50 + text.length * 3.4);
     const VOICES = { pip: 11, queen: 6, baker: 3, guard: -6, smith: -7, landlord: -11, captain: -8, harbourmaster: -5, owl: 8, "old-knight": -8, witch: 4 };
     this.game.noise("talk", VOICES[o.who || o.lead] || (text.length % 5));
-    this.place();
   }
 
-  // Over their heads, wherever that's got to, and always on the screen.
-  place() {
-    const s = this.speech;
-    const g = this.game;
-    if (!s || !s.el) return;
-    const { o, el } = s;
-    const u = o.go > 0 ? o.go / (o.pace || 12) : 0;
-    const x = ((o.x + ((o.fx ?? o.x) - o.x) * u) * T + 8 - g.cam.x) * this.scale;
-    const y = ((o.y + ((o.fy ?? o.y) - o.y) * u) * T - (o.boss ? 44 : 19) - g.cam.y) * this.scale;
-    const W = this.wide || this.el.stage.clientWidth;
-    const [bw, bh] = [el.offsetWidth, el.offsetHeight];
-    const left = Math.max(6, Math.min(W - bw - 6, x - bw / 2));
-    const top = Math.max(18 * this.scale, Math.min((this.tall || this.el.stage.clientHeight) - bh - 8, y - bh - 6 * this.scale));
-    el.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
-    el.style.setProperty("--tail", `${Math.round(Math.max(8 * this.scale, Math.min(bw - 8 * this.scale, x - left)))}px`);
-  }
+  called(o) { return o.called || S.NAMES[o.who] || S.NAMES[o.lead] || (o.cargo || o.state ? S.NAMES["sand-merchant"] : ""); }
 
   // Called every frame.
   step() {
     const g = this.game;
-    if (this.speech) { if (g.tick >= this.speech.until && !this.open) this.nextLine(); else this.place(); }
+    if (this.speech && g.tick >= this.speech.until && !this.open) this.nextLine();
     const o = g.offer();
     const word = o ? o.word : "";
     if (word !== this.word) { this.word = word; this.el.prompt.hidden = !word; this.el.prompt.textContent = word; }
@@ -209,7 +211,7 @@ export class UI {
   signs() {
     const g = this.game;
     const p = g.place;
-    const show = g.mode === "walk" && !g.cut && !this.open && p && p.exits.length > 1 && !p.chimes && g.hero.y < 9 && g.fade === 0;
+    const show = g.mode === "walk" && !g.cut && !this.open && p && p.exits.length > 1 && !p.chimes && g.hero.y < 9 && g.fade === 0 && !g.slide && !this.saying;
     const key = show ? p.id : "";
     if (key !== this.signed) {
       this.signed = key;
@@ -241,7 +243,6 @@ export class UI {
     this.el.hpfill.parentNode.classList.toggle("k-coral", low);
     this.el.hpfill.parentNode.classList.toggle("k-mint", !low);
     this.el.coins.textContent = r.coins;
-    this.el.where.textContent = g.place && g.place.name ? g.place.name : g.stop ? g.stop.name : "";
     const packed = !!g.w.flags.bag;
     this.el.deck.hidden = !packed;
     this.el.map.hidden = !g.w.flags.map;
@@ -314,6 +315,7 @@ export class UI {
     this.sheet(`<h1 class="sr-only">The Long Road to Dawnspire</h1>
       <div class="dw-list">${saved ? `<button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>Carry on <small>${esc(PLACES[(saved.run.road.steps[saved.run.step] || {}).area || "wick"].name)}, ${saved.run.hp} HP</small></button>` : ""}<button type="button" class="lf-btn ${saved ? "" : "lf-btn--go"}" data-act="1" ${saved ? "" : "data-first"}>${first ? "Get up" : "A new morning"}</button></div>
       <a class="dw-home" href="./">&larr; the rest of the site</a>`, null, "is-title");
+    this.root.querySelector("[data-version]").textContent = `v${VERSION}`;
     this.root.classList.add("is-titled");
     this.acts = [() => { this.game.noise("yes"); this.game.resume(); }, () => { this.game.noise("yes"); this.who(past); }];
   }
@@ -345,7 +347,7 @@ export class UI {
     const s = o.stats;
     const mins = Math.max(1, Math.round(s.ticks / 3600));
     const link = `${window.location.origin}${window.location.pathname}?seed=${encodeURIComponent(o.word)}`;
-    const rows = [["Got as far as", lost ? o.where : o.area], ["Fights", s.fights], ["Times seen", s.seen], ["Lamps lit", o.lamps], ["Sat down", s.sat], ["Minutes", mins]];
+    const rows = [["Got as far as", lost ? o.where : o.area], ["Fights", s.fights], ["Times seen", s.seen], ["Fires lit", o.lamps], ["People helped", s.met || 0], ["Minutes", mins]];
     this.sheet(`<h2>${lost ? esc(o.wake) : E.name}</h2>${lost ? "" : E.lines.map((l) => `<p>${esc(l)}</p>`).join("")}
       ${F.levelBar(o.won)}
       <dl class="dw-stats">${rows.map(([k, v]) => `<div class="k-box k-night"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>

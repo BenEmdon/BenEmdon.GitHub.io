@@ -22,6 +22,7 @@ const wide = (n, up) => Array.from({ length: n }, (_, i) => [i, up]);
 export const OVER = {
   tree: TREE, fruit: TREE, tree2: TREE, "tree-deep": BIG, "tree-autumn": BIG, "tree-pink": TREE, "tree-dead": TREE, palm: TREE, pillar: [[0, 1]], bigrock: [[0, 1], [-1, 0]], waterfall: [[2, 0], [2, 1]], bookcase: [[0, 1]],
   house: wide(3, 2), bakery: wide(3, 2), stall: wide(2, 1), inn: wide(4, 3), shed: wide(2, 2), palace: wide(5, 3), gatehouse: [...wide(3, 2), [0, 3], [2, 3]], door: [[0, 1]],
+  ...Object.fromEntries(["red", "blue", "green", "gold", "plum", "shop", "bakes", "charms"].map((k) => [`wagon-${k}`, wide(4, 2)])), bonfire: [[1, 2]], fountain: [[1, 2], [2, 2]], statue: [[0, 1], [1, 1], [0, 2], [1, 2]], armour: [[0, 1]], throne: [[0, 1], [1, 1]],
 };
 
 // Everything at once, or a piece at a time with a breath in between (road.js).
@@ -235,6 +236,9 @@ export function* footing(p, { hide = true, road = false } = {}) {
     });
     if (!fine) t.forEach((r) => r.forEach((k, x) => { if (pair.includes(k)) r[x] = "."; }));
   }
+
+  // ---- and which two squares you come in by, so one room's road runs on into the next's
+  { const y = p.start[1]; const pair = (x) => (opens(x, y) && opens(x + 1, y) ? 1 + (at(x, y) === ":") + (at(x + 1, y) === ":") : 0); const s = p.start[0]; p.door = pair(s) >= pair(s - 1) ? s : s - 1; }
 
   // ---- the road itself, if any of that went across it
   if (road) relay();

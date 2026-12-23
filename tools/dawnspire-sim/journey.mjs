@@ -71,10 +71,10 @@ export function hands({ run, mode, bot, rng, st, season, put, wild = 0 }) {
   const cursed = () => run.deck.some((c) => K.CARDS[c.id].kind === "curse");
   const pay = (n) => { if (run.coins < n) return false; run.coins -= n; return true; };
 
-  const fight = (list, how, name) => {
+  const fight = (list, how, name, more = {}) => {
     const h0 = run.hp;
     for (const id of list) if (!(id in met)) met[id] = F.FOES[id].weak.reduce((n, t) => n + (shown[t] || 0), 0);
-    const f = who.play(new Fight(list, run, st(name), how), { rng });
+    const f = who.play(new Fight(list, run, st(name), how, more), { rng });
     const gone = f.lifted;
     run.deck = run.deck.filter((c) => !gone.includes(c.id));
     for (const id of f.hexed) put({ id });
@@ -115,7 +115,7 @@ export function journey(word, { mode = "normal", bot = "sensible", bag = null, s
     const n = R.FIGHTS[stop];
     for (let i = 0; i < n; i += 1) {
       const r = st(`room${stop}.${i}`);
-      const roll = () => { const q = r(); return { list: R.party(r, road, stop), gift: q < 0.55 || (i === 0 && R.needs(run, stop).length) ? "cards" : q < 0.68 ? "anvil" : q < 0.78 ? "heart" : q < 0.87 ? "keep" : q < 0.94 ? "purge" : "coins" }; };
+      const roll = () => { const q = r(); return { list: R.party(r, road, stop), gift: q < 0.6 || (i === 0 && R.needs(run, stop).length) ? "cards" : q < 0.75 ? "anvil" : q < 0.88 ? "heart" : "coins" }; };
       const opts = i === 1 ? [roll(), roll()] : [roll()];
       const score = (o) => ({ cards: run.deck.length < 18 ? 3 : 1.5, anvil: 2, heart: run.hp < run.max * 0.6 ? 4 : 0.5, keep: 3.2, purge: cursed() ? 3 : 1.4, coins: 1 }[o.gift]) - o.list.length * (run.hp < run.max * 0.5 ? 1.6 : 0.5);
       const o = who.thinks ? opts.sort((a, b) => score(b) - score(a))[0] : opts[0];
@@ -133,6 +133,7 @@ export function journey(word, { mode = "normal", bot = "sensible", bag = null, s
       if (i === 0 && stop <= 3) {
         const t = st(`town${stop}`);
         if (s.area === "desert") { const j = run.deck.findIndex((c) => c.id === "shove" && !c.up && R.canPost(run.deck, c)); const [c] = K.offerCards(t, 1, stop * 0.5, null, 0.2, { season, need: R.needs(run, stop) }); if (j >= 0 && who.thinks) { run.deck.splice(j, 1); put(c); } }
+        if (s.area === "seaside" && who.thinks) for (const [tier, p] of [[2, PRICE.special], [1, PRICE.keep]]) if (pay(p)) keep(t, tier, 1);
         if (s.area === "seaside") for (let k = 0; k < 2; k += 1) if (pay(PRICE.card)) offer(t, 5, 0.12);
         if (s.area === "forest") for (let k = 0; k < 2; k += 1) if (pay(PRICE.better)) better();
         if (s.area === "field") if (run.hp < run.max * 0.65 && pay(PRICE.bed)) heal(run.max * 0.5);
@@ -149,7 +150,7 @@ export function journey(word, { mode = "normal", bot = "sensible", bag = null, s
     const b = st(`spoils${stop}`);
     if (stop < R.LAST) {
       if (stop === 1) { const mine = CORNER[lead()]; const other = b.pick(K.CORNERS.filter((id) => id !== mine)); put({ id: who.thinks || rng() < 0.5 ? mine : other }); } else offer(b, 3, 0.32);
-      keep(b, 2, 3);
+      if (stop > 1 && stop < 5) keep(b, 2, 3);
     }
   }
   // The lamp room: a cheese roll, and then the roof.

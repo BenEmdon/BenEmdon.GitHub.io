@@ -119,6 +119,7 @@ export const Look = {
     put(a, o.flash || (o.neck && o.neck.toLowerCase() !== "#d9594c" ? o.neck.toLowerCase() : null));
     for (const g of gear) { const e = atlas[pre + g]; if (e) put(e, o.flash || (g === "cloak" && o.neck && o.neck.toLowerCase() !== "#d9594c" ? o.neck.toLowerCase() : null)); }
     ctx.globalAlpha = was;
+    if (o.shine) sheen(ctx, name, x, y, { ...o, shine: 0 }, o.shine, a);
   },
   // ---- places
   // The whole map picture in the right order: floor, water, things, tall grass and people, front to back.
@@ -171,7 +172,7 @@ export const Look = {
     if (k >= 0) waiting.splice(k, 1)[0].ok();
     const g = room._look;
     if (!g) return;
-    for (const c of [g.c, g.dark]) if (c) { c.width = 0; c.height = 0; }
+    for (const c of [g.c, g.dark, g.warm]) if (c) { c.width = 0; c.height = 0; }
     room._look = null;
   },
   // Things in front of people when you sort yourself. scene() already does it.
@@ -179,14 +180,22 @@ export const Look = {
   // The hour, and pools of light. lights: [{x, y, r, c}]
   light(ctx, room, t, lights) {
     const H = HOURS[room.hour || "day"], dark = room.dark; if (!H && !dark) return; const g = room._look, W = g.W, h = g.H;
-    if (H) { ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = H; ctx.fillRect(0, 0, W, h); ctx.restore(); }
-    const all = [...lights]; for (const q of room.things || []) { const e = GLOW[q.name]; if (e && (!e.act || (q.act || "lit") === e.act)) { const s = place(q); all.push({ x: s.x, y: s.y - e.up, r: e.r, c: e.c }); } }
+    const all = [...lights]; for (const q of room.things || []) { const e = GLOW[q.name]; if (e && (!e.act || (q.act || "lit") === e.act)) { const s = place(q); all.push({ x: s.x, y: s.y - e.up, r: e.r, c: e.c, k: e.k }); } }
+    if (H) { // The hour's colour over everything, except round a big fire, where it's warm instead.
+      const hot = all.filter((l) => l.k); let f = H;
+      if (hot.length) {
+        const m = (g.warm ||= canvas(W, h)), x = m.getContext("2d"); x.fillStyle = H; x.fillRect(0, 0, W, h);
+        for (const l of hot) for (const [r, c] of [[1.15, "#c89a94"], [0.86, "#f0c49c"], [0.5, "#fff0d0"]]) { const p = pool(Math.round(l.r * r + Math.sin(t / 170 + l.x)), c, 1); x.drawImage(p, Math.round(l.x) - (p.width >> 1), Math.round(l.y) - (p.height >> 1)); }
+        f = m;
+      }
+      ctx.save(); ctx.globalCompositeOperation = "multiply"; if (f === H) { ctx.fillStyle = H; ctx.fillRect(0, 0, W, h); } else ctx.drawImage(f, 0, 0); ctx.restore();
+    }
     if (dark) {
       const m = (g.dark ||= canvas(W, h)), x = m.getContext("2d"); x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, W, h); x.fillStyle = "rgba(12,10,34," + (dark === true ? 0.88 : dark) + ")"; x.fillRect(0, 0, W, h); x.globalCompositeOperation = "destination-out";
       for (const l of all) { const p = pool(Math.round(l.r + Math.sin(t / 160 + l.x) * 1.3), "#000", 1); x.drawImage(p, Math.round(l.x) - (p.width >> 1), Math.round(l.y) - (p.height >> 1)); }
       ctx.drawImage(m, 0, 0);
     }
-    if ((H && room.hour !== "day") || dark) { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.c || l.r > 60) { const p = pool(Math.round(l.r * 0.9 + Math.sin(t / 170 + l.x) * 1), (l.c || "rgba(255,176,84,A)").replace("A", 0.16), 0); ctx.drawImage(p, Math.round(l.x) - (p.width >> 1), Math.round(l.y) - (p.height >> 1)); } ctx.restore(); }
+    if ((H && room.hour !== "day") || dark) { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.c || l.r > 60 || l.k) { const p = pool(Math.round(l.r * 0.9 + Math.sin(t / 170 + l.x) * 1), (l.c || "rgba(255,176,84,A)").replace("A", l.k ? 0.1 : 0.16), 0); ctx.drawImage(p, Math.round(l.x) - (p.width >> 1), Math.round(l.y) - (p.height >> 1)); } ctx.restore(); }
   },
   // Backdrops for fights and scenes, painted at the size asked for (backs.js).
   // o: { w, h, floor } is the window, and where the ground should start in it.
@@ -197,8 +206,21 @@ export const Look = {
   titlePlan: Places.titlePlan,
   pic(ctx, name, x, y, o = {}) { const a = atlas[name]; if (a) { ctx.drawImage(sheets[a.s], a.x + (o.frame || 0) * a.w, a.y, a.w, a.h, x, y, a.w, a.h); return true; } const s = standIn(name); let n = 0; for (const c of name) n = (n * 31 + c.charCodeAt(0)) % 360; ctx.fillStyle = `hsl(${n} 35% 42%)`; ctx.fillRect(x, y, s.w, s.h); ctx.fillStyle = `hsl(${n} 45% 62%)`; ctx.fillRect(x + (s.w >> 2), y + (s.h >> 2), s.w >> 1, s.h >> 1); return false; },
 };
+// The shine: a band of light crossing a thing from the lower left to the upper right, only where the thing is.
+let cloth = null;
+function sheen(ctx, name, x, y, o, u, a) {
+  const w = Math.min(96, a.w + 8), h = Math.min(96, a.h + 8), c = (cloth ||= canvas(96, 96)), k = c.getContext("2d");
+  k.globalCompositeOperation = "source-over"; k.clearRect(0, 0, 96, 96);
+  Look.draw(k, name, a.ax + 4, a.ay + 4, o);
+  k.globalCompositeOperation = "source-atop";
+  const at = Math.round(-6 + u * (w + h + 8));
+  for (let j = 0; j < h; j += 1) { k.fillStyle = "#fffbe4"; k.fillRect(at - h + j, j, 4, 1); k.fillStyle = "rgba(255,246,200,.75)"; k.fillRect(at - h + j + 6, j, 1, 1); }
+  k.globalCompositeOperation = "destination-in"; k.fillStyle = "#000"; k.beginPath(); for (let j = 0; j < h; j += 1) k.rect(at - h + j, j, 7, 1); k.fill();
+  ctx.drawImage(c, 0, 0, w, h, x - a.ax - 4, y - a.ay - 4, w, h);
+  if (u > 0.72) { const q = u < 0.86 ? 2 : 1, sx = a.k === "p" ? x + 8 : x - a.ax + a.w - 2, sy = a.k === "p" ? y - 27 : y - a.ay + 1; ctx.fillStyle = "#fffef0"; ctx.fillRect(sx - q, sy, q * 2 + 1, 1); ctx.fillRect(sx, sy - q, 1, q * 2 + 1); }
+}
 const HOURS = { day: null, sunset: "#ffe6d0", night: "#7c88cc", gloom: "#a2aee4", deep: "#5c64a8", dawn: "#d8b4d0" };
-const GLOW = { "prop/lamp": { act: "lit", up: 16, r: 44 }, "prop/fire": { up: 5, r: 40 }, "prop/torch": { up: 18, r: 40 }, "prop/torch-stand": { act: "lit", up: 12, r: 40 }, "prop/candle": { act: "lit", up: 8, r: 28 }, "prop/brazier": { act: "lit", up: 10, r: 46 } };
+const GLOW = { "prop/bonfire": { act: "lit", up: 10, r: 92, k: 0.17 }, "prop/lamp": { act: "lit", up: 16, r: 44 }, "prop/fire": { up: 5, r: 40 }, "prop/torch": { up: 18, r: 40 }, "prop/torch-stand": { act: "lit", up: 12, r: 40 }, "prop/candle": { act: "lit", up: 8, r: 28 }, "prop/brazier": { act: "lit", up: 10, r: 46 } };
 const css = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
 // A pool of light in dots: whole in the middle, thinning out through the checker. Made once a size.
 const pools = new Map();
@@ -212,7 +234,7 @@ function disc(x, cx, cy, r) { cx = Math.round(cx); cy = Math.round(cy); for (let
 // Where a thing stands: x, y is its top left tile, w x h its base. Its feet are the middle of the bottom edge.
 function place(q) { return { x: Math.round((q.x + (q.w || 1) / 2) * T), y: Math.round((q.y + (q.h || 1)) * T) - 3 }; }
 function thing(ctx, q, t) { let n = q.name, fr; if (!atlas[n]) { const alt = { "prop/house": "prop/house-" + (["red", "blue", "straw"][(q.x + q.y) % 3]) }[n]; if (alt && atlas[alt]) n = alt; } const A = ACTS[n]; if (A) fr = A[q.act] ?? 0; if (n === "prop/flower") n = "prop/flower-white"; Look.draw(ctx, n, q.x, q.y, { ...q, frame: fr, t: t + q.x * 37 }); }
-const ACTS = { "prop/lamp": { dead: 0, catching: 1, lit: 3 }, "prop/chest": { shut: 0, shaking: 1, open: 2 }, "prop/gate": { shut: 0, open: 1 }, "prop/lever": { off: 0, on: 1 }, "prop/hum-chest": { shut: 0, open: 1 }, "prop/torch-stand": { dead: 0, lit: 1 }, "prop/candle": { out: 0, lit: 1 } };
+const ACTS = { "prop/lamp": { dead: 0, catching: 1, lit: 3 }, "prop/chest": { shut: 0, shaking: 1, open: 2 }, "prop/gate": { shut: 0, open: 1 }, "prop/lever": { off: 0, on: 1 }, "prop/hum-chest": { shut: 0, open: 1 }, "prop/torch-stand": { dead: 0, lit: 1 }, "prop/candle": { out: 0, lit: 1 }, "prop/brazier": { out: 0, lit: 1 } };
 // Tall grass is one drawn clump, over and over, with its tips leaning on the wind.
 const CLUMP = ["......4......", "..4...4...4..", "..43.443.34..", "4.33.343.33.4", "33.334333.333", ".33.3433.332.", ".2333343332..", "..233333322..", "..22333322...", "...1222221...", "...0112110..."];
 function blades(ctx, row, g, t) {

@@ -1,0 +1,3 @@
+#!/bin/sh
+# sheetrun.sh secs  "k w h seed mode cheat" ...
+s=$1; shift; for a in "$@"; do timeout -s INT $((s+28)) node play.mjs $a $s > pl_$(echo $a|cut -d' ' -f1).log 2>&1 & done; wait

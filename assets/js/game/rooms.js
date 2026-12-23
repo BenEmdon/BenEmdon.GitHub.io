@@ -24,7 +24,7 @@
   links:  what the letters above look like
 */
 
-import { LATER, QUIET2, TOWNS2, LAIRS2 } from "./rooms2.js?v=k3";
+import { LATER, QUIET2, LAIRS2 } from "./rooms2.js?v=k3";
 import { THIRD } from "./rooms3.js?v=k3";
 
 const P = (name, x, y, w = 1, h = 1, more = {}) => ({ name, x, y, w, h, ...more });
@@ -42,6 +42,47 @@ export const HOME = {
     "...:...",
   ],
   put: [P("bed", 5, 0, 2, 2), P("table", 3, 3, 1, 1), P("window", 1, 0, 1, 1, { flat: true })],
+};
+
+// Everything else at home you can walk into. at: the step outside, on WICK.
+export const INSIDES = {
+  hers: { at: [12, 20], name: "Her Room", look: "inside", mood: "The princess's room in town. Boots by the door, a bed nobody's slept in for nine days, and drafts of a letter.", map: [
+    "oo.....o",
+    "........",
+    "........",
+    ".b......",
+    "........",
+    "....:...",
+  ], put: [P("bed", 5, 0, 2, 2), P("window", 3, 0, 1, 1, { flat: true }), P("paperbird", 6, 3, 1, 1, { flat: true })] },
+  forge: { at: [12, 14], name: "The Shed", look: "inside", mood: "One room, one fire, and three things hanging on the wall.", map: [
+    "b.......",
+    "........",
+    "........",
+    "........",
+    ".......b",
+    "....:...",
+  ], put: [P("hearth", 4, 0, 3, 1)], people: [["smith", 3, 2]] },
+  palace: { at: [11, 7], name: "The Palace", look: "halls", mood: "A tall quiet hall with a fountain running in the middle of it and four hundred people asleep upstairs.", map: [
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    "...............",
+    ".......:.......",
+  ], put: [
+    P("throne", 6, 0, 2, 1), P("banner-blue", 3, 0, 1, 1, { flat: true }), P("banner-blue", 10, 0, 1, 1, { flat: true }), P("hearth", 12, 0, 3, 1), P("statue", 0, 0, 2, 1),
+    P("fountain", 5, 5, 4, 2), P("armour", 0, 4), P("armour", 14, 4), P("armour", 0, 8), P("armour", 14, 8), P("statue", 0, 12, 2, 1), P("statue", 13, 12, 2, 1),
+    P("odd", 11, 9, 1, 1, { id: "cupboard", pic: "urn" }),
+  ] },
 };
 
 export const WICK = {
@@ -81,8 +122,8 @@ export const WICK = {
   ],
   put: [
     P("house", 3, 27, 3, 2, { mine: true }),
-    P("bakery", 1, 21, 3, 2), P("house", 11, 18, 3, 2, { hers: true, tone: 1 }), P("plate", 12, 20, 1, 1, { flat: true }),
-    P("shed", 12, 12, 2, 2), P("gatehouse", 10, 5, 3, 2, { palace: true }), P("lamp", 9, 23, 1, 1, { town: "wick", nest: true }), P("sign", 9, 1, 1, 1),
+    P("stall", 1, 22, 2, 1, { bread: true }), P("house", 11, 18, 3, 2, { hers: true, tone: 1 }), P("plate", 11, 20, 1, 1, { flat: true }),
+    P("shed", 12, 12, 2, 2), P("gatehouse", 10, 5, 3, 2, { palace: true }), P("lamp", 9, 23, 1, 1, { town: "wick", nest: true }),
   ],
   people: [["baker", 4, 23], ["queen", 10, 8], ["pip", 10, 1]],
   shape: { shift: false, start: [4, 30], hand: true },
@@ -459,57 +500,10 @@ export const QUIET = {
   ], put: [P("bench", 9, 6, 2, 1, { sit: true })], sit: [9, 7], people: [["owl", 11, 8]] },
 };
 
-/* ---------- towns ---------- */
+/* ---------- the caravans ---------- */
 
-export const TOWNS = {
-  ...TOWNS2,
-  desert: {
-    name: "Nearly", mood: "A half-buried village of round stone huts with moss on the shady side. Somebody is sweeping the sand off a doorstep, and it's coming straight back.",
-    map: [
-      ".......:.......",
-      ".c.....:.....c.",
-      ".......:.......",
-      ".......:.......",
-      ".......:.......",
-      "..:::::::::::..",
-      ".......:.......",
-      ".....c.:.......",
-      ".......:....c..",
-      ".......:.......",
-      "..:::::::::::..",
-      ".......:.......",
-      ".,.....:.....,.",
-      ".o.....:.....o.",
-      ".......:.......",
-      ".......:.......",
-    ],
-    put: [P("house", 1, 3, 3, 2, { tone: 2 }), P("house", 11, 3, 3, 2, { tone: 2 }), P("house", 1, 8, 3, 2, { tone: 2 }), P("stall", 10, 9, 2, 1), P("lamp", 8, 6, 1, 1, { town: "desert" }), P("pot", 4, 4), P("pot", 12, 9), P("well", 4, 12, 1, 1)],
-    people: [["sand-merchant", 10, 10], ["hat-seller", 4, 10], ["sweeper", 4, 5]], spots: [[9, 14], [12, 5], [5, 13]],
-  },
-  seaside: {
-    name: "Low Damp", mood: "A whole town of huts on boardwalks over clear water, boats tied up under the washing, everybody out of doors.",
-    map: [
-      "~~~~~~~==~~~~~~",
-      "~~~~~~~==~~~~~~",
-      "~~~~~~===~~~~~~",
-      "~=============~",
-      "~=============~",
-      "~~~~~~====~~~~~",
-      "~~~~~====~~~~~~",
-      "~========~~~~~~",
-      "~========~~~~~~",
-      "~=========~~~~~",
-      "~~~~~~=========",
-      "~~=============",
-      "~~=======~~~~~~",
-      "~~~~~~===~~~~~~",
-      ".......::......",
-      ".,....::.....,.",
-    ],
-    put: [P("house", 1, 1, 3, 2, { tone: 1 }), P("house", 11, 1, 3, 2, { tone: 3 }), P("house", 1, 6, 3, 2, { tone: 0 }), P("house", 12, 8, 3, 2, { tone: 1 }), P("stall", 2, 11, 2, 1), P("lamp", 8, 10, 1, 1, { town: "seaside" }), P("boat", 9, 7, 2, 1, { tied: true })],
-    people: [["harbourmaster", 5, 3], ["fisher", 13, 4], ["bait-seller", 4, 11], ["net-mender", 9, 5]], spots: [[13, 11], [4, 8], [8, 9]], fish: [13, 4],
-  },
-};
+export { TOWNS } from "./camps.js?v=k3";
+export { WELLS } from "./wells.js?v=k3";
 
 /* ---------- the blue cave, and whoever's at the end ---------- */
 
@@ -550,7 +544,7 @@ export const LAIRS = {
     ".,....:....,.",
     "......:......",
     "......:......",
-  ], put: [P("wreck", 0, 1, 5, 4), P("sign", 8, 8, 1, 1)] },
+  ], put: [P("wreck", 0, 1, 5, 4)] },
   any: { mood: "A wide clear place with four tall stones and one very large somebody in the middle of it.", map: [
     "......:......",
     "......:......",
@@ -635,50 +629,6 @@ export const BYWAYS = [
     "..,......",
   ] },
 ];
-
-export const SECRETS = {
-  soup: { name: "Somebody's House", mood: "One warm room with nobody in it, soup on the table, and a chair pulled out.", look: "inside", in: "house-door", map: [
-    "ooo..bb",
-    ".......",
-    "...b...",
-    ".......",
-    ".......",
-    "...j...",
-  ], put: [P("table", 3, 2, 1, 1, { soup: true })], links: { j: "door" } },
-  print: { name: "A Very Large Hole", mood: "Stairs down inside a dry round pool. At the bottom, one enormous toe-print and a chest.", look: "ruins", in: "ladder", dark: 1, map: [
-    "#########",
-    "#...C...#",
-    "#..,.,..#",
-    "#3.....3#",
-    "#.~~~~~.#",
-    "#.~~~~~.#",
-    "#,.....,#",
-    "#...j...#",
-    "#########",
-  ], links: { j: "ladder" } },
-  well: { name: "The Bottom of the Well", mood: "A dry well with a great many marbles in it, and a crack of light at the far end.", look: "cave", in: "well", dark: 1, map: [
-    "#########",
-    "#U.3.3.C#",
-    "#..###..#",
-    "#.,#,#,.#",
-    "#4.....4#",
-    "#,.o.o.,#",
-    "#.......#",
-    "#...j...#",
-    "#########",
-  ], links: { j: "ladder" } },
-  deck: { name: "The Lower Deck", mood: "The inside of a tilted old ship, hammocks, a lamp swinging, somebody asleep on a chest.", look: "ruins", in: "hatch", dark: 1, map: [
-    "###########",
-    "#C..o.o..U#",
-    "#..9...9..#",
-    "#.o.....o.#",
-    "#....3....#",
-    "#.,.....,.#",
-    "#.o..3..o.#",
-    "#....j....#",
-    "###########",
-  ], links: { j: "ladder" } },
-};
 
 export const ROOMS = {
   ...LATER,

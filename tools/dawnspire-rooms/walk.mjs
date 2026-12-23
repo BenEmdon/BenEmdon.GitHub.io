@@ -32,21 +32,30 @@ Object.assign(globalThis, {
 const at = "../../assets/js/game/";
 const { Game } = await import(`${at}play.js?v=k3`);
 const C = await import(`${at}castle.js?v=k3`);
+const FX = await import(`${at}effects.js?v=k3`);
+const { stream } = await import(`${at}road.js?v=k3`);
 
 export async function walk(seed, { most = 400000, log = null } = {}) {
   shelf.clear();
   const quiet = new Proxy({}, { get: () => noop });
   const g = new Game(fake(), { band: quiet, sfx: quiet });
   Object.assign(g.view, { ready: noop, warm: noop, draw: noop, w: 200, h: 200 });
-  const out = { seed, rooms: [], stuck: [], ticks: 0, fights: 0, swims: 0, bites: 0, talked: 0 };
+  const out = { seed, rooms: [], stuck: [], ticks: 0, fights: 0, swims: 0, bites: 0, talked: 0, events: 0, shops: 0 };
   const { ui } = g;
   Object.assign(ui, { place: noop, signs: noop, refresh: noop, title: noop, toast: noop, quietly: noop });
   ui.letter = (l, done) => { out.talked += 1; if (done) done(); };
   ui.over = () => { out.over = true; };
   const talk = ui.talk.bind(ui);
   ui.talk = (l, o) => { out.talked += l.length; talk(l, o); };
+  g.eventWith = async (run, e, { name }) => {
+    const i = e.choices.findIndex((c) => FX.can(run, c.does) && c.does.length);
+    out.events += 1;
+    if (i >= 0) for (const w of FX.inOrder(e.choices[i].does)) FX.quietly(run, w, stream(run.seed, `walk/${name}`));
+    return i < 0 ? e.choices.length - 1 : i;
+  };
+  g.shopWith = async () => { out.shops += 1; };
   g.fightWith = async () => { out.fights += 1; return { result: "won" }; };
-  g.away = async () => null;
+  g.away = async (fn) => (/eventWith|shopWith/.test(String(fn)) ? fn() : null);
   g.roofWith = async () => { out.roof = true; return { result: "won", ending: seed.length % 2 ? "home" : "driven" }; };
   const { swept, bitten } = g;
   g.swept = function s() { if (!this.busy) out.swims += 1; return swept.call(g); };
@@ -139,13 +148,22 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
         if (g.run.torch) for (const t of p.things.filter((q) => q.name === "torch-stand" && !q.lit)) if (await go(t, true)) { g.use(t); await upd(40); }
         if (p.sun && p.sun.beam && !p.opened) { for (let k = 0; k < 4 && !p.opened; k += 1) for (const m of p.things.filter((q) => q.name === "mirror")) if (!p.opened && await go(m, true)) { g.turn(m); await upd(30); } if (!p.opened) out.stuck.push(`sun: ${what}`); }
         for (const t of p.things.filter((q) => q.name === "chest" && !q.open)) if (g.place === p && await reach(t, true) && !t.open) await g.openChest(t).constructor;
+        for (const t of p.things.filter((q) => q.name === "odd" && !q.done)) { if (!await reach(t, true)) out.stuck.push(`${t.id} can't be got to: ${what}`); await until(idle, 600); if (!t.done && idle()) { g.use(t); await until(idle, 600); } }
         await until(idle, 300);
-        if (s.type === "town" && !did.has("town")) { did.add("town"); for (const q of p.people) { if (!await go(q, true)) out.stuck.push(`${q.who} can't be got to: ${what}`); else { g.meet(q); g.fish = null; } } }
+        if (s.type === "town" && !did.has("town")) {
+          did.add("town");
+          for (const q of [...p.people, p.things.find((o) => o.name === "bonfire")]) { if (!await go(q, true)) out.stuck.push(`${q.who || q.name} can't be got to: ${what}`); await until(idle, 600); }
+          g.run.coins += 40; // enough for the wood, if there wasn't
+          const f = p.things.find((o) => o.name === "bonfire");
+          for (let k = 0; k < 2; k += 1) { g.use(f); await until(idle, 600); await upd(60); }
+          if (!f.lit || g.uses(f)) out.stuck.push(`the fire: ${what}`);
+          for (const q of p.people) if (q.role !== "shop" && !q.done && !g.isFor(q)) out.stuck.push(`${q.who} has nothing for you: ${what}`);
+        }
         if (s.type === "quiet" && !did.has("sit")) { did.add("sit"); const q = p.things.find((o) => o.sit); if (q && !q.flat) { if (await go(q, true)) { g.sit(q); await until(idle, 600); } else out.stuck.push(`sit: ${what}`); } }
         if (s.type === "lair") { const b = p.foes[0]; if (b && !b.gone) { await go(b, true); if (!b.gone && idle()) g.strike(b); if (!await until(() => (b.gone && idle()) || out.over, 8000)) out.stuck.push(`boss: ${what}`); } }
         // Side trips first, then out, then whichever ladder's been used least.
         const L = Object.entries(p.links).filter(([, l]) => l.to && !l.shut && way(l)).sort((a, b) => (been.get(f + a[0]) || 0) - (been.get(f + b[0]) || 0));
-        const side = L.find(([k, l]) => ["secret", "side"].includes(l.to) && !been.has(f + k));
+        const side = L.find(([k, l]) => ["well", "side"].includes(l.to) && !been.has(f + k));
         const out2 = async () => { const E = p.exits; for (let k = 0; k < E.length; k += 1) { const e = E[(n + k) % E.length]; if (!e.shut && await reach(e)) { if (await until(left, 1200)) return true; } } return false; };
         if (!side && f === "main" && (been.size || !L.length || s.type !== "danger") && await out2()) break;
         // Shut out by the water: pull whichever lever you haven't lately.
@@ -157,12 +175,14 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
         been.set(f + pick[0], (been.get(f + pick[0]) || 0) + 1);
         await go(pick[1]);
         await until(() => g.room.at !== f && idle(), 300);
+        // Somebody got in the way. Have another go.
+        if (side && g.room.at === f && been.get(f + pick[0]) < 4) { const k = f + pick[0]; const n2 = been.get(k); been.delete(k); if ((out.tries = (out.tries || 0) + 1) > 60 || n2 > 3) been.set(k, 9); continue; }
         if (g.room.at !== f) been.set(g.room.at + pick[0], (been.get(g.room.at + pick[0]) || 0) + 1);
       }
       const shut = Object.values(room.floors).flatMap((q) => q.things).filter((t) => t.name === "chest" && !t.open).length;
       if (shut) out.left = (out.left || []).concat(`${s.way || s.type}${s.map ?? ""}`);
       (out.all = out.all || []).push(`${s.way || s.type}${s.map ?? ""}`);
-      out.rooms.push(`${String(out.ticks - t0).padStart(6)}  ${s.type.padEnd(7)}${what}${shut ? `, ${shut} chest left` : ""}`);
+      out.rooms.push(`${String(out.ticks - t0).padStart(6)}  ${s.type.padEnd(7)}${what}${shut ? `, chest left in ${Object.entries(room.floors).filter(([, q]) => q.things.some((t) => t.name === "chest" && !t.open)).map(([k]) => k).join(" and ")}` : ""}`);
       if (!left()) { out.stuck.push(`no way out: ${what} ${s.id} on ${g.room.at}`); break; }
       if (out.over) { out.done = true; break; }
       if (log) log(out.rooms[out.rooms.length - 1]);
@@ -174,19 +194,19 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
 const arg = process.argv[2] || "10";
 if (/^\d+$/.test(arg)) {
   const from = Number(process.argv[3] || 0);
-  const all = { done: 0, ticks: 0, fights: 0, swims: 0 };
+  const all = { done: 0, ticks: 0, fights: 0, swims: 0, events: 0, shops: 0 };
   const why = new Map();
   const missed = new Map();
   const of = new Map();
   for (let i = from; i < from + Number(arg); i += 1) {
     const o = await walk(`w${i}`);
     if (o.done) all.done += 1;
-    for (const k of ["ticks", "fights", "swims"]) all[k] += o[k];
+    for (const k of ["ticks", "fights", "swims", "events", "shops"]) all[k] += o[k];
     for (const w of o.all || []) of.set(w, (of.get(w) || 0) + 1);
     for (const w of o.left || []) missed.set(w, (missed.get(w) || 0) + 1);
     for (const w of [...o.stuck, ...(o.err ? [String(o.err.message).split("\n")[0]] : [])]) { if (!why.has(w)) why.set(w, []); why.get(w).push(o.seed); }
   }
-  console.log(`${all.done} of ${arg} got to the end. ${Math.round(all.ticks / arg / 3600 * 10) / 10} minutes of walking each, ${Math.round(all.fights / arg * 10) / 10} fights, ${Math.round(all.swims / arg * 10) / 10} swims.`);
+  console.log(`${all.done} of ${arg} got to the end. ${Math.round(all.ticks / arg / 3600 * 10) / 10} minutes of walking each, ${Math.round(all.fights / arg * 10) / 10} fights, ${Math.round(all.events / arg * 10) / 10} events, ${Math.round(all.shops / arg * 10) / 10} shops, ${Math.round(all.swims / arg * 10) / 10} swims.`);
   console.log(`Chests not got: ${[...missed].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([w, n]) => `${w} ${n}/${of.get(w)}`).join(", ")}`);
   for (const [w, s] of why) console.log(`  ${w}  [${s.slice(0, 4).join(" ")}${s.length > 4 ? ` and ${s.length - 4} more` : ""}]`);
 } else {

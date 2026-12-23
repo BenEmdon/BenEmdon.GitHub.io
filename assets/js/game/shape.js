@@ -227,7 +227,7 @@ export function shape(spec, rng, { exits = 1, road = true, edge = true, shift = 
 
   // ---- the road, two wide, never quite straight
   // And a bit of one to every door in a town.
-  const homes = (spec.put || []).filter((o) => ["house", "bakery", "stall", "inn", "shed"].includes(o.name)).map((o) => [o.x + (o.w >> 1), o.y + o.h]).filter(([x, y]) => walks(at(x, y)));
+  const homes = (spec.put || []).filter((o) => ["house", "bakery", "stall", "inn", "shed"].includes(o.name) || o.name.startsWith("wagon-")).map((o) => [o.x + (o.w >> 1), o.y + o.h]).filter(([x, y]) => walks(at(x, y)));
   // The straight line down the middle was only ever a plan. Rub it out first.
   if (road) for (let y = 2; y < H - 2; y += 1) for (let x = 0; x < W; x += 1) if (g[y][x] === ":" && !held(x, y)) g[y][x] = ".";
   const [swing, slow, from] = [1.6 + rng() * 1.2, 2.3 + rng() * 1.1, rng() * 6.3];

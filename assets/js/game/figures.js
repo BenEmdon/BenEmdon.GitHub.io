@@ -128,7 +128,7 @@ export function body(kind, id, who, more = 0) {
     for (let j = 0; j < 320; j += 1) for (let i = 0; i < 420; i += 1) if (d[(j * 420 + i) * 4 + 3] > 200) { if (i < l) l = i; if (i > r) r = i; if (j < top) top = j; }
     if (r < l) return b; // still on its way
     b = { l: 210 - l, r: r - 210 + 1, tall: 300 - top };
-    if (id === "pondman") b = { ...b, l: Math.min(b.l, 100), r: Math.min(b.r, 90) }; // the others stand in front of him
+    if (id === "pondman") b = { ...b, l: Math.min(b.l, 124), r: Math.min(b.r, 104) }; // the others stand in front of him
   }
   sizes.set(key, b);
   return b;
@@ -210,4 +210,12 @@ export function picture(id) { // "card:match", "keep:mug", "type:fire", "small:s
 }
 // Somebody's portrait for a sheet, standing still.
 export function portrait(o, w, h) { const c = make(w, h); const x = c.getContext("2d"); one(x, { act: "idle", t: 0, ...o }, w / 2, h - 4); return c; }
+export async function load(names) { try { if (Look && Look.want) await Look.want(names); } catch { /* a stand-in will do */ } }
+// Somebody from the map, or from the talking scenes, by their name in the atlas.
+export function somebody(name) {
+  const z = has(name) && Look.size ? Look.size(name) : { w: 20, h: 26 };
+  const c = make(z.w + 4, z.h + 4);
+  if (has(name)) Look.draw(c.getContext("2d"), name, c.width / 2, c.height - 2, { act: "idle", dir: "d", t: 0 });
+  return c;
+}
 export { stamp as surface, make, LIT };
