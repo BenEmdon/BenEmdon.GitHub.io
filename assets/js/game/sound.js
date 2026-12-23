@@ -47,7 +47,7 @@ const FILES = {
   strings: [[55, "strings-55.mp3"], [62, "strings-62.mp3"], [69, "strings-69.mp3"], [72, "strings-72.mp3"]],
   cello: [[60, "cello-60.mp3"]],
   harp: [[48, "harp-48.mp3"], [72, "harp-72.mp3"]],
-  piano: [[60, "piano-60.mp3"], [72, "piano-72.mp3"], [84, "piano-84.mp3"]],
+  piano: [[36, "piano-36.mp3"], [48, "piano-48.mp3"], [60, "piano-60.mp3"], [72, "piano-72.mp3"], [84, "piano-84.mp3"]],
 };
 const RATE = 32000;
 const PHONE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
@@ -72,8 +72,13 @@ const PLACES = {
   home: "kingdom", wick: "kingdom", nearly: "town", lowdamp: "town", underbough: "town", lastorders: "town",
   dunes: "desert", ruins: "desert", tide: "seaside", water: "seaside", beach: "seaside", field: "meadow", bigfield: "meadow", raft: "field", river: "field",
   quiet: "camp", rest: "camp", shrine: "camp", side: "cave", gardens: "grounds", castle: "halls", spire: "tower", dawnspire: "tower",
-  landlord: "boss", captain: "boss", tangle: "boss", undertow: "boss", pond: "pondman", asleep: "rest", driven: "gone", ending: "won",
+  captain: "boss", tangle: "boss", pond: "pondman", asleep: "rest", driven: "gone", ending: "won",
 };
+
+// Whoever has a tune to themselves. When one of the last ones goes down there's
+// still somebody standing there, so it's quiet until the game says what's next.
+const BOSSES = new Set(["boss", "landlord", "undertow", "umber", "becalyn", "pondman"]);
+const LAST = new Set(["umber", "becalyn"]);
 
 // Rooms you pass through on the way across somewhere. They're part of it, so
 // what's on stays on, unless there isn't anything.
@@ -295,6 +300,7 @@ export class Sound {
     this.ctx = null;
     this.name = null; // the scene the game says it is
     this.base = null; // the last place that was a place, and not a boss
+    this.done = null; // the fight that finished you
     this.safe = false; // you've beaten the boss, so nothing here's uneasy
     this.clear = 0; // when whatever's finishing will have finished
     this.hot = 0; // whether there's a fight on
@@ -400,6 +406,7 @@ export class Sound {
   go(name) {
     if (this.name === name || (!name && this.hot)) return;
     this.name = name;
+    this.done = null;
     this.safe = false;
     if (name && TUNES[name].low) this.base = name;
     this.hot = 0;
@@ -439,6 +446,7 @@ export class Sound {
   }
 
   heat(v) {
+    if (this.done) return; // it's over, and nothing starts till there's somewhere to be
     if (!!v === !!this.hot) return;
     if (v) { this.shush("find"); this.shush("cheer"); } // there was something in the chest, and it wasn't pleased
     this.hot = v ? 1 : 0;
@@ -568,6 +576,7 @@ export class Sound {
 
   // Get from what's playing to what should be.
   async follow() {
+    if (this.done) return;
     const id = this.want();
     if (this.deck && this.deck.id === id) { this.swap(); return; }
     const mine = {};
@@ -722,11 +731,13 @@ export class Sound {
     this.short = { id, till: asked + 2 };
     const mine = this.short;
     const won = id === "cheer";
+    // Game over: the fight stops where it is, and nothing follows.
+    if (id === "over") { this.done = this.deck ? this.deck.id : true; clearTimeout(this.after); this.drop(0.3); this.going = null; }
     if (won) {
       clearTimeout(this.after);
       // No boss, no boss music. Once he's gone it's only a place again. But
       // at the very top there's somebody waiting, so nothing yet.
-      if (this.name && this.bossy()) { this.name = this.name === "umber" ? null : this.base; this.safe = true; this.fresh(); }
+      if (this.name && this.bossy()) { this.name = LAST.has(this.name) ? null : this.base; this.safe = true; this.fresh(); }
     }
     let bit;
     try { bit = await this.reel(id, 0, 0, this.up(id)); } catch { if (won) this.follow(); return; }
@@ -756,7 +767,18 @@ export class Sound {
     await new Promise((yes) => { setTimeout(yes, (long - 2) * 1000); });
   }
 
-  bossy() { return ["boss", "umber"].includes(this.name); }
+  bossy() { return BOSSES.has(this.name); }
+
+  // Never mind! The sad tune breaks off, and the fight goes on from where it was.
+  mind() {
+    const id = this.done;
+    this.done = null;
+    if (!id) return;
+    this.shush("over");
+    if (this.short && this.short.id === "over") this.short.off = true;
+    if (this.want() === id) this.exact = id;
+    if (this.on) this.follow();
+  }
 
   // Cut one off, if it's that one.
   shush(id) {

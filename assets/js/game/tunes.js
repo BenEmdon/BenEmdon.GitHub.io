@@ -29,6 +29,7 @@
 
 import { song, shelf, play, pad, bass, under, same, thread, answer, beat, bend, jingle, tuneSteps, calm, ease, softly } from "./score.js?v=k3";
 import { DRAFTS } from "./drafts.js?v=k3";
+import { landlord, undertow, becalyn, cured, pondman, over } from "./boss-tunes.js?v=k3";
 
 export { tuneSteps };
 
@@ -759,29 +760,6 @@ const POND_C1 = "Eb Cm7 Abadd9 Bb | Eb/G Ab Eb/Bb,Eb/Bb,Eb/Bb,Bb7 Eb";
 const POND_C2 = "Abmaj7,Bb Gm7 Fm7 Eb/G | Abadd9 Cm7,Gm Ebadd9,Fm7 Eb,Bb7";
 const BELL = bass(["R/16", "-/16"], {}, { lo: 48, hi: 59 });
 
-// Five turns on the roof with something the size of a hill.
-const pondman = () => {
-  const WALK = beat("b-------q-------");
-  const ROLL = ["0/2 1/2 2/2 3/2 4/2 3/2 2/2 1/2", "0/2 2/2 3/2 4/2 5/2 4/2 3/2 2/2"];
-  return song({
-    name: "The Hill Stood Up", where: "The last stand, on the roof", by: "New", tempo: 76, bar: 16, mode: "Eb F G Ab Bb C D", hall: 1.35,
-    full: softly([
-      { intro: true, chords: "Eb Ab/Eb", band: { tower: [6, BELL], choir: [6, pad(55, 72)], bass: [8, bass("R/8 R/8")], drum: [6, WALK] } },
-      { chords: POND_C1, band: { horn: [10, POND_1], cello: [7, thread(48, 60)], strings: [6, pad(55, 74)], choir: [5, pad(58, 74)], tower: [4, BELL], bass: [9, bass(["R/8 R/8"])], drum: [6, WALK] } },
-      { chords: POND_C2, band: { fiddle: [10, POND_2], horn: [7, thread(50, 63)], harp: [7, play(ROLL)], strings: [7, pad(55, 74, 4)], cello: [6, thread(46, 58)], bass: [9, bass(["R/8 V/4 w/4"])], drum: [5, beat(["b-------q-------", "----h-------h-h-"], { 8: ["b-------r-r-rrrr"] })] } },
-      { chords: POND_C1, band: { trumpet: [10, POND_1], fiddle: [7, answer(70, 84)], horn: [7, pad(50, 65)], lute: [7, play(["c/2 u/1 u/1 u/2 u/2 c/2 u/1 u/1 u/2 u/2"])], choir: [6, pad(58, 75, 4)], strings: [7, pad(57, 76, 4)], tower: [4, BELL], bass: [9, bass(["R/4 R/2 R/2 V/4 w/4"])], drum: [6, beat(["b---n---q-q-n---", "--h---h---h---h-"], { 1: ["z---n---q-q-n---"], 8: ["b---n---n-n-nnnn"] })] } },
-      { chords: POND_C2, band: { fiddle: [10, POND_2], flute: [7, same(12)], ocarina: [6, answer(75, 87)], horn: [7, thread(50, 63)], harp: [7, play(ROLL)], strings: [7, pad(57, 76, 4)], choir: [6, pad(55, 75, 4)], bass: [9, bass(["R/4 R/2 R/2 V/4 w/4"])], drum: [6, beat(["b---n---q-q-n---", "--h---h---h---h-"], { 1: ["z---n---q-q-n---"], 8: ["b-------o-------"] })] } },
-    ]),
-    few: softly([
-      { intro: true, chords: "Eb Ab/Eb", band: { tower: [6, BELL], choir: [6, pad(55, 72)], drum: [5, WALK] } },
-      { chords: POND_C1, band: { horn: [10, POND_1], choir: [6, pad(55, 72)], bass: [9, bass(["R/8 R/8"])], drum: [5, WALK] } },
-      { chords: POND_C2, band: { fiddle: [10, POND_2], harp: [8, play(ROLL)], cello: [7, thread(48, 60)], bass: [8, bass(["R/8 V/4 w/4"])], drum: [5, WALK] } },
-      { chords: POND_C1, band: { horn: [10, POND_1], flute: [6, answer(75, 87)], strings: [7, pad(55, 72)], tower: [4, BELL], bass: [9, bass(["R/8 R/8"])], drum: [5, WALK] } },
-      { chords: POND_C2, band: { fiddle: [10, POND_2], horn: [7, thread(50, 63)], harp: [8, play(ROLL)], strings: [6, pad(55, 72)], bass: [8, bass(["R/8 V/4 w/4"])], drum: [5, WALK] } },
-    ]),
-  });
-};
-
 // He goes round once, lies down where he always lay, and it fits.
 const rest = () => {
   const HUM = ["0/2 2/2 3/2 4/2 3/2 2/2 3/2 1/2", "0/2 2/2 3/2 5/2 4/2 3/2 2/2 1/2"];
@@ -862,9 +840,9 @@ const carried = () => jingle({
   form: [{ chords: "Eb Cm7 Abadd9 Ebadd9", band: { piano: [10, "g4/12 eb/4 | bb4/16 | ab4/8 c5/4 bb4/4 | g/16"], strings: [6, pad(55, 72)], cello: [7, thread(48, 60)], bass: [6, bass(["R/16"])], tower: [4, BELL] } }],
 });
 
-export const TUNES = shelf({ title, story, kingdom, town, seaside, desert, forest, field, meadow, fight, grounds, halls, cellars, tower, duel, boss, umber, camp, roof, won, cave, pondman, rest, gone, ...DRAFTS });
+export const TUNES = shelf({ title, story, kingdom, town, seaside, desert, forest, field, meadow, fight, grounds, halls, cellars, tower, duel, boss, landlord, undertow, umber, becalyn, pondman, cured, camp, roof, won, cave, rest, gone, ...DRAFTS });
 
 // These don't go round. They play once, over whatever's on.
-export const JINGLES = shelf({ torch, find, lamp, cheer, carried });
+export const JINGLES = shelf({ torch, find, lamp, cheer, carried, over });
 
 export const TUNE_IDS = Object.keys(TUNES);
