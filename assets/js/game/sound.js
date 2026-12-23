@@ -20,8 +20,12 @@
   A fight has two sizes. energy(2) says it matters now, and the rest of the
   band join in on the next bar. Everywhere else, energy does nothing.
 
-  Going from one place to another goes by way of the simple version. If
-  there was a monster about, that comes first, for a bar.
+  Two tunes are never on at once. One goes, there's a breath, and the next
+  one comes in: from its beginning, or from the start of whichever line you
+  were in the middle of when you left. A fight cuts straight in. When it's
+  won the fight stops on the beat the cheer starts on, the cheer has the
+  room to itself, and the place comes back once that's done. Fights and
+  jingles are moved up or down to suit the tune of wherever you are.
 
   The notes are in tunes.js, and about.js has what little of them the page
   needs. The instruments and the mixing are in
@@ -56,6 +60,10 @@ const DAY = 0.8; // all of it, beside the noises
 const DARK = 0.68;
 const HOLD = 6; // seconds a fight has to have been easier before anybody leaves
 const CALM = 1.5; // and how much of that before a monster's forgotten: they pace, and the music shouldn't
+const STAY = 8; // seconds you hear a place as it is before a monster can spoil it
+const LEAVE = 0.7; // how long a tune takes to go
+const BREATH = 0.3; // and then nothing, for this long
+const CUT = 0.22; // a fight doesn't wait
 const MUTED = "lamplight-quiet"; // where the sound button's last answer is kept
 
 // What the game calls a place, and the tune it has. A place that isn't here
@@ -66,6 +74,10 @@ const PLACES = {
   quiet: "camp", rest: "camp", shrine: "camp", side: "cave", gardens: "grounds", castle: "halls", spire: "tower", dawnspire: "tower",
   landlord: "boss", captain: "boss", tangle: "boss", undertow: "boss", pond: "pondman", asleep: "rest", driven: "gone", ending: "won",
 };
+
+// Rooms you pass through on the way across somewhere. They're part of it, so
+// what's on stays on, unless there isn't anything.
+const PASSING = new Set(["quiet", "rest", "ruins", "inside"]);
 
 // Somewhere to put a tune once it's played. Needs no clock, so it can be
 // ready before anybody's pressed anything.
@@ -84,6 +96,18 @@ const lap = ({ tempo, steps, loop = 0, once }) => {
 
 // The note at the bottom of whatever chord's there.
 const rootAt = (list, step) => { let n = list[1]; for (let i = 0; i < list.length && list[i] <= step; i += 2) n = list[i + 1]; return n; };
+
+// How far to move one thing to agree with another, from the scale each is
+// in. A fourth or a fifth apart they agree already.
+const suit = (from, to) => { const by = ((to - from + 18) % 12) - 6; return by === 5 || by === -5 ? 0 : by; };
+
+// The start of the line you're in the middle of. Lines are four bars.
+const line = ({ tempo, bar, steps, loop = 0 }, at) => {
+  const step = 15 / tempo;
+  let s = Math.floor(at / step + 0.01);
+  if (s >= steps) s -= steps - loop;
+  return s < loop ? 0 : (loop + Math.floor((s - loop) / (bar * 4)) * bar * 4) * step;
+};
 
 const loud = (id, take) => (TUNES[id].grows ? FIGHT : LOUD)[take];
 
@@ -160,7 +184,7 @@ async function hire() {
     const kept = Object.values(raw).flat().every(([, d]) => d.length) ? raw : await recordings();
     const band = stage(tuneUp(kept), NOTES);
     let busy = Promise.resolve();
-    const play = (what) => { const { id, take } = what; busy = busy.catch(() => {}).then(() => new Promise((yes) => { setTimeout(yes, 0); })).then(() => band.piece({ tune: (notes.TUNES[id] || notes.JINGLES[id]).takes[take], key: `${id} ${take}`, gain: (TUNES[id] || JINGLES[id]).gains[take], ...what })); return busy; };
+    const play = (what) => { const { id, take } = what; busy = busy.catch(() => {}).then(() => new Promise((yes) => { setTimeout(yes, 0); })).then(() => band.piece({ tune: (notes.TUNES[id] || notes.JINGLES[id]).takes[take], key: `${id} ${take} ${what.up || 0}`, gain: (TUNES[id] || JINGLES[id]).gains[take], ...what })); return busy; };
     play.done = (line) => band.done(line);
     play.small = 16000;
     return play;
@@ -176,9 +200,9 @@ let lines = 0;
 // few samples with their neighbours, one fading into the other, so nobody
 // can hear where they meet.
 class Reel {
-  constructor(sound, id, take, from) {
+  constructor(sound, id, take, from, up = 0) {
     lines += 1;
-    Object.assign(this, { sound, id, take, line: lines, from: Math.round(from * RATE), had: 0, due: [], live: new Set(), end: Infinity });
+    Object.assign(this, { sound, id, take, up, line: lines, from: Math.round(from * RATE), had: 0, due: [], live: new Set(), end: Infinity });
     const tune = TUNES[id] || JINGLES[id];
     this.ends = tune.once ? Math.round(lap(tune).to * RATE) : Infinity;
   }
@@ -191,7 +215,7 @@ class Reel {
     const n = play.small || PIECE;
     this.had += n;
     this.due.push(at);
-    const { chans, rate } = await play({ id: this.id, take: this.take, at, n, line: this.line, opening: at === this.from });
+    const { chans, rate } = await play({ id: this.id, take: this.take, up: this.up, at, n, line: this.line, opening: at === this.from });
     if (this.over) return;
     if (chans[0].length > 256) this.play(at, chans, rate); else this.due.shift();
   }
@@ -267,13 +291,15 @@ export class Sound {
     this.quiet = false;
     this.ctx = null;
     this.name = null; // the scene the game says it is
+    this.base = null; // the last place that was a place, and not a boss
+    this.clear = 0; // when whatever's finishing will have finished
     this.hot = 0; // whether there's a fight on
     this.asked = 1; // how much the game says a fight matters
     this.level = 1; // how much the band's making of it
     this.scare = 0; // how near the game says a monster is
     this.fear = 0; // how near the band thinks it is
     this.hold = HOLD;
-    this.bridge = true; // go by way of quiet
+    this.stay = STAY;
     this.deck = null; // what you can hear
     this.left = new Map(); // how far into each tune you'd got
     this.band = null;
@@ -355,6 +381,7 @@ export class Sound {
   // room, and it works out which: a town has the towns' tune wherever it
   // is, and so has somewhere quiet, and everywhere else has its area's.
   scene(where) {
+    if (this.base && PASSING.has(where && typeof where === "object" ? where.type : where)) { this.go(this.base); return; }
     const place = where && typeof where === "object" ? { town: "town", quiet: "quiet", cave: "cave", side: "side", home: "home" }[where.type] || where.area : where;
     let name = place;
     if (place) {
@@ -367,8 +394,9 @@ export class Sound {
 
   // The same, by the tune's own name and nothing else.
   go(name) {
-    if (this.name === name) return;
+    if (this.name === name || (!name && this.hot)) return;
     this.name = name;
+    if (name && TUNES[name].low) this.base = name;
     this.hot = 0;
     this.fresh();
     if (this.on) this.follow();
@@ -407,10 +435,20 @@ export class Sound {
 
   heat(v) {
     if (!!v === !!this.hot) return;
-    if (v) this.shush("find"); // there was something in the chest, and it wasn't pleased
-    this.hot = v;
+    if (v) { this.shush("find"); this.shush("cheer"); } // there was something in the chest, and it wasn't pleased
+    this.hot = v ? 1 : 0;
     this.fresh();
-    if (this.on) this.follow();
+    clearTimeout(this.after);
+    if (!this.on) return;
+    // If you won, they're about to say so.
+    if (v) this.follow(); else this.after = setTimeout(() => this.follow(), 80);
+  }
+
+  // Something's seen you. The fight's music starts here, and it's already
+  // going when the picture changes.
+  caught() {
+    const here = TUNES[this.name];
+    if (here && here.fight) this.heat(1);
   }
 
   // Every fight starts small, and nobody's seen a monster here yet.
@@ -469,12 +507,12 @@ export class Sound {
 
   // A take, with its first piece in hand. From the top, there might be one
   // ready.
-  async reel(id, take, from = 0) {
-    const key = `${id} ${take}`;
+  async reel(id, take, from = 0, up = 0) {
+    const key = `${id} ${take} ${up}`;
     const had = from ? null : this.ready.get(key);
     if (had) { this.ready.delete(key); return had; }
     const asked = performance.now();
-    const one = new Reel(this, id, take, from);
+    const one = new Reel(this, id, take, from, up);
     try { await one.ask(); } catch (e) { if (String(e.message).includes("the band stopped")) this.band = null; one.drop(); throw e; }
     this.lag = Math.min(2, Math.max((performance.now() - asked) / 1000 + 0.05, this.lag * 0.8));
     return one;
@@ -482,9 +520,10 @@ export class Sound {
 
   // Have the first second or so of something ready, in case.
   open(id, take) {
-    const key = `${id} ${take}`;
+    const up = this.up(id);
+    const key = `${id} ${take} ${up}`;
     if (this.ready.has(key)) return this.ready.get(key);
-    const p = this.reel(id, take);
+    const p = this.reel(id, take, 0, up);
     this.ready.set(key, p);
     p.catch(() => this.ready.delete(key));
     for (const [k, v] of this.ready) { if (this.ready.size <= 3) break; this.ready.delete(k); v.then((one) => one.drop()).catch(() => {}); }
@@ -505,72 +544,59 @@ export class Sound {
   async another(deck, take, every) {
     for (let go = 1; ; go += 1) {
       const at = this.next(deck, every, this.lag);
-      const one = await this.reel(deck.id, take, this.where(at, deck));
+      const one = await this.reel(deck.id, take, this.where(at, deck), deck.up);
       if (this.deck !== deck) { one.drop(); return null; }
       if (go === 3 || this.ctx.currentTime < at - 0.02) return [one, at];
       one.drop();
     }
   }
 
+
+  // How far to move a fight or a jingle, to suit wherever you are. A cheer
+  // suits the fight it's for.
+  up(id) {
+    if (id === "cheer") { const d = this.deck; const f = d && TUNES[d.id].grows ? d.id : (TUNES[this.name] || {}).fight || this.name; return TUNES[f] && TUNES[f].grows ? suit(JINGLES.cheer.key, TUNES[f].key + (d && d.id === f ? d.up : this.up(f))) : 0; }
+    const here = TUNES[this.base];
+    if (JINGLES[id]) return here && this.deck ? suit(JINGLES[id].key, here.key) : 0;
+    return here && here.fight === id ? suit(TUNES[id].key, here.key) : 0;
+  }
+
   // Get from what's playing to what should be.
   async follow() {
     const id = this.want();
     if (this.deck && this.deck.id === id) { this.swap(); return; }
-    if (!id) { this.drop(0.5); return; }
-    const take = this.take();
-    const { from: back, to } = lap(TUNES[id]);
-    const fight = id !== this.name;
-    const from = fight || TUNES[id].once ? 0 : Math.min(this.left.get(id) || 0, to - 0.05);
-    let one;
     const mine = {};
     this.going = mine;
-    const stale = () => !this.on || this.want() !== id || this.going !== mine || (this.deck && this.deck.id === id);
-    try { one = await this.reel(id, take, from); } catch { if (!stale()) setTimeout(() => { if (!stale()) this.follow(); }, 1500); return; }
+    const next = TUNES[id];
+    if (this.deck) this.drop(next && next.grows ? CUT : LEAVE);
+    if (!id) return;
+    const take = this.take();
+    const up = this.up(id);
+    const { from: back, to } = lap(next);
+    const from = (next.grows && this.exact !== id) || next.once || !this.left.has(id) ? 0 : this.exact === id ? this.left.get(id) : line(next, this.left.get(id));
+    this.exact = null;
+    const stale = () => !this.on || this.want() !== id || this.going !== mine;
+    let one;
+    try { one = await this.reel(id, take, from, up); } catch { if (!stale()) setTimeout(() => { if (!stale()) this.follow(); }, 1500); return; }
     if (stale()) { one.drop(); return; }
-    const slow = !fight && await this.thin();
-    if (stale()) { one.drop(); return; }
-    this.drop(fight ? 0.25 : slow ? 1.2 : 0.5);
     const { ctx } = this;
-    const at = Math.ceil((ctx.currentTime + 0.03) * ctx.sampleRate) / ctx.sampleRate;
+    const at = Math.ceil(Math.max(ctx.currentTime + 0.03, this.clear) * ctx.sampleRate) / ctx.sampleRate;
     const all = ctx.createGain();
-    all.gain.setValueAtTime(0.0001, at);
-    all.gain.linearRampToValueAtTime(1, at + (slow ? 0.8 : from ? 0.5 : 0.02));
+    // Somewhere you've been before creeps back in. Anywhere new begins.
+    all.gain.setValueAtTime(from ? 0.4 : 1, at);
+    if (from) all.gain.linearRampToValueAtTime(1, at + 2);
     all.connect(this.music);
-    this.deck = { id, fight, all, at, from, back, to, take, now: null };
+    this.deck = { id, fight: !!next.grows, all, at, from, back, to, take, up, now: null };
     this.deck.now = this.enter(this.deck, one, at, at, 0);
-    this.log.push(["start", id, Math.round(from * 10) / 10, take]);
+    this.deck.now.since = at;
+    this.log.push(["start", id, Math.round(from * 10) / 10, take, up]);
     this.swap();
     this.ahead();
   }
 
-  // The bridge: if there was a monster about, back to how the place really
-  // sounds from the next beat, and a bar of that before the next tune comes
-  // in. True if there was one.
-  async thin() {
-    const { deck } = this;
-    if (!this.bridge || !deck || !deck.now || deck.fight) return false;
-    if (!deck.over) deck.over = (async () => {
-      const t = TUNES[deck.id];
-      const beat = 60 / t.tempo;
-      if (deck.now.take) {
-        deck.take = 0;
-        let got;
-        try { got = await this.another(deck, 0, beat); } catch { return 0; }
-        if (!got) return 0;
-        this.change(deck, ...got, 0.3);
-        this.log.push(["thin", deck.id, 0]);
-      }
-      return this.next(deck, (t.bar * 15) / t.tempo, beat);
-    })();
-    const wait = (await deck.over) - this.ctx.currentTime;
-    if (this.deck === deck && wait > 0) await new Promise((yes) => { setTimeout(yes, wait * 1000); });
-    if (this.deck === deck) deck.over = null;
-    return this.deck === deck;
-  }
-
   // The next time a beat or a bar comes round, at least this long from now.
   next(deck, every, least = 0) {
-    const soon = this.ctx.currentTime + 0.08 + least;
+    const soon = Math.max(deck.at, this.ctx.currentTime + 0.08 + least);
     const into = this.where(soon, deck) % every;
     const at = soon + (into < 0.01 ? 0 : every - into);
     return Math.ceil(at * this.ctx.sampleRate) / this.ctx.sampleRate;
@@ -628,12 +654,16 @@ export class Sound {
     const take = this.take();
     if (deck.take === take) return;
     deck.take = take;
-    // Players come and go on the bar. A change of mood is on the beat, and
-    // quick, or you'd hear both at once and they don't agree.
+    // Players come and go on the bar. So does a mood, and quickly, or you'd
+    // hear both at once and they don't agree.
     const t = TUNES[deck.id];
     const mood = !t.grows && !(take && deck.now.take);
+    clearTimeout(this.soon);
+    // You've only just got here. Hear what it's like first.
+    const early = mood && take ? deck.at + this.stay - this.ctx.currentTime : 0;
+    if (early > 0) { deck.take = deck.now.take; this.soon = setTimeout(() => this.swap(), early * 1000 + 20); return; }
     let got;
-    try { got = await this.another(deck, take, mood ? 60 / t.tempo : (t.bar * 15) / t.tempo); } catch { if (this.deck === deck) deck.take = deck.now.take; return; }
+    try { got = await this.another(deck, take, (t.bar * 15) / t.tempo); } catch { if (this.deck === deck) deck.take = deck.now.take; return; }
     if (!got) return;
     if (deck.take !== take || deck.now.take === take) { got[0].drop(); return; }
     const more = take > deck.now.take;
@@ -645,6 +675,7 @@ export class Sound {
   jump(id, at) {
     if (this.deck && this.deck.id === id) this.drop(0.06);
     this.left.set(id, at);
+    this.exact = id;
     if (this.name === id) this.follow(); else this.go(id);
   }
 
@@ -656,14 +687,22 @@ export class Sound {
     return t < d.to ? t : d.back + ((t - d.to) % (d.to - d.back));
   }
 
-  drop(over) {
+  drop(over, when = this.ctx.currentTime) {
     const d = this.deck;
     if (!d) return;
-    this.left.set(d.id, this.where());
-    const t = this.ctx.currentTime;
-    d.all.gain.cancelScheduledValues(t);
-    d.all.gain.setTargetAtTime(0, t, over / 3);
-    d.now.src.stop(t + over + 0.3);
+    const now = this.ctx.currentTime;
+    if (now > d.at) this.left.set(d.id, this.where());
+    const g = d.all.gain;
+    if (when > now) g.setTargetAtTime(0, when, over / 4); // it's a fight, and nothing else is moving it
+    else {
+      const was = d.from ? 0.4 + 0.6 * Math.max(0, Math.min(1, (now - d.at) / 2)) : 1;
+      g.cancelScheduledValues(0);
+      g.setValueAtTime(now > d.at ? was : 0, now);
+      g.setTargetAtTime(0, now, over / 4);
+    }
+    d.now.src.stop(when + over * 1.2);
+    // It hardly matters how long it takes to go if it hadn't come.
+    if (now > d.at) this.clear = Math.max(this.clear, when + over + (over > CUT ? BREATH : 0));
     this.log.push(["stop", d.id]);
     this.deck = null;
   }
@@ -677,17 +716,32 @@ export class Sound {
     const asked = this.ctx.currentTime;
     this.short = { id, till: asked + 2 };
     const mine = this.short;
-    if (id === "cheer" && this.name && this.bossy()) this.go(null); // no boss, no boss music
+    const won = id === "cheer";
+    if (won) {
+      clearTimeout(this.after);
+      // No boss, no boss music. Once he's gone it's only a place again. But
+      // at the very top there's somebody waiting, so nothing yet.
+      if (this.name && this.bossy()) { this.name = this.name === "umber" ? null : this.base; this.fresh(); }
+    }
     let bit;
-    try { bit = await this.reel(id, 0); } catch { return; }
-    if (!this.on || mine.off || this.ctx.currentTime - asked > 2) { bit.drop(); return; } // too late to mean anything
-    const { ctx } = this;
-    const t = ctx.currentTime + 0.02;
+    try { bit = await this.reel(id, 0, 0, this.up(id)); } catch { if (won) this.follow(); return; }
+    if (!this.on || mine.off || this.ctx.currentTime - asked > 2) { bit.drop(); if (won) this.follow(); return; } // too late to mean anything
+    const { ctx, deck } = this;
     const long = lap(JINGLES[id]).to;
-    const g = this.under.gain;
-    g.cancelScheduledValues(t);
-    g.setTargetAtTime(0.12, t, 0.04);
-    g.setTargetAtTime(1, t + long - 2.2, 0.5);
+    let t = ctx.currentTime + 0.02;
+    if (won) {
+      // On the fight's own next beat, and the fight's gone when it lands.
+      if (deck && deck.fight) { t = this.next(deck, 60 / TUNES[deck.id].tempo); this.drop(0.1, t - 0.02); }
+      else if (deck) this.drop(CUT);
+    } else if (deck) {
+      const g = this.under.gain;
+      g.cancelScheduledValues(t);
+      g.setTargetAtTime(0.12, t, 0.04);
+      g.setTargetAtTime(1, t + long - 2.2, 0.5);
+    }
+    // Nothing starts on top of it.
+    if (!this.deck) this.clear = Math.max(this.clear, t + long - 2.5 + BREATH);
+    if (won) this.follow();
     if (this.over) this.over.stop(t + 0.05);
     if (!this.solo) { this.solo = ctx.createGain(); this.solo.gain.value = 0.8; this.solo.connect(this.out); }
     bit.start(t, this.solo);
@@ -706,6 +760,7 @@ export class Sound {
     b.off = true;
     const t = this.ctx.currentTime;
     if (this.over) this.over.stop(t + 0.03);
+    this.clear = t + 0.05;
     this.under.gain.cancelScheduledValues(t);
     this.under.gain.setTargetAtTime(1, t, 0.05);
   }
@@ -724,7 +779,7 @@ export class Sound {
       const t = TUNES[deck.id];
       at = this.next(deck, (t.bar * 15) / t.tempo);
       const step = Math.round((this.where(at, deck) * t.tempo) / 15) % t.steps;
-      root = rootAt(!t.grows && deck.now.take ? t.low : t.roots, step);
+      root = rootAt(!t.grows && deck.now.take ? t.low : t.roots, step) + deck.up;
     }
     if (at < (this.rung || 0)) return; // it's already on its way
     this.rung = at + 0.5;

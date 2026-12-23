@@ -14,6 +14,21 @@ import { setUpPage, themeWatchers } from "./game/page.js?v=k3";
 import { Sound } from "./game/sound.js?v=k3";
 import { TUNES, JINGLES, tuneSteps } from "./game/tunes.js?v=k3";
 
+// A walk, for hearing how one tune gives way to the next: when, what's
+// happening, and what the game says.
+const WALK = [
+  [0, "On the beach", (s) => s.scene("seaside")],
+  [14, "Up into the forest", (s) => s.scene("forest")],
+  [28, "Something's about", (s) => s.danger(1)],
+  [38, "It's seen you", (s) => { s.caught(); s.energy(1); s.danger(0); }],
+  [52, "Nearly got it", (s) => s.energy(2)],
+  [61, "That's that. And back to the forest", (s) => { s.heat(0); s.jingle("cheer"); }],
+  [79, "Out on the big field", (s) => s.scene("meadow")],
+  [93, "Another one", (s) => { s.caught(); s.energy(1); }],
+  [103, "Won again, and the field carries on", (s) => { s.heat(0); s.jingle("cheer"); }],
+  [121, "", (s) => s.scene(null)],
+];
+
 const GROUPS = [
   ["home: which one?", ["kingdom", "homeA", "homeB", "homeC"]],
   ["the road out: which one?", ["field", "roadA", "roadB", "roadC"]],
@@ -32,7 +47,12 @@ setUpPage("tuning up", () => {
   const time = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const secs = (t) => (tuneSteps(t) * 60) / t.tempo / 4;
 
-  root.innerHTML = GROUPS.map(([title, ids]) => `<h3 class="tunes__group">${title}</h3>
+  root.innerHTML = `<h3 class="tunes__group">how they change</h3>
+    <ul class="tunes"><li data-walk>
+      <button type="button" class="gbtn tunes__play" data-play aria-pressed="false" aria-label="Play a walk">play</button>
+      <div><b>A two-minute walk</b><span>Beach, forest, a fight, back to the forest, the big field, another fight</span></div>
+      <p class="tunes__band" data-now role="status"></p>
+    </li></ul>` + GROUPS.map(([title, ids]) => `<h3 class="tunes__group">${title}</h3>
     <ul class="tunes">${ids.map((id) => `<li data-id="${id}">
       <button type="button" class="gbtn tunes__play" data-play></button>
       <div><b>${TUNES[id].name}</b><span>${TUNES[id].where}${TUNES[id].by === "New" ? "" : `. ${TUNES[id].by}`}</span></div>
@@ -57,7 +77,7 @@ setUpPage("tuning up", () => {
   let growing = 0;
   let rung = 0;
   sound.hold = 0.2; // no waiting about to hear them leave, not here
-  sound.bridge = false;
+  sound.stay = 0;
   const takeOf = (id) => { const t = TUNES[id]; return t.grows ? grown : mood === "monster" && t.takes.length > 1 ? near : 0; };
   const tell = () => {
     sound.energy(1 + grown);
@@ -120,7 +140,45 @@ setUpPage("tuning up", () => {
       if (!mine) { rows.get(id).band.textContent = ""; rows.get(id).said = null; }
     }
   };
+  const walk = root.querySelector("[data-walk]");
+  let walking = [];
+  const stay = () => {
+    const was = walking.length;
+    walking.forEach(clearTimeout);
+    walking = [];
+    sound.stay = 0;
+    walk.classList.remove("is-on");
+    walk.querySelector("[data-now]").textContent = "";
+    const b = walk.querySelector("[data-play]");
+    b.textContent = "play";
+    b.setAttribute("aria-pressed", "false");
+    return was;
+  };
+  const off = () => {
+    stay();
+    on = null;
+    grown = 0;
+    clearTimeout(growing);
+    show();
+    drawAll();
+    sound.wake();
+    sound.heat(0);
+    sound.scene(null);
+    sound.left.clear();
+    sound.stay = 8;
+    walk.classList.add("is-on");
+    const b = walk.querySelector("[data-play]");
+    b.textContent = "stop";
+    b.setAttribute("aria-pressed", "true");
+    walking = WALK.map(([when, what, go]) => setTimeout(() => {
+      walk.querySelector("[data-now]").textContent = what;
+      go(sound);
+      if (!what) stay();
+    }, when * 1000 + 60));
+  };
   const start = (id, at = 0) => {
+    stay();
+    sound.heat(0);
     on = id;
     grown = 0;
     clearTimeout(growing);
@@ -147,6 +205,7 @@ setUpPage("tuning up", () => {
     const bit = e.target.closest("[data-bit]");
     if (bit) { sound.wake(); sound.jingle(bit.dataset.bit); return; }
     if (e.target.closest("[data-bell]")) { sound.wake(); sound.bell((rung % 5) / 4); rung += 1; return; }
+    if (e.target.closest("[data-walk] [data-play]")) { if (stay()) { sound.heat(0); sound.scene(null); } else off(); return; }
     const li = e.target.closest("li[data-id]");
     if (!li) return;
     const { id } = li.dataset;
