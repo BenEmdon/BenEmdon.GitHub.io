@@ -119,6 +119,7 @@ export const Look = {
     put(a, o.flash || (o.neck && o.neck.toLowerCase() !== "#d9594c" ? o.neck.toLowerCase() : null));
     for (const g of gear) { const e = atlas[pre + g]; if (e) put(e, o.flash || (g === "cloak" && o.neck && o.neck.toLowerCase() !== "#d9594c" ? o.neck.toLowerCase() : null)); }
     ctx.globalAlpha = was;
+    if (o.shine) sheen(ctx, name, x, y, { ...o, shine: 0 }, o.shine, a);
   },
   // ---- places
   // The whole map picture in the right order: floor, water, things, tall grass and people, front to back.
@@ -197,6 +198,19 @@ export const Look = {
   titlePlan: Places.titlePlan,
   pic(ctx, name, x, y, o = {}) { const a = atlas[name]; if (a) { ctx.drawImage(sheets[a.s], a.x + (o.frame || 0) * a.w, a.y, a.w, a.h, x, y, a.w, a.h); return true; } const s = standIn(name); let n = 0; for (const c of name) n = (n * 31 + c.charCodeAt(0)) % 360; ctx.fillStyle = `hsl(${n} 35% 42%)`; ctx.fillRect(x, y, s.w, s.h); ctx.fillStyle = `hsl(${n} 45% 62%)`; ctx.fillRect(x + (s.w >> 2), y + (s.h >> 2), s.w >> 1, s.h >> 1); return false; },
 };
+// The shine: a band of light crossing a thing from the lower left to the upper right, only where the thing is.
+let cloth = null;
+function sheen(ctx, name, x, y, o, u, a) {
+  const w = Math.min(96, a.w + 8), h = Math.min(96, a.h + 8), c = (cloth ||= canvas(96, 96)), k = c.getContext("2d");
+  k.globalCompositeOperation = "source-over"; k.clearRect(0, 0, 96, 96);
+  Look.draw(k, name, a.ax + 4, a.ay + 4, o);
+  k.globalCompositeOperation = "source-atop";
+  const at = Math.round(-6 + u * (w + h + 8));
+  for (let j = 0; j < h; j += 1) { k.fillStyle = "#fffbe4"; k.fillRect(at - h + j, j, 4, 1); k.fillStyle = "rgba(255,246,200,.75)"; k.fillRect(at - h + j + 6, j, 1, 1); }
+  k.globalCompositeOperation = "destination-in"; k.fillStyle = "#000"; k.beginPath(); for (let j = 0; j < h; j += 1) k.rect(at - h + j, j, 7, 1); k.fill();
+  ctx.drawImage(c, 0, 0, w, h, x - a.ax - 4, y - a.ay - 4, w, h);
+  if (u > 0.72) { const q = u < 0.86 ? 2 : 1, sx = a.k === "p" ? x + 8 : x - a.ax + a.w - 2, sy = a.k === "p" ? y - 27 : y - a.ay + 1; ctx.fillStyle = "#fffef0"; ctx.fillRect(sx - q, sy, q * 2 + 1, 1); ctx.fillRect(sx, sy - q, 1, q * 2 + 1); }
+}
 const HOURS = { day: null, sunset: "#ffe6d0", night: "#7c88cc", gloom: "#a2aee4", deep: "#5c64a8", dawn: "#d8b4d0" };
 const GLOW = { "prop/lamp": { act: "lit", up: 16, r: 44 }, "prop/fire": { up: 5, r: 40 }, "prop/torch": { up: 18, r: 40 }, "prop/torch-stand": { act: "lit", up: 12, r: 40 }, "prop/candle": { act: "lit", up: 8, r: 28 }, "prop/brazier": { act: "lit", up: 10, r: 46 } };
 const css = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;

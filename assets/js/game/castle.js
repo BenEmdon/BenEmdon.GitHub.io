@@ -391,3 +391,25 @@ export function kinds(p, flood = false) {
     return KINDS[c] || "floor";
   }));
 }
+
+// Indoors, what isn't doing anything goes: stubs of wall in the corners, ferns
+// in the middle of the carpet, windows stood on the floor.
+export function tidy(p) {
+  if (!["halls", "dawnspire", "spire"].includes(p.look)) return p;
+  const seen = new Set(), inside = (x, y) => x > 0 && x < p.w - 1 && y > 1 && y < p.h - 1 && p.t[y][x] === "#";
+  for (let y = 2; y < p.h - 1; y += 1) for (let x = 1; x < p.w - 1; x += 1) {
+    if (seen.has(y * p.w + x) || !inside(x, y)) continue;
+    const lump = [[x, y]]; seen.add(y * p.w + x);
+    for (const [a, b] of lump) for (const [i, j] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) if (inside(i, j) && !seen.has(j * p.w + i)) { seen.add(j * p.w + i); lump.push([i, j]); }
+    const near = lump.some(([a, b]) => { for (let j = -2; j <= 2; j += 1) for (let i = -2; i <= 2; i += 1) if (inside(a + i, Math.max(0, Math.min(p.h - 1, b + j))) && !lump.some(([m, n]) => m === a + i && n === b + j)) return true; return false; });
+    if (lump.length > 5 || near) continue;
+    for (const [a, b] of lump) p.t[b][a] = ".";
+    // Not if it leaves a gap only one square wide.
+    const open = (i, j) => p.t[j] && !["#", "o", "X", undefined].includes(p.t[j][i]);
+    if (lump.some(([a, b]) => ![[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([i, j]) => open(a + i, b + j) && open(a + i + 1, b + j) && open(a + i, b + j + 1) && open(a + i + 1, b + j + 1)))) for (const [a, b] of lump) { p.t[b][a] = "o"; (p.as = p.as || {})[b * p.w + a] = "bookcase"; } // then it's shelves
+  }
+  const c = p.start && p.start[0];
+  p.t.forEach((r, y) => r.forEach((k, x) => { if (k === "," && (x === c || p.exits.some((e) => x >= e.x && x < e.x + (e.w || 1) && y < 4))) r[x] = "."; }));
+  p.things = p.things.filter((o) => o.name !== "window" || o.view || o.yard);
+  return p;
+}
