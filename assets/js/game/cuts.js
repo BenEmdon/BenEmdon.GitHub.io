@@ -258,7 +258,7 @@ const PLAIN = {
 };
 function page(view, cut, g) {
   const r = g.run || {}, fn = Drawn.COMIC && Drawn.COMIC[cut.page];
-  if (fn) fn(view, { panel: cut.panel, age: cut.age, all: cut.all, who: r.who || g.past.who, wear: r.wear || [], neck: r.neck });
+  if (fn) fn(view, { panel: cut.panel, age: cut.age, all: cut.all, who: r.who || g.past.who, wear: r.wear || [], neck: r.neck, fade: g.fade });
   else PLAIN[cut.page](view, cut, g);
 }
 
