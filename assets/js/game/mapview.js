@@ -522,6 +522,8 @@ export class MapView {
     const on = new Map();
     const add = (x, y, how) => { const k = y * p.w + x; if (!on.has(k) || how === "hunt") on.set(k, how); };
     for (const f of p.foes) if (!f.gone && f.state !== "alert" && !f.hid) for (const [x, y] of seenBy(p, f, less)) add(x, y, f.watcher ? "eye" : f.state === "hunt" ? "hunt" : "look");
+    // Where it stands is part of the shape when it sees all round itself, or there'd be a hole under it.
+    for (const f of p.foes) if (!f.gone && [[0, -1], [0, 1], [-1, 0], [1, 0]].every(([i, j]) => on.has((f.y + j) * p.w + f.x + i))) add(f.x, f.y, on.get((f.y + 1) * p.w + f.x));
     for (const b of p.animals || []) if (b.key && !b.off) for (const [x, y] of seenBy(p, { ...b, face: b.dir, sight: 4, wide: true, state: "round" })) add(x, y, "look");
     const step = 7 - ((tick >> 3) % 8), at = (x, y) => x >= 0 && x < p.w && on.has(y * p.w + x);
     for (const [k, how] of on) {
@@ -682,7 +684,7 @@ export class MapView {
       const wide = 13 + (((tick >> 5) + x) & 1);
       ctx.fillStyle = "rgba(150,255,210,.5)";
       for (let j = -wide; j <= wide; j += 1) for (let i = -wide; i <= wide; i += 1) if (((i + a) & 1) === 0 && ((j + b) & 1) === 0 && i * i + j * j < wide * wide) ctx.fillRect(a + i, b - 6 + j, 1, 1);
-      Stand.draw(ctx, "prop/glowcap", a, b, { look: p.look });
+      if (Look.has("prop/glowcap")) Look.draw(ctx, "prop/glowcap", a, b); else Stand.draw(ctx, "prop/glowcap", a, b, { look: p.look });
     }
     for (const [x, y] of p.peeps) {
       const near = Math.abs(g.hero.x - x) + Math.abs(g.hero.y - y) < 4;

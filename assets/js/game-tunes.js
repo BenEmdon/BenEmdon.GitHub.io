@@ -16,15 +16,16 @@ import { TUNES, JINGLES, tuneSteps } from "./game/tunes.js?v=k3";
 
 // A walk, for hearing how one tune gives way to the next: when, what's
 // happening, and what the game says.
+const seen = (s) => (s.caught ? s.caught() : s.heat(1));
 const WALK = [
   [0, "On the beach", (s) => s.scene("seaside")],
   [14, "Up into the forest", (s) => s.scene("forest")],
   [28, "Something's about", (s) => s.danger(1)],
-  [38, "It's seen you", (s) => { s.caught(); s.energy(1); s.danger(0); }],
+  [38, "It's seen you", (s) => { seen(s); s.energy(1); s.danger(0); }],
   [52, "Nearly got it", (s) => s.energy(2)],
   [61, "That's that. And back to the forest", (s) => { s.heat(0); s.jingle("cheer"); }],
   [79, "Out on the big field", (s) => s.scene("meadow")],
-  [93, "Another one", (s) => { s.caught(); s.energy(1); }],
+  [93, "Another one", (s) => { seen(s); s.energy(1); }],
   [103, "Won again, and the field carries on", (s) => { s.heat(0); s.jingle("cheer"); }],
   [121, "", (s) => s.scene(null)],
 ];
@@ -41,7 +42,8 @@ const GROUPS = [
 
 setUpPage("tuning up", () => {
   const root = document.querySelector("[data-tunes]");
-  const sound = new Sound();
+  const fresh = new Sound();
+  let sound = fresh;
   const rows = new Map();
   let on = null;
   const time = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -76,8 +78,29 @@ setUpPage("tuning up", () => {
   let grown = 0; // whether the fight matters yet
   let growing = 0;
   let rung = 0;
-  sound.hold = 0.2; // no waiting about to hear them leave, not here
-  sound.stay = 0;
+  const HOLD = fresh.hold;
+  fresh.hold = 0.2; // no waiting about to hear them leave, not here
+  fresh.stay = 0;
+  // On staging there's a copy of how it all sounded last time, to hold it
+  // up against. Anywhere else there isn't, and nor are the buttons.
+  const ages = document.querySelector("[data-ages]");
+  let was = null;
+  if (ages) fetch(new URL("./game/was/sound.js", import.meta.url), { method: "HEAD" }).then((x) => { ages.hidden = !x.ok; }).catch(() => {});
+  const swapTo = async (old) => {
+    if (old && !was) { const m = await import("./game/was/sound.js?v=k3"); was = new m.Sound(); was.hold = 0.2; was.bridge = false; }
+    const next = old ? was : fresh;
+    if (next === sound) return;
+    const again = walking.length > 0;
+    const at = on && sound.deck && sound.deck.id === on ? now(rows.get(on)) : 0;
+    stay();
+    sound.heat(0);
+    sound.scene(null);
+    sound = next;
+    for (const b of ages.querySelectorAll("button")) b.setAttribute("aria-pressed", String((b.dataset.age === "was") === !!old));
+    if (again) off();
+    else if (on) start(on, at);
+  };
+  if (ages) ages.addEventListener("click", (e) => { const b = e.target.closest("[data-age]"); if (b) swapTo(b.dataset.age === "was"); });
   const takeOf = (id) => { const t = TUNES[id]; return t.grows ? grown : mood === "monster" && t.takes.length > 1 ? near : 0; };
   const tell = () => {
     sound.energy(1 + grown);
@@ -143,16 +166,18 @@ setUpPage("tuning up", () => {
   const walk = root.querySelector("[data-walk]");
   let walking = [];
   const stay = () => {
-    const was = walking.length;
+    const were = walking.length;
     walking.forEach(clearTimeout);
     walking = [];
     sound.stay = 0;
+    sound.hold = 0.2;
+    if (sound === was) sound.bridge = false;
     walk.classList.remove("is-on");
     walk.querySelector("[data-now]").textContent = "";
     const b = walk.querySelector("[data-play]");
     b.textContent = "play";
     b.setAttribute("aria-pressed", "false");
-    return was;
+    return were;
   };
   const off = () => {
     stay();
@@ -165,7 +190,9 @@ setUpPage("tuning up", () => {
     sound.heat(0);
     sound.scene(null);
     sound.left.clear();
-    sound.stay = 8;
+    sound.stay = 8; // on a walk they wait as long as they do in the game
+    sound.hold = HOLD;
+    if (sound === was) sound.bridge = true;
     walk.classList.add("is-on");
     const b = walk.querySelector("[data-play]");
     b.textContent = "stop";

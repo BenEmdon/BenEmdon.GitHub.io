@@ -41,6 +41,28 @@
       <p class="sr-only" data-live aria-live="polite"></p>
     </main>
     <noscript><p style="color:#fff;font:16px sans-serif;padding:2em">This one needs JavaScript. Sorry. It's a game.</p></noscript>
+    <script>
+      // One whole version at a time. A browser may hold on to this page for ten minutes, so on the
+      // title it asks which version is the newest, and fetches the page afresh if it isn't this one.
+      (() => {
+        const mine = (document.querySelector('link[href*="dawnspire.css"]').href.split("?v=")[1] || "");
+        if (!/^d\d+$/.test(mine)) return;
+        const playing = () => !document.querySelector("[data-hud]").hidden;
+        const ask = async () => {
+          if (playing()) return;
+          try {
+            const r = await fetch(`version.txt?${Date.now()}`, { cache: "no-store" });
+            const newest = r.ok ? (await r.text()).trim() : "";
+            if (!/^d\d+$/.test(newest) || newest === mine || playing() || sessionStorage.getItem("dawnspire-version") === newest) return;
+            sessionStorage.setItem("dawnspire-version", newest);
+            await fetch(location.href, { cache: "reload" });
+            location.reload();
+          } catch { /* no signal: what's here will do */ }
+        };
+        ask();
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) ask(); });
+      })();
+    </script>
     <script type="module" src="assets/js/dawnspire.js?v=k3"></script>
   </body>
 </html>

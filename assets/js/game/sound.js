@@ -148,7 +148,7 @@ async function recordings() {
   const raw = {};
   await Promise.all(Object.entries(FILES).map(async ([name, files]) => {
     raw[name] = await Promise.all(files.map(async ([root, file]) => {
-      const r = await fetch(AUDIO + file);
+      const r = await fetch(`${AUDIO}${file}?v=k3`);
       if (!r.ok) throw new Error(`${file}: ${r.status}`);
       const buf = await new Off(1, 1, RATE).decodeAudioData(await r.arrayBuffer());
       return [root, buf.getChannelData(0).slice()];
@@ -187,7 +187,7 @@ async function hire() {
     const kept = Object.values(raw).flat().every(([, d]) => d.length) ? raw : await recordings();
     const band = stage(tuneUp(kept), NOTES);
     let busy = Promise.resolve();
-    const play = (what) => { const { id, take } = what; busy = busy.catch(() => {}).then(() => new Promise((yes) => { setTimeout(yes, 0); })).then(() => band.piece({ tune: (notes.TUNES[id] || notes.JINGLES[id]).takes[take], key: `${id} ${take} ${what.up || 0}`, gain: (TUNES[id] || JINGLES[id]).gains[take], ...what })); return busy; };
+    const play = (what) => { const { id, take } = what; busy = busy.catch(() => {}).then(() => new Promise((yes) => { setTimeout(yes, 0); })).then(() => band.piece({ trims: (TUNES[id] || {}).trims?.[take], tune: (notes.TUNES[id] || notes.JINGLES[id]).takes[take], key: `${id} ${take} ${what.up || 0}`, gain: (TUNES[id] || JINGLES[id]).gains[take], ...what })); return busy; };
     play.done = (line) => band.done(line);
     play.small = 16000;
     return play;

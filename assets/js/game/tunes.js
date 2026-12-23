@@ -245,7 +245,7 @@ const desert = () => {
 /* ---------- the forest: three-four, in E, half awake ---------- */
 
 const forest = () => {
-  const A = `b4/2 e5/2 f#/2 g/4 f#/2 | e/2 c#/2 e/2 a4/4 -/2 | g/2 b/2 c5/2 e/4 d/2 | d/2 b4/2 f#/6 -/2
+  const A = `b4/2 e5/2 f#/2 g/4 f#/2 | e/2 c#/2 b4/2 a/4 -/2 | g/2 b/2 c5/2 e/4 d/2 | d/2 b4/2 a/6 -/2
     | b/2 e5/2 f#/2 g/4 a/2 | b/4 a/2 g/4 d/2 | e/4 c/4 b4/4 | e5/10 -/2`;
   const B = "g5/6 e/2 g/4 | f#/6 d/2 a/4 | f#/6 b4/2 d5/4 | e/10 -/2 | c/2 e/2 a/4 g/4 | f#/4 d#/4 f#/4 | g/4 b/4 c#6/4 | b5/10 -/2";
   const C = "b5/12 | b/8 a/4 | g/12 | e/12 | g/8 e/4 | d/12 | c/8 e/4 | d#/12";
@@ -555,8 +555,8 @@ const tower = () => {
 /* ---------- on the road, in E, with one lurch upwards ---------- */
 
 const fight = () => {
-  const A = `e5/3 e/3 b/4 g/2 a/4 | g/3 f#/3 e/6 -/4 | e/3 e/3 c6/4 b5/2 g/4 | a/3 g/3 f#/6 -/4
-    | e/3 e/3 b/4 g/2 a/4 | d6/3 b5/3 g/4 a/2 b/4 | c6/3 a5/3 e/2 g/4 e/4 | f#/3 a/3 d#/6 -/4`;
+  const A = `e5/3 e/3 b/4 g/2 a/4 | g/3 f#/3 e/6 -/4 | g/3 g/3 c6/4 b5/2 g/4 | a/3 g/3 f#/6 -/4
+    | e/3 e/3 b/4 g/2 a/4 | d6/3 b5/3 g/4 a/2 b/4 | c6/3 b5/3 a/2 g/4 e/4 | f#/3 g/3 f#/6 -/4`;
   const B = `g5/6 e/2 c6/4 b5/4 | a/6 f#/2 d/4 f#/4 | b/6 a/2 f#/4 d/4 | e/4 g/2 b/6 -/4
     | c6/6 b5/2 a/4 e/4 | d6/6 c/2 a5/4 f#/4 | c6/4 a5/2 f/4 e/2 f/4 | f#/8 d#/4 f#/4`;
   const CA = "Em Em9 Cmaj7 D | Em G/B Am7,C B7";

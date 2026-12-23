@@ -3,8 +3,8 @@
   A box: class="k-box k-cobalt". Colours: cobalt night deep sun cream coral
   mint grey glass, and a card's fire frost storm root stone light shadow plain bad.
 */
-@font-face { font-family: "Dawnspire Small"; src: url("../fonts/dawnspire-small.woff2") format("woff2"); font-display: block; }
-@font-face { font-family: "Dawnspire Big"; src: url("../fonts/dawnspire-big.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Dawnspire Small"; src: url("../fonts/dawnspire-small.woff2?v=k3") format("woff2"); font-display: block; }
+@font-face { font-family: "Dawnspire Big"; src: url("../fonts/dawnspire-big.woff2?v=k3") format("woff2"); font-display: block; }
 
 .kit { --d: 2px; --ink: #1c1636; --cream: #fff2d2; font: calc(var(--d) * 10)/calc(var(--d) * 10) "Dawnspire Small", ui-monospace, monospace; letter-spacing: 0; font-synthesis: none; font-variant-ligatures: none; -webkit-font-smoothing: none; -webkit-tap-highlight-color: transparent; }
 .kit *, .kit *::before, .kit *::after { box-sizing: border-box; font-weight: 400; }
