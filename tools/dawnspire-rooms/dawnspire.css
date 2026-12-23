@@ -22,21 +22,15 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-hud { position: absolute; z-index: 3; left: 0; right: 0; top: 0; display: flex; align-items: flex-start; gap: 3d; padding: calc(4d + env(safe-area-inset-top)) 50d 0 4d; pointer-events: none; }
 .dw-hud .dw-hp { flex: none; width: 52d; }
 .dw-coins b { color: #ffd98a; margin-right: 3d; }
-.dw-where { overflow: hidden; min-width: 0; }
-.is-tall .dw-where { display: none; }
 
-.dw-bubbles, .dw-tags { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.dw-bubble { position: absolute; left: 0; top: 0; max-width: min(150d, 80%); padding: 0 2d 1d; text-wrap: balance; animation: dw-pop 0.14s steps(3); }
-.dw-bubble::after { content: ""; position: absolute; left: calc(var(--tail, 50%) - 8d); top: calc(100% + 3d); width: 7d; height: 4d;
-  background:
-    linear-gradient(var(--face), var(--face)) 1d 0 / 5d 1d no-repeat, linear-gradient(var(--face), var(--face)) 2d 1d / 3d 1d no-repeat, linear-gradient(var(--face), var(--face)) 3d 2d / 1d 1d no-repeat,
-    linear-gradient(var(--ink), var(--ink)) 0 0 / 7d 1d no-repeat, linear-gradient(var(--ink), var(--ink)) 1d 1d / 5d 1d no-repeat, linear-gradient(var(--ink), var(--ink)) 2d 2d / 3d 1d no-repeat, linear-gradient(var(--ink), var(--ink)) 3d 3d / 1d 1d no-repeat; }
+.dw-tags { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 @keyframes dw-pop { from { scale: 0.8; } }
 .dw-tag { position: absolute; left: 0; top: 0; }
 
 .dw-toast { position: absolute; z-index: 4; left: 50%; bottom: 5d; transform: translateX(-50%); width: max-content; max-width: min(200d, calc(100% - 10d)); padding: 0 3d 1d; text-align: center; text-wrap: balance; pointer-events: none; animation: dw-pop 0.14s steps(3); }
-.dw-banner { position: absolute; z-index: 4; left: 0; right: 0; top: 24%; padding: 7d 8d; background: #161a4e; border-block: 1d solid var(--ink); box-shadow: inset 0 1d #2c3a92, inset 0 -1d #0f1138; text-align: center; text-wrap: balance; pointer-events: none; animation: dw-roll 0.16s steps(4); }
-@keyframes dw-roll { from { transform: scaleY(0.1); } }
+.dw-toast.is-said { text-align: left; }
+.dw-toast b { display: block; color: #ffd98a; font: 10d/10d "Dawnspire Small", monospace; }
+.dw-banner { position: absolute; z-index: 4; left: 50%; bottom: 5d; transform: translateX(-50%); width: max-content; max-width: min(200d, calc(100% - 10d)); margin: 0; padding: 1d 5d 2d; text-align: center; text-wrap: balance; pointer-events: none; animation: dw-pop 0.14s steps(3); }
 .dw-banner strong { display: block; font: 12d/14d "Dawnspire Big", monospace; color: #ffd98a; }
 .dw-banner span { display: block; margin-top: 1d; color: #cfd6ff; }
 .dw-flash { position: absolute; z-index: 5; left: 0; right: 0; top: 34%; font: 12d/14d "Dawnspire Big", monospace; text-align: center; color: #ffd98a; pointer-events: none; animation: dw-shout 0.18s steps(4); }
@@ -64,7 +58,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-pebble { display: inline-block; width: 6d; height: 5d; background: linear-gradient(#b4aeca, #b4aeca) 1d 0 / 4d 1d no-repeat, linear-gradient(#8b84a8, #8b84a8) 0 1d / 6d 2d no-repeat, linear-gradient(#5f5880, #5f5880) 0 3d / 6d 1d no-repeat, linear-gradient(#5f5880, #5f5880) 1d 4d / 4d 1d no-repeat; }
 
 /* Somebody else has the picture. */
-.is-quiet .dw-hud, .is-quiet .dw-bar, .is-quiet .dw-toast, .is-quiet .dw-banner, .is-quiet .dw-bubbles, .is-quiet .dw-tags { visibility: hidden; }
+.is-quiet .dw-hud, .is-quiet .dw-bar, .is-quiet .dw-toast, .is-quiet .dw-banner, .is-quiet .dw-tags { visibility: hidden; }
 
 /* ---------- screens ---------- */
 .dw-sheet { position: absolute; z-index: 10; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 6d; overflow: auto; background: rgba(20, 16, 64, 0.7); }
