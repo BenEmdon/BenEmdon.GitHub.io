@@ -28,6 +28,13 @@
   font-size: var(--text-small);
 }
 
+.tunes__moods .tunes__ages:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
 .tunes__group {
   margin-block-start: var(--step);
   color: var(--muted-color);
