@@ -1354,6 +1354,8 @@ export class Game {
     }
   }
 
+  named(o, c) { const n = this.ui.called(o); if (n && c.dataset) c.dataset.name = n; return c; }
+
   // People with something for you, and not only something to say.
   wants(o) {
     const f = this.w.flags;
@@ -1558,7 +1560,7 @@ export class Game {
     if (!choices.some((c) => Fights.can(this.run, c.does) && !c.does.some((e) => e.coins < 0 || (e.hp !== undefined && parseFloat(e.hp) < 0) || e.lose || e.curse || e.fight || c.hide))) choices.push({ say: "Not today", does: [] });
     if (o.who) o.dir = C.dirTo(o, [this.hero.x, this.hero.y]);
     this.noise(o.who === "owl" ? "owl" : "talk", 2);
-    const i = await this.away(() => (this.eventWith || Fights.event)(this.run, { who: this.view.portrait(o.who ? `map/${o.who}` : `prop/${o.pic}`, this.place.look), words: o.is.words, choices }, { name: key }));
+    const i = await this.away(() => (this.eventWith || Fights.event)(this.run, { who: this.named(o, this.view.portrait(o.who ? `map/${o.who}` : `prop/${o.pic}`, this.place.look)), words: o.is.words, choices }, { name: key }));
     if (i === "lost") { this.lost(); return; }
     if (i >= 0 && choices[i].does.length) {
       o.done = true;

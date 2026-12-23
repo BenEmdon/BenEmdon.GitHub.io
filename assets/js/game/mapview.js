@@ -7,6 +7,7 @@
   somebody's looking, the wind, the tide, and the way you're going.
 */
 
+import { closeup } from "./bust.js?v=k3";
 import { Look } from "./look.js?v=k3";
 import { LOOKS } from "./ground.js?v=k3";
 import { Sheet, bayer, stone, roof, slot } from "./places.js?v=k3";
@@ -142,6 +143,7 @@ export class MapView {
 
   // Somebody close up, or something, stood on a bit of the ground they're on.
   portrait(name, look, act = "stand") {
+    const near = name.startsWith("map/") && closeup({ who: name.slice(4) }); if (near) { near.dataset.who = name.slice(4); return near; }
     const c = document.createElement("canvas");
     [c.width, c.height] = [64, 52];
     c.className = "dw-close";

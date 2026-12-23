@@ -258,6 +258,9 @@
 .lf-event .lf-sheet__in, .lf-told .lf-sheet__in, .lf-wheel .lf-sheet__in { width: 100%; max-width: 230d; text-align: center; }
 .lf-event__who { display: block; margin: 0 auto 5d; } .lf-event__who .lf-pic { margin: 0 auto; }
 .lf-event .lf-event__words { margin: 0 auto 10d; max-width: 200d; color: #fff2d2; line-height: 11d; }
+.lf-event.is-near .lf-event__who { position: relative; height: 76d; margin: 0; } .lf-event.is-near .dw-bust { bottom: 0; }
+.lf-event.is-near .lf-event__words { max-width: none; text-align: left; background: #15123a; padding: 3d 6d 4d; box-shadow: 0 0 0 1d var(--ink), 0 0 0 2d #ffd98a, 0 0 0 3d var(--ink); }
+.lf-event__words b { display: block; color: #ffd98a; font: 10d/10d "Dawnspire Small", monospace; }
 .lf-event__list { display: flex; flex-direction: column; gap: 6d; padding: 0 2d; }
 .lf-offer { display: block; width: 100%; padding: 4d 6d; color: #1c1636 !important; text-align: center; line-height: 10d; transition: transform 0.16s cubic-bezier(0.2, 1.8, 0.4, 1); }
 .lf-offer b { display: block; font: 12d/14d "Dawnspire Big", monospace; } .lf-offer span { display: block; color: #8a4a2c; }

@@ -63,17 +63,39 @@ def beast(ph,act='idle',d=1,age=2):
 def beast0(ph,act='idle',d=1): return beast(ph,act,d,0)
 def beast1(ph,act='idle',d=1): return beast(ph,act,d,1)
 def beast2(ph,act='idle',d=1): return beast(ph,act,d,2)
-def skel(ph,act='idle',d=-1):
-    f=G(48,46,ph,act,d); L=f.limb; u=f.arm; q=f.w
-    for x,z in((2.2,2),(-2.2,0)): f.add(L([(x*.8,8,z*.6),(x,1.8,z)],[1,1]),OLDB,1+z); f.add(f.ell(x+.8,1,z+.6,(2,1.1,1.5)),OLDB,1+z)
-    f.add(f.ell(0,8.4,0,(3,1.6,2.4)),OLDB,5); f.add(f.ell(0,13,0,(3.8,3.8,3)),OLDB,6)
-    hx_,hy=7+u*3,10+u*5; f.add(L([(3.4,14.6,1),(5.4,11+u*3,2),(hx_,hy,3.4)],[1.1,1,1.1]),OLDB,8); f.add(L([(hx_-.4,hy-2.4,3.4),(hx_+1.8+u*5,hy+7-u*3,3.4)],[.9,1.2]),LATH,9); f.add(f.ell(hx_+2+u*5,hy+8-u*3,3.4,(2.1,2.3,1.8)),LATH,9); f.add(f.ell(hx_,hy,4,1.3),OLDB,8)
-    f.add(L([(-3.4,14.6,1),(-6,11+u*2,2),(-5,7.4+u*5,3)],[1.1,1,1.2]),OLDB,10)
-    f.add(f.ell(0,16.6,.6,(4.2,1.5,3.6)),TAB,11); f.add(L([(-3,16,3),(-5.4+q*.7,12,3)],[1.3,1]),TAB,11)
-    f.add(join(1,f.ell(1,22.6,0,(6.4,5.6,5.6)),f.ell(3,19.4-f.open,1.8,(3.6,2,3.2))),OLDB,12); f.add(L([(-1,27.6,0),(-1.4,30,0)],[.6,.5]),LEAF,13); f.add(f.ell(-1.4+q*.3,31.4,0,(2.3,1.9,1)),PET,14); f.eye(["y"],-1.4+q*.3,31.4,2,y='ffc83c')
-    f.eyes([(1.4,22.6,6),(5.8,22.6,5)],["kk","yk","kk"],shut=["kk"]); f.eye(["k"],3.8,20.4,6); f.eye(["kkkk"] if f.open<.3 else ["kkkk","kkkk"],3,18.6,6)
-    for y in(11.4,13.6): f.eye(["kkkk"],.8,y,5,k='6c6470')
+BONE=ramp('2a2230','7c7470','b8ae9c','e4dcc0','faf6e4'); RUST=ramp('2c1c20','6c4840','a0725c','c8b8ac','f0ece4')
+def skel(ph,act='idle',d=-1,arm='sword'):
+    """bones, and nothing but: a skull, a spine you can see past, ribs with the night between them, and whatever it was holding"""
+    f=G(88,64,ph,act,d); L=f.limb; u=f.arm; q=f.w; b=f.b; b.least=2; hp=.5*q
+    for x,z,s in((3.4,2,1),(-3.2,-1,0)): # hip to knee to ankle, with knobs at the ends
+        kx=x+(1.4 if s else -.2)+u*(1.6 if s else -1); f.add(L([(x*.7,17.4+hp,z*.6),(kx,10,z)],[1.05,.95]),BONE,1+z); f.add(f.ell(kx,9.6,z+.2,1.5),BONE,1+z); f.add(L([(kx,9.4,z),(x+u*(2 if s else -1.6),2.2,z)],[.9,.85]),BONE,1+z); f.add(L([(x-.8+u*(2 if s else -1.6),1.,z),(x+3+u*(2 if s else -1.6),.9,z+.6)],[1.1,.85]),BONE,1+z)
+    f.add(f.ell(-2.2,18.2+hp,0,(2.3,2.2,2.2),rz=24),BONE,5); f.add(f.ell(2.2,18.2+hp,0,(2.3,2.2,2.2),rz=-24),BONE,5) # hips
+    f.add(L([(0,18.4+hp,-1),(-.6,25,-1),(0,33+hp,-1)],[1.05,1.,1.05]),BONE,6)
+    for y,w_ in((24.2,3.8),(27.6,4.8),(31,5.)): f.add(L(bend((-.4,y+.8+hp,-1),(w_*1.7,y+1.2+hp,3),(1.4,y-1.4+hp,4),7),.72),BONE,7); f.add(L(bend((-.4,y+.8+hp,-1),(-w_*1.8,y+1.1+hp,2),(.2,y-1.4+hp,4),7),.72),BONE,7)
+    for y,r in((22.4,['kk.kk']),(25.9,['kkkk.kkk']),(29.2,['kkkk.kkkk'])): f.eye(r,1.4,y+hp,6,k='241c30') # the night between them
+    f.add(L([(-5.6,33.2+hp,1),(5.6,33.2+hp,1)],.8),BONE,8) # collar
+    # the arm that's got something in it
+    ex,ey=8.6+u*2.4,27+u*5+hp; hx_,hy=11.6+u*5,22.4+u*8+hp; f.add(L([(5.6,33+hp,1.6),(ex,ey,2.6)],[1.0,.9]),BONE,12); f.add(f.ell(ex,ey,2.7,1.35),BONE,12); f.add(L([(ex,ey,2.8),(hx_,hy,4.4)],[.9,.85]),BONE,12)
+    a=math.radians(78-u*86+q*2); at=lambda t,s=0:(hx_+math.cos(a)*t-math.sin(a)*s,hy+math.sin(a)*t+math.cos(a)*s,4.6)
+    if arm=='sword':
+        f.add(L([at(3),at(17.4),at(20.4)],[1.25,1.15,.35]),RUST,10); f.add(L([at(2,-3),at(2,3)],.85),ramp('4c2c14','9c6424','dca03c','fce088'),11); f.add(L([at(-3),at(2)],.8),ramp('2c1810','6c4424','a06c3c'),11)
+        for t in(8,13): f.eye(['r'],*at(t)[:2],6,r='a0522c')
+    else: # a club: somebody else's thigh bone would have been worse
+        W_=ramp('2c1810','5c3820','8c5c34','b88450','dcb078'); f.add(L([at(-3),at(8),at(17)],[.9,1.6,3.1]),W_,10); f.add(f.ell(*at(17)[:2],4.6,(3.4,3.4,3.)),W_,10)
+        for t,s in((13,2.8),(16,-3.2),(19.4,.6)): f.add(L([at(t,s*.7),at(t+.6,s*1.7)],[.8,.3]),RUST,11)
+    f.add(f.ell(hx_,hy,5.2,(1.9,1.8,1.6)),BONE,13)
+    # the other arm hangs
+    kx,ky=-8.4-u*1.6,26.6+u*3+hp; f.add(L([(-5.6,33+hp,.6),(kx,ky,1)],[1.0,.9]),BONE,9); f.add(f.ell(kx,ky,1.1,1.35),BONE,9); f.add(L([(kx,ky,1),(-7.4-u*4,20.4+u*7+hp,2.6)],[.9,.8]),BONE,9); hx2,hy2=-7.4-u*4,19.4+u*7+hp; f.add(f.ell(hx2,hy2,2.8,1.5),BONE,9); [f.add(L([(hx2,hy2,3),(hx2+o,hy2-2.8,3.4)],[.55,.4]),BONE,9) for o in(-1.2,.2,1.4)]
+    # skull and jaw
+    y=40.4+hp*1.2; f.add(join(1.,f.ell(.2,y+1,0,(6.6,5.9,5.9)),f.ell(3,y-2.2,1.6,(4.1,2.9,3.6))),BONE,15); f.add(f.ell(3,y-6-f.open*1.8,1.4,(3.3,1.5,3)),BONE,14)
+    if f.shut: f.eyes([(1,y+.4,7),(6,y+.4,6)],["kkk"],shut=["kkk"])
+    else:
+        for x in(.6,6): f.eye([".kk.","kkkk","kkkk",".kk."] if x<3 else ["kk","kk","kk","kk"],x,y+.4,8,k='1a1226')
+        for x in(1.2,6): f.eye(["r"],x,y+.4,9,r='ff8c3c' if act in('wind','attack') else 'f0d070')
+        if f.cross: f.eye(["kk...","..kk."],.4,y+3.4,9,k='7c7470')
+    f.eye(["k","k"],4.2,y-2.2,8,k='1a1226'); f.eye(["wkwkw"] if f.open<.3 else ["wkwkw","kkkkk"],3.4,y-4.4,8,k='1a1226',w='faf6e4')
     return f
+def skelclub(ph,act='idle',d=-1): return skel(ph,act,d,'club')
 def crow(ph,act='idle',d=-1):
     f=G(40,32,ph,act,d); L=f.limb; flap=max(0,f.arm); q=f.w
     for z,x in((1.6,1),(-1.6,-1)): f.add(L([(x,4,z),(x+.2,.8,z)],[.7,.7]),SHANK,1); f.add(L([(x,.7,z),(x+2,.7,z)],[.7,.6]),SHANK,1)

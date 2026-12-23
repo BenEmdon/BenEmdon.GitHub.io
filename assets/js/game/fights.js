@@ -367,7 +367,8 @@ export const { can, says, bounty } = FX;
 export async function event(run, { who = null, words = "", choices }, { name = "event" } = {}) {
   if (typeof who === "string") await load([who]);
   const face = who ? `<span class="lf-event__who">${typeof who === "string" ? pic(`face:${who}`) : ""}</span>` : "";
-  const s = sheet("lf-event", `${face}<p class="lf-event__words">${esc(Array.isArray(words) ? words.join(" ") : words)}</p><div class="lf-event__list">${choices.map((c, i) => {
+  const near = !!(who && who.dataset && who.dataset.who);
+  const s = sheet(near ? "lf-event is-near" : "lf-event", `${face}<p class="lf-event__words">${near && who.dataset.name ? `<b>${esc(who.dataset.name)}</b>` : ""}${esc(Array.isArray(words) ? words.join(" ") : words)}</p><div class="lf-event__list">${choices.map((c, i) => {
     const ok = FX.can(run, c.does || []);
     const what = c.hide ? "?" : FX.says(c.does || [], run);
     return `<button type="button" class="lf-offer k-box k-cream" data-say="${i}" ${ok ? "" : "disabled"} ${i ? "" : "data-first"}><b>${esc(c.say)}</b>${what ? `<span>${esc(what)}</span>` : ""}</button>`;
