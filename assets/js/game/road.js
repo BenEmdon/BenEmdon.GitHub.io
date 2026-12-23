@@ -227,11 +227,11 @@ const TALL = new Set(["hearth", "throne", "fountain", "statue", "armour", ...["r
 const FLAT = new Set(["banner", "banner-blue", "plate", "window", "steps", "paperbird"]);
 const LINKS = "jklmn";
 const SPOOKED = new Set(["forest", "field"]);
-const OUT = new Set(["wick", "desert", "seaside", "forest", "field"]);
+export const OUT = new Set(["wick", "desert", "seaside", "forest", "field"]);
 export const SPOILS = { cards: { icon: "deck" }, coins: { icon: "coin" }, heart: { icon: "heart" }, anvil: { icon: "hammer" }, keep: { icon: "gift" } };
 
 // One floor, from letters to a place things can stand in.
-function* floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id, bend, spooky = false, weather = "" }) {
+export function* floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id, bend, spooky = false, weather = "" }) {
   const danger = !!NAMES[way] && !(spec.people || []).length;
   // Out of doors, the ruler comes out of it first.
   if (bend && !spec.dark && OUT.has(spec.look || look) && !(danger && way === "chimes" && spec.map[0].length === 15)) spec = shape(spec, bend, { exits: exits.length || 1, road: (spec.look || look) !== "seaside", shift: danger, tidy: danger && !["arches", "shore", "treetops", "barley", "chimes"].includes(way), area: spooky && SPOOKED.has(spec.look || look) ? `spooky-${spec.look || look}` : spec.look || look, dense: way === "beam", most: way === "cliffs" ? 2 : undefined, ...(spec.shape || {}) });

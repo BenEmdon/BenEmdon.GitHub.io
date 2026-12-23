@@ -286,8 +286,8 @@ export class Game {
     if (["home", "garden"].includes(stop.type)) return "home";
     if (stop.type === "town") return "town";
     if (stop.type === "quiet") return "quiet";
-    if (stop.type === "homeward") return "homeward";
-    if (stop.temple) return "temple";
+    if (stop.type === "homeward") return "lit";
+    if (stop.temple && Road.OUT.has(stop.area)) return `${stop.area}temple`;
     if (p.look === "cave") return "cave";
     if (p.look === "ruins") return "ruins";
     return stop.area;
@@ -1112,7 +1112,7 @@ export class Game {
   }
 
   // What it's like in here: a fight has the same light and the same weather.
-  sky() { const p = this.place; const under = !!p.under || p.look === "inside" || C.INSIDE.has(p.look); return { weather: under ? "" : p.weather || "", hour: p.hour || this.stop.hour || "day", under, dark: !!p.dark }; }
+  sky() { const p = this.place; const under = !!p.under || p.look === "inside" || C.INSIDE.has(p.look); return { weather: under ? "" : p.weather || "", hour: p.hour || this.stop.hour || "day", under, dark: !!p.dark, way: p.way }; }
 
   async boss(f) {
     if (this.busy) return;
@@ -1134,6 +1134,8 @@ export class Game {
     if (this.stop.ending === "her") {
       await this.until(() => !this.ui.speech);
       await this.fadeTo(16);
+      this.band("scene", null);
+      this.band("jingle", "grows");
       await this.page("change");
     }
     this.busy = false;
@@ -1155,9 +1157,9 @@ export class Game {
     this.busy = true;
     this.halt();
     await this.fadeTo(16);
-    this.band("scene", "roof");
+    this.band("scene", null);
     await this.page("freed");
-    this.band("jingle", "lamp");
+    this.band("scene", "lit");
     await this.page("tower");
     this.run.hp = this.run.max;
     this.w.flags.tower = true;
@@ -1214,7 +1216,7 @@ export class Game {
     this.busy = true;
     this.halt();
     await this.fadeTo(16);
-    this.band("scene", "asleep");
+    this.band("scene", "cured");
     await this.page("cure");
     this.band("scene", "ending");
     this.band("energy", 2);
