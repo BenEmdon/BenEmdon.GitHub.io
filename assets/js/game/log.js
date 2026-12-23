@@ -16,6 +16,7 @@ import { VERSION } from "./version.js?v=k3";
 
 const KEY = "dawnspire.log";
 const OLD = 4;
+const NOTE = /^\* NOTE/;
 const MOST = 2600; // lines of one run
 let all = null; // { now: { head, at, lines }, old: [...] }
 let run = null;
@@ -36,10 +37,13 @@ function keep() {
 const later = () => { if (!timer) timer = setTimeout(keep, 1200); };
 function put(line) {
   const b = book();
-  if (!b.now || b.now.over) return;
+  if (!b.now || (b.now.over && !NOTE.test(line))) return; // a note can still go in after the end
   if (b.now.lines.length < MOST) b.now.lines.push(line);
   later();
 }
+// How long since the run was opened, for the things where the moment matters.
+let born = Date.now();
+const clock = () => { const t = Math.round((Date.now() - born) / 1000); return `${Math.floor(t / 60)}:${`${t % 60}`.padStart(2, "0")}`; };
 
 /* ---------- names ---------- */
 
@@ -61,6 +65,7 @@ export const begin = safe((r, { version = VERSION } = {}) => {
   // Picking a deck a moment after the start is still the same run.
   if (b.now && b.now.lines.length) { b.old.unshift(b.now); b.old.length = Math.min(b.old.length, OLD); }
   run = r;
+  born = Date.now();
   b.now = { head: `v${version} ${r.seed} ${r.mode === "story" ? "STORY MODE" : "normal"}, ${r.who === "him" ? "him" : "her"}, ${r.bag}, level ${r.level || "all"}`, at: Date.now(), lines: [] };
   put(`START ${b.now.head}`);
   put(`HP ${r.hp}/${r.max}, ${r.coins} coins, ${deckOf(r)}${keepsOf(r)}`);
@@ -68,6 +73,7 @@ export const begin = safe((r, { version = VERSION } = {}) => {
 export const resume = safe((r) => {
   const b = book();
   run = r;
+  born = Date.now();
   if (!b.now || b.now.over || !b.now.head.includes(` ${r.seed} `)) { if (b.now) { b.old.unshift(b.now); b.old.length = Math.min(b.old.length, OLD); } b.now = { head: `v${VERSION} ${r.seed} ${r.mode}, ${r.who}, ${r.bag}`, at: Date.now(), lines: [`START ${VERSION} ${r.seed} (the start wasn't kept)`] }; }
   put(`-- carried on, v${VERSION}`);
 });
@@ -81,16 +87,31 @@ export const end = safe((how) => {
 });
 
 export const say = safe((text) => put(String(text)));
-export const room = safe((area, name = "", more = []) => { const bits = (Array.isArray(more) ? more : [more]).filter(Boolean); put(`# ${area}: ${name}${bits.length ? ` (${bits.join(", ")})` : ""}${run ? ` HP ${run.hp}/${run.max}, ${run.coins} coins` : ""}`); });
+// What's playing: "start", "stop", "pause", "resume" and the tune's name. Two starts with no stop between them is an overlap.
+let playing = "";
+export const tune = safe((what, name = "") => { if (what === "start" || what === "resume") playing = name; else if (playing === name) playing = ""; put(`~ ${clock()} tune ${what} ${name}`); });
+// Something somebody typed while playing, with whatever was going on around it.
+let where = null; // the last room, as it was written
+let look = null; // the map can say more: here(() => ["at 6,12", "talking to the baker"])
+export const here = (fn) => { look = fn; };
+export const note = safe((words) => {
+  const text = String(words).replace(/\s+/g, " ").trim().slice(0, 400);
+  if (!text) return;
+  const f = F && !F.f.over ? F.f : null;
+  const at = [where, f ? `fighting ${f.alive().map((o) => `${foe(o.id)} ${o.hp}`).join(" + ")}, turn ${f.turn}, hand: ${cards(f.hand)}` : "", run ? `HP ${run.hp}/${run.max}` : "", playing ? `playing ${playing}` : "", ...((look && !f && look()) || [])].filter(Boolean).join("; ");
+  put(`* NOTE ${clock()} "${text}" [${at}]`);
+  keep();
+});
+export const room = safe((area, name = "", more = []) => { where = `${area}: ${name}`; const bits = (Array.isArray(more) ? more : [more]).filter(Boolean); put(`# ${clock()} ${area}: ${name}${bits.length ? ` (${bits.join(", ")})` : ""}${run ? ` HP ${run.hp}/${run.max}, ${run.coins} coins` : ""}`); });
 export const met = safe((who, words = "") => put(`met ${who}${words ? `: ${words}` : ""}`));
 export const chose = safe((what, got = "") => put(`chose "${what}"${got ? `: ${got}` : ""}`));
 export const found = safe((what, got = "") => put(`${what}${got ? `: ${got}` : ""}`));
 export const seen = safe((foes, how = "seen") => put(`${{ ambush: "jumped by", behind: "jumped out at" }[how] || "spotted by"} ${[].concat(foes).map(foe).join(" + ")}`));
 export const oops = safe((e) => {
   const where = e && e.stack ? (String(e.stack).split("\n").find((l) => /\.js/.test(l)) || "").replace(/^.*\/([\w-]+\.js)\S*?(:\d+)(:\d+)?\)?.*$/, " $1$2") : e && e.filename ? ` ${String(e.filename).split("/").pop().split("?")[0]}:${e.lineno}` : "";
-  const line = `! ${(e && e.message) || e}${where}`;
+  const line = `! ${clock()} ${(e && e.message) || e}${where}`;
   const b = book();
-  if (b.now && b.now.lines.at(-1) !== line) put(line);
+  if (b.now && (b.now.lines.at(-1) || "").replace(/^! \S+/, "") !== line.replace(/^! \S+/, "")) put(line);
 });
 if (typeof window !== "undefined" && window.addEventListener) {
   window.addEventListener("error", (e) => oops(e.error || e));
@@ -111,7 +132,7 @@ export const fight = safe((f, { foes, how, sky = null }) => {
   F = { f, bits: [], mine: true, hp: f.run.hp, from: f.run.hp, played: 0 };
   const boss = foes.some((id) => FOES[id] && FOES[id].boss);
   if (boss) put(deckOf(f.run) + keepsOf(f.run));
-  put(`${boss ? "BOSS" : "FIGHT"} ${f.foes.map((o) => `${foe(o.id)} ${o.hp}`).join(" + ")}${how && how !== "seen" ? ` (${how === "behind" ? "you jumped them" : "ambushed"})` : ""}${sky && (sky.weather || sky.hour) ? ` [${[sky.weather, sky.hour].filter(Boolean).join(" ")}]` : ""}, HP ${f.run.hp}/${f.run.max}`);
+  put(`${boss ? "BOSS" : "FIGHT"} ${f.foes.map((o) => `${foe(o.id)} ${o.hp}`).join(" + ")}${{ behind: " (you jumped them)", ambush: " (it jumped you)", seen: " (they saw you first)" }[how] || ""}${sky && (sky.weather || sky.hour) ? ` [${[sky.weather, sky.hour].filter(Boolean).join(" ")}]` : ""}, HP ${f.run.hp}/${f.run.max}`);
 });
 const WORD = { block: "block", heal: "HP", power: "power", thorns: "thorns", energy: "energy" };
 function flush() {
@@ -169,13 +190,40 @@ export const events = safe((list, f) => {
 
 /* ---------- getting it out ---------- */
 
-// The short one leaves out the turns: rooms, choices, prizes and how each fight went.
-const isTurn = (l) => /^ {2}(T\d|you:|they:)/.test(l);
+// The short one has to fit in one chat message: no turns and no tunes, rooms run together, one deck.
+const FITS = 7800;
+function short(lines) {
+  const out = [];
+  let rooms = [];
+  const walk = () => { if (rooms.length) out.push(`# ${rooms.join(" > ")}`); rooms = []; };
+  let fight = null;
+  lines.forEach((l, i) => {
+    if (/^ {2}(T\d|you:|they:)|^~ |^\* NOTE|^spotted by/.test(l)) return;
+    if (/^# /.test(l)) { rooms.push(l.replace(/^# \S+ /, "").replace(/ \([^)]*\)/, "").replace(/, \d+ coins$/, "").replace(/\/\d+$/, "")); return; }
+    if (/^deck \d+:/.test(l) && !/^END/.test(lines[i + 1] || "")) return;
+    walk();
+    l = l.replace(/^Take one card: took/, "card:").replace(/^Take one card: /, "card: ");
+    if (/^(FIGHT|BOSS)/.test(l)) { fight = l.replace(/, HP \d+\/\d+$/, "").replace(/ \[[^\]]*\]/, ""); return; }
+    if (fight && /^ {2}(WON|LOST|RAN)/.test(l)) { out.push(`${fight}:${l.slice(1).replace(/, \d+ cards$/, "")}`); fight = null; return; }
+    out.push(l);
+  });
+  walk();
+  if (fight) out.push(fight);
+  // Still too long: what was left on the table goes first, then the shops, then the middle.
+  const size = () => out.reduce((n, l) => n + l.length + 1, 0);
+  const trim = (fn) => { for (let i = 0; i < out.length && size() > FITS; i += 1) out[i] = fn(out[i]); };
+  trim((l) => (/^FIGHT|^BOSS|^END|^START/.test(l) ? l : l.replace(/, left .*$| \(or: .*\)$/, "")));
+  trim((l) => (/^shop,/.test(l) ? "shop" : l));
+  trim((l) => (/^# /.test(l) && l.length > 60 ? `${l.slice(0, 57)}...` : l));
+  while (size() > FITS) out.splice(Math.floor(out.length / 2), 1);
+  return out;
+}
 export function text({ full = true, which = 0 } = {}) {
   const b = book();
   const r = [b.now, ...b.old].filter(Boolean)[which];
   if (!r) return "Nothing yet. Play a bit first.";
-  return ["The Long Road to Dawnspire, a log", `${new Date(r.at).toISOString().slice(0, 16).replace("T", " ")} UTC`, ...(full ? r.lines : r.lines.filter((l) => !isTurn(l)))].join("\n");
+  const notes = r.lines.filter((l) => NOTE.test(l));
+  return [`Dawnspire log, ${full ? "everything" : "short"}, ${new Date(r.at).toISOString().slice(0, 16).replace("T", " ")} UTC`, ...(notes.length ? ["NOTES", ...notes.map((l) => l.replace(/^\* NOTE /, "- ")), ""] : []), ...(full ? r.lines : short(r.lines))].join("\n");
 }
 export const runs = () => [book().now, ...book().old].filter(Boolean).map((r) => r.head);
 
@@ -186,35 +234,46 @@ function copy(words, box) {
   return Promise.resolve(old());
 }
 
-export function open(root = document.querySelector(".lf-host") || document.body) {
+// now: copy the short one straight away. Otherwise it just opens, to add a note.
+export function open({ now = true, root = document.querySelector(".lf-host") || document.body } = {}) {
   const was = root.querySelector(".lf-log");
   if (was) was.remove();
-  let full = true;
+  let full = false;
   let which = 0;
   const s = document.createElement("div");
   s.className = "lf-sheet lf-log";
   s.setAttribute("role", "dialog");
   s.setAttribute("aria-modal", "true");
   s.setAttribute("aria-label", "The log of your run");
-  s.innerHTML = `<div class="lf-sheet__in"><h2>Your log</h2><p class="lf-log__said" aria-live="polite"></p>
+  s.innerHTML = `<div class="lf-sheet__in"><h2 class="lf-log__said" aria-live="polite">Your log</h2>
+    <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-log="short">Copy short log</button><button type="button" class="lf-btn" data-log="full">Copy everything</button></div>
+    <form class="lf-log__note"><input type="text" maxlength="400" enterkeyhint="done" autocomplete="off" placeholder="Add a note about right now" aria-label="Add a note about right now" /><button type="submit" class="lf-btn">Add</button></form>
     <textarea class="lf-log__text k-box k-cream" readonly spellcheck="false" aria-label="The log"></textarea>
-    <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-log="copy">Copy it</button><button type="button" class="lf-btn" data-log="size"></button>${runs().length > 1 ? '<button type="button" class="lf-btn" data-log="which">Run before</button>' : ""}<button type="button" class="lf-btn lf-btn--quiet" data-log="shut">Close</button></div></div>`;
+    <div class="lf-foot">${runs().length > 1 ? '<button type="button" class="lf-btn lf-btn--quiet" data-log="which">Run before</button>' : ""}<button type="button" class="lf-btn lf-btn--quiet" data-log="shut">Close</button></div></div>`;
   root.append(s);
   const box = s.querySelector("textarea");
-  const said = s.querySelector("p");
-  const show = () => { box.value = text({ full, which }); s.querySelector('[data-log="size"]').textContent = full ? "Shorter" : "Every turn"; };
-  const take = () => copy(box.value, box).then((ok) => { said.textContent = ok ? `Copied, ${box.value.split("\n").length} lines. Paste it anywhere.` : "Your browser won't let me. Hold the text, select all, copy."; });
-  show();
-  take();
+  const said = s.querySelector("h2");
+  const show = () => { box.value = text({ full, which }); };
+  const take = () => { show(); return copy(box.value, box).then((ok) => { said.textContent = ok ? `Copied! ${full ? "Everything" : "The short one"}, ${box.value.length} letters` : "Hold the text below, select all, copy"; }); };
+  if (now) take(); else show();
   s.addEventListener("keydown", (e) => { if (e.key === "Escape") s.remove(); e.stopPropagation(); });
+  s.querySelector("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const i = s.querySelector("input");
+    if (!i.value.trim()) return;
+    note(i.value);
+    i.value = "";
+    i.blur();
+    show();
+    said.textContent = "Noted. It's at the top of your log";
+  });
   s.addEventListener("click", (e) => {
     e.stopPropagation();
     const b = e.target.closest("[data-log]");
     if (!b) return;
     if (b.dataset.log === "shut") { s.remove(); return; }
-    if (b.dataset.log === "size") full = !full;
-    if (b.dataset.log === "which") { which = (which + 1) % runs().length; b.textContent = which + 1 < runs().length ? "Run before" : "This run"; }
-    show();
+    if (b.dataset.log === "which") { which = (which + 1) % runs().length; b.textContent = which + 1 < runs().length ? "Run before" : "This run"; show(); said.textContent = runs()[which].split(",")[0]; return; }
+    full = b.dataset.log === "full";
     take();
   });
   return s;
