@@ -64,7 +64,7 @@ setUpPage("tuning up", () => {
       <small data-time></small>
       <canvas class="tunes__roll" data-roll height="40" aria-hidden="true"></canvas>
       <p class="tunes__band" data-band></p>
-    </li>`).join("")}</ul>`).join("") + `<h3 class="tunes__group">short ones, over the top</h3>
+    </li>`).join("")}</ul>`).join("") + `<h3 class="tunes__group">short ones</h3>
     <ul class="tunes">${Object.keys(JINGLES).map((id) => `<li>
       <button type="button" class="gbtn tunes__play" data-bit="${id}" aria-label="Play ${JINGLES[id].name}">play</button>
       <div><b>${JINGLES[id].name}</b><span>${JINGLES[id].where}</span></div>

@@ -376,9 +376,11 @@ function shadow(simple, { intro, parts, mode, step, creep, heart, colour }) {
     k = -1;
     return simple.map((sec) => {
       const { up, intro: opening } = sec;
-      const low = [8, bass(close ? creep : step, {}, { calm: true })];
+      const hand = simple.some((q) => q.band.low); // the piano's left hand has the bass, or somebody plucks it
+      const low = [8, bass(close ? creep : step, {}, hand ? { lo: 36, hi: 50, calm: true } : { calm: true })];
+      const on1 = hand ? "low" : "bass";
       const pulse = close ? { drum: [3, beat(heart)] } : {};
-      if (opening) return { up, intro: true, chords: intro, mode, band: { bass: low, ghosts: [close ? 5 : 4, pad(57, 72, 2)], ...pulse } };
+      if (opening) return { up, intro: true, chords: intro, mode, band: { [on1]: low, ghosts: [close ? 5 : 4, pad(57, 72, 2)], ...pulse } };
       k += 1;
       const [tune, chords, own] = parts[k];
       const [who, [loud]] = Object.entries(sec.band)[0];
@@ -386,8 +388,8 @@ function shadow(simple, { intro, parts, mode, step, creep, heart, colour }) {
       const name = on === who ? `${on}2` : on; // two of them, then
       const inner = who === "cello" ? {} : { cello: [6, thread(48, 60)] };
       const third = k % 2 ? { ghosts: [close ? 5 : 4, pad(55, 70, close ? 3 : 2)] } : { [name]: [vol, what] };
-      const more = close ? { ...inner, ...(k % 2 ? { [name]: [vol, what] } : { strings: [5, pad(55, 70)] }) } : {};
-      return { up, chords, mode: own || mode, band: { [who]: [loud, tune], bass: low, ...third, ...more, ...pulse } };
+      const more = close ? { ...inner, ...(k % 2 ? { [name]: [vol, what] } : { [who === "strings" ? "strings2" : "strings"]: [5, pad(55, 70)] }) } : {};
+      return { up, chords, mode: own || mode, band: { [who]: [loud, tune], [on1]: low, ...third, ...more, ...pulse } };
     });
   };
   return { near: make(false), close: make(true) };
@@ -406,6 +408,20 @@ export function song({ simple, few, full, all, near, close, dark, ...about }) {
   if (near) takes.push(take({ ...about, form: near, level: 1, cap: dark ? CAP : 9 }), take({ ...about, form: close, level: 1.35 }));
   return { ...takes[0], takes };
 }
+// The calm places. Somebody has the tune, short chords come in off the beat,
+// and a left hand's always on its way somewhere. From the second verse on
+// there's a voice that answers.
+//   chip: [who, bars, how]    left: bars for the bass, or it's written out
+export function stroll({ intro, verses, chip: [who, bars, how = {}], left, ...about }) {
+  const reach = { lo: 53, hi: 69, n: 3, ...how };
+  const hand = (text) => (typeof text === "string" && /\d\//.test(text) ? text : bass(text, {}, { lo: 36, hi: 50, calm: true }));
+  const simple = verses.map(({ tune, by, and = {}, loud = 10, low, chips, ...sec }) => ({ ...sec, band: { [by]: [loud, tune], [who]: [6.5, play(chips || bars, {}, reach)], low: [7, hand(low || left)], ...and } }));
+  const { low: first, chips: opening, ...start } = intro;
+  simple.unshift({ ...start, intro: true, band: { [who]: [7, play(opening || bars, {}, reach)], low: [7, hand(first || left)] } });
+  const { dark } = about;
+  return song({ ...about, step: true, ...(dark ? { dark: { ...dark, parts: dark.parts.map(([tune, ...rest]) => [ease(tune), ...rest]) } } : {}), calm: true, settled: true, simple });
+}
+
 // The two sizes of a fight from one list: `band` is who starts it, and
 // `more` is who else turns up when it matters. `most` is everybody, for
 // the one fight that has a third stage.
