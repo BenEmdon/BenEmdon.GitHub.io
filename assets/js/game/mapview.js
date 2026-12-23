@@ -38,6 +38,24 @@ function hatch(how, step) {
 
 const mists = new Map();
 const OUTSIDE = new Set(["desert", "seaside", "forest", "field"]);
+// Sun through leaves: a scatter of round bright holes in a patch of shade.
+const dapples = [];
+function dapple(n) {
+  if (!dapples[n]) {
+    const w = 112, h = 76, c = document.createElement("canvas"), holes = [...Array(26)].map((_, i) => [grain(i, n, 1) * w, grain(n, i, 2) * h, 3 + grain(i, n, 3) * 6]);
+    c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "rgba(18,44,58,.26)";
+    for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) { const d = Math.hypot((i - w / 2) / (w / 2), (j - h / 2) / (h / 2)) + Math.sin(i / 9 + n) * 0.08 + Math.sin(j / 6 + n * 2) * 0.08; if (d > 1) continue; let v = Math.min(1, (1 - d) * 3) * 12; for (const [a, b, q] of holes) { const e = Math.hypot(i - a, (j - b) * 1.4) / q; if (e < 1.3) v -= (1.3 - e) * 22; } if (v > bayer(i, j)) x.fillRect(i, j, 1, 1); }
+    dapples[n] = c;
+  }
+  return dapples[n];
+}
+// The lamp's own light on the ground: solid in the middle, thinning out in dots.
+let swept = null;
+function ray(h) {
+  if (!swept || swept.height < h) { swept = document.createElement("canvas"); swept.width = 60; swept.height = Math.ceil(h / 4) * 4; const x = swept.getContext("2d"); x.fillStyle = "#fff6c0"; for (let j = 0; j < swept.height; j += 1) for (let i = 0; i < 60; i += 1) { const u = Math.abs(i - 29.5) / 30; if ((1 - u) * 13 > bayer(i, j)) x.fillRect(i, j, 1, 1); } }
+  return swept;
+}
+const lampglow = [];
 function mist(r) {
   if (!mists.has(r)) { const c = document.createElement("canvas"); c.width = r * 2; c.height = 30; const x = c.getContext("2d"); x.fillStyle = "#eef4f8"; for (let j = 0; j < 30; j += 1) for (let i = 0; i < r * 2; i += 1) { const d = ((i - r) / r) ** 2 + ((j - 15) / (13 + Math.sin(i / 7) * 2)) ** 2; if (d < 1 && bayer(i, j) < 3.6 * (1 - d)) x.fillRect(i, j, 1, 1); } mists.set(r, c); }
   return mists.get(r);
@@ -450,6 +468,16 @@ export class MapView {
     if (p.slabs === undefined) Object.defineProperty(p, "slabs", { value: p.t.some((r) => r.includes(";")) ? Stand.paving(p) : null, enumerable: false });
     if (p.slabs) ctx.drawImage(p.slabs, PX * T, PY * T);
     if (p.weather === "snow" || p.weather === "rain") this.lies(p, tick);
+    // Leaf shade lies on the ground by day, and moves when the leaves do.
+    else if (["wick", "forest", "field"].includes(p.look) && p.weather !== "fog" && !p.spooky && !["night", "deep"].includes(p.hour) && !p.under) {
+      const sway = Math.sin(tick / 44) * (p.weather === "wind" ? 4 : 1.6), top = this.cy + PY * T;
+      for (let y = 0; y * 84 < p.h * T; y += 1) for (let x = 0; x < 3; x += 1) {
+        if (grain(x, y, 57) > (p.look === "forest" ? 0.75 : p.look === "field" ? 0.3 : 0.4)) continue;
+        const [a, b] = [x * 92 - 10 + grain(y, x, 58) * 40 + PX * T, y * 84 + grain(x, y, 59) * 30 + PY * T];
+        if (b > top + this.h || b + 76 < top) continue;
+        ctx.drawImage(dapple((x + y * 3) % 4), Math.round(a + sway), Math.round(b));
+      }
+    }
     // Somebody's stood here. Once, and with one foot.
     if (p.print) for (const [a, b, r, q] of [[0, 14, 46, 34], [-34, -30, 13, 11], [-13, -38, 12, 11], [8, -39, 11, 10], [27, -34, 10, 9], [44, -26, 9, 8]]) {
       const [mx, my] = [(PX + p.w / 2) * T + a, (PY + p.h / 2) * T + b];
@@ -753,7 +781,9 @@ export class MapView {
     const { ctx } = this;
     for (const o of p.people) if (!o.off && o.who === "lampsister") {
       const [x, y] = [Math.round(o.x * T + 8 - this.cx), Math.round(o.y * T + 14 - 47 - this.cy + Math.round(Math.sin(tick / 26) * 2))];
-      ctx.fillStyle = "#ffe9a0"; for (let j = -26; j <= 26; j += 1) for (let i = -26; i <= 26; i += 1) { const d = Math.hypot(i, j); if (d < 26 && (1 - d / 26) * 10 + Math.sin(tick / 12) * 0.8 > bayer(x + i & 15, y + j & 15)) ctx.fillRect(x + i, y + j, 1, 1); }
+      const n = Math.round(Math.sin(tick / 12) + 1);
+      if (!lampglow[n]) { const c = lampglow[n] = document.createElement("canvas"); c.width = c.height = 53; const q = c.getContext("2d"); q.fillStyle = "#ffe9a0"; for (let j = -26; j <= 26; j += 1) for (let i = -26; i <= 26; i += 1) { const d = Math.hypot(i, j); if (d < 26 && (1 - d / 26) * 10 + (n - 1) * 0.8 > bayer(i + 32, j + 32)) q.fillRect(i + 26, j + 26, 1, 1); } }
+      ctx.drawImage(lampglow[n], x - 26, y - 26);
       ["..kkk..", ".kyyyk.", "kywwwyk", "kywwwyk", ".kyyyk.", "..kgk..", "...g..."].forEach((r, j) => [...r].forEach((k, i) => { const c = { k: "#7c4c1c", y: "#ffc850", w: "#fffdf0", g: "#d08f38" }[k]; if (c) { ctx.fillStyle = c; ctx.fillRect(x - 3 + i, y - 3 + j, 1, 1); } }));
     }
   }
@@ -762,11 +792,9 @@ export class MapView {
     if (!p.beam || p.beam.wait > 0) return;
     const { ctx, h } = this;
     const x = Math.round((p.beam.x + (p.beam.clock / 17) * p.beam.dir) * T - this.cx);
-    ctx.fillStyle = `rgba(255,246,190,${0.34 + Math.sin(tick / 9) * 0.03})`;
-    ctx.fillRect(x, 0, T * 2, h);
-    ctx.fillStyle = "rgba(255,250,220,.22)";
-    ctx.fillRect(x - 5, 0, T * 2 + 10, h);
-    ctx.fillRect(x + 7, 0, T * 2 - 14, h);
+    ctx.globalAlpha = 0.5 + Math.sin(tick / 9) * 0.05;
+    ctx.drawImage(ray(h), x + T - 30, -(((this.cy % 4) + 4) % 4));
+    ctx.globalAlpha = 1;
   }
 
   rustle(x, y, tick) {
@@ -848,6 +876,11 @@ export class MapView {
     }
     if (p.weather === "snow") for (let i = 0, n = Math.round((w * h) / 560); i < n; i += 1) { const near = i % 5 === 0, [x, y] = drift(i, near ? -0.35 : -0.18, near ? 0.95 : 0.5 + (i % 3) * 0.12, 5); ctx.fillStyle = near ? "#ffffff" : "#e8f0fc"; ctx.fillRect(x, y, near ? 2 : 1, near ? 2 : 1); }
     if (p.weather === "rain") { ctx.fillStyle = "rgba(210,228,248,.55)"; for (let i = 0, n = Math.round((w * h) / 700); i < n; i += 1) { const [x, y] = drift(i, -1.2, 7, 0); ctx.fillRect(x, y, 1, 5); } }
+    // Low mist where there's water standing about.
+    if (!["seaside", "desert"].includes(p.look) && p.weather !== "sun") {
+      if (!p.damp) { const all = []; for (let y = 1; y < p.h - 1; y += 1) for (let x = 1; x < p.w - 1; x += 1) if (p.t[y][x] === "~" && p.t[y][x - 1] === "~" && p.t[y - 1][x] === "~" && !all.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) < 6)) all.push([x, y]); keep(p, "damp", all); }
+      ctx.globalAlpha = 0.6; for (const [a, b] of p.damp) { const q = b * T - this.cy; if (q > -20 && q < h + 20) ctx.drawImage(mist(34), Math.round(a * T - 34 - this.cx + Math.sin(tick / 130 + a) * 12), Math.round(q - 16)); } ctx.globalAlpha = 1;
+    }
     if (p.weather === "fog") for (let i = 0; i < 9; i += 1) { const x = Math.floor((((grain(i, 1) * 999 + tick * 0.22 - ox) % (w + 200)) + w + 200) % (w + 200)) - 100; const y = Math.floor((((grain(i, 2) * 777 - oy) % (h + 60)) + h + 60) % (h + 60)) - 30; const r = 44 + grain(i, 3) * 40; ctx.globalAlpha = 0.5; ctx.drawImage(mist(Math.round(r)), x - Math.round(r), y - 15); ctx.globalAlpha = 1; }
     if (p.look === "wick" || p.look === "field") for (let i = 0; i < 6; i += 1) { const [x, y] = drift(i, 0.35, 0.2, 14); ctx.fillStyle = "#fffbe8"; ctx.fillRect(x, y, 1, 1); }
     if (p.hour === "night" && p.look !== "seaside") for (let i = 0; i < 9; i += 1) { const [x, y] = drift(i, 0.05, 0.02, 18); if ((tick + i * 37) % 190 < 110) { ctx.fillStyle = "#ffe98a"; ctx.fillRect(x, y, 1, 1); } }
