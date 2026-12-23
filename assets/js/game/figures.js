@@ -128,7 +128,7 @@ export function body(kind, id, who, more = 0) {
     for (let j = 0; j < 320; j += 1) for (let i = 0; i < 420; i += 1) if (d[(j * 420 + i) * 4 + 3] > 200) { if (i < l) l = i; if (i > r) r = i; if (j < top) top = j; }
     if (r < l) return b; // still on its way
     b = { l: 210 - l, r: r - 210 + 1, tall: 300 - top };
-    if (id === "pondman") b = { ...b, l: Math.min(b.l, 100), r: Math.min(b.r, 90) }; // the others stand in front of him
+    if (id === "pondman") b = { ...b, l: Math.min(b.l, 124), r: Math.min(b.r, 104) }; // the others stand in front of him
   }
   sizes.set(key, b);
   return b;

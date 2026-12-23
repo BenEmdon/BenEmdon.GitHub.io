@@ -10,7 +10,7 @@
 
 import { mulberry32, hash } from "./pixels.js?v=k3";
 import * as R from "./rooms.js?v=k3";
-import { OX, OY } from "./castle.js?v=k3";
+import { tidy, OX, OY } from "./castle.js?v=k3";
 import { shape } from "./shape.js?v=k3";
 import { party, FIGHTS, TORCH_AT } from "./run.js?v=k3";
 import { FOES } from "./foes.js?v=k3";
@@ -308,7 +308,7 @@ export function* roomSlowly(run, road, stop) {
     floors.house.t[floors.house.h - 2][floors.house.start[0]] = "L";
     floors.house.start = [floors.house.X(4), 1 + OY];
   }
-  for (const f of Object.values(floors)) { f.type = stop.type; f.road = stop.type === "home" ? null : road.odd; }
+  for (const f of Object.values(floors)) { tidy(f); f.type = stop.type; f.road = stop.type === "home" ? null : road.odd; }
   if (stop.type === "cave") main.from = stop.from;
   // The same letter on another floor is the other end of it.
   const all = Object.entries(floors);

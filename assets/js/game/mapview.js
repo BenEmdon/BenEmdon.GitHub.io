@@ -10,29 +10,26 @@
 import { Look } from "./look.js?v=k3";
 import { LOOKS } from "./ground.js?v=k3";
 import { Sheet, bayer, stone, roof, slot } from "./places.js?v=k3";
+import * as In from "./indoors.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
 import { TOUCH, nameAt, lean, pickOf, chance as grain } from "./touch.js?v=k3";
 import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds } from "./castle.js?v=k3";
 
 // Ground painted past the edge of the map, for windows wider than a room.
 // Mist in the same dots as everything else, thinner towards its edges.
-// Where somebody's looking: a patch of warm dots that thins out the further
-// off it is and towards its own edges. No box round it.
-const glints = new Map();
-function glint(how, d) {
-  const key = how + d;
-  if (glints.has(key)) return glints.get(key);
-  const c = document.createElement("canvas");
-  c.width = T; c.height = T;
+// Where somebody's looking: the whole of it, one shape with an edge, so you
+// can tell to the square where it stops. Red for a look, violet for an eye.
+const SIGHT = { look: ["#e8303c", "#fff0c0", "#7c1024"], eye: ["#8c3cdc", "#ecd8ff", "#3c1470"], hunt: ["#ff2c1c", "#ffffff", "#8c0c10"] };
+const hatches = new Map();
+function hatch(how, step) {
+  const key = how + step;
+  if (hatches.has(key)) return hatches.get(key);
+  const c = document.createElement("canvas"); c.width = T; c.height = T;
   const x2 = c.getContext("2d");
-  const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  x2.fillStyle = { look: "#ffa62e", eye: "#c48cff", hunt: "#ff6a50" }[how];
-  const full = { 1: 0.62, 2: 0.46, 3: 0.3 }[d] + (how === "hunt" ? 0.14 : 0);
-  for (let y = 0; y < T; y += 1) for (let x = 0; x < T; x += 1) {
-    const r = Math.hypot((x - 7.5) / 9.5, (y - 7.5) / 9.5);
-    if ((B[((y & 3) << 2) | (x & 3)] + 0.5) / 16 < full * Math.min(1, 1.5 - r)) x2.fillRect(x, y, 1, 1);
-  }
-  glints.set(key, c);
+  x2.fillStyle = SIGHT[how][0]; x2.globalAlpha = how === "hunt" ? 0.42 : 0.3; x2.fillRect(0, 0, T, T);
+  x2.globalAlpha = how === "hunt" ? 0.62 : 0.5;
+  for (let y = 0; y < T; y += 1) for (let x = 0; x < T; x += 1) if ((x + y + step) % 8 < 2) x2.fillRect(x, y, 1, 1);
+  hatches.set(key, c);
   return c;
 }
 
@@ -50,6 +47,7 @@ const DIR = { u: "up", d: "down", l: "left", r: "right" };
 const FOE = { ogre: "dune-ogre", crab: "teapot-crab", sandgolem: "sand-golem", cavewolf: "cave-wolf", woodwolf: "wood-wolf", crow: "storm-crow", boiler: "boiler-golem", longshadow: "long-shadow", nightwatch: "night-watch", lampmoths: "lamp-moths" };
 export const mapName = (id) => `map/${FOE[id] || id}`;
 const CASTLE = { halls: ["#1b1230", "#3a1c34", "#8c3a50", "#a84c60", "#f0c878", "#5c3038", "#7c4848"], dawnspire: ["#0f0d20", "#241d40", "#3c3462", "#4c4478", "#a8a0d8", "#2c2448", "#544c80"] };
+CASTLE.dawnspire.push(["#3c4c98", "#2c3878", "#a8b8e8"]);
 CASTLE.spire = CASTLE.dawnspire;
 const STANDS = { sweeper: "gardener", "net-mender": "maid" }; // till they're drawn
 // Whose house it is by the look of it.
@@ -99,10 +97,15 @@ export class MapView {
 
   lay(p, flood, stamp) {
     const k = kinds(p, flood);
+    // A dab of path that doesn't go anywhere isn't a path.
+    const dab = (x, y) => k[y] && k[y][x] === "path";
+    const lone = []; for (let y = 1; y < p.h - 1; y += 1) for (let x = 1; x < p.w - 1; x += 1) if (dab(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([i, j]) => dab(x + i, y + j)).length === 0) lone.push([x, y]);
+    for (const [x, y] of lone) k[y][x] = "floor";
+    if (CASTLE[p.look]) for (const row of k) row.forEach((c, x) => { if (c === "path" || c === "hide") row[x] = "floor"; });
     const grid = [];
     for (let y = -PY; y < p.h + PY; y += 1) { const row = []; for (let x = -PX; x < p.w + PX; x += 1) row.push(p.look === "inside" ? "floor" : k[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))].replace("house", p.type === "town" && p.look === "seaside" ? "pier" : "floor")); grid.push(p.look === "seaside" ? row.map((c) => (c === "path" ? "floor" : c)) : row); }
     // The way on, and the way you came, carry on out of the picture with clear ground either side.
-    if (!p.under && !["inside", "halls", "cellars", "dawnspire"].includes(p.look)) for (const [x, y, wide] of [...p.exits.map((e) => [e.x, e.y, e.w || 1]), ...(p.start && p.type !== "side" ? [[p.door ?? p.start[0], p.h - 1, p.door === undefined ? 1 : 2]] : [])]) {
+    if (!p.under && !["inside", "halls", "cellars", "dawnspire", "spire"].includes(p.look)) for (const [x, y, wide] of [...p.exits.map((e) => [e.x, e.y, e.w || 1]), ...(p.start && p.type !== "side" ? [[p.door ?? p.start[0], p.h - 1, p.door === undefined ? 1 : 2]] : [])]) {
       const [dx, dy] = y <= 1 ? [0, -1] : y >= p.h - 2 ? [0, 1] : x <= 1 ? [-1, 0] : x >= p.w - 2 ? [1, 0] : [0, 0];
       if (!dx && !dy) continue;
       const at = (a, b) => (grid[b + PY] && grid[b + PY][a + PX] !== undefined ? grid[b + PY][a + PX] : null), here = at(x, y), road = here === "pier" ? "pier" : p.look === "seaside" || p.look === "cave" ? "floor" : "path";
@@ -165,6 +168,9 @@ export class MapView {
     Look.ground(room);
     const list = [];
     room.things = [];
+    // One shine for everything that does something when you touch it, and nothing else. Only where there's light on it.
+    const lit = this.lights(g, p, tick), seen = (x, y) => !(p.under || p.glim) || lit.some((l) => Math.hypot((x + PX) * T + 8 - l.x, (y + PY) * T + 4 - l.y) < l.r * 0.8);
+    const shine = (o, x, y, yes) => { if (o.use === undefined ? !yes : !o.use) return 0; const u = (tick + x * 23 + y * 41) % 170; return u < 30 && seen(x, y) ? (u + 1) / 30 : 0; };
     const put = (name, x, y, o = {}, order = 0) => {
       if (Look.has(name)) list.push({ name, x, y, z: order, t, ...o });
       else list.push({ y, z: order, paint: () => Stand.draw(ctx, name, x, y - (o.up || 0), { t, look: p.look, ...o }) });
@@ -179,11 +185,21 @@ export class MapView {
     };
     // Walls, walks and steps never move, so a row of them is painted once and kept.
     if (!p.built || p.built.stamp !== room.stamp) keep(p, "built", { stamp: room.stamp, rows: new Map() });
+    const indoors = !!CASTLE[p.look];
     const rows = new Map();
     const built = (y, z, how, x, ...more) => { const key = `${y},${z}`; if (!rows.has(key)) rows.set(key, [y, z, []]); rows.get(key)[2].push([how, x, more]); };
     for (let y = 0; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) {
       const k = p.t[y][x];
-      if (k === "o" || k === "b") { const n = nameAt(p, x, y); if (n) thing(n, x, y, 1, 1, null, { gx: x, gy: y, use: !!(TOUCH[n] && TOUCH[n].breaks) }); } else if (k === "K") built(y, 0, Stand.wall, x);
+      if (indoors && k === "," && !p.gone.includes(y * p.w + x)) list.push({ y: Y(y) + 2, z: 0, paint: () => { const f = In.fern(); ctx.drawImage(f, X(x) - 9, Y(y) - f.height + 3 - (g.wob && g.wob.has(`${x},${y}`) ? (tick >> 2) & 1 : 0)); } });
+      else if (k === "o" || k === "b") {
+        const n = nameAt(p, x, y);
+        if (indoors && n === "table") { // pushed together, they're one
+          if (nameAt(p, x - 1, y) === "table") continue;
+          let m = 1; while (nameAt(p, x + m, y) === "table") m += 1;
+          if (m > 1) { list.push({ y: Y(y), z: 0, paint: () => ctx.drawImage(In.table(m), X(x) - 9, Y(y) - 21) }); continue; }
+        }
+        if (n && !(indoors && n === "window")) thing(n, x, y, 1, 1, null, { gx: x, gy: y, shine: TOUCH[n] && TOUCH[n].breaks ? shine({}, x, y, true) : 0 });
+      } else if (k === "K") built(y, 0, Stand.wall, x);
       else if (k === "I" && p.way === "treetops") built(y, p.t[y + 1][x] === "A" ? -2 : -13, Stand.climb, x);
       else if (k === "I") built(y, p.way === "arches" && p.t[y + 1][x] === "A" ? -2 : -13, Stand.steps, x, p.way === "arches" ? "stone" : "pink");
       else if (k === "A") built(y, 6, p.way === "treetops" ? Stand.deck : Stand.walk, x);
@@ -208,12 +224,12 @@ export class MapView {
     for (const e of p.exits) if (e.shut) for (let i = 0; i < (e.w || 1); i += 1) thing("gate", e.x + i, e.y, 1, 1, "shut");
     for (const l of Object.values(p.links)) {
       if (l.shut) thing("sandheap", l.x, l.y, 1, 1, null, {}, -14);
-      else if (LINK[l.name] && !(l.name === "door" && p.type === "home" && p.look !== "inside")) thing(LINK[l.name], l.x, l.y, 1, 1, null, { use: !!l.use }, l.name === "well" ? 0 : -14);
+      else if (LINK[l.name] && !(l.name === "door" && p.type === "home" && p.look !== "inside")) thing(LINK[l.name], l.x, l.y, 1, 1, null, { shine: shine(l, l.x, l.y, l.name === "well") }, l.name === "well" ? 0 : -14);
     }
     for (const o of p.things) {
       if (o.off) continue;
       const act = { lamp: o.lit ? "lit" : o.catching ? "catching" : "dead", "torch-stand": o.lit ? "lit" : "dead", chest: o.open ? "open" : o.shaking ? "shaking" : "shut", "hum-chest": o.open ? "open" : "shut", lever: p.lever ? "on" : "off", candle: o.lit ? "lit" : "out", brazier: "lit" }[o.name] || null;
-      thing(o.name === "paperbird" ? "bird" : o.name === "shell" ? o.what : o.name, o.x, o.y, o.w, o.h, act, { tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers, use: !!o.use }, o.flat ? -14 : 0);
+      thing(o.name === "paperbird" ? "bird" : o.name === "shell" ? o.what : o.name, o.x, o.y, o.w, o.h, act, { shine: shine(o, o.x, o.y, (o.name === "chest" || o.name === "hum-chest") ? !o.open : o.name === "lever" && !p.lever), tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers }, o.flat ? -14 : 0);
       if (o.name === "nest") { const up = o.up && g.tick - o.up < 200 ? g.tick - o.up : -1; put("map/gull", X(o.x) + (up >= 0 ? Math.round(Math.sin(up / 14) * 22) : 0), Y(o.y) - (up >= 0 ? 26 + Math.round(Math.cos(up / 10) * 6) : 5), { act: up >= 0 ? "walk" : "stand", dir: (tick >> 7) % 2 ? "left" : "right", t: t + o.x * 200 }, 2); }
       if (o.name === "plate" && o.roll) put("prop/roll", X(o.x), Y(o.y) - 2, {}, -13);
     }
@@ -230,7 +246,7 @@ export class MapView {
       const [bx, by] = [b.x + (b.fx - b.x) * u, b.y + (b.fy - b.y) * u];
       thing(p.way === "river" ? "raft" : "boat", bx, by + (Math.sin(tick / 26 + b.x) > 0.5 ? 1 / T : 0), b.w, 1, null, {}, -15);
     }
-    for (const o of p.people) if (!o.off) put(`map/${Look.has(`map/${o.who}`) ? o.who : STANDS[o.who] || o.who}`, X(o.x), Y(o.y) - (tick - (o.said ?? -99) < 14 ? Math.round(Math.sin((tick - o.said) / 4.5) * 3) : 0), { use: !!o.use, act: o.act || "stand", dir: DIR[o.dir || "d"], t: o.since ? t - o.since : t + o.x * 170 });
+    for (const o of p.people) if (!o.off) put(`map/${Look.has(`map/${o.who}`) ? o.who : STANDS[o.who] || o.who}`, X(o.x), Y(o.y) - (tick - (o.said ?? -99) < 14 ? Math.round(Math.sin((tick - o.said) / 4.5) * 3) : 0), { act: o.act || "stand", dir: DIR[o.dir || "d"], shine: shine(o, o.x, o.y, false), t: o.since ? t - o.since : t + o.x * 170 });
     for (const o of p.animals || []) if (!o.off) { const u = o.go > 0 ? o.go / (o.pace || 12) : 0; put(`map/${o.who}`, X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u), { act: o.go > 0 ? "walk" : o.act || "stand", dir: DIR[o.dir], t: t + o.x * 170 }); }
     const marks = [];
     p.foes.forEach((f) => {
@@ -257,7 +273,7 @@ export class MapView {
     }
     if (g.bird) put("prop/bird", g.bird.x + PX * T, g.bird.y + PY * T, { flip: g.bird.vx > 0, frame: Math.floor(tick / 6) % 2 }, 60);
 
-    Look.scene(ctx, room, t, list, { top: PY * T + cy, end: PY * T + cy + h, floor: () => { this.under(g, p, tick); if (p.look === "inside") this.walls(p); else if (CASTLE[p.look]) this.castle(p, t); this.water(p, t); this.sights(g, p, tick); this.beam(p, tick); this.going(g, tick); }, lights: this.lights(g, p, tick) });
+    Look.scene(ctx, room, t, list, { top: PY * T + cy, end: PY * T + cy + h, floor: () => { this.under(g, p, tick); if (p.look === "inside") this.walls(p); else if (CASTLE[p.look]) this.castle(p, t); this.water(p, t); this.sights(g, p, tick); this.beam(p, tick); this.going(g, tick); }, lights: lit });
 
     // Behind a tree you can still make yourself out.
     if (!hero.off && !hero.up && [1, 2].some((d) => [-1, 0, 1].some((e) => tileAt(p, hero.x + e, hero.y + d) === "o" && (d === 1 || !e)))) {
@@ -371,36 +387,8 @@ export class MapView {
     return out;
   }
 
-  // The castle's rooms: papered or bare, with an arch wherever you can go.
-  castle(p, t) {
-    const { ctx } = this;
-    const [out, line, wall, light, trim, wood, rail] = CASTLE[p.look];
-    const [a, b, c, d] = [(1 + PX) * T, (2 + PY) * T, (p.w - 1 + PX) * T, (p.h - 1 + PY) * T];
-    const box = (col, x, y, w, h) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
-    const W = (p.w + PX * 2) * T;
-    box(out, 0, 0, W, b); box(out, 0, d, W, PY * T + T); box(out, 0, 0, a, (p.h + PY * 2) * T); box(out, c, 0, PX * T + T, (p.h + PY * 2) * T);
-    box(line, a - 4, b - 43, c - a + 8, d - b + 47);
-    ctx.drawImage(Look.ground(this.room(p)), a, b, c - a, d - b, a, b, c - a, d - b);
-    // Bricks behind, a checker where the light runs out, like the front of the tower on the title.
-    const key = `wall${p.look}${c - a}`;
-    if (!mists.has(key)) {
-      const m = document.createElement("canvas"); m.width = c - a; m.height = 28; const x2 = m.getContext("2d");
-      for (let y = 0; y < 28; y += 1) for (let x = 0; x < c - a; x += 1) { const r = Math.floor(y / 6), o = x + (r % 2) * 6, v = 0.62 - y / 60 + (grain(Math.floor(o / 12), r, 3) - 0.5) * 0.3; x2.fillStyle = y % 6 === 5 || o % 12 === 0 ? line : v * 16 > bayer(x, y) ? light : wall; x2.fillRect(x, y, 1, 1); }
-      mists.set(key, m);
-    }
-    ctx.drawImage(mists.get(key), a, b - 40);
-    box(trim, a, b - 40, c - a, 1); box(rail, a, b - 12, c - a, 2); box(wood, a, b - 10, c - a, 10);
-    for (let x = a + 5; x < c; x += 12) box(line, x, b - 8, 1, 8);
-    ctx.fillStyle = "rgba(20,10,30,.3)"; ctx.fillRect(a, b, c - a, 4); ctx.fillRect(a, b, 2, d - b); ctx.fillRect(c - 2, b, 2, d - b);
-    // Tall windows, with whatever's left of the moon in them.
-    const far = (x) => p.exits.every((e) => Math.abs((e.x + PX + (e.w || 1) / 2) * T - x) > 14 + 8 * (e.w || 1));
-    for (let x = a + 24; x < c - 12; x += 48) if (far(x)) { box(line, x - 6, b - 37, 12, 22); box("#22305c", x - 5, b - 36, 10, 20); box("#3c5490", x - 5, b - 36, 10, 6); box("#cfe0ff", x - 3, b - 33, 1, 1); box("#cfe0ff", x + 2, b - 28, 1, 1); box(line, x, b - 36, 1, 20); }
-    for (const e of p.exits) { const x = (e.x + PX) * T, w = T * (e.w || 1); box(trim, x - 3, b - 32, w + 6, 32); box(line, x - 1, b - 30, w + 2, 30); box(e.shut ? wood : "#0b0a14", x, b - 28, w, 28); if (!e.shut) for (let i = 0; i < 4; i += 1) box(["#2c2440", "#3c3458", "#544a74", "#6c6090"][i], x + 3 - i, b - 16 + i * 4, w - 6 + i * 2, 3); }
-    // And the way you came in, at the bottom.
-    const s = (p.start[0] + PX) * T;
-    box(rail, s - 2, d, 20, 6); box(line, s, d, 16, 6);
-    void t;
-  }
+  // The castle's rooms (indoors.js).
+  castle(p) { In.castle(this.ctx, p, CASTLE[p.look], { PX, PY, ground: Look.ground(this.room(p)), dim: p.under || p.glim }); }
 
   // Indoors stops where the walls do. There's nothing outside it.
   walls(p) {
@@ -511,19 +499,20 @@ export class MapView {
   sights(g, p, tick) {
     const { ctx } = this;
     const less = g.unseenBy();
-    const h = g.hero;
     const on = new Map();
-    const add = (o, x, y, how) => { const k = y * p.w + x; const d = Math.min(3, Math.max(1, Math.round(Math.hypot(x - o.x, y - o.y)))); const was = on.get(k); if (!was || how === "hunt" || d < was[1]) on.set(k, [how, d]); };
-    for (const f of p.foes) {
-      if (f.gone || f.state === "alert" || f.hid) continue;
-      // Only once you're near enough to care.
-      if (Math.abs(f.x - h.x) + Math.abs(f.y - h.y) > 8 && f.state !== "hunt") continue;
-      for (const [x, y] of seenBy(p, f, less)) add(f, x, y, f.watcher ? "eye" : f.state === "hunt" ? "hunt" : "look");
+    const add = (x, y, how) => { const k = y * p.w + x; if (!on.has(k) || how === "hunt") on.set(k, how); };
+    for (const f of p.foes) if (!f.gone && f.state !== "alert" && !f.hid) for (const [x, y] of seenBy(p, f, less)) add(x, y, f.watcher ? "eye" : f.state === "hunt" ? "hunt" : "look");
+    for (const b of p.animals || []) if (b.key && !b.off) for (const [x, y] of seenBy(p, { ...b, face: b.dir, sight: 4, wide: true, state: "round" })) add(x, y, "look");
+    const step = 7 - ((tick >> 3) % 8), at = (x, y) => x >= 0 && x < p.w && on.has(y * p.w + x);
+    for (const [k, how] of on) {
+      const x = k % p.w, y = Math.floor(k / p.w), a = (x + PX) * T, b = (y + PY) * T;
+      ctx.drawImage(hatch(how, step), a, b);
+      const [, edge, dark] = SIGHT[how], [u, d, l, r] = [!at(x, y - 1), !at(x, y + 1), !at(x - 1, y), !at(x + 1, y)];
+      ctx.fillStyle = dark;
+      if (u) ctx.fillRect(a, b, T, 1); if (d) ctx.fillRect(a, b + T - 1, T, 1); if (l) ctx.fillRect(a, b, 1, T); if (r) ctx.fillRect(a + T - 1, b, 1, T);
+      ctx.fillStyle = edge;
+      if (u) ctx.fillRect(a + (l ? 1 : 0), b + 1, T - (l ? 1 : 0) - (r ? 1 : 0), 1); if (d) ctx.fillRect(a + (l ? 1 : 0), b + T - 2, T - (l ? 1 : 0) - (r ? 1 : 0), 1); if (l) ctx.fillRect(a + 1, b + (u ? 1 : 0), 1, T - (u ? 1 : 0) - (d ? 1 : 0)); if (r) ctx.fillRect(a + T - 2, b + (u ? 1 : 0), 1, T - (u ? 1 : 0) - (d ? 1 : 0));
     }
-    for (const b of p.animals || []) if (b.key && !b.off) for (const [x, y] of seenBy(p, { ...b, face: b.dir, sight: 4, wide: true, state: "round" })) add(b, x, y, "look");
-    ctx.globalAlpha = 0.62 + Math.sin(tick / 18) * 0.12;
-    for (const [k, [how, d]] of on) ctx.drawImage(glint(how, d), ((k % p.w) + PX) * T, (Math.floor(k / p.w) + PY) * T);
-    ctx.globalAlpha = 1;
   }
 
   going(g, tick) {
@@ -602,7 +591,6 @@ export class MapView {
       else if (o.name === "candle" && o.lit) spot(o.x, o.y, p.glim ? 42 : 24, "rgba(255,190,110,A)");
       else if (o.name === "brazier") spot(o.x, o.y, p.glim ? 52 : 40, "rgba(255,180,96,A)");
       else if (["house", "bakery", "stall"].includes(o.name) && night) spot(o.x + o.w / 2 - 0.5, o.y + 1, 34);
-      else if (["chest", "hum-chest"].includes(o.name) && !o.open && p.under) spot(o.x, o.y, 15, "rgba(255,220,130,A)");
       else if (["eye", "mirror"].includes(o.name) && p.under) spot(o.x, o.y, 16, "rgba(255,240,190,A)");
     }
     if (p.sun) for (const [x, y] of [[p.sun.x, p.sun.y], ...sunbeam(p).tiles]) spot(x, y, 22, "rgba(255,240,170,A)");

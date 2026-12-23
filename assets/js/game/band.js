@@ -460,7 +460,8 @@ const soften = (v) => { const a = Math.abs(v); return a > 0.6 ? Math.sign(v) * (
 
 // Every note there is: who plays it, from which sample, how loud, where.
 // Working this out plays nothing, so it's quick.
-function read(tune) {
+// up moves everybody but the drums, in semitones.
+function read(tune, up = 0) {
   const step = 60 / tune.tempo / 4; // seconds in a sixteenth
   const steps = Math.max(...tune.parts.map((p) => p.steps));
   // A tune with an opening goes back to where the opening ends. It's played
@@ -494,7 +495,8 @@ function read(tune) {
       const late = who.strum ? nth * who.strum : 0;
       const slip = late + (n.step ? Math.abs(roll()) * 0.004 : 0);
       const at = Math.round((n.step * step + slip) * RATE);
-      notes.push({ on: part.on, midi: n.midi, hit: n.hit, secs, key: `${part.on}|${n.hit || n.midi}|${Math.round(secs * 1000)}`, at, l: g * gl, r: g * gr, send: g * who.room, again: n.step >= back, soon: n.step >= back && n.step < back + over });
+      const midi = n.hit ? n.midi : n.midi + up;
+      notes.push({ on: part.on, midi, hit: n.hit, secs, key: `${part.on}|${n.hit || midi}|${Math.round(secs * 1000)}`, at, l: g * gl, r: g * gr, send: g * who.room, again: n.step >= back, soon: n.step >= back && n.step < back + over });
     }
   }
   return { notes, round, frames, back, over, once: !!tune.once, size: tune.hall || 1, from: over ? frames - round : 0 };
@@ -586,9 +588,9 @@ export function stage(sets, most = 3e6) {
     // n samples of a take from `at`, and LAP more. key names the take and
     // gain is how loud it is (levels.js). An opening starts dead on; anything
     // else fades in over the end of the one before.
-    piece({ tune, key, gain, at, n, line: who, opening = false }) {
+    piece({ tune, key, gain, up = 0, at, n, line: who, opening = false }) {
       let s = scores.get(key);
-      if (!s) { s = read(tune); scores.set(key, s); }
+      if (!s) { s = read(tune, up); scores.set(key, s); }
       if (s.once) n = Math.max(0, Math.min(n, s.frames - LAP - at));
       let line = lines.get(who);
       const fresh = !line || line.due !== at || line.key !== key;
