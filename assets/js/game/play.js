@@ -1169,11 +1169,11 @@ export class Game {
     if (this.mode === "over") return;
     const fought = this.mode === "fight"; // a fight's already said it
     // In Story mode you get up again, wherever it was.
-    if (!fought && this.run.mode === "story") { this.busy = true; this.halt(); const tune = this.tuneName(); await Fights.gameOver(); this.run.hp = this.run.max; this.run.falls = (this.run.falls || 0) + 1; this.band("scene", tune); this.busy = false; this.ui.refresh(); this.ui.toast("\"Never mind!\""); this.save(); return; }
+    if (!fought && this.run.mode === "story") { this.busy = true; this.halt(); const tune = this.tuneName(); await Fights.gameOver(this.run); this.run.hp = this.run.max; this.run.falls = (this.run.falls || 0) + 1; this.band("scene", tune); this.busy = false; this.ui.refresh(); this.ui.toast("\"Never mind!\""); this.save(); return; }
     this.mode = "over";
     this.busy = true;
     this.halt();
-    if (!fought) { this.run.fell = null; await Fights.gameOver(); }
+    if (!fought) { this.run.fell = null; await Fights.gameOver(this.run); }
     write(SAVE, null);
     Log.end("lost");
     this.past.last = "lost";

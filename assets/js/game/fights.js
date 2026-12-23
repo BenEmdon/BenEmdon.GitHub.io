@@ -8,6 +8,7 @@
   noise and the numbers landing together.
 */
 
+import { over, FIRST, LAND } from "./over.js?v=k3";
 import { Fight } from "./fight.js?v=k3";
 import { Roof } from "./roof.js?v=k3";
 import * as K from "./cards.js?v=k3";
@@ -535,17 +536,18 @@ export async function fillBar(root, won) {
 
 // The words everybody knows. A beat of dark, then the letters land, and it stays till you've had time
 // to believe it. A tap moves it along. Falling anywhere but in a fight wants this too.
-export function gameOver() {
+export function gameOver(run = null) {
   tell("scene", null);
   tell("jingle", "gameover");
-  const s = el("div", "lf-gameover", `<div role="alert" aria-label="Game over">${["GAME", "OVER"].map((w, r) => `<p aria-hidden="true">${[...w].map((c, i) => `<b style="--i:${r * 4 + i}">${c}</b>`).join("")}</p>`).join("")}</div>`);
+  const s = el("div", "lf-gameover", `<div role="alert" aria-label="Game over"></div>`);
   (host || document.body).append(s);
-  for (let i = 0; i < 8; i += 1) setTimeout(() => { if (s.isConnected) noise("clang"); }, still() ? 0 : 420 + i * 110);
+  const stop = over(s, { who: run && run.who, gear: (run && run.wear) || [], neck: run && run.neck, still: still(), dot: parseFloat(getComputedStyle(s).getPropertyValue("--d")) || 2 });
+  for (let i = 0; i < 8; i += 1) setTimeout(() => { if (s.isConnected) noise("clang"); }, still() ? 0 : FIRST + 150 + i * LAND);
   return new Promise((done) => {
     const born = performance.now();
-    const go = () => { clearTimeout(t); window.removeEventListener("keydown", tap); s.classList.add("is-going"); setTimeout(() => { s.remove(); }, 200); done(); };
+    const go = () => { clearTimeout(t); window.removeEventListener("keydown", tap); s.classList.add("is-going"); setTimeout(() => { stop(); s.remove(); }, 200); done(); };
     const tap = (e) => { e.stopPropagation(); if (performance.now() - born > 700) go(); };
-    const t = setTimeout(go, 3600);
+    const t = setTimeout(go, 4200);
     s.addEventListener("pointerdown", tap);
     window.addEventListener("keydown", tap);
   });
@@ -1142,7 +1144,7 @@ class Screen {
       case "nevermind": {
         const tune = sound && sound.name;
         mine("fall"); m.anim.keep = true; noise("out");
-        gameOver().then(() => { if (this.gone) return; if (tune) tell("scene", tune); if (!this.boss) tell("heat", 1); mine("win"); m.white = 14; m.whiteKey = "gold4"; noise("caught"); this.said = null; this.say("\"Never mind!\""); this.hold = 46; });
+        gameOver(this.run).then(() => { if (this.gone) return; if (tune) tell("scene", tune); if (!this.boss) tell("heat", 1); mine("rise"); m.white = 14; m.whiteKey = "gold4"; noise("caught"); this.said = null; this.say("\"Never mind!\""); this.hold = 46; });
         return 1e6;
       }
       case "again-turn": noise("prize"); this.say("Second breakfast", "Go again."); return 34;
@@ -1427,7 +1429,7 @@ export async function start(a, b) {
     const owed = FX.count(run, f.foes.map((o) => o.id));
     if (owed) { await note("That's the promise kept", FX.says(owed, run), "Collect"); await does(run, owed, { name: `bounty${name}` }); }
   }
-  if (result === "lost") { run.fell = f.foes.filter((o) => o.hp > 0).map((o) => o.id); await gameOver(); }
+  if (result === "lost") { run.fell = f.foes.filter((o) => o.hp > 0).map((o) => o.id); await gameOver(run); }
   ui.end();
   ui = null;
   return { result, foes: list, seen: [...new Set(f.foes.map((o) => o.id))] };

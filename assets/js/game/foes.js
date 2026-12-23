@@ -88,7 +88,7 @@ export const FOE_IDS = Object.keys(FOES);
 export const WALKERS = FOE_IDS.filter((id) => !FOES[id].boss && FOES[id].home.length && !FOES[id].home.includes("dawnspire"));
 // Who can be waiting at the end of each area.
 export const ENDS = {
-  desert: ["landlord", "captain"], seaside: ["landlord", "undertow"], forest: ["tangle", "undertow"], field: ["tangle", "captain"],
+  desert: ["captain", "landlord"], seaside: ["landlord", "undertow"], forest: ["tangle", "undertow"], field: ["tangle", "captain"],
   halls: ["captain", "undertow"], cellars: ["captain", "undertow"],
 };
 

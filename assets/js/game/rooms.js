@@ -533,20 +533,21 @@ export const CAVE = {
 
 export const LAIRS = {
   ...LAIRS2,
-  landlord: { mood: "A shipwreck on its side with curtains in the portholes, a doormat, and a very large crab.", map: [
-    "......:......",
-    "......:......",
-    ".............",
-    ".............",
-    ".............",
-    "......B......",
-    ".,.........,.",
-    ".............",
-    "..o.......o..",
-    ".............",
-    ".,....:....,.",
-    "......:......",
-    "......:......",
+  // Always by the sea, whichever road it's on: the tide on both sides, and his ship lying in the edge of it.
+  landlord: { look: "seaside", mood: "A shipwreck on its side in the shallows with curtains in the portholes, a doormat, and a very large crab.", map: [
+    "~~~~....:....~~~~",
+    "~~~.....:.....~~~",
+    "~~.............~~",
+    "~~.............~~",
+    "~~.............~~",
+    "~~......B......~~",
+    "~.,...........,.~",
+    "~...............~",
+    "~~.............~~",
+    "~~.............~~",
+    "~~,...........,~~",
+    "~~~.....:.....~~~",
+    "~~~~....:....~~~~",
   ], put: [P("wreck", 0, 1, 5, 4)] },
   any: { mood: "A wide clear place with four tall stones and one very large somebody in the middle of it.", map: [
     "......:......",
