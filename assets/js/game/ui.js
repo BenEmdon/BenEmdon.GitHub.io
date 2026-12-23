@@ -7,6 +7,7 @@
   The fights and everything about cards draw themselves (fights.js).
 */
 
+import { closeup, paint } from "./bust.js?v=k3";
 import { VERSION } from "./version.js?v=k3";
 import { Look } from "./look.js?v=k3";
 import * as S from "./story.js?v=k3";
@@ -24,7 +25,7 @@ export class UI {
     this.game = game;
     this.root = root;
     const q = (n) => root.querySelector(`[data-${n}]`);
-    this.el = Object.fromEntries(["stage", "canvas", "hud", "hp", "hpfill", "coins", "tags", "banner", "toast", "flash", "prompt", "words", "bar", "sheet", "sheetin", "live", "deck", "map", "torch", "pebble", "sound", "titled"].map((n) => [n, q(n)]));
+    this.el = Object.fromEntries(["stage", "canvas", "hud", "hp", "hpfill", "coins", "tags", "banner", "toast", "flash", "prompt", "words", "bar", "sheet", "sheetin", "live", "deck", "map", "torch", "sound", "titled"].map((n) => [n, q(n)]));
     this.sheetOn = false;
     this.back = null;
     this.speech = null;
@@ -36,7 +37,6 @@ export class UI {
     on(this.el.deck, () => this.showBag());
     on(this.el.map, () => this.showMap());
     on(this.el.torch, () => game.flipTorch());
-    on(this.el.pebble, () => game.aimPebble());
     on(this.el.prompt, () => game.act());
     // The moment you touch it, not when you let go: by then you've walked on and the ground's moved.
     this.el.stage.addEventListener("pointerdown", (e) => {
@@ -110,14 +110,19 @@ export class UI {
   // picture. Somebody talking comes first. Anything else waits its turn.
   hushAll() { this.speech = null; this.later = []; this.unsay(); this.el.banner.hidden = true; clearTimeout(this.bannerTimer); }
 
-  unsay() { this.el.toast.hidden = true; this.toasting = false; clearTimeout(this.toastTimer); }
+  unsay() { this.el.toast.hidden = true; this.face = null; this.toasting = false; clearTimeout(this.toastTimer); }
 
   // Is anybody using the one place there is for words?
   get saying() { return !!this.speech || this.toasting || !this.el.banner.hidden; }
 
-  words(text, who = "") {
+  words(text, who = "", o = null) {
     this.el.toast.innerHTML = `${who ? `<b>${esc(who)}</b>` : ""}${esc(text)}`;
     this.el.toast.classList.toggle("is-said", !!who);
+    // Whoever it is, close up, stood behind the words.
+    const same = this.face && this.face.o === o;
+    this.face = o && !same ? { o, c: closeup(o) } : same ? this.face : null;
+    if (this.face && this.face.c) { this.face.long = text.length * 48; this.face.from = performance.now(); this.el.toast.prepend(this.face.c); }
+    this.el.toast.classList.toggle("has-face", !!(this.face && this.face.c));
     this.el.toast.hidden = false;
     this.speakUp(who ? `${who}: ${text}` : text);
   }
@@ -183,7 +188,7 @@ export class UI {
     s.at += 1;
     if (s.at >= s.list.length) { this.speech = null; this.unsay(); this.nextUp(); return; }
     const [o, text] = s.list[s.at];
-    this.words(text, this.called(o));
+    this.words(text, this.called(o), o);
     o.said = this.game.tick; // a little hop, so you can see who it was
     s.until = this.game.tick + Math.max(s.short ? 80 : 110, 50 + text.length * 3.4);
     const VOICES = { pip: 11, queen: 6, baker: 3, guard: -6, smith: -7, landlord: -11, captain: -8, harbourmaster: -5, owl: 8, "old-knight": -8, witch: 4 };
@@ -196,6 +201,7 @@ export class UI {
   step() {
     const g = this.game;
     if (this.speech && g.tick >= this.speech.until && !this.open) this.nextLine();
+    if (this.face && this.face.c && g.tick % 6 === 0) { const t = performance.now() - this.face.from; paint(this.face.c, this.face.o, { t, talking: t < this.face.long }); }
     const o = g.offer();
     const word = o ? o.word : "";
     if (word !== this.word) { this.word = word; this.el.prompt.hidden = !word; this.el.prompt.textContent = word; }
@@ -249,12 +255,8 @@ export class UI {
     this.el.map.hidden = !g.w.flags.map;
     this.el.torch.hidden = !r.torch;
     this.el.torch.setAttribute("aria-pressed", String(!!r.torchUp));
-    this.el.torch.textContent = "torch";
-    this.el.pebble.hidden = !packed;
-    this.el.pebble.innerHTML = `<i class="dw-pebble"></i>${r.pebbles || 0}`;
-    this.el.pebble.setAttribute("aria-label", `throw a pebble, ${r.pebbles || 0} left`);
-    this.el.pebble.setAttribute("aria-pressed", String(!!g.throwing));
-    this.root.classList.toggle("is-throwing", g.throwing);
+    this.el.torch.textContent = r.torchUp ? "torch off" : "torch on";
+    this.el.torch.setAttribute("aria-label", r.torchUp ? "put the torch away" : "take the torch out");
   }
 
   /* ---------- small screens ---------- */
@@ -303,7 +305,7 @@ export class UI {
     const g = this.game;
     if (this.open || g.mode !== "walk" || g.busy || this.talking || g.cut) return;
     const f = g.w.flags;
-    const rows = [["Carry on", () => this.shut()], f.map && ["Map", () => { this.shut(); this.showMap(); }], f.bag && ["Deck", () => { this.shut(); this.showBag(); }], [quiet() ? "Sound on" : "Sound off", () => { flip(); this.shut(); }], ["Copy log", () => { this.shut(); Log.open(); }], ["Stop for today", () => { g.save(); g.title(); }]].filter(Boolean);
+    const rows = [["Carry on", () => this.shut()], f.map && ["Map", () => { this.shut(); this.showMap(); }], f.bag && ["Deck", () => { this.shut(); this.showBag(); }], [quiet() ? "Sound on" : "Sound off", () => { flip(); this.shut(); }], ["Copy log", () => { this.shut(); Log.open(); }], ["Add a note", () => { this.shut(); const s = Log.open({ now: false }); s.querySelector("input").focus(); }], ["Stop for today", () => { g.save(); g.title(); }]].filter(Boolean);
     this.sheet(`<h2>A breather</h2><div class="dw-list">${rows.map(([l], i) => `<button type="button" class="lf-btn ${i ? "" : "lf-btn--go"}" data-act="${i}" ${i ? "" : "data-first"}>${l}</button>`).join("")}</div>`, () => this.shut());
     this.acts = rows.map((r) => r[1]);
   }

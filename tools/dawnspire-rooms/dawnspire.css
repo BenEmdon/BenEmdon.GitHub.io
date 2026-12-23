@@ -10,7 +10,6 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw { position: fixed !important; inset: 0; margin: auto; display: flex; flex-direction: column; max-width: 195vh; background: #14102a; outline: none; }
 .dw-stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; background: #0b0a14; touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; }
 .dw-stage > canvas { position: absolute; left: 0; top: 0; max-width: none; }
-.dw.is-throwing .dw-stage { cursor: crosshair; }
 .dw p, .dw h1, .dw h2 { margin: 0; }
 /* Words straight on the picture: a dot of ink all the way round. */
 .dw-flash, .dw-words span, .dw-name, .dw-home, .dw-hint, .dw-version { text-shadow: 1d 0 var(--ink), -1d 0 var(--ink), 0 1d var(--ink), 0 -1d var(--ink), 1d 1d var(--ink), -1d 1d var(--ink), 1d -1d var(--ink), -1d -1d var(--ink); }
@@ -30,6 +29,8 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-toast { position: absolute; z-index: 4; left: 50%; bottom: 5d; transform: translateX(-50%); width: max-content; max-width: min(200d, calc(100% - 10d)); padding: 0 3d 1d; text-align: center; text-wrap: balance; pointer-events: none; animation: dw-pop 0.14s steps(3); }
 .dw-toast.is-said { text-align: left; }
 .dw-toast b { display: block; color: #ffd98a; font: 10d/10d "Dawnspire Small", monospace; }
+.dw-bust { position: absolute; left: 3d; bottom: 100%; width: 92d; height: 76d; margin-bottom: 0; image-rendering: pixelated; pointer-events: none; }
+.dw-toast.has-face { width: min(200d, calc(100% - 10d)); max-width: none; text-wrap: pretty; min-height: 34d; padding: 1d 5d 2d; }
 .dw-close { display: block; width: 128d; height: 104d; margin: 0 auto 4d; image-rendering: pixelated; box-shadow: 0 0 0 1d var(--ink), 0 0 0 2d #ffd98a, 0 0 0 3d var(--ink); }
 .dw-banner { position: absolute; z-index: 4; left: 50%; bottom: 5d; transform: translateX(-50%); width: max-content; max-width: min(200d, calc(100% - 10d)); margin: 0; padding: 1d 5d 2d; text-align: center; text-wrap: balance; pointer-events: none; animation: dw-pop 0.14s steps(3); }
 .dw-banner strong { display: block; font: 12d/14d "Dawnspire Big", monospace; color: #ffd98a; }
@@ -56,7 +57,6 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-bar .lf-btn:active { padding: 1d 3d 0; }
 .dw-bar .lf-btn--sm { font: 10d/10d "Dawnspire Small", monospace; }
 .dw-do { margin-right: auto; }
-.dw-pebble { display: inline-block; width: 6d; height: 5d; background: linear-gradient(#b4aeca, #b4aeca) 1d 0 / 4d 1d no-repeat, linear-gradient(#8b84a8, #8b84a8) 0 1d / 6d 2d no-repeat, linear-gradient(#5f5880, #5f5880) 0 3d / 6d 1d no-repeat, linear-gradient(#5f5880, #5f5880) 1d 4d / 4d 1d no-repeat; }
 
 /* Somebody else has the picture. */
 .is-quiet .dw-hud, .is-quiet .dw-bar, .is-quiet .dw-toast, .is-quiet .dw-banner, .is-quiet .dw-tags { visibility: hidden; }

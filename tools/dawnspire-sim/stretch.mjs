@@ -57,7 +57,7 @@ globalThis.ours = (g, out) => {
   g.fightWith = async ({ foes, how, boss, gift, hard, name }) => {
     out.fights += 1;
     const h0 = run.hp;
-    const won = me.fight(foes, { behind: "ambush", ambush: "lurk" }[how] || "seen", `fight${name}`, { hard });
+    const won = me.fight(foes, { behind: "ambush", ambush: "lurk", seen: boss ? "seen" : "lurk" }[how] || "seen", `fight${name}`, { hard });
     now.fights.push({ stop: run.step, foes, how, lost: h0 - run.hp, won });
     if (!won) { now.by = foes.join("+"); run.hp = 0; return { result: "lost" }; }
     const n = foes.length;

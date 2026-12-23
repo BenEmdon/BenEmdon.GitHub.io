@@ -151,14 +151,13 @@
 
 /* ---------- sheets ---------- */
 .lf-sheet { position: absolute; inset: 0; z-index: 20; display: flex; overflow: auto; background: #141040 var(--k-veil) 0 0 / 2d 2d; image-rendering: pixelated; animation: lf-in 0.16s both; }
-.lf-gameover { position: absolute; inset: 0; z-index: 50; display: flex; background: #0a0818; animation: lf-in 0.3s both; }
+.lf-gameover { position: absolute; inset: 0; z-index: 50; overflow: hidden; } .lf-gameover canvas { display: block; image-rendering: pixelated; }
 .lf-gameover.is-going { opacity: 0; transition: opacity 0.18s; }
-.lf-gameover div { margin: auto; }
-.lf-gameover p { display: flex; justify-content: center; margin: 0 0 6d; }
-.lf-gameover b { font: 36d/36d "Dawnspire Big", monospace; letter-spacing: 0; margin: 0 1d; color: var(--sun); text-shadow: 0 2d 0 #c2473f, 0 4d 0 #4a1a3c; animation: lf-land 0.16s calc(0.42s + var(--i) * 0.11s) steps(4) both; }
 @keyframes lf-land { from { transform: translateY(-60d); opacity: 0; } 1% { opacity: 1; } to { transform: none; opacity: 1; } }
 .lf-log { z-index: 60; }
-.lf-log__text { display: block; width: 100%; height: 150d; margin: 0 auto 4d; padding: 3d; resize: none; font: 13px/1.35 ui-monospace, Menlo, monospace; color: #2a2148; user-select: text; -webkit-user-select: text; touch-action: auto; }
+.lf-log__text { display: block; width: 100%; height: 110d; margin: 0 auto 4d; padding: 3d; resize: none; font: 13px/1.35 ui-monospace, Menlo, monospace; color: #2a2148; user-select: text; -webkit-user-select: text; touch-action: auto; }
+.lf-log__note { display: flex; gap: 3d; margin: 3d 0; }
+.lf-log__note input { flex: 1; min-width: 0; padding: 0 3d; border: 0; border-radius: 0; background: #fff2d2; color: #2a2148; font: 16px/1.3 system-ui, sans-serif; user-select: text; -webkit-user-select: text; }
 .lf-sheet.is-going { animation: lf-out 0.16s both; }
 .lf-sheet__in { margin: auto; padding: 10d 6d 12d; width: 100%; max-width: 440d; text-align: center; }
 .lf-sheet h2 { margin: 0 0 3d; color: var(--sun); }
@@ -256,6 +255,9 @@
 .lf-event .lf-sheet__in, .lf-told .lf-sheet__in, .lf-wheel .lf-sheet__in { width: 100%; max-width: 230d; text-align: center; }
 .lf-event__who { display: block; margin: 0 auto 5d; } .lf-event__who .lf-pic { margin: 0 auto; }
 .lf-event .lf-event__words { margin: 0 auto 10d; max-width: 200d; color: #fff2d2; line-height: 11d; }
+.lf-event.is-near .lf-event__who { position: relative; height: 76d; margin: 0; } .lf-event.is-near .dw-bust { bottom: 0; }
+.lf-event.is-near .lf-event__words { max-width: none; text-align: left; background: #15123a; padding: 3d 6d 4d; box-shadow: 0 0 0 1d var(--ink), 0 0 0 2d #ffd98a, 0 0 0 3d var(--ink); }
+.lf-event__words b { display: block; color: #ffd98a; font: 10d/10d "Dawnspire Small", monospace; }
 .lf-event__list { display: flex; flex-direction: column; gap: 6d; padding: 0 2d; }
 .lf-offer { display: block; width: 100%; padding: 4d 6d; color: #1c1636 !important; text-align: center; line-height: 10d; transition: transform 0.16s cubic-bezier(0.2, 1.8, 0.4, 1); }
 .lf-offer b { display: block; font: 12d/14d "Dawnspire Big", monospace; } .lf-offer span { display: block; color: #8a4a2c; }

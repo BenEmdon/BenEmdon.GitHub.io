@@ -24,7 +24,7 @@ const SIDES = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const SETS = {
   desert: [
     { tall: true, soft: true, map: ["T.", ",,"], T: "palm" }, { tall: true, map: ["R,", " ,"], R: "bigrock" }, { soft: true, map: [",, ", " ,,"] },
-    { tall: true, map: ["T ", ".b"], T: "palm", b: "pot" }, { soft: true, map: [" ,", ",,", ", "] }, { tall: true, map: ["R"], R: "bigrock" },
+    { tall: true, map: ["T ", ".b"], T: "palm", b: "rock-pink" }, { soft: true, map: [" ,", ",,", ", "] }, { tall: true, map: ["R"], R: "bigrock" },
   ],
   seaside: [
     { tall: true, soft: true, map: ["T,", " ,"], T: "palm" }, { tall: true, map: ["R,,"], R: "rock-pink" }, { soft: true, map: [",, ", " ,,"] },
@@ -44,7 +44,7 @@ const SETS = {
   ],
   field: [
     { tall: true, map: ["H "], H: "haystack" }, { tall: true, soft: true, map: ["T ", ",,"], T: "tree-autumn" }, { soft: true, map: [" ,,", ",, "] },
-    { tall: true, map: ["H ", ".b"], H: "haystack", b: "crate" }, { soft: true, map: [",,,", " , "] }, { tall: true, map: ["H,"], H: "haystack" },
+    { tall: true, map: ["H ", ".b"], H: "haystack", b: "stump" }, { soft: true, map: [",,,", " , "] }, { tall: true, map: ["H,"], H: "haystack" },
   ],
 };
 

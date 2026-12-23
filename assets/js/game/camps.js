@@ -22,7 +22,6 @@ const camp = (area, name, mood, at, map, tone, tent) => ({
   put: [
     P("wagon-shop", ...at.shop, 4, 2), P("wagon-two", ...at.two, 4, 2), P(`wagon-${tone}`, ...at.home, 4, 2),
     P("bonfire", ...at.fire, 3, 2, { town: area }), P("log", ...at.log, 2, 1), P(`tent-${tent}`, ...at.tent, 3, 2),
-    P("barrel", ...at.odds[0]), P("crate", ...at.odds[1]),
   ],
   at,
 });

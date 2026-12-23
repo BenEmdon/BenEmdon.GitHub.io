@@ -8,6 +8,7 @@
   noise and the numbers landing together.
 */
 
+import { over, FIRST, LAND } from "./over.js?v=k3";
 import { Fight } from "./fight.js?v=k3";
 import { Roof } from "./roof.js?v=k3";
 import * as K from "./cards.js?v=k3";
@@ -239,13 +240,11 @@ function chart() {
 export async function bag(run, piles = null) {
   const sorted = run.deck.slice().sort((a, b) => K.CARDS[b.id].rare - K.CARDS[a.id].rare || a.id.localeCompare(b.id));
   const keepsHtml = run.keeps.length ? `<div class="lf-keeps">${run.keeps.map((id) => `<div class="k-box k-cream lf-keep">${pic(`keep:${K.KEEPS[id].icon}`)}<b>${esc(K.KEEPS[id].name)}</b><span>${esc(K.KEEPS[id].text)}</span></div>`).join("")}</div>` : "";
-  const s = sheet("lf-bag", `<div class="lf-tabs" role="tablist"><button type="button" class="lf-btn is-on" data-tab="deck" data-first>Deck (${run.deck.length})</button><button type="button" class="lf-btn" data-tab="keeps">Keepsakes (${run.keeps.length})</button><button type="button" class="lf-btn" data-tab="types">Types</button><button type="button" class="lf-btn lf-btn--go" data-out data-shut>Close</button></div>
+  const s = sheet("lf-bag", `<div class="lf-tabs" role="tablist"><button type="button" class="lf-btn is-on" data-tab="deck" data-first>Deck (${run.deck.length})</button><button type="button" class="lf-btn" data-tab="keeps">Keepsakes (${run.keeps.length})</button><button type="button" class="lf-btn" data-tab="types">Types</button><button type="button" class="lf-btn" data-log-open>Log</button><button type="button" class="lf-btn lf-btn--go" data-out data-shut>Close</button></div>
     <div data-pane="deck" class="lf-row lf-row--wrap">${sorted.map((c) => cardHtml(c, { tag: "div" })).join("")}</div><div data-pane="keeps" hidden>${keepsHtml || "<p>Nothing yet. Bosses drop good ones.</p>"}</div><div data-pane="types" hidden>${chart()}<dl class="lf-words">${Object.entries(K.WORDS).map(([, t]) => `<div>${esc(t)}</div>`).join("")}</dl></div>`);
   void piles;
-  const foot = el("div", "lf-foot");
-  foot.append(Log.button("lf-btn lf-btn--sm lf-btn--quiet"));
-  s.querySelector(".lf-sheet__in").append(foot);
   s.addEventListener("click", (e) => {
+    if (e.target.closest("[data-log-open]")) { Log.open(); return; }
     const t = e.target.closest("[data-tab]");
     if (!t) return;
     noise("tap");
@@ -369,7 +368,8 @@ export const { can, says, bounty } = FX;
 export async function event(run, { who = null, words = "", choices }, { name = "event" } = {}) {
   if (typeof who === "string") await load([who]);
   const face = who ? `<span class="lf-event__who">${typeof who === "string" ? pic(`face:${who}`) : ""}</span>` : "";
-  const s = sheet("lf-event", `${face}<p class="lf-event__words">${esc(Array.isArray(words) ? words.join(" ") : words)}</p><div class="lf-event__list">${choices.map((c, i) => {
+  const near = !!(who && who.dataset && who.dataset.who);
+  const s = sheet(near ? "lf-event is-near" : "lf-event", `${face}<p class="lf-event__words">${near && who.dataset.name ? `<b>${esc(who.dataset.name)}</b>` : ""}${esc(Array.isArray(words) ? words.join(" ") : words)}</p><div class="lf-event__list">${choices.map((c, i) => {
     const ok = FX.can(run, c.does || []);
     const what = c.hide ? "?" : FX.says(c.does || [], run);
     return `<button type="button" class="lf-offer k-box k-cream" data-say="${i}" ${ok ? "" : "disabled"} ${i ? "" : "data-first"}><b>${esc(c.say)}</b>${what ? `<span>${esc(what)}</span>` : ""}</button>`;
@@ -536,17 +536,18 @@ export async function fillBar(root, won) {
 
 // The words everybody knows. A beat of dark, then the letters land, and it stays till you've had time
 // to believe it. A tap moves it along. Falling anywhere but in a fight wants this too.
-export function gameOver() {
+export function gameOver(run = null) {
   tell("scene", null);
   tell("jingle", "gameover");
-  const s = el("div", "lf-gameover", `<div role="alert" aria-label="Game over">${["GAME", "OVER"].map((w, r) => `<p aria-hidden="true">${[...w].map((c, i) => `<b style="--i:${r * 4 + i}">${c}</b>`).join("")}</p>`).join("")}</div>`);
+  const s = el("div", "lf-gameover", `<div role="alert" aria-label="Game over"></div>`);
   (host || document.body).append(s);
-  for (let i = 0; i < 8; i += 1) setTimeout(() => { if (s.isConnected) noise("clang"); }, still() ? 0 : 420 + i * 110);
+  const stop = over(s, { who: run && run.who, gear: (run && run.wear) || [], neck: run && run.neck, still: still(), dot: parseFloat(getComputedStyle(s).getPropertyValue("--d")) || 2 });
+  for (let i = 0; i < 8; i += 1) setTimeout(() => { if (s.isConnected) noise("clang"); }, still() ? 0 : FIRST + 150 + i * LAND);
   return new Promise((done) => {
     const born = performance.now();
-    const go = () => { clearTimeout(t); window.removeEventListener("keydown", tap); s.classList.add("is-going"); setTimeout(() => { s.remove(); }, 200); done(); };
+    const go = () => { clearTimeout(t); window.removeEventListener("keydown", tap); s.classList.add("is-going"); setTimeout(() => { stop(); s.remove(); }, 200); done(); };
     const tap = (e) => { e.stopPropagation(); if (performance.now() - born > 700) go(); };
-    const t = setTimeout(go, 3600);
+    const t = setTimeout(go, 4200);
     s.addEventListener("pointerdown", tap);
     window.addEventListener("keydown", tap);
   });
@@ -637,6 +638,7 @@ class Screen {
     this.bind();
     void him;
     if (how === "behind") this.say("You got the jump on them.", "1 more energy and 2 more cards.");
+    else if (how === "seen" && !boss) this.say("They saw you first.", "1 less energy and 1 less card.");
     else if (how === "ambush") this.say("It was hiding.", "1 less energy and 1 less card.");
     else if (boss) { this.say(FOES[boss].name); voice(boss, "g"); }
     let last = performance.now();
@@ -1142,7 +1144,7 @@ class Screen {
       case "nevermind": {
         const tune = sound && sound.name;
         mine("fall"); m.anim.keep = true; noise("out");
-        gameOver().then(() => { if (this.gone) return; if (tune) tell("scene", tune); if (!this.boss) tell("heat", 1); mine("win"); m.white = 14; m.whiteKey = "gold4"; noise("caught"); this.said = null; this.say("\"Never mind!\""); this.hold = 46; });
+        gameOver(this.run).then(() => { if (this.gone) return; if (tune) tell("scene", tune); if (!this.boss) tell("heat", 1); mine("rise"); m.white = 14; m.whiteKey = "gold4"; noise("caught"); this.said = null; this.say("\"Never mind!\""); this.hold = 46; });
         return 1e6;
       }
       case "again-turn": noise("prize"); this.say("Second breakfast", "Go again."); return 34;
@@ -1400,7 +1402,7 @@ async function run_(run, fight, more) {
 
 // start({ run, foes, ... }) or start(game, { foes, ... }), where the run is game.run.
 export async function start(a, b) {
-  const { run, foes, how = "seen", boss = false, gift = "cards", name = `f${Date.now()}`, area = null, prize = true, hard = false, sky = null } = b ? { run: a.run, ...b } : a;
+  const { run, foes, how = "even", boss = false, gift = "cards", name = `f${Date.now()}`, area = null, prize = true, hard = false, sky = null } = b ? { run: a.run, ...b } : a;
   const list = Array.isArray(foes) ? foes : [foes];
   const big = boss || !!FOES[list[0]].boss;
   const where = FOES[list[0]].place || area || (run.road.steps[run.step] || {}).area || "field";
@@ -1409,9 +1411,9 @@ export async function start(a, b) {
   tell("danger", 0);
   await want(run.who, big ? [...list, "shade", "halberdier"] : list, where);
   // Ours has its own words for these.
-  const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk" }[how] || "seen", { hard });
+  const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk", seen: big ? "seen" : "lurk" }[how] || "seen", { hard });
   if (FOES[list[0]].place && sky) sky.under = false;
-  Log.fight(f, { foes: list, how: { behind: "behind", ambush: "ambush" }[how] || "seen", sky });
+  Log.fight(f, { foes: list, how: big ? "even" : how, sky });
   const result = await run_(run, f, { area: where, boss: big ? list[0] : null, how, sky });
   for (const id of f.hexed) L.put(run, { id });
   const lifted = f.lifted;
@@ -1427,7 +1429,7 @@ export async function start(a, b) {
     const owed = FX.count(run, f.foes.map((o) => o.id));
     if (owed) { await note("That's the promise kept", FX.says(owed, run), "Collect"); await does(run, owed, { name: `bounty${name}` }); }
   }
-  if (result === "lost") { run.fell = f.foes.filter((o) => o.hp > 0).map((o) => o.id); await gameOver(); }
+  if (result === "lost") { run.fell = f.foes.filter((o) => o.hp > 0).map((o) => o.id); await gameOver(run); }
   ui.end();
   ui = null;
   return { result, foes: list, seen: [...new Set(f.foes.map((o) => o.id))] };

@@ -507,22 +507,25 @@ export { WELLS } from "./wells.js?v=k3";
 
 /* ---------- the blue cave, and whoever's at the end ---------- */
 
+// The torch is the first thing you come to. After that it's yours, and the
+// way out wants three cold fires lit with it.
 export const CAVE = {
-  look: "cave", dark: 1, mood: "A cave where everything is blue, still water and tall wet stones, with one warm light at the far end.",
+  look: "cave", dark: 1, mood: "A cave where everything is blue, still water and tall wet stones, one warm light, and three fires that have gone out.",
   map: [
     "######..#####",
     "######GG#####",
     "#T....:....,#",
-    "#.,...t...,.#",
+    "#.,.......,.#",
     "~~~~~~==~~~~~",
     "~~~~~~==~~~~~",
-    ".,..,...,..,.",
+    ".,.......,..T",
     "3...........3",
-    ".o..,.o.,..o.",
+    ".o..,...,..o.",
     "~~~==~~~~==~~",
     "~~~==~~~~==~~",
-    ".,....,....,T",
-    "..o.......o..",
+    ".,.........,.",
+    "T.o...t...o..",
+    ".............",
     "......:......",
     "......:......",
   ],
@@ -530,20 +533,21 @@ export const CAVE = {
 
 export const LAIRS = {
   ...LAIRS2,
-  landlord: { mood: "A shipwreck on its side with curtains in the portholes, a doormat, and a very large crab.", map: [
-    "......:......",
-    "......:......",
-    ".............",
-    ".............",
-    ".............",
-    "......B......",
-    ".,.........,.",
-    ".............",
-    "..o.......o..",
-    ".............",
-    ".,....:....,.",
-    "......:......",
-    "......:......",
+  // Always by the sea, whichever road it's on: the tide on both sides, and his ship lying in the edge of it.
+  landlord: { look: "seaside", mood: "A shipwreck on its side in the shallows with curtains in the portholes, a doormat, and a very large crab.", map: [
+    "~~~~....:....~~~~",
+    "~~~.....:.....~~~",
+    "~~.............~~",
+    "~~.............~~",
+    "~~.............~~",
+    "~~......B......~~",
+    "~.,...........,.~",
+    "~...............~",
+    "~~.............~~",
+    "~~.............~~",
+    "~~,...........,~~",
+    "~~~.....:.....~~~",
+    "~~~~....:....~~~~",
   ], put: [P("wreck", 0, 1, 5, 4)] },
   any: { mood: "A wide clear place with four tall stones and one very large somebody in the middle of it.", map: [
     "......:......",
