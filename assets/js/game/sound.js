@@ -55,7 +55,7 @@ const PIECE = 48000; // samples in each piece: a second and a half
 const AHEAD = 5; // pieces waiting their turn
 const NOTES = PHONE ? 2e6 : 4e6; // samples of single notes the band keeps by
 const LOUD = [0.76, 0.76, 0.86]; // a place: as it is, a monster near, very near
-const FIGHT = [0.84, 1]; // a fight: how it starts, and when it matters
+const FIGHT = [0.84, 1, 1.08]; // a fight: how it starts, when it matters, and the very last of it
 const DAY = 0.8; // all of it, beside the noises
 const DARK = 0.68;
 const HOLD = 6; // seconds a fight has to have been easier before anybody leaves
@@ -300,8 +300,9 @@ export class Sound {
     this.ctx = null;
     this.name = null; // the scene the game says it is
     this.base = null; // the last place that was a place, and not a boss
-    this.heard = null; // somebody to tell, a line at a time
-    this.done = null; // the fight that finished you
+    this.heard = null; // whoever keeps the game's log
+    this.done = false; // game over's said, and nothing starts till there's somewhere to be
+    this.fell = null; // what was playing when you fell
     this.safe = false; // you've beaten the boss, so nothing here's uneasy
     this.clear = 0; // when whatever's finishing will have finished
     this.hot = 0; // whether there's a fight on
@@ -405,9 +406,11 @@ export class Sound {
 
   // The same, by the tune's own name and nothing else.
   go(name) {
+    // Straight back to the fight that floored you: that's "Never mind!"
+    if (this.done && name && (name === this.name || name === this.fell)) { this.name = name; this.mind(); return; }
     if (this.name === name || (!name && this.hot)) return;
     this.name = name;
-    this.done = null;
+    this.done = false;
     this.safe = false;
     if (name && TUNES[name].low) this.base = name;
     this.hot = 0;
@@ -447,7 +450,7 @@ export class Sound {
   }
 
   heat(v) {
-    if (this.done) return; // it's over, and nothing starts till there's somewhere to be
+    if (this.done) { if (v) this.mind(); return; } // it's over, unless you get up
     if (!!v === !!this.hot) return;
     if (v) { if (this.short) this.shush(this.short.id); } // there was something in the chest, and it wasn't pleased
     this.hot = v ? 1 : 0;
@@ -476,10 +479,12 @@ export class Sound {
   }
 
   // Only a fight listens to this: 1 is how it starts, 2 is when it matters.
+  // The last fight has three stages and this says which. It never goes back.
   // Places sound the same however busy they are.
   energy(v) {
-    const n = Math.round(v) >= 2 ? 2 : 1;
-    if (n === this.asked) return;
+    const three = (TUNES[this.name] || { gains: [] }).gains.length === 3 && this.bossy();
+    const n = Math.max(1, Math.min(three ? 3 : 2, Math.round(v)));
+    if (n === this.asked || (three && n < this.level)) return;
     this.asked = n;
     clearTimeout(this.quieter);
     if (n > this.level) { this.level = n; this.swap(); }
@@ -500,7 +505,7 @@ export class Sound {
   take(id = this.want()) {
     const t = TUNES[id];
     if (!t || id !== this.want()) return 0;
-    if (t.grows) return this.level - 1;
+    if (t.grows) return Math.min(t.gains.length, this.level) - 1;
     return Math.min(t.gains.length - 1, Math.max(this.fear, this.safe || UNEASY.has(id) ? 0 : this.eerie || 0));
   }
 
@@ -605,7 +610,7 @@ export class Sound {
     this.deck.now = this.enter(this.deck, one, at, at, 0);
     this.deck.now.since = at;
     this.log.push(["start", id, Math.round(from * 10) / 10, take, up]);
-    this.note(`${id} starts${from ? ` from ${Math.round(from)} s in` : ""}${take ? (next.grows ? ", everybody" : ", monster") : ""}`, at);
+    this.deck.told = this.note(from ? "resume" : "start", id, at);
     this.swap();
     this.ahead();
   }
@@ -688,7 +693,6 @@ export class Sound {
     const more = take > deck.now.take;
     this.change(deck, ...got, mood ? 0.14 : more ? 0.35 : 2.4, mood);
     this.log.push([mood ? (more ? "sour" : "sweet") : more ? "join" : "leave", deck.id, take]);
-    this.note(`${deck.id} ${mood ? (take ? "turns, monster" : "turns back") : more ? "grows" : "shrinks"}`, got[1]);
   }
 
   // Start a tune from somewhere in the middle. Only its own page does this.
@@ -724,7 +728,7 @@ export class Sound {
     // It hardly matters how long it takes to go if it hadn't come.
     if (now > d.at) this.clear = Math.max(this.clear, when + over + (over > CUT ? BREATH : 0));
     this.log.push(["stop", d.id]);
-    if (now > d.at) this.note(`${d.id} has gone`, when + over);
+    if (now > d.at) { this.fell = d.id; this.note("stop", d.id, when + over); } else clearTimeout(d.told);
     this.deck = null;
   }
 
@@ -733,7 +737,8 @@ export class Sound {
   // One of the jingles, by itself. The tune stops for it, and picks up again
   // when the last of it has died away. Nothing's ever on top of anything.
   // Resolves when it's done.
-  async jingle(id) {
+  async jingle(what) {
+    const id = what === "gameover" ? "over" : what;
     if (!this.on || !JINGLES[id]) return;
     const asked = this.ctx.currentTime;
     if (this.short) this.shush(this.short.id);
@@ -741,7 +746,7 @@ export class Sound {
     const mine = this.short;
     const won = id === "cheer";
     // Game over: the fight stops where it is, and nothing follows.
-    if (id === "over") { this.done = this.deck ? this.deck.id : true; clearTimeout(this.after); this.drop(0.3); this.going = null; }
+    if (id === "over") { this.done = true; clearTimeout(this.after); this.drop(0.3); this.going = null; }
     if (won) {
       clearTimeout(this.after);
       // No boss, no boss music. Once he's gone it's only a place again. But
@@ -771,28 +776,31 @@ export class Sound {
     bit.stop(t + long + 0.01);
     this.over = bit;
     this.solo = solo;
+    mine.at = t;
     mine.till = t + long;
     this.clear = t + long + BREATH / 2; // nothing starts on top of it
     this.log.push(["jingle", id]);
-    this.note(`${id} (short) starts, ${long} s`, t);
+    mine.told = [this.note("start", id, t), this.note("stop", id, t + long)];
     this.follow();
     await new Promise((yes) => { setTimeout(yes, (t - ctx.currentTime + long) * 1000); });
   }
 
-  // A line for whoever keeps the game's log: what, and when on the sound's own
-  // clock, so two things at once would show. `heard` is set from outside.
-  note(what, at) {
-    if (!this.heard) return;
-    try { this.heard(`music ${at.toFixed(1)}: ${what}`); } catch { /* it's only a log */ }
+  // A line in the game's log, when it's really heard and when it's really
+  // gone. Two starts with no stop between them would be two tunes at once.
+  note(what, id, at) {
+    return setTimeout(() => {
+      if (!this.heard) this.heard = import("./log.js?v=k3").then((l) => l.tune || (() => {})).catch(() => () => {});
+      Promise.resolve(this.heard).then((say) => say(what, id));
+    }, Math.max(0, at - this.ctx.currentTime) * 1000);
   }
 
   bossy() { return BOSSES.has(this.name); }
 
   // Never mind! The sad tune breaks off, and the fight goes on from where it was.
   mind() {
-    const id = this.done;
-    this.done = null;
-    if (!id) return;
+    if (!this.done) return;
+    this.done = false;
+    const id = this.fell;
     this.shush("over");
     if (this.short && this.short.id === "over") this.short.off = true;
     if (this.want() === id) this.exact = id;
@@ -813,7 +821,7 @@ export class Sound {
       this.over.stop(t + 0.07);
     }
     this.clear = t + 0.08;
-    this.note(`${b.id} (short) cut off`, t + 0.07);
+    if (b.told) { b.told.forEach(clearTimeout); if (t > b.at) this.note("stop", id, t + 0.07); }
   }
 
   // One deep bell, a long way off (0) to right here (1). It waits for the
