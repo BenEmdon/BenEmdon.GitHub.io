@@ -163,7 +163,7 @@ export class Fight {
     if (this.turn > LATE) this.tire(this.turn - LATE);
     this.settle();
     if (this.over) return;
-    let n = 5 + (first && this.has("wing") ? 2 : 0) + (first && this.has("mothcape") ? 2 : 0) + (first ? { ambush: 2, lurk: -2 }[this.how] || 0 : 0);
+    let n = 5 + (first && this.has("wing") ? 2 : 0) + (first && this.has("mothcape") ? 2 : 0) + (first ? { ambush: 2, lurk: -1 }[this.how] || 0 : 0);
     if (this.has("hourglass")) n -= 1;
     if (this.has("cloak")) n -= 1;
     n += this.me.nextDraw || 0;
@@ -439,8 +439,7 @@ export class Fight {
   // What its family does at the end of its turn.
   tricks(f) {
     if (f.hp <= 0 || this.over) return;
-    const k = this.mode.tricks;
-    if (f.def.family === "rooted") { f.power += k < 1 ? 1 : 2; this.say("grows", { uid: f.uid }); }
+    if (f.def.family === "rooted") { f.power += 2; this.say("grows", { uid: f.uid }); }
     if ((f.def.family === "wolf" && !f.hurt) || (f.def.eats && this.turn % 2 === 0)) {
       if (this.me.nextEnergy > -1) { this.me.nextEnergy -= 1; f.eaten = (f.eaten || 0) + 1; this.say("swallow", { uid: f.uid }); }
     }
@@ -496,7 +495,7 @@ export class Fight {
     let { v, x } = this.measure(f, n, how);
     if (f.solid && v > 0) f.solid = false;
     // Whatever hits it first, the shield eats. Pierce goes past, and Crush leaves no shield for next time.
-    if (f.guard && v > 0 && how.type !== "pierce") { f.guard = false; if (how.type === "crush" && !f.smashed) { f.smashed = true; this.say("smash", { uid: f.uid }); } if (this.mode.tricks < 1) v = Math.floor(v / 2); else { this.say("clang", { uid: f.uid }); return; } }
+    if (f.guard && v > 0 && how.type !== "pierce") { f.guard = false; if (how.type === "crush" && !f.smashed) { f.smashed = true; this.say("smash", { uid: f.uid }); } this.say("clang", { uid: f.uid }); return; }
     if (!how.flat) this.best = Math.max(this.best || 0, v);
     const { through, left } = this.past(f, v, how.type);
     f.block = left;
@@ -534,7 +533,7 @@ export class Fight {
 
   // One jelly, then two.
   split(f) {
-    const each = Math.ceil(f.hp * (this.mode.tricks < 1 ? 0.5 : 0.65));
+    const each = Math.ceil(f.hp * 0.65);
     f.split = true;
     f.hp = each;
     f.soft = 0.75;
@@ -552,7 +551,7 @@ export class Fight {
   felled(f) {
     if (f.fell) return;
     // Bones get up again, once. Not if they're in bits.
-    if (f.def.family === "bones" && !f.rose && f.last !== "crush") { f.rose = true; f.hp = Math.max(1, Math.round(f.max * (this.mode.tricks < 1 ? 0.2 : 0.35))); f.burn = 0; this.say("rises", { uid: f.uid }); return; }
+    if (f.def.family === "bones" && !f.rose && f.last !== "crush") { f.rose = true; f.hp = Math.max(1, Math.round(f.max * 0.35)); f.burn = 0; this.say("rises", { uid: f.uid }); return; }
     f.fell = true;
     this.lastFell = true;
     if (f.eaten) { this.me.energy += f.eaten; this.say("energy", { n: f.eaten }); f.eaten = 0; }
@@ -571,7 +570,7 @@ export class Fight {
     const times = typeof o.times === "function" ? o.times(this) : o.times || 1;
     this.me.played -= 1;
     const { v, x } = this.measure(f, n, { type: d.type, prism: this.prisms > 0, all: !!o.all });
-    return { v, x, times, total: v * (f.guard && d.type !== "pierce" && this.mode.tricks >= 1 ? times - 1 : times), all: !!o.all, random: !!o.random };
+    return { v, x, times, total: v * (f.guard && d.type !== "pierce" ? times - 1 : times), all: !!o.all, random: !!o.random };
   }
 
   afflict(f, what, n, raw = false) {
@@ -660,7 +659,7 @@ export class Fight {
     const p = this.plan(f);
     let v = n;
     if (p.echo) v = Math.max(n, Math.min(18, Math.round(this.last * 0.6)));
-    if (f.def.family === "gang") v += (this.mode.tricks < 1 ? 1 : 2) * (this.alive().length - 1);
+    if (f.def.family === "gang") v += 2 * (this.alive().length - 1);
     // The big one is already big: the area's extra bite only goes so far on it.
     const bite = this.mode[f.def.boss ? "bosses" : "walkers"][this.step] * (this.hard ? 1.2 : 1);
     v = Math.round((v + f.power) * f.soft * POWER.hit[this.step] * this.mode.hit * (p.ult ? Math.min(1.25, bite) : bite));
@@ -705,12 +704,12 @@ export class Fight {
       hurt = before - this.run.hp;
     }
     if (p === f.def.flood) this.water = 0;
-    if (p.ult && !f.broken && hurt > 0 && this.mode.hexes && !f.cursed) { f.cursed = true; const id = this.rng.pick(CURSES); this.hexed.push(id); this.say("hex", { uid: f.uid, id }); }
+    if (p.ult && !f.broken && hurt > 0 && !f.cursed) { f.cursed = true; const id = this.rng.pick(CURSES); this.hexed.push(id); this.say("hex", { uid: f.uid, id }); }
     if (p.ult) { f.broken = false; f.charge = 0; f.quarters = 0; }
     f.tripped = false;
     if (f.hp <= 0 || this.over) return;
     // It got through, and it left something behind.
-    if (p.hex && hurt > 0 && !f.hexed && this.mode.hexes && this.step > 1) { // nobody curses you in the first place you come to
+    if (p.hex && hurt > 0 && !f.hexed && this.step > 1) { // nobody curses you in the first place you come to
       f.hexed = true;
       this.hexed.push(p.hex);
       this.gone.push({ id: p.hex, uid: `h${(this.ids += 1)}` });
@@ -782,13 +781,11 @@ export class Fight {
       this.say("again");
       return;
     }
-    // The first time a run would end, something offers you a way back up.
-    if (!this.run.caught) {
-      this.run.caught = true;
-      const gentle = this.mode.catch === "gentle";
-      this.run.hp = gentle ? Math.ceil(this.run.max * 0.5) : 15;
-      if (!gentle) for (let i = 0; i < 2; i += 1) { const id = this.rng.pick(CURSES); this.hexed.push(id); this.gone.push({ id, uid: `h${(this.ids += 1)}` }); }
-      this.say(gentle ? "caught" : "bargain");
+    // In Story mode you go down like anybody else. You just don't stay there.
+    if (this.mode.story) {
+      this.run.falls = (this.run.falls || 0) + 1;
+      this.run.hp = this.run.max;
+      this.say("nevermind", { n: this.run.falls });
       return;
     }
     this.over = "lost";
@@ -816,12 +813,12 @@ export class Fight {
     const f = twin(this);
     f.ghost = true;
     f.log = [];
-    const { caught } = f.run;
+    const { falls } = f.run;
     f.finish();
     let [hits, lost] = [0, 0];
     for (const e of f.log) { if (e.type === "turn") break; if (e.type === "ouch") { hits += e.all; lost += e.n; } }
     const pals = new Map(this.allies.map((a) => [a.uid, (f.allies.find((o) => o.uid === a.uid) || { hp: 0 }).hp]));
-    return { hits, lost, pals, last: f.over === "lost" || f.run.caught !== caught };
+    return { hits, lost, pals, last: f.over === "lost" || f.run.falls !== falls };
   }
 
   planOf(f) {
@@ -836,7 +833,7 @@ export class Fight {
       icon = p.ult ? "ult" : "attack";
       short = `${v}${p.times ? ` x${p.times}` : ""}`;
       bits.push(`hits ${p.all ? "you and all your summons" : p.over ? "you, straight past your summons," : this.allies.length ? "whoever's in front" : "you"} for ${v}${p.times ? `, ${p.times} times` : ""}`);
-      if (p.hex && !f.hexed && this.mode.hexes && this.step > 1) bits.push("curses you if it gets through");
+      if (p.hex && !f.hexed && this.step > 1) bits.push("curses you if it gets through");
       if (p.steal) bits.push(`takes ${p.steal} coins if it gets through`);
     }
     if (p.charge) { icon = "charge"; short = "gathers"; bits.push("starts gathering for something enormous"); }

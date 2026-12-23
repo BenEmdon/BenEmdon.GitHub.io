@@ -13,6 +13,7 @@ import * as S from "./story.js?v=k3";
 import * as F from "./fights.js?v=k3";
 import { PLACES, HOUR_WORD, ODD } from "./road.js?v=k3";
 import { T } from "./castle.js?v=k3";
+import * as Log from "./log.js?v=k3";
 
 const Fights = F.Fights || F.default || F;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -302,7 +303,7 @@ export class UI {
     const g = this.game;
     if (this.open || g.mode !== "walk" || g.busy || this.talking || g.cut) return;
     const f = g.w.flags;
-    const rows = [["Carry on", () => this.shut()], f.map && ["Map", () => { this.shut(); this.showMap(); }], f.bag && ["Deck", () => { this.shut(); this.showBag(); }], [quiet() ? "Sound on" : "Sound off", () => { flip(); this.shut(); }], ["Stop for today", () => { g.save(); g.title(); }]].filter(Boolean);
+    const rows = [["Carry on", () => this.shut()], f.map && ["Map", () => { this.shut(); this.showMap(); }], f.bag && ["Deck", () => { this.shut(); this.showBag(); }], [quiet() ? "Sound on" : "Sound off", () => { flip(); this.shut(); }], ["Copy log", () => { this.shut(); Log.open(); }], ["Stop for today", () => { g.save(); g.title(); }]].filter(Boolean);
     this.sheet(`<h2>A breather</h2><div class="dw-list">${rows.map(([l], i) => `<button type="button" class="lf-btn ${i ? "" : "lf-btn--go"}" data-act="${i}" ${i ? "" : "data-first"}>${l}</button>`).join("")}</div>`, () => this.shut());
     this.acts = rows.map((r) => r[1]);
   }
@@ -320,21 +321,21 @@ export class UI {
     this.acts = [() => { this.game.noise("yes"); this.game.resume(); }, () => { this.game.noise("yes"); this.who(past); }];
   }
 
-  who(past, pick = { who: past.who || "her", neck: past.neck || NECKS[0][0], mode: past.mode || "normal" }) {
+  who(past, pick = { who: past.who || "her", neck: past.neck || NECKS[0][0], mode: "normal" }) {
     const seed = new URLSearchParams(window.location.search).get("seed") || "";
     const word = this.seedWord ?? seed;
     const draw = () => {
       this.sheet(`<h2>Who's getting up?</h2>
         <div class="dw-pair" role="radiogroup" aria-label="Him or her">${["her", "him"].map((w, i) => `<button type="button" role="radio" aria-checked="${pick.who === w}" class="dw-who k-box k-${pick.who === w ? "sun" : "night"}" data-act="${i}"><canvas data-look="fight/hero-${w}"${i ? "" : " data-flip"} data-neck="${pick.neck}"></canvas><b>${w === "her" ? "Her" : "Him"}</b></button>`).join("")}</div>
         <div class="dw-necks" role="radiogroup" aria-label="Neckerchief">${NECKS.map(([c, n], i) => `<button type="button" role="radio" aria-checked="${pick.neck === c}" aria-label="${n}" title="${n}" class="${pick.neck === c ? "is-on" : ""}" style="--c:${c}" data-act="${i + 2}"></button>`).join("")}</div>
-        <div class="dw-pair" role="radiogroup" aria-label="How hard">${[["easy", "Easy", "Most people get there."], ["normal", "Normal", "You'll fall over a lot."]].map(([m, n, t], i) => `<button type="button" role="radio" aria-checked="${pick.mode === m}" class="dw-mode k-box k-${pick.mode === m ? "sun" : "night"}" data-act="${i + 8}"><b>${n}</b><span>${t}</span></button>`).join("")}</div>
         <p class="dw-level">Level <b>${past.level}</b>${past.level > 1 ? ` <button type="button" class="dw-again" data-act="11">${this.sure ? "Sure? Tap again" : "Start from level 1"}</button>` : ""}</p>
         <label class="dw-seed"><span>Same road as a friend? Type their word.</span><input type="text" maxlength="22" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="or leave it" value="${esc(this.seedWord ?? word)}" data-seed /></label>
-        <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="10" data-first>Good morning</button></div>`, null, "is-who");
+        <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="10" data-first>Good morning</button></div>
+        <p class="dw-level"><button type="button" class="dw-again" data-act="9" aria-pressed="${pick.mode === "story"}">${pick.mode === "story" ? "Story mode is on: they have half the HP, and you can't stay down" : "Just looking round? Story mode"}</button></p>`, null, "is-who");
       const input = this.el.sheetin.querySelector("[data-seed]");
       input.addEventListener("input", () => { this.seedWord = input.value; });
       const again = (more) => () => { Object.assign(pick, more); this.game.noise("pick"); const n = [...this.el.sheetin.querySelectorAll("[data-act]")].indexOf(document.activeElement); draw(); const b = this.el.sheetin.querySelectorAll("[data-act]")[n]; if (b) b.focus({ preventScroll: true }); };
-      this.acts = [again({ who: "her" }), again({ who: "him" }), ...NECKS.map(([c]) => again({ neck: c })), again({ mode: "easy" }), again({ mode: "normal" }), () => { const s = input.value.replace(/[^a-z0-9 -]/gi, "").trim(); this.seedWord = undefined; this.game.noise("yes"); this.sure = false; this.game.begin({ ...pick, seed: s }); }, () => { if (this.sure) { this.game.startOver(); this.sure = false; } else this.sure = true; this.game.noise("tap"); draw(); }];
+      this.acts = [again({ who: "her" }), again({ who: "him" }), ...NECKS.map(([c]) => again({ neck: c })), null, again({ mode: pick.mode === "story" ? "normal" : "story" }), () => { const s = input.value.replace(/[^a-z0-9 -]/gi, "").trim(); this.seedWord = undefined; this.game.noise("yes"); this.sure = false; this.game.begin({ ...pick, seed: s }); }, () => { if (this.sure) { this.game.startOver(); this.sure = false; } else this.sure = true; this.game.noise("tap"); draw(); }];
     };
     draw();
   }
@@ -347,14 +348,14 @@ export class UI {
     const s = o.stats;
     const mins = Math.max(1, Math.round(s.ticks / 3600));
     const link = `${window.location.origin}${window.location.pathname}?seed=${encodeURIComponent(o.word)}`;
-    const rows = [["Got as far as", lost ? o.where : o.area], ["Fights", s.fights], ["Times seen", s.seen], ["Fires lit", o.lamps], ["People helped", s.met || 0], ["Minutes", mins]];
+    const rows = [...(lost && o.fell && o.fell.length ? [["What got you", o.fell.map((id) => F.nameOf(id)).join(" and ")]] : []), ["Got as far as", lost ? o.where : o.area], ["Fights", s.fights], ["Times seen", s.seen], ["Fires lit", o.lamps], ["People helped", s.met || 0], ["Minutes", mins]];
     this.sheet(`<h2>${lost ? esc(o.wake) : E.name}</h2>${lost ? "" : E.lines.map((l) => `<p>${esc(l)}</p>`).join("")}
       ${F.levelBar(o.won)}
       <dl class="dw-stats">${rows.map(([k, v]) => `<div class="k-box k-night"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       <p class="dw-hint">This road's word is <b>${esc(o.word)}</b>. ${esc(o.odd)}, that day.</p>
-      <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>${lost ? "Get up" : "A new morning"}</button><button type="button" class="lf-btn" data-act="1">Same road again</button><button type="button" class="lf-btn lf-btn--quiet" data-act="2">Copy a link to it</button></div>`, null, "is-over");
+      <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>${lost ? "Get up" : "A new morning"}</button><button type="button" class="lf-btn" data-act="1">Same road again</button><button type="button" class="lf-btn lf-btn--quiet" data-act="2">Copy a link to it</button><button type="button" class="lf-btn lf-btn--quiet" data-act="3">Copy log</button></div>`, null, "is-over");
     const g = this.game;
-    this.acts = [() => { this.shut(); g.title(); }, () => { this.shut(); g.begin({ who: g.past.who, neck: g.past.neck, mode: o.mode, seed: o.word }); }, (b) => { const said = () => { b.textContent = "Copied"; }; if (navigator.clipboard) navigator.clipboard.writeText(link).then(said, () => { b.textContent = link; }); else b.textContent = link; }];
+    this.acts = [() => { this.shut(); g.title(); }, () => { this.shut(); g.begin({ who: g.past.who, neck: g.past.neck, mode: o.mode, seed: o.word }); }, (b) => { const said = () => { b.textContent = "Copied"; }; if (navigator.clipboard) navigator.clipboard.writeText(link).then(said, () => { b.textContent = link; }); else b.textContent = link; }, () => Log.open()];
     F.fillBar(this.el.sheetin, o.won);
     this.speakUp(lost ? o.wake : E.name);
   }

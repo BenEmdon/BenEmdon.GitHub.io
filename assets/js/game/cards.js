@@ -402,13 +402,13 @@ export function wordsOf(c) {
 
 // A run starts by taking one. Each is good at something and pays for it.
 export const BAGS = {
-  candle: { name: "The candle bag", icon: "match", plan: "Fire. Set things alight and let them get on with it.", catch: "Hardly any block.", hp: 74, coins: 0, pebbles: 2, keeps: ["matchbox"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "match", "match", "coals", "imp"] },
-  tin: { name: "The tin bag", icon: "buckler", plan: "Iron. Big block, and a shield you can hit people with.", catch: "It clanks. Starts with Loud Shoes in the deck.", hp: 80, coins: 0, pebbles: 2, keeps: ["thimble"], deck: ["shove", "shove", "duck", "duck", "duck", "sword", "sword", "parry", "bash", "buckler", "loud"] },
-  wriggling: { name: "The wriggling bag", icon: "ally:hedgehog", plan: "Friends. They stand in front and do the hitting.", catch: "You've no stamina at all.", hp: 56, coins: 0, pebbles: 2, keeps: ["treats"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "cat", "hedgehog", "gnome", "whistle"] },
-  humming: { name: "The humming bag", icon: "static", plan: "Lightning. Lots of small cards, all at once.", catch: "Every hit is a little one.", hp: 64, coins: 0, pebbles: 2, keeps: ["candle"], deck: ["shove", "shove", "duck", "duck", "duck", "duck", "spark", "static", "quick", "quick"] },
-  trapper: { name: "The trapper's bag", icon: "jaws", plan: "Traps. Set them, look innocent, let them walk in.", catch: "Weak if they never swing.", hp: 68, coins: 0, pebbles: 5, keeps: ["mapkit"], deck: ["shove", "shove", "shove", "duck", "duck", "bucket", "bucket", "cracker", "rug", "cobble"] },
-  stolen: { name: "Somebody else's bag", icon: "bargain", plan: "120 coins, a rare card, and a guilty conscience.", catch: "Starts with Heavy Heart in the deck.", hp: 84, coins: 120, pebbles: 2, keeps: ["cork"], deck: ["shove", "duck", "duck", "duck", "pinch", "sword", "heavy", "whetstone", "sword", "encore", "fizz", "heavyheart"] },
-  none: { name: "No bag at all", icon: "acorn", plan: "Five cards in your pockets, and 1 more energy every turn.", catch: "It only works while your deck stays small.", hp: 62, coins: 0, pebbles: 3, keeps: ["pocket"], deck: ["shove", "shove", "duck", "duck", "acorn"] },
+  candle: { name: "The candle bag", icon: "match", plan: "Fire. Set things alight and let them get on with it.", catch: "Hardly any block.", hp: 74, coins: 0, keeps: ["matchbox"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "match", "match", "coals", "imp"] },
+  tin: { name: "The tin bag", icon: "buckler", plan: "Iron. Big block, and a shield you can hit people with.", catch: "It clanks. Starts with Loud Shoes in the deck.", hp: 80, coins: 0, keeps: ["thimble"], deck: ["shove", "shove", "duck", "duck", "duck", "sword", "sword", "parry", "bash", "buckler", "loud"] },
+  wriggling: { name: "The wriggling bag", icon: "ally:hedgehog", plan: "Friends. They stand in front and do the hitting.", catch: "You've no stamina at all.", hp: 56, coins: 0, keeps: ["treats"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "cat", "hedgehog", "gnome", "whistle"] },
+  humming: { name: "The humming bag", icon: "static", plan: "Lightning. Lots of small cards, all at once.", catch: "Every hit is a little one.", hp: 64, coins: 0, keeps: ["candle"], deck: ["shove", "shove", "duck", "duck", "duck", "duck", "spark", "static", "quick", "quick"] },
+  trapper: { name: "The trapper's bag", icon: "jaws", plan: "Traps. Set them, look innocent, let them walk in.", catch: "Weak if they never swing.", hp: 68, coins: 0, keeps: ["mapkit"], deck: ["shove", "shove", "shove", "duck", "duck", "bucket", "bucket", "cracker", "rug", "cobble"] },
+  stolen: { name: "Somebody else's bag", icon: "bargain", plan: "120 coins, a rare card, and a guilty conscience.", catch: "Starts with Heavy Heart in the deck.", hp: 84, coins: 120, keeps: ["cork"], deck: ["shove", "duck", "duck", "duck", "pinch", "sword", "heavy", "whetstone", "sword", "encore", "fizz", "heavyheart"] },
+  none: { name: "No bag at all", icon: "acorn", plan: "Five cards in your pockets, and 1 more energy every turn.", catch: "It only works while your deck stays small.", hp: 62, coins: 0, keeps: ["pocket"], deck: ["shove", "shove", "duck", "duck", "acorn"] },
 };
 
 // Then the gardener lets you have one thing out of the shed.
@@ -420,7 +420,6 @@ export const SHED = [
   { id: "thin", label: "The compost heap", note: "lose 2 cards for good", go: (a) => { a.purge(); a.purge(); return "\"In they go. Be lovely by spring.\""; } },
   { id: "seed", label: "An unlabelled packet", note: "choose 1 of 4 rare cards. Second Thoughts joins your deck", go: (a) => { a.card("doubt"); a.offer(4, null, 1); return "\"No idea what comes up out of that one.\""; } },
   { id: "hutch", label: "Whatever's in the hutch", note: "Grandfather Moss joins your deck. Lose 10 HP to him", go: (a) => { a.hp(-10); a.card("bear"); return "\"I thought it was a rabbit when I bought it.\""; } },
-  { id: "marbles", label: "A jar of marbles", note: "5 more pebbles, and 6 more max HP", go: (a) => { a.pebbles(5); a.max(6); return "\"Throw one, and they all go and look. Every time. Bless them.\""; } },
 ];
 
 /* ---------- keepsakes ---------- */

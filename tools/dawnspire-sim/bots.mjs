@@ -9,7 +9,7 @@ export const { Roof, TURNS } = await import(`${G}/roof.js${V}`);
 export const { mulberry32, hash } = await import(`${G}/pixels.js${V}`);
 
 // Try other numbers without touching the game: TUNE='{"normal":{"crowd":0.9},"power":{"hit":[1,1,1.2,1.4,1.7,2]}}'
-if (process.env.TUNE) { const t = JSON.parse(process.env.TUNE); for (const m of ["easy", "normal"]) Object.assign(R.MODES[m], t[m]); Object.assign(F.POWER, t.power); }
+if (process.env.TUNE) { const t = JSON.parse(process.env.TUNE); for (const m of ["normal", "story"]) Object.assign(R.MODES[m], t[m]); Object.assign(F.POWER, t.power); }
 
 const sim = mulberry32(99);
 const nul = () => {};
@@ -110,7 +110,7 @@ function judge(f) {
   if (!g.over) g.finish();
   if (g.over === "lost") return -2000;
   let s = g.run.hp * (g.run.hp < g.run.max * 0.35 ? 1.75 : 1.2);
-  if (g.run.caught && !f.run.caught) s -= 160;
+  
   s -= (g.hexed.length - f.hexed.length) * 10;
   if (g.over === "won") return 400 + s - g.turn * 0.5 + g.run.coins * 0.05;
   for (const e of g.alive()) s -= 8 + (e.hp + e.block * 0.3) * 0.62 - e.burn * 1.6 - e.chill * 1.2 - e.shock * 1.4 + e.power * 2.5 + e.thorns * 1.2 + (e.charge || 0) * 0.5 + (e.eaten || 0) * 2 - (e.asleep ? 7 : 0) - (e.solid ? 10 : 0);
