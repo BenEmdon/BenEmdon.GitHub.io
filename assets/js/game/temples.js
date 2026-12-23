@@ -67,12 +67,13 @@ export const GARDEN = {
     "......:......",
     "......:......",
     "......:......",
+    "......:......",
   ],
   put: [
     P("fountain", 4, 7, 4, 2),
-    P("hedge", 0, 1, 4, 1), P("hedge", 9, 1, 4, 1), P("hedge", 0, 6, 2, 3), P("hedge", 11, 6, 2, 3), P("hedge", 0, 13, 4, 1), P("hedge", 9, 13, 4, 1),
+    P("hedge", 0, 1, 4, 1), P("hedge", 9, 1, 4, 1), P("hedge", 0, 6, 2, 3), P("hedge", 11, 6, 2, 3), P("hedge", 0, 14, 4, 1), P("hedge", 9, 14, 4, 1),
     P("topiary-balls", 0, 4, 2, 1), P("topiary-balls", 11, 4, 2, 1), P("topiary-knight", 0, 12, 2, 1), P("topiary-knight", 11, 12, 2, 1),
-    ...[0, 1, 2, 3, 9, 10, 11, 12].flatMap((x, i) => [P(["flower-red", "flower-white"][i % 2], x, 2, 1, 1, flat), P(["flower-blue", "flower-gold"][i % 2], x, 14, 1, 1, flat)]),
+    ...[0, 1, 2, 3, 9, 10, 11, 12].flatMap((x, i) => [P(["flower-red", "flower-white"][i % 2], x, 2, 1, 1, flat), P(["flower-blue", "flower-gold"][i % 2], x, 15, 1, 1, flat)]),
   ],
 };
 

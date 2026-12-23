@@ -459,7 +459,7 @@ export class MapView {
     ctx.fillStyle = "#fffbe8";
     p.panes.forEach((y, n) => { for (const d of [1, -1]) for (let i = 0; i < 4; i += 1) {
       const u = (grain(i, n, d + 5) + tick / 900) % 1, a = 10 + u * 70, x = d > 0 ? T + a : (p.w - 1) * T - a, q = y * T + a * 0.5 + grain(n, i, 7) * 24 + Math.sin(tick / 50 + i * 2) * 3;
-      if ((tick + i * 40 + n * 23) % 160 < 110) ctx.fillRect(Math.round(x + ox), Math.round(q + oy), 1, 1);
+      if ((tick + i * 40 + n * 23) % 160 < 110) ctx.fillRect(Math.round(x - ox), Math.round(q - oy), 1, 1);
     } });
   }
 
