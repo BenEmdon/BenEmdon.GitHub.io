@@ -20,9 +20,9 @@ def reach(who='her',f=0,K=1.38):
     # the face, big enough to have a look on it, and it's looking up
     r=math.radians(LEAN); a,b=55-50,17.5-70; X,Y=50+a*math.cos(r)-b*math.sin(r),70-2+a*math.sin(r)+b*math.cos(r); t=math.radians(LEAN*.5+TILT)
     at=lambda dx,dy:(X+dx*math.cos(t)-(dy-12)*math.sin(t),Y+12+dx*math.sin(t)+(dy-12)*math.cos(t)); P=dict(HR.EYE,I='7c3c1c',i='d88c30',l='ffd878',b='8c5430')
-    N=["..kkkkk..",".kkkkkkkk","kk.wIIIkk","k.wwIkIIk","..wwIkIIw","..wwikiw.","..wwwll.."]; F=[".kkkkk","kkkkkk","kIIIkk","wIkIIk","wIkIIw","wikiw.",".wll.."]
+    N=["..kkkkk..",".kkkkkkk.","kk.wIIIk.","k.wwIkIIk","..wwIkIIw","..wwikiw.","..wwwll.."]; F=[".kkkkk","kkkkkk","kIIIkk","wIkIIk","wIkIIw","wikiw.",".wll.."]
     c.cells(N,*at(-6.6,-.6),P); c.cells(["ww","ww"],at(-6.6,-.6)[0]+3/K,at(-6.6,-.6)[1]+2/K,P); c.cells(F,*at(5,-1.4),P); c.cells(["w","w"],at(5,-1.4)[0]+1/K,at(5,-1.4)[1]+2/K,P)
-    c.cells(["...bbbb",".bbbb..","bb....."],*at(-6.6,-4.6),P); c.cells(["bbbb.","...bb"],*at(5.4,-5),P); c.cells(["mmm","..m"],*at(2.2,9.6),dict(m='a84450',W='fff0e4'))
+    c.cells(["..bbbbb",".bb...."],*at(-6.6,-4.6),P); c.cells(["bbbbb"],*at(5.4,-5),P); c.cells(["...m","mmm."],*at(2,9),dict(m='a84450',W='fff0e4'))
     # hair and a hem that the draught has got hold of
     B=HR.BLO
     for q in ([(-10,-9),(-19,-12-w),(-27,-8+w,1),(-20,-5),(-12,-1)],[(-11,-3),(-21,-1+w),(-30,5-w,1),(-20,6),(-11,5)],[(-7,-15),(-15,-19),(-22,-17+w,1),(-14,-13)]): c.shape([(*at(*z[:2]),*z[2:]) for z in q],B,R=4,cuts=(-.05,.32,.86))

@@ -45,9 +45,9 @@ def p1(W=268,H=128,flame=0,sway=0):
     s.tone(arch,np.clip(.1+lt*.5,0,1),['080818','14122c','2c2040','54344c']); ring=(~arch)&((np.abs(xx-dx)<26)&(yy>62)|ellm(s,dx,62,26,28)); s.tone(ring,np.clip(.3+lt*.8,0,1),['2c2c54','6c5c80','b08c8c','f0d0a8']); s.a[ring&((np.abs(xx-dx)>25)|(np.floor((np.arctan2(yy-62,xx-dx)*8))%4==0)&(yy<62))]=(*hx('2c2444'),255)
     for y in range(104,H,5): k=arch&(yy>=y)&(yy<y+1); s.a[k]=(*hx('6c4458'),255)
     # the two of them
-    weebec(s,251,118); small(s,228,122,'her',flame,'cast',True)
-    s.limb([(fx-3,fy+1),(fx+1,fy+12)],1.4,pal('3c2018','7c4c2c','b07840')); F=(0,1,-1,0)[flame%4]
-    s.shape([(fx-8,fy),(fx-9,fy-5),(fx-5+F,fy-15,1),(fx-1,fy-7),(fx+2,fy-3),(fx,fy+2),(fx-5,fy+3)],pal('d8582c','f8903c','ffc850','fff0a0'),R=5,cuts=(-.3,.1,.5))
+    weebec(s,252,120); small(s,233,121,'her',flame,'win',True,3); hx0,hy0=225,89
+    s.limb([(hx0+1,hy0+3),(hx0-1,hy0-6)],1.2,pal('3c2018','7c4c2c','b07840')); F=(0,1,-1,0)[flame%4]; fx,fy=hx0+3,hy0-6
+    s.shape([(fx-8,fy),(fx-9,fy-5),(fx-5+F,fy-14,1),(fx-1,fy-7),(fx+1,fy-3),(fx,fy+1),(fx-4,fy+2)],pal('d8582c','f8903c','ffc850','fff0a0'),R=5,cuts=(-.3,.1,.5))
     s.glow(fx-3,fy-4,13,'ffe098',.4,m=(np.hypot(xx-fx+4,yy-fy+4)>7)&(xx<fx+3)); [s.dot(int(fx-4+a),int(fy-14-b),'ffd070') for a,b in((3,2),(-3,6),(1,11),(5,8),(-6,12))]
     return s
 if __name__=='__main__': p1().im().resize((268*5,128*5),0).convert('RGB').save('/tmp/p1.png')
