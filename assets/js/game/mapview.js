@@ -503,6 +503,8 @@ export class MapView {
     const on = new Map();
     const add = (x, y, how) => { const k = y * p.w + x; if (!on.has(k) || how === "hunt") on.set(k, how); };
     for (const f of p.foes) if (!f.gone && f.state !== "alert" && !f.hid) for (const [x, y] of seenBy(p, f, less)) add(x, y, f.watcher ? "eye" : f.state === "hunt" ? "hunt" : "look");
+    // Where it stands is part of the shape when it sees all round itself, or there'd be a hole under it.
+    for (const f of p.foes) if (!f.gone && [[0, -1], [0, 1], [-1, 0], [1, 0]].every(([i, j]) => on.has((f.y + j) * p.w + f.x + i))) add(f.x, f.y, on.get((f.y + 1) * p.w + f.x));
     for (const b of p.animals || []) if (b.key && !b.off) for (const [x, y] of seenBy(p, { ...b, face: b.dir, sight: 4, wide: true, state: "round" })) add(x, y, "look");
     const step = 7 - ((tick >> 3) % 8), at = (x, y) => x >= 0 && x < p.w && on.has(y * p.w + x);
     for (const [k, how] of on) {
