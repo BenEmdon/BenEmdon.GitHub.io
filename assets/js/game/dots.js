@@ -1,0 +1,86 @@
+/*
+  The Long Road to Dawnspire: light, smoke, frost and falling apart, in dots.
+
+  One recipe for all of it, the same as the map's weather: work out how much
+  of something there is at a dot, from 0 to 1, and draw the dot, solid, if
+  that's more than its place in the four by four pattern. Nothing is ever
+  half see-through. Everything here is drawn once and kept, so it costs
+  nothing to use a lot of it.
+
+    fill(ctx, "ink", 6, x, y, w, h)      6 dots in every 16
+    fade(ctx, "ink", 0.4, w, h)          the whole picture, 0 to 1
+    soft(ctx, x, y, r, "ember2", 0.8)    a round cloud, thick in the middle
+    edges(ctx, "red1", 0.6, w, h)        coming in from the sides
+    flame(ctx, x, y, tick)               one tongue of fire, its foot at x, y
+    puff(buf, x, y, r, "stone2", 0.8)    the same cloud, on a Surface
+*/
+
+import { IDX, bayer, tables } from "./pixels.js?v=k3";
+
+const [, , LIT] = tables({ look: "field", cloak: "cobalt" });
+const col = (k) => { if (IDX[k] === undefined) return k; const v = LIT[IDX[k]]; return `rgb(${v & 255},${(v >> 8) & 255},${(v >> 16) & 255})`; };
+const at = (x, y) => (bayer(x, y) + 0.5) / 16;
+const make = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+const shelf = new Map();
+const kept = (key, fn) => { let v = shelf.get(key); if (!v) { v = fn(); shelf.set(key, v); if (shelf.size > 700) shelf.delete(shelf.keys().next().value); } return v; };
+// Dots wherever there's enough of it. how(x, y) is 0 to 1.
+const paint = (w, h, k, how) => { const c = make(w, h); const x = c.getContext("2d"); x.fillStyle = col(k); for (let j = 0; j < c.height; j += 1) for (let i = 0; i < c.width; i += 1) if (how(i, j) > at(i, j)) x.fillRect(i, j, 1, 1); return c; };
+
+export const tile = (ctx, k, n) => kept(`tile${k}${n}`, () => ctx.createPattern(paint(4, 4, k, () => n / 16), "repeat"));
+export function fill(ctx, k, n, x, y, w, h) {
+  const m = Math.max(0, Math.min(16, Math.round(n)));
+  if (!m) return;
+  ctx.fillStyle = m === 16 ? col(k) : tile(ctx, k, m);
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+export const fade = (ctx, k, v, w, h) => fill(ctx, k, v * 16, -8, -8, w + 16, h + 16);
+
+export function soft(ctx, x, y, r, k, v = 1, flat = 1) {
+  const R = Math.max(1, Math.round(r));
+  const V = Math.round(v * 10) / 10;
+  if (V <= 0) return;
+  const F = Math.max(1, Math.round(R * flat));
+  ctx.drawImage(kept(`soft${R},${F},${V}${k}`, () => paint(R * 2 + 1, F * 2 + 1, k, (i, j) => (1 - Math.hypot((i - R) / (R + 0.5), (j - F) / (F + 0.5))) * 2 * V)), Math.round(x) - R, Math.round(y) - F);
+}
+
+export function edges(ctx, k, v, w, h) {
+  const V = Math.round(Math.min(1, v) * 8) / 8;
+  if (V <= 0) return;
+  ctx.drawImage(kept(`edges${k}${V},${w},${h}`, () => paint(w, h, k, (i, j) => { const d = Math.max(Math.abs(i / w - 0.5), Math.abs(j / h - 0.5)) * 2; return Math.min(0.8, (d - (1 - V * 0.3)) * 2.6); })), 0, 0);
+}
+
+// A tongue of fire: white hot at the foot, coming apart at the tip.
+const FIRE = ["ember4", "ember3", "ember2", "ember1"];
+export function flame(ctx, x, y, tick, size = 1) {
+  const f = Math.floor(tick / 4) % 8;
+  const [w, h] = [Math.round(9 * size) | 1, Math.round(25 * size)];
+  const c = kept(`flame${f},${w},${h}`, () => {
+    const s = make(w + 4, h);
+    const g = s.getContext("2d");
+    for (let j = 0; j < h; j += 1) {
+      const v = j / h; // 0 at the foot
+      const half = (w / 2) * Math.min(1, 0.7 + v * 2) * (1 - v) ** 0.8;
+      const mid = w / 2 + 2 + Math.sin(v * 4 + (f / 8) * Math.PI * 2) * 3.4 * v;
+      for (let i = 0; i < w + 4; i += 1) {
+        const d = Math.abs(i + 0.5 - mid) / (half + 0.1);
+        if (d > 1) continue;
+        const heat = (1 - d * 0.75) * (1.24 - v * 1.05 + 0.12 * Math.sin((f / 8) * Math.PI * 2)); // 1.5 hot, 0 out
+        const q = heat + (at(i, h - j) - 0.5) * 0.5;
+        if (q < 0.14) continue;
+        g.fillStyle = col(FIRE[q > 1.05 ? 0 : q > 0.72 ? 1 : q > 0.4 ? 2 : 3]);
+        g.fillRect(i, h - 1 - j, 1, 1);
+      }
+    }
+    return s;
+  });
+  ctx.drawImage(c, Math.round(x) - (c.width >> 1), Math.round(y) - h);
+}
+
+export function puff(buf, x, y, r, k, v = 1, flat = 0.85) {
+  const [X, Y] = [Math.round(x), Math.round(y)];
+  const F = r * flat;
+  for (let j = -Math.floor(F); j <= F; j += 1) for (let i = -Math.floor(r); i <= r; i += 1) {
+    if (X + i < 0 || X + i >= buf.w || Y + j < 0 || Y + j >= buf.h) continue;
+    if ((1 - Math.hypot(i / r, j / F)) * 2 * v > at(X + i, Y + j)) buf.set(X + i, Y + j, k);
+  }
+}

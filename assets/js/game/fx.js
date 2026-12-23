@@ -6,6 +6,7 @@
 */
 
 import { IDX, bayer, grain } from "./pixels.js?v=k3";
+import { puff } from "./dots.js?v=k3";
 
 // Brightest first.
 export const HUES = {
@@ -78,12 +79,40 @@ const BOOM = {
   shadow(buf, e, t, k, K) { for (let i = -1; i <= 1; i += 1) { const a = Math.min(1, Math.max(0, t * 4 - (i + 1) * 0.3)); const b = Math.min(1, Math.max(0, t * 3 - 1.4)); if (b >= 1) continue; const x = e.x + i * 13 * k; const d = 32 * k; for (const [z, keys] of [[9 * k, ["ink", "ink", "purple2"]], [3 * k, ["ink", K[2], "ink"]]]) slash(buf, x + d * 0.5, e.y - d, x - d * 0.5, e.y + d, z, keys, b, a); } for (let i = 0; i < 16; i += 1) { const u = (t + r(i, e.seed)) % 1; const a = r(i, e.seed + 1) * TAU + u * 2; const d = (1 - u) * 40 * k; buf.rect(Math.round(e.x + Math.cos(a) * d), Math.round(e.y + Math.sin(a) * d * 0.8), 2, 2, i % 2 ? "ink" : K[2]); } },
 };
 
+for (const [now, was] of [["crush", "stone"], ["pierce", "steel"], ["ice", "frost"], ["lightning", "storm"], ["dark", "shadow"], ["growth", "root"]]) BOOM[now] ||= BOOM[was];
+
+// What hangs about afterwards: smoke off a fire, dust off a stone, cold off
+// the ice, spores off anything that grew. Thick at first, and then it's dots,
+// and then it's nothing. [colours, how far up, how wide it spreads, from when, where from]
+const AFTER = {
+  fire: [["shade3", "shade2", "stone2"], 46, 16, 0.3, 4], crush: [["paper2", "paper1", "paper3"], 12, 40, 0.24, 26], ice: [["ice4", "ice3", "ice2"], -4, 46, 0.12, 26],
+  growth: [["leaf4", "leaf3", "moss3"], 26, 34, 0.4, 14], lightning: [["purple2", "shade3", "purple1"], 30, 14, 0.35, 6], dark: [["purple1", "ink", "shade1"], 20, 34, 0.1, 6],
+};
+function after(buf, e, t, k) {
+  const a = AFTER[e.type === "stone" ? "crush" : e.type === "frost" ? "ice" : e.type === "root" ? "growth" : e.type === "shadow" ? "dark" : e.type];
+  if (!a || t < a[3]) return;
+  const u = (t - a[3]) / (1 - a[3]);
+  const out = 1 - (1 - u) ** 2;
+  for (let i = 0; i < 7; i += 1) { const side = (i - 3) / 3; puff(buf, e.x + side * a[2] * k * (0.35 + out * 0.8) + Math.sin(u * 5 + i * 2) * 3, e.y + a[4] * k - out * a[1] * k * (0.5 + r(i, e.seed + 4) * 0.8), (8 + r(i, e.seed + 5) * 7) * k * (0.6 + out * 0.6), a[0][i % 3], (1 - u) * 0.95); }
+}
+// The light off it, on the air round it: brightest colour in the middle, and gone at the edge.
+function halo(buf, e, t, k, K) {
+  const v = Math.sin(Math.min(1, t * 1.9 + 0.12) * Math.PI) * 0.5;
+  if (v <= 0.03) return;
+  const R = (34 + t * 26) * k;
+  puff(buf, e.x, e.y, R * 1.35, K[3], v * 0.8, 0.9);
+  puff(buf, e.x, e.y, R, K[2], v, 0.9);
+  puff(buf, e.x, e.y, R * 0.55, K[1], v, 0.9);
+}
+
 // e: { x, y, type, big, age, for, seed }
 export function boom(view, e, tick) {
   const t = e.age / e.for;
   if (t < 0) return;
   const k = e.k * (e.big ? 1.35 : e.small ? 0.7 : 1);
   const K = HUES[e.type] || HUES.plain;
+  halo(view.buf, e, t, k, K);
+  after(view.buf, e, t, k);
   if (e.big && t < 0.6) ring(view.buf, e.x, e.y, t * 90 * k, K[0], 70, 0.75);
   (BOOM[e.type] || BOOM.plain)(view.buf, e, t, k, K);
   if (t < 0.7) view.light(e.x, e.y, (70 - t * 40) * k, 1.2);
