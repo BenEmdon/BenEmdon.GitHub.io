@@ -10,16 +10,16 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 - Who: **A** art and joining, **F** fights and cards, **W** world and story, **M** music.
 
 ## Round A: what feels broken, plus the log
-- [ ] 1. Stairs, bridges, ledges and wells: nobody is drawn under or walks through them (W, A)
+- [~] 1. Stairs, bridges, ledges and wells: nobody is drawn under or walks through them (W, A)
 - [ ] 2. The torch can be put away and taken out again (W)
-- [ ] 3. Hats sit right in fights, in every pose, him and her (A)
+- [~] 3. Hats sit right in fights, in every pose, him and her (A)
 - [ ] 4. Friendly people can be tapped on the squares beside and in front of them (W)
 - [ ] 5. Chests and items open at one touch (W)
 - [ ] 6. Chests hold only cards, rare chests sometimes an item (W, F)
 - [ ] 7. Things you pick up give HP, money, or a card or item, and are fairly rare (W, F)
-- [ ] 8. Fights show the weather and light of the room they start in (F, A)
-- [ ] 9. The Landlord is met and fought by the sea (A, W)
-- [ ] 10. Everybody you talk to shows their detailed picture (W, A)
+- [~] 8. Fights show the weather and light of the room they start in (F, A)
+- [~] 9. The Landlord is met and fought by the sea (A, W)
+- [~] 10. Everybody you talk to shows their detailed picture (W, A)
 - [ ] 11. Every event is logged, with a Copy log button in the menu and on the end screen (F, W)
 
 ## Round B: fights, cards and boss tunes
@@ -40,14 +40,14 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 - [ ] 24. Every boss has its own tune (M)
 
 ## Round C: the journey and the story
-- [ ] 25. Start inside a regal castle: choices up front, a few lines, one way out (W, A)
+- [~] 25. Start inside a regal castle: choices up front, a few lines, one way out (W, A)
 - [ ] 26. Each main area ends in its own temple with harder creatures and the boss, then a caravan camp (W, A)
-- [ ] 27. A forest temple, and magical rock creatures (W, A, F)
+- [~] 27. A forest temple, and magical rock creatures (W, A, F)
 - [ ] 28. The Pond Man is a forest boss, no longer the ending (W, F)
 - [ ] 29. New ending: the princess is freed, turns into a monster on the way home as the final boss, and winning cures her of a demon. The hero lights the tower with the torch in a cutscene (W, F, A)
-- [ ] 30. The tower is the same one on the title, on the road and in the cutscenes (A)
+- [~] 30. The tower is the same one on the title, on the road and in the cutscenes (A)
 - [ ] 31. The way home is short, and temples replace road fights, so a run takes about 30 minutes and never much over 35 (W, F)
-- [ ] 45. Cutscenes are detailed, beautiful pixel art in a cartoon and anime style, laid out a bit like a manga or comic book: the opening, freeing the princess, lighting the tower, her change, the cure, the homecoming (A draws, W scripts)
+- [~] 45. Cutscenes are detailed, beautiful pixel art in a cartoon and anime style, laid out a bit like a manga or comic book: the opening, freeing the princess, lighting the tower, her change, the cure, the homecoming (A draws, W scripts)
 
 ## Round D: polish
 - [ ] 32. Castle start (A, everybody)
