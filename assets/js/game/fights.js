@@ -613,7 +613,7 @@ class Screen {
     this.boss = boss;
     this.root = el("div", `lf${boss ? " lf--boss" : ""}`, `
       <div class="lf-stage"><canvas aria-hidden="true"></canvas><div class="lf-plates"></div><div class="lf-pops" aria-hidden="true"></div>
-        <div class="lf-works" role="group" aria-label="In play"></div><button type="button" class="lf-sky k-tag k-glass" tabindex="-1" hidden></button></div>
+        <button type="button" class="lf-sky k-tag k-glass" tabindex="-1" hidden></button><div class="lf-works" role="group" aria-label="In play"></div></div>
       <div class="lf-tools"><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="throw" hidden>Throw everything</button><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="holdup" hidden>Hold the roof</button><button type="button" class="lf-btn lf-btn--sm" data-do="pay" hidden>Pay him 60</button><button type="button" class="lf-btn lf-btn--sm" data-do="torch" hidden>${pic("small:light")}Torch</button><button type="button" class="lf-btn lf-btn--sm" data-do="bag">Bag</button><button type="button" class="lf-btn lf-btn--sm" data-do="run">Run</button></div>
       <div class="lf-desk">
         <div class="lf-note"></div>
@@ -959,9 +959,13 @@ class Screen {
     const { f } = this;
     this.seeking = true;
     while (f.asking && !this.gone) {
-      const { cards, from, top } = f.asking;
+      const { cards: every, from, top } = f.asking;
+      // Three of the same are one to choose from, with how many.
+      const same = (c) => `${c.id}${c.up || 0}${c.grown || 0}`;
+      const cards = every.filter((c, i) => every.findIndex((o) => same(o) === same(c)) === i);
+      const many = (c) => every.filter((o) => same(o) === same(c)).length;
       const where = from === "gone" ? "discard pile" : "draw pile";
-      const s = sheet("lf-pick lf-seek", `<h2>Take one</h2><p>${top ? `The top ${cards.length} of your ${where}` : `Your ${where}, best first`}</p><div class="lf-row lf-row--wrap">${cards.map((c, i) => cardHtml(c, { attrs: `data-take="${i}"` })).join("")}</div><div class="lf-foot"><button type="button" class="lf-btn" data-take="no" data-out>None of them</button></div>`);
+      const s = sheet("lf-bag lf-seek", `<h2>Take one</h2><p>${top ? `The top ${every.length} of your ${where}` : `Your ${where}, best first`}</p><div class="lf-row lf-row--wrap">${cards.map((c, i) => cardHtml(c, { attrs: `data-take="${i}"`, cost: f.costNow(c), badge: many(c) > 1 ? `<span class="lf-card__x k-tag k-cream">×${many(c)}</span>` : "" })).join("")}</div><div class="lf-foot"><button type="button" class="lf-btn" data-take="no" data-out>None of them</button></div>`);
       noise("rustle");
       const b = await choice(s, "take");
       const c = cards[Number(b.dataset.take)];
