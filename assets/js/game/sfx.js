@@ -300,7 +300,7 @@ const NOISES = {
   /* lights */
   wick: (s, t) => { s.puff(t, 700, 0.32, 0.34, { to: 3400, q: 0.8, slow: 0.05 }); s.bits(t + 0.1, 6, 0.3, (at) => s.puff(at, any(3000, 6500), 0.016, 0.16, { q: 3 })); s.tune(t, [76, 83], 0.07, 0.34, 0.06, "sine", 0.1); },
   snuff: (s, t) => { s.puff(t, 4200, 0.26, 0.24, { to: 500, q: 0.8 }); s.tone(t, 300, 0.2, 0.06, { to: 120 }); },
-  townlamp: (s, t) => { s.duck(0.3, 1.6); s.puff(t, 400, 0.9, 0.5, { to: 4200, q: 0.7, slow: 0.25 }); s.thump(t, 0.4, 90, 0.4, 0.5); s.tune(t, [55, 62, 67, 71, 74, 79, 83], 0.06, 1.8, 0.09, "soft", 0.5); s.tune(t, [91, 95, 98], 0.12, 1.2, 0.04, "sine", 0.95); },
+  townlamp: (s, t) => { s.duck(0.3, 1.6); s.puff(t, 400, 0.9, 0.5, { to: 4200, q: 0.7, slow: 0.25 }); s.thump(t, 0.4, 90, 0.4, 0.5); },
   cheer: (s, t) => { for (let i = 0; i < 9; i += 1) { const f = any(260, 620); s.tone(t, f, any(0.3, 0.6), 0.045, { to: f * 1.35, w: "reed", at: any(0, 0.3), slow: 0.08 }); } s.bits(t + 0.1, 26, 1, (at) => s.puff(at, any(1000, 2200), 0.02, 0.15, { q: 1.4 })); },
   solved: (s, t) => { s.tune(t, [67, 72, 76, 79, 84, 88], 0.075, 0.4, 0.09); s.puff(t, 6400, 0.6, 0.07, { at: 0.3, slow: 0.2 }); },
 
@@ -339,7 +339,7 @@ const NOISES = {
   gather: (s, t) => { s.duck(0.25, 1.1); s.tone(t, 70, 1.3, 0.2, { to: 420, w: "sawtooth", slow: 1, wob: 14, rate: 13 }); s.puff(t, 200, 1.3, 0.3, { to: 5200, slow: 1.1 }); s.bits(t, 12, 1.2, (at, i) => s.tone(at, 300 + i * 90, 0.09, 0.05, { w: "square" })); },
   fizzle: (s, t) => { s.tone(t, 500, 0.6, 0.14, { to: 90, w: "square", wob: 30, rate: 9 }); s.puff(t, 3000, 0.5, 0.2, { to: 300 }); },
   ult: (s, t, n, id) => { s.duck(0.02, 1.9); s.thump(t, 1, 170, 0.7); s.tone(t, 48, 1.7, 0.6, { to: 24 }); s.puff(t, 4600, 1.5, 0.6, { to: 110, type: "lowpass" }); (ULT[id] || ULT.umber)(s, t); },
-  won: (s, t) => { s.tune(t, [60, 64, 67, 72, 76, 79, 84, 88, 91, 96], 0.07, 1.1, 0.08); s.puff(t, 500, 1.6, 0.2, { to: 7000, slow: 0.9 }); s.thump(t, 0.5, 100, 0.5, 0.7); },
+  won: (s, t) => { s.puff(t, 500, 1.6, 0.2, { to: 7000, slow: 0.9 }); s.thump(t, 0.5, 100, 0.5, 0.7); },
   prize: (s, t) => { s.tune(t, [72, 76, 79, 84], 0.07, 0.3, 0.09, "soft"); s.tune(t, [84, 88, 91], 0, 0.8, 0.05, "sine", 0.3); },
   anvil: (s, t) => { for (const at of [0, 0.26, 0.4]) { s.clang(t, 1180, 0.5, 0.26, { at }); s.puff(t, 5600, 0.04, 0.3, { q: 3, at }); } s.tune(t, [79, 86], 0.06, 0.4, 0.07, "sine", 0.5); },
   snip: (s, t) => { for (const at of [0, 0.13]) { s.puff(t, 6200, 0.05, 0.3, { q: 5, at }); s.clang(t, 2600, 0.06, 0.12, { at }); } },
