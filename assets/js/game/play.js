@@ -1040,7 +1040,7 @@ export class Game {
     this.band("scene", f.boss ? "boss" : this.tuneName());
     if (!f.boss) this.band("heat", 1);
     this.ui.quietly(true);
-    const { result } = await (this.fightWith || Fights.start)({ run, foes: all.flatMap((o) => o.party), how, boss: !!f.boss, gift: f.boss ? undefined : f.reward, name: `${stop.id}.${this.room.at}.${f.i}`, area: this.place.under ? this.place.look : stop.area });
+    const { result } = await (this.fightWith || Fights.start)({ run, foes: all.flatMap((o) => o.party), how, boss: !!f.boss, gift: f.boss ? undefined : f.reward, hard: all.some((o) => o.heavy && o.reward === "keep"), name: `${stop.id}.${this.room.at}.${f.i}`, area: this.place.under ? this.place.look : stop.area });
     this.ui.quietly(false);
     this.band("heat", 0);
     if (result === "lost") { this.busy = false; this.lost(); return; }

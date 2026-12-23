@@ -35,7 +35,8 @@ function twin(o, done = new Map(), key = "") {
 export class Fight {
   // run: { hp, max, deck, keeps, coins, step, mode, torch }.
   // how: "seen", "ambush" (you jumped out) or "lurk" (they did).
-  constructor(party, run, rng, how = "seen") {
+  constructor(party, run, rng, how = "seen", { hard = false } = {}) {
+    this.hard = hard; // worth it, if you can
     this.run = run;
     this.mode = MODES[run.mode || "normal"];
     this.step = run.step || 1;
@@ -76,6 +77,14 @@ export class Fight {
     // Nobody meets one of the big ones on their last legs. It should be him who gets you, not the walk there.
     const rested = Math.ceil(run.max * 0.4) - run.hp;
     if (rested > 0 && this.foes.some((f) => f.def.boss)) { run.hp += rested; this.say("breath", { n: rested }); }
+    // Somebody wished you luck, or didn't.
+    for (const o of run.next || []) {
+      for (const k of ["block", "power", "thorns", "burn", "chill", "shock"]) if (o[k]) me[k] += o[k];
+      if (o.energy) me.nextEnergy += o.energy;
+      if (o.draw) me.nextDraw = (me.nextDraw || 0) + o.draw;
+      o.left -= 1;
+    }
+    if (run.next) run.next = run.next.filter((o) => o.left > 0);
     for (const c of run.deck) if (c.id === "penny") run.coins = Math.max(0, run.coins - 10);
     this.begin();
   }
@@ -87,7 +96,7 @@ export class Fight {
 
   arrive(id, shrink = 1, i = 0) {
     const def = FOES[id];
-    const hp = Math.round(def.hp * shrink * POWER[def.boss ? "boss" : "hp"][this.step] * this.mode.hp);
+    const hp = Math.round(def.hp * shrink * POWER[def.boss ? "boss" : "hp"][this.step] * this.mode.hp * (this.hard ? 1.6 : 1));
     const foe = { uid: `f${(this.ids += 1)}`, id, def, name: def.name, type: def.type, hp, max: hp, block: 0, power: 0, thorns: 0, burn: 0, chill: 0, shock: 0, stun: 0, step: def.boss ? 0 : i % def.turns.length, raging: false, soft: shrink < 0.8 ? 0.82 : 1 };
     if (def.family === "shield") foe.guard = true;
     if (def.family === "sleeper") { foe.asleep = 3; foe.step = 0; foe.woken = Math.round(hp * 0.3); }
@@ -653,7 +662,7 @@ export class Fight {
     if (p.echo) v = Math.max(n, Math.min(18, Math.round(this.last * 0.6)));
     if (f.def.family === "gang") v += (this.mode.tricks < 1 ? 1 : 2) * (this.alive().length - 1);
     // The big one is already big: the area's extra bite only goes so far on it.
-    const bite = this.mode[f.def.boss ? "bosses" : "walkers"][this.step];
+    const bite = this.mode[f.def.boss ? "bosses" : "walkers"][this.step] * (this.hard ? 1.2 : 1);
     v = Math.round((v + f.power) * f.soft * POWER.hit[this.step] * this.mode.hit * (p.ult ? Math.min(1.25, bite) : bite));
     if (p.ult) v = Math.round(v * this.mode.ult);
     if (f.def.coat && f.raging) v = Math.round(v * (f.step % 2 === 0 ? 0.85 : 1.2));

@@ -35,8 +35,8 @@ export const TORCH_AT = 2; // always at the second stop, just before the big one
 // walkers and bosses: how hard each area bites, on top of the steady climb.
 // On Normal the first few fights are gentle and the second area isn't.
 export const MODES = {
-  easy: { name: "Easy", hp: 1, hit: 1, crowd: 0.5, most: 2, tricks: 0.5, rest: 12, catch: "gentle", ambush: 0, hexes: false, ult: 0.7, heal: 0.45, startHp: 1.15, walkers: [1, 1.12, 1.16, 1.15, 1.14, 1.14], bosses: [1, 1.14, 1.2, 1.18, 1.16, 1.16] },
-  normal: { name: "Normal", hp: 1, hit: 1.05, crowd: 0.9, most: 3, tricks: 1, rest: 6, catch: "bargain", ambush: 0.25, hexes: true, ult: 1, heal: 0.25, startHp: 1, walkers: [1, 1.12, 1.46, 1.34, 1.3, 1.24], bosses: [1, 1.38, 1.72, 1.34, 1.3, 1.24] },
+  easy: { name: "Easy", hp: 1, hit: 1, crowd: 0.5, most: 2, tricks: 0.5, rest: 12, catch: "gentle", ambush: 0, hexes: false, ult: 0.7, heal: 0.45, startHp: 1.15, walkers: [1, 1.1, 1.1, 1.05, 1.04, 1.04], bosses: [1, 1.1, 1.12, 1.06, 1.05, 1.05] },
+  normal: { name: "Normal", hp: 1, hit: 1.05, crowd: 0.9, most: 3, tricks: 1, rest: 6, catch: "bargain", ambush: 0.25, hexes: true, ult: 1, heal: 0.25, startHp: 1, walkers: [1, 1.02, 1.28, 1.16, 1.12, 1.08], bosses: [1, 1.2, 1.48, 1.16, 1.12, 1.08] },
 };
 
 // Three bags on the wall at home, dealt by the seed: two you can lean on,

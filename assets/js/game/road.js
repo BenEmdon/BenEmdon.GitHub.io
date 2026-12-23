@@ -189,7 +189,7 @@ const FLAT = new Set(["plate", "window", "steps", "paperbird"]);
 const LINKS = "jklmn";
 const SPOOKED = new Set(["forest", "field"]);
 const OUT = new Set(["wick", "desert", "seaside", "forest", "field"]);
-export const SPOILS = { cards: { icon: "deck" }, coins: { icon: "coin" }, heart: { icon: "heart" }, anvil: { icon: "hammer" }, purge: { icon: "scissors" }, keep: { icon: "gift" } };
+export const SPOILS = { cards: { icon: "deck" }, coins: { icon: "coin" }, heart: { icon: "heart" }, anvil: { icon: "hammer" }, keep: { icon: "gift" } };
 
 // One floor, from letters to a place things can stand in.
 function* floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id, bend, spooky = false }) {
@@ -281,7 +281,7 @@ function tideOf(p) {
   return { far, most, level: 0, state: "low", clock: 0 };
 }
 
-const VISITS = { chest: "keep", crowd: "cards" };
+const VISITS = { chest: "rare", crowd: "cards" };
 
 // Everything about one stop: its floors, and who's on them.
 // All at once if it's wanted now. roomSlowly hands it over in small pieces,
@@ -413,7 +413,7 @@ function* goRound(floors, stop, rng, run, base) {
   people(f, rng, run, stop, true);
   if (R.BYWAYS[stop.byway].nap) for (const o of f.foes) if (o.state === "round") o.state = "asleep";
   for (const o of f.people) o.dir = "d";
-  for (const c of f.things) if (c.name === "chest") c.holds = rng.pick(["keep", "cards", "rare"]);
+  for (const c of f.things) if (c.name === "chest") c.holds = rng.pick(["coins", "cards", "rare"]);
 }
 
 function link(p, k, x, y, name, to) { p.links[k] = { x, y, name, to, shut: false }; p.t[y][x] = "L"; }
@@ -430,7 +430,7 @@ export function foe(p, x, y, party, reward, more = {}) {
 }
 
 function people(p, rng, run, stop, under = false) {
-  const spoils = ["cards", ...rng.shuffle(["coins", "heart", "anvil", "purge"])];
+  const spoils = ["cards", ...rng.shuffle(["coins", "heart", "anvil"])]; // never a keepsake, never one card fewer: those are earned
   let n = 0;
   // On a long road, some from the near half and some from the far one.
   const list = Object.keys(p.marks).filter(whose).sort();
@@ -533,7 +533,7 @@ function* hideSecret(floors, stop, rng, run, base) {
   const near = [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]].map(([a, b]) => [lx + a, ly + b]).find(([a, b]) => p.t[b] && p.t[b][a] === "." && !p.foes.some((o) => onRound(o, a, b)));
   if (near) p.things.push({ name: "paperbird", x: near[0], y: near[1], w: 1, h: 1, flat: true, secret: stop.secret });
   people(f, rng, run, stop, true);
-  for (const c of f.things) if (c.name === "chest") c.holds = rng.pick(["wear", "rare", "keep"]);
+  for (const c of f.things) if (c.name === "chest") c.holds = "rare";
 }
 
 function sheets(p, rng) {

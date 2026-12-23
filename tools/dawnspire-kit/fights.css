@@ -11,9 +11,6 @@
 .lf-stage { position: relative; flex: 0 0 var(--stage, 170d); min-height: 0; overflow: hidden; }
 .lf-stage > canvas { position: absolute; left: 0; top: 0; }
 .lf-plates, .lf-pops { position: absolute; inset: 0; pointer-events: none; }
-.lf-top { position: absolute; z-index: 3; left: 0; right: 0; top: 0; padding: 4d; pointer-events: none; }
-.lf-mine { display: flex; flex-wrap: wrap; gap: 1d; pointer-events: auto; }
-.lf-mini { width: 16d; height: 16d; padding: 0; }
 .lf-works { position: absolute; z-index: 3; left: 4d; bottom: 3d; display: flex; gap: 2d; pointer-events: auto; }
 .lf-work { display: grid; place-content: center; width: 18d; height: 18d; padding: 0; border: 0; background: none; image-rendering: pixelated; animation: lf-place 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 @keyframes lf-place { from { transform: translateY(14d) scale(1.6); } }
@@ -44,6 +41,9 @@
 .lf-foe__name { display: none; } .lf--boss .lf-foe__name { display: block; height: 9d; line-height: 9d; white-space: nowrap; }
 .lf-foe__types { display: flex; flex: 0 0 100%; justify-content: center; align-items: center; gap: 1d; height: 11d; margin-top: 1d; }
 .lf-foe__types:empty { display: none; }
+/* Weak spots only while you're choosing who to hit: what you know, and on the one you're pointing at, what you don't. */
+.lf:not(.is-hitting) .lf-foe__types, .lf-foe:not(.is-target) .lf-dot--not { display: none; }
+.lf:not(.is-rallying) .lf-friend .lf-plan, .lf:not(.is-rallying) .lf-friend .k-bar b { display: none; }
 .lf-dot--not { background: #1c1636; color: #9aa4e6; font: 10d/9d "Dawnspire Small", monospace; } .lf-dot.is-tough:not(.lf-dot--not) { position: relative; } .lf-dot.is-tough:not(.lf-dot--not)::after { content: ""; position: absolute; left: 1d; right: 1d; top: 5d; height: 1d; background: #fff2d2; }
 .lf-dot .lf-pic { display: block; margin: 1d; } .lf-dot { display: block; flex: 0 0 11d; width: 11d; height: 11d; line-height: 10d; text-align: center; background: var(--face); border: 0; }
 .lf-learnt { position: absolute; z-index: 5; display: flex; align-items: center; gap: 3d; height: 17d; padding: 0 5d; white-space: nowrap; transform: translate(-50%, -100%); animation: lf-learnt 1.5s cubic-bezier(0.2, 1.8, 0.4, 1) both; } .lf-learnt b { font: 12d/13d "Dawnspire Big", monospace; }
@@ -59,17 +59,10 @@
 .lf-friend .lf-plan { position: static; transform: none; min-width: 0; margin: 1d 14d 0 0; width: auto; height: 11d; padding: 0 1d; background: #1c1636; color: #fff2d2; box-shadow: none; }
 .lf-hp .k-bar.is-low { --face: #ea6554; --hi: #ffa08c; --lo: #a63446; }
 
-.lf-pop { position: absolute; transform: translate(-50%, 0); height: 17d; padding: 0 4d; border-width: 3d; border-image: var(--b3) 36 / 3d stretch; font: 12d/11d "Dawnspire Big", monospace; animation: lf-pop 1.2s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
-.lf-banner { position: absolute; left: 0; right: 0; top: 38%; padding: 8d 6d; text-align: center; background: #10133c; border: solid #ffd98a; border-width: 1d 0; box-shadow: 0 -2d 0 #10133c, 0 2d 0 #10133c; pointer-events: none; }
-.lf-banner.is-in { animation: lf-banner 0.3s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
-.lf-banner b { display: block; font: 12d/14d "Dawnspire Big", monospace; color: var(--sun); }
 .lf-thrown { position: absolute; bottom: -30d; margin-left: -25d; pointer-events: none; animation: lf-thrown 0.32s ease-in both; }
 .lf-cursed { position: absolute; left: 50%; top: 46%; pointer-events: none; text-align: center; animation: lf-cursed 1.5s ease-in-out both; }
 .lf-cursed b { display: block; margin-top: 3d; font: 12d/14d "Dawnspire Big", monospace; color: #ff8fc0; }
-.lf-tally { position: absolute; z-index: 3; left: 0; right: 0; top: 4d; margin: 0 auto; width: max-content; display: flex; align-items: center; gap: 3d; white-space: nowrap; pointer-events: none; transform-origin: 50% 0; transform: scale(var(--big, 1)); transition: transform 0.15s cubic-bezier(0.2, 1.8, 0.4, 1); padding: 1d 3d; background: #1c1636; }
-.kit.is-tall .lf-tally { left: 26d; right: 50d; }
-.lf-tally b { font: 12d/12d "Dawnspire Big", monospace; } .lf-tally.is-hot b { color: var(--sun); }
-
+.kit.is-tall 
 .lf-desk { position: relative; flex: 1 1 0; display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; padding: 5d 4d 3d; background: var(--night); border-top: 1d solid #1c1636; box-shadow: inset 0 1d 0 #3d50c4; }
 .lf-desk::before { content: ""; position: absolute; left: 0; right: 0; top: 1d; height: 6d; background: var(--k-fade) 0 0 / 4d 6d; transform: scaleY(-1); image-rendering: pixelated; pointer-events: none; }
 .lf-me { position: relative; display: flex; align-items: center; gap: 4d; }
@@ -88,7 +81,10 @@
 .lf-hp .lf-marks { position: absolute; z-index: 3; left: 18d; bottom: calc(100% + 1d); flex-wrap: nowrap; }
 .lf-end { flex: 0 0 auto; margin-left: auto; min-height: 24d; }
 .lf-end.is-ready { animation: lf-ready 0.6s steps(2) infinite alternate; }
-.lf-note { display: grid; place-content: center; height: 14d; line-height: 9d; text-align: center; color: var(--cream-2); }
+/* The one place for words, between the picture and the cards. */
+.lf-note { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 14d; padding: 0 4d; line-height: 10d; text-align: center; color: #fff2d2; }
+.lf-note.is-loud b { display: block; font: 12d/13d "Dawnspire Big", monospace; color: var(--sun); } .lf-note.is-loud span { display: block; color: #cfd6ff; }
+.lf-note.is-sun { color: var(--sun); } .lf-note.is-bad { color: #ffb3a7; } .lf-note.is-fire { color: #ffa264; } .lf-note.is-ice { color: #8fd3f2; } .lf-note.is-lightning { color: #ffe08a; } .lf-note.is-growth { color: #8bcc68; } .lf-note.is-dark { color: #c3a6ff; } .lf-note.is-crush { color: #e8b48a; } .lf-note.is-pierce { color: #9fe0cf; }
 .lf-note b { color: var(--sun); } .lf-note .is-warn { color: #ffb3a7; }
 
 /* The hand. Each card sways a little on its own, and that's only a transform. */
@@ -201,14 +197,12 @@
 
 /* ---------- tall screens ---------- */
 .kit .lf-tools { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; right: 3d; top: 3d; bottom: auto; max-width: 74%; }
-.kit .lf-top { right: 80d; padding: 3d; }
-.lf.is-wide .lf-me { width: 330d; max-width: 100%; margin: 0 auto; } .lf.is-wide .lf-works { left: var(--mine, 4d); }
+.kit .lf.is-wide .lf-me { width: 330d; max-width: 100%; margin: 0 auto; } .lf.is-wide .lf-works { left: var(--mine, 4d); }
 .kit.is-tall .lf-pick--keep .lf-row, .kit.is-tall .lf-start:not(.lf-bags) .lf-row { flex-direction: column; align-items: center; }
 .kit.is-tall .lf-pick--keep .lf-keep, .kit.is-tall .lf-start:not(.lf-bags) .lf-choice { width: 190d; }
 .kit.is-tall .lf-sheet__in { padding-left: 3d; padding-right: 3d; }
 .kit.is-tall .lf-flip, .kit.is-tall .lf-sheet .lf-card { width: var(--third); }
 .kit.is-tall .lf-row { gap: 5d; } .kit.is-tall .lf-row--wrap { gap: 13d 5d; }
-.kit:not(.is-tall) .lf-note { height: 14d; }
 .lf.is-low .lf-foe__name { display: none; } .lf--boss .lf-foe__name { display: block; height: 9d; line-height: 9d; white-space: nowrap; }
 
 @keyframes lf-throb { to { transform: scale(1.12) rotate(-3deg); } }
@@ -245,6 +239,24 @@
 .is-over .lf-foot { position: sticky; bottom: -6d; z-index: 2; margin-top: 7d; padding: 5d 0 6d; background: #161a4e; box-shadow: 0 -1d 0 #0f1138; }
 .kit:not(.is-tall) .is-over .dw-sheet__in { width: min(100%, 344d); } .kit:not(.is-tall) .is-over .lf-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5d; } .kit:not(.is-tall) .is-over .lf-foot > * { margin: 0; }
 .dw-level { margin: 6d 0 0; color: #cfd6ff; } .dw-level b { color: #ffd98a; font-weight: 400; } .dw-again { margin-left: 6d; padding: 2d 4d; border: 0; background: #241d49; color: #9aa4e6; font: inherit; }
+
+/* ---------- somebody offers you something ---------- */
+.lf-sheet .lf-ware { background: #fff2d2; }
+.lf-ware { display: flex; flex-direction: column; align-items: center; gap: 3d; padding: 4d 3d; color: #1c1636 !important; text-align: center; line-height: 9d; }
+.lf-ware b { font-weight: 400; line-height: 9d; } .lf-ware > span:not(.lf-card__price) { color: #4a3f63; } .lf-ware .lf-pic { margin: 5d 0 2d; }
+.lf-ware:disabled > :not(.lf-card__price) { opacity: 0.55; }
+.lf-event .lf-sheet__in, .lf-told .lf-sheet__in, .lf-wheel .lf-sheet__in { width: 100%; max-width: 230d; text-align: center; }
+.lf-event__who { display: block; margin: 0 auto 5d; } .lf-event__who .lf-pic { margin: 0 auto; }
+.lf-event .lf-event__words { margin: 0 auto 10d; max-width: 200d; color: #fff2d2; line-height: 11d; }
+.lf-event__list { display: flex; flex-direction: column; gap: 6d; padding: 0 2d; }
+.lf-offer { display: block; width: 100%; padding: 4d 6d; color: #1c1636 !important; text-align: center; line-height: 10d; transition: transform 0.16s cubic-bezier(0.2, 1.8, 0.4, 1); }
+.lf-offer b { display: block; font: 12d/14d "Dawnspire Big", monospace; } .lf-offer span { display: block; color: #8a4a2c; }
+.lf-offer:hover, .lf-offer:focus-visible { transform: translateY(-2d); } .lf-offer:disabled { opacity: 0.45; }
+.lf-event.is-took .lf-offer:not(.is-chosen) { opacity: 0.15; }
+.lf-wheel canvas { display: block; width: 112d; height: 118d; margin: 6d auto; image-rendering: pixelated; }
+.lf-wheel .lf-wheel__said { min-height: 20d; color: #fff2d2; }
+.lf-won li .lf-card { margin: 0 auto; }
+.lf-level__found { margin-top: 3d; text-align: center; color: #9aa4e6; } .lf-level__found b { color: #cfd6ff; font-weight: 400; }
 
 @media (prefers-reduced-motion: reduce) { .lf-host *, .lf-host *::before, .lf-host *::after { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; transition-duration: 0.01s !important; } }
 
