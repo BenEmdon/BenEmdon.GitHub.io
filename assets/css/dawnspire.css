@@ -10,7 +10,6 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw { position: fixed !important; inset: 0; margin: auto; display: flex; flex-direction: column; max-width: 195vh; background: #14102a; outline: none; }
 .dw-stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; background: #0b0a14; touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; }
 .dw-stage > canvas { position: absolute; left: 0; top: 0; max-width: none; }
-.dw.is-throwing .dw-stage { cursor: crosshair; }
 .dw p, .dw h1, .dw h2 { margin: 0; }
 /* Words straight on the picture: a dot of ink all the way round. */
 .dw-flash, .dw-words span, .dw-name, .dw-home, .dw-hint, .dw-version { text-shadow: calc(var(--d) * 1) 0 var(--ink), calc(var(--d) * -1) 0 var(--ink), 0 calc(var(--d) * 1) var(--ink), 0 calc(var(--d) * -1) var(--ink), calc(var(--d) * 1) calc(var(--d) * 1) var(--ink), calc(var(--d) * -1) calc(var(--d) * 1) var(--ink), calc(var(--d) * 1) calc(var(--d) * -1) var(--ink), calc(var(--d) * -1) calc(var(--d) * -1) var(--ink); }
@@ -58,7 +57,6 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-bar .lf-btn:active { padding: calc(var(--d) * 1) calc(var(--d) * 3) 0; }
 .dw-bar .lf-btn--sm { font: calc(var(--d) * 10)/calc(var(--d) * 10) "Dawnspire Small", monospace; }
 .dw-do { margin-right: auto; }
-.dw-pebble { display: inline-block; width: calc(var(--d) * 6); height: calc(var(--d) * 5); background: linear-gradient(#b4aeca, #b4aeca) calc(var(--d) * 1) 0 / calc(var(--d) * 4) calc(var(--d) * 1) no-repeat, linear-gradient(#8b84a8, #8b84a8) 0 calc(var(--d) * 1) / calc(var(--d) * 6) calc(var(--d) * 2) no-repeat, linear-gradient(#5f5880, #5f5880) 0 calc(var(--d) * 3) / calc(var(--d) * 6) calc(var(--d) * 1) no-repeat, linear-gradient(#5f5880, #5f5880) calc(var(--d) * 1) calc(var(--d) * 4) / calc(var(--d) * 4) calc(var(--d) * 1) no-repeat; }
 
 /* Somebody else has the picture. */
 .is-quiet .dw-hud, .is-quiet .dw-bar, .is-quiet .dw-toast, .is-quiet .dw-banner, .is-quiet .dw-tags { visibility: hidden; }

@@ -57,9 +57,8 @@ export async function walk(seed, { most = 400000, log = null } = {}) {
   g.fightWith = async () => { out.fights += 1; return { result: "won" }; };
   g.away = async (fn) => (/eventWith|shopWith/.test(String(fn)) ? fn() : null);
   g.roofWith = async () => { out.roof = true; return { result: "won", ending: seed.length % 2 ? "home" : "driven" }; };
-  const { swept, bitten } = g;
+  const { swept } = g;
   g.swept = function s() { if (!this.busy) out.swims += 1; return swept.call(g); };
-  g.bitten = function s(f) { out.bites += 1; return bitten.call(g, f); };
   g.begin({ who: "her", neck: "#d9594c", mode: "normal", seed });
   g.run.w.flags.bag = "candle";
 
