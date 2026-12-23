@@ -194,7 +194,7 @@ export const ENDS = {
 };
 // The new road: Lord Umber's at home in his castle, always, and the tower's somebody else's. Off until the
 // map's on it too. Then this is the only word to change.
-export const NEW_ROAD = { on: false };
+export const NEW_ROAD = { on: true };
 // While somebody isn't drawn yet, who stands in, in order. The Pond Man's still the end of the story until the
 // demon princess is there.
 const STANDINS = { desert: ["captain", "landlord"], field: ["captain", "tangle", "undertow"], halls: ["captain", "undertow", "landlord"], cellars: ["captain", "undertow", "landlord"], dawnspire: ["captain", "tangle", "landlord", "undertow"] };

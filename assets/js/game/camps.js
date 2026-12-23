@@ -43,11 +43,41 @@ const LAND = [
   ".......:.......",
   ".......:.......",
 ];
+// In the yard at the back of the castle, with the tower right over it.
+const YARD = { ...camp("halls", "The Yard", "Plum wagons in a castle yard after dark, nobody supposed to be here, and Dawnspire so close you have to lean back to see the top.", RIGHT, LAND, "plum", "blue"), look: "wick" };
 const BEACH = LAND.map((r) => `~${r.slice(1, -1).replace(/:/g, ".")}~`);
+// The road goes round the fire, and everybody's pulled up facing it.
+const ROUND = [
+  ".......:.......",
+  ".......:.......",
+  ".......:.......",
+  "......::.......",
+  "....:::........",
+  "...::..........",
+  "...:...........",
+  "...:...........",
+  "...:...........",
+  "...::..........",
+  "....:::........",
+  "......::.......",
+  ".......:.......",
+  ".......:.......",
+  ".......:.......",
+  ".......:.......",
+];
+const RING = { shop: [10, 2], keeper: [12, 4], two: [1, 1], second: [3, 3], home: [10, 11], fire: [7, 7], log: [7, 9], by: [11, 8], passing: [5, 13], tent: [1, 12], odds: [[14, 6], [0, 6]] };
+// The same the other way about, in a hole mown in the barley.
+const flip = ([x, y], w) => [15 - w - x, y];
+const MOWN = { shop: flip(RING.shop, 4), keeper: [2, 4], two: flip(RING.two, 4), second: [11, 3], home: flip(RING.home, 4), fire: flip(RING.fire, 3), log: [6, 9], by: [3, 8], passing: [9, 13], tent: flip(RING.tent, 3), odds: [[0, 6], [14, 6]] };
+const HOLE = ROUND.map((r, y) => { const q = [...r].reverse(); if (y < 2 || y > 13) for (const x of [0, 1, 2, 12, 13, 14]) if (q[x] === ".") q[x] = ","; if (y === 6 || y === 10) for (const x of [0, 14]) q[x] = ","; return q.join(""); });
+// One long row under the trees, and the fire across the road from it.
+const ROW = { shop: [1, 1], keeper: [3, 3], two: [1, 6], second: [3, 8], home: [1, 11], fire: [10, 6], log: [10, 8], by: [13, 7], passing: [9, 12], tent: [11, 12], odds: [[14, 3], [0, 9]] };
+const LANE = LAND.map((r, y) => (y === 5 ? LAND[0] : [3, 8].includes(y) ? "...:::::......." : r));
 
 export const TOWNS = {
-  desert: camp("desert", "Nearly", "Red wagons in a ring in the lee of a rock, everything flapping, and a cold fire in the middle.", RIGHT, LAND, "red", "gold"),
+  desert: camp("desert", "Nearly", "Red wagons in a ring in the lee of a rock, everything flapping, and a cold fire in the middle.", RING, ROUND, "red", "gold"),
   seaside: camp("seaside", "Low Damp", "Blue wagons pulled up on the dry sand with their wheels chocked, washing out, the sea on both sides.", LEFT, BEACH, "blue", "red"),
-  forest: camp("forest", "Underbough", "Green wagons under enormous firs, curtains drawn, everybody talking in a whisper.", RIGHT, LAND, "green", "plum"),
-  field: camp("field", "Last Orders", "Gold wagons in a mown ring in the barley, one of them with a bar.", LEFT, LAND, "gold", "blue"),
+  forest: camp("forest", "Underbough", "Green wagons under enormous firs, curtains drawn, everybody talking in a whisper.", ROW, LANE, "green", "plum"),
+  halls: YARD, cellars: YARD,
+  field: camp("field", "Last Orders", "Gold wagons in a mown ring in the barley, one of them with a bar.", MOWN, HOLE, "gold", "blue"),
 };

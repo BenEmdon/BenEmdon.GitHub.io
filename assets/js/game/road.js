@@ -10,10 +10,10 @@
 
 import { mulberry32, hash } from "./pixels.js?v=k3";
 import * as R from "./rooms.js?v=k3";
-import { tidy, bare, OX, OY } from "./castle.js?v=k3";
+import { tidy, bare, dress, OX, OY } from "./castle.js?v=k3";
 import { shape } from "./shape.js?v=k3";
-import { party, FIGHTS, TORCH_AT } from "./run.js?v=k3";
-import { FOES } from "./foes.js?v=k3";
+import { party, FIGHTS, TORCH_AT, LAST } from "./run.js?v=k3";
+import { FOES, lastOne } from "./foes.js?v=k3";
 import { CAMPS, PASSING, ODDITIES, EVENTS } from "./events.js?v=k3";
 import { only } from "./later.js?v=k3";
 import { footing, settle } from "./footing.js?v=k3";
@@ -36,26 +36,37 @@ function plainer(spec) {
 }
 
 export const PLACES = {
-  wick: { name: "Wick", line: "Home. Everybody's up." },
+  wick: { name: "Home", line: "" },
   desert: { name: "The Long Sand", line: "It looked shorter on the map." },
   seaside: { name: "The Seaside", line: "Bracing. Everybody says so." },
   forest: { name: "The Muttering Wood", line: "It's only talking about you." },
   field: { name: "The Big Field", line: "You can see the castle from here. It can see you." },
-  halls: { name: "The Halls", line: "Somebody's still up. Several somebodies." },
-  cellars: { name: "The Cellars", line: "Where the water goes." },
+  halls: { name: "Lord Umber's Castle", line: "Somebody's still up. Several somebodies." },
+  cellars: { name: "Under Lord Umber's Castle", line: "Where the water goes." },
   dawnspire: { name: "Dawnspire", line: "All the way up." },
+  homeward: { name: "The Way Home", line: "The hard part's done. Everybody says so." },
 };
 const HOURS = [null, "day", "sunset", "night", "deep", "dawn"];
 export const HOUR_WORD = { day: "afternoon", sunset: "sunset", night: "night", deep: "midnight", dawn: "nearly dawn" };
 
 export const ODD = {
-  rain: { name: "It's raining", line: "Nobody can hear a thing." },
   market: { name: "Market day", line: "Every town's got one more thing to sell." },
   goose: { name: "The goose is out", line: "Nobody's saying whose goose." },
   washing: { name: "Washing day", line: "Sheets on every line. You could hide behind those." },
-  fog: { name: "Fog", line: "You can't see them. They can't see you." },
   asleep: { name: "Everybody's tired", line: "Half of them have nodded off. Shh." },
 };
+
+// What the sky's doing in each place. The seed deals one, and never the same
+// twice running. What each does in a fight is fight.js's.
+export const SKIES = {
+  desert: { sun: 5, wind: 4 }, seaside: { rain: 4, "": 3, wind: 2, fog: 1 }, forest: { fog: 4, rain: 4, "": 3, snow: 1 }, field: { rain: 3, wind: 3, "": 3, sun: 2, snow: 1 },
+};
+export const SKY = { rain: "It's raining. Nobody can hear a thing.", fog: "Fog. You can't see them. They can't see you.", wind: "Windy. When it blows, nobody can see.", snow: "It's snowing. Everybody's cold, them too.", sun: "Not a cloud. Hot." };
+// The end of the road, one step after another. Change the order here and nowhere else.
+//   top    whoever's at the top, then Becalyn, and the lamp
+//   road   the way back, with her behind you
+//   her    the last fight, and the way it ends
+export const ENDING = ["top", "road", "her"];
 
 const NAMES = {
   dunes: ["The First Dune", "The Dune You've Seen Before", "The Bones of Something", "The Old Riverbed", "The Standing Stones"],
@@ -73,7 +84,7 @@ const NAMES = {
   beam: ["The Stubble", "Haystack Row", "The Scarecrow", "The Long Wall", "Two Carts"],
   barley: ["In the Barley", "The Crooked Path", "The Ring", "The Gate With No Fence", "Something Rustling"],
   candles: ["The Long Hall", "The Library", "The Small Dog Gallery", "Dinner for Forty", "The Blue Room"],
-  great: ["The Fountain Hall", "The Two Stairs", "The Warm Hall", "The Indoor Garden", "Four Hundred Coats"],
+  great: ["The Long Hall", "The Two Stairs", "The Warm Hall", "The Indoor Garden", "Four Hundred Coats"],
   party: ["The Ballroom", "The Birthday", "Under the Long Table", "The Last Dance", "The Cloakroom"],
   lamps: ["Three Cold Lamps", "Barrels: Do Not", "The Crossroads", "Somebody Lives Here", "The Old Drain"],
   levers: ["The Wheel Room", "Green Water", "The Slow Stream", "The Long Drop", "The Knitted Lever"],
@@ -91,27 +102,38 @@ export function plan(run) {
   const legs = run.road.steps.filter((o) => o.step > 0 && built(o.area)).map((o) => ({
     area: o.area, step: o.step, hour: HOURS[o.step], boss: o.boss, way: stream(seed, `rooms/way/${o.area}`).pick(Object.keys(R.ROOMS[o.area])),
   }));
-  const rows = [[{ type: "home", area: "wick", way: "wick", name: "Wick", hour: "day", step: 0 }]];
+  const rows = [[{ type: "home", area: "wick", way: "wick", name: "The Great Hall", hour: "day", step: 0 }], [{ type: "garden", area: "wick", way: "garden", name: "The Castle Garden", hour: "day", step: 0 }]];
   if (SIMPLE) {
     // Each place is a short road forward: a room or two, the town, another
     // room, and whoever's at the end. One door on, always at the top.
-    legs.forEach((leg) => {
+    let sky = null;
+    legs.forEach((leg, chapter) => {
       const r = stream(seed, `rooms/${leg.area}`);
-      const at = (more) => ({ area: leg.area, way: leg.way, hour: leg.hour, step: leg.step, ...more });
+      const skies = Object.entries(SKIES[leg.area] || { "": 1 }).filter(([k], _, all) => all.length < 2 || k !== sky);
+      let left = stream(seed, `sky/${leg.area}`)() * skies.reduce((n, [, m]) => n + m, 0);
+      leg.weather = (skies.find(([, m]) => (left -= m) < 0) || skies[0])[0];
+      sky = leg.weather;
+      const at = (more) => ({ area: leg.area, way: leg.way, hour: leg.hour, step: leg.step, chapter: chapter + 1, weather: OUT.has(leg.area) ? leg.weather : "", ...more });
       // A different sort of room each time, as far as there are different sorts.
       const sorts = r.shuffle(only("way", WAYS[leg.area], run.level).map((way) => ({ way, left: r.shuffle(R.ROOMS[leg.area][way].map((_, n) => n)), names: r.shuffle(NAMES[way].slice()) })));
       const danger = (n, more = {}) => { const s = sorts[n % sorts.length]; const map = s.left.shift(); s.left.push(map); return at({ type: "danger", way: s.way, map, flip: r() < 0.5, name: s.names[n % s.names.length], ...more }); };
-      const town = R.TOWNS[leg.area];
-      const n = FIGHTS[leg.step];
-      for (let i = 0; i < n; i += 1) {
-        rows.push([danger(i, i ? {} : { first: true })]);
-        if (town && i === Math.max(0, n - 2)) rows.push([at({ type: "town", name: town.name })]);
-      }
-      if (!town && R.QUIET[leg.area]) rows.push([at({ type: "quiet", name: QUIET_NAME[leg.area] })]);
+      // The road, then the temple, then whoever's in the innermost room of it, then a camp.
+      const temple = R.TEMPLES[leg.area];
+      const n = FIGHTS[leg.step] - (temple ? 1 : 0);
+      for (let i = 0; i < n; i += 1) rows.push([danger(i, i ? {} : { first: true })]);
       if (leg.step === TORCH_AT) rows.push([at({ type: "cave", name: "The Blue Cave", from: WAY_IN[leg.area] })]);
-      rows.push([at({ type: "lair", boss: leg.boss, name: FOES[leg.boss].name })]);
+      const look = OUT.has(leg.area) ? `temple-${leg.area}` : leg.area === "dawnspire" ? "spire" : "halls";
+      if (temple) { const map = r.int(temple.length); rows.push([at({ type: "danger", temple: true, way: "temple", map, flip: r() < 0.5, look, name: R.TEMPLE_NAMES[leg.area][map], weather: "", ...(FIRES[leg.step] ? { fires: FIRES[leg.step] } : {}) })]); }
+      rows.push([at({ type: "lair", boss: leg.boss, look, name: FOES[leg.boss].name, weather: leg.boss === "landlord" ? leg.weather : "", ...(leg.step === LAST ? { ending: ENDING[0] } : {}) })]);
+      if (leg.step < LAST && R.TOWNS[leg.area]) rows.push([at({ type: "town", name: R.TOWNS[leg.area].name })]);
       leg.ways = sorts.slice(0, n).map((o) => o.way);
     });
+    // The way home.
+    const last = legs[legs.length - 1];
+    if (last && last.step === LAST) for (const what of ENDING.slice(1)) {
+      const at = { area: "homeward", way: "homeward", step: LAST, chapter: legs.length + 1, hour: "night", weather: "", ending: what };
+      rows.push([what === "road" ? { ...at, type: "homeward", first: true, name: "The Way Home" } : { ...at, type: "lair", boss: lastOne(), name: "The Bare Hill" }]);
+    }
   } else legs.forEach((leg) => {
     const r = stream(seed, `rooms/${leg.area}`);
     const pool = r.shuffle(R.ROOMS[leg.area][leg.way].map((_, n) => n));
@@ -137,33 +159,39 @@ export function plan(run) {
   const eerie = stream(seed, "spooky");
   for (const o of rows.flat()) {
     const toss = eerie() < 0.5;
-    o.spooky = o.type === "cave" || (o.type === "lair" && o.boss !== "landlord") || o.area === "cellars" || (o.area === "dawnspire" && o.type !== "quiet") || (o.type === "danger" && (["brambles", "candles"].includes(o.way) || (toss && ["arches", "treetops", "barley", "lamps"].includes(o.way))));
-    o.hour = o.type === "home" || (o.type === "danger" && o.way === "great") ? "day" : o.type === "town" ? "sunset" : OUT.has(o.area) ? (o.spooky ? "night" : o.step >= 3 ? "sunset" : "day") : o.hour;
+    o.spooky = !o.temple && !String(o.look).startsWith("temple") && (["cave", "homeward"].includes(o.type) || o.ending === "her" || (o.type === "lair" && o.boss !== "landlord") || (o.area === "cellars" && o.type !== "town") || (o.area === "dawnspire") || (o.type === "danger" && (["brambles", "candles"].includes(o.way) || (toss && ["arches", "treetops", "barley", "lamps"].includes(o.way)))));
+    o.hour = o.type === "home" || (o.type === "danger" && ["great", "temple"].includes(o.way)) || String(o.look).startsWith("temple") ? "day" : o.area === "homeward" ? "night" : o.type === "town" ? (o.step >= 4 ? "night" : "sunset") : OUT.has(o.area) ? (o.spooky ? "night" : o.weather === "sun" ? "day" : o.step >= 3 ? "sunset" : "day") : o.hour;
   }
   // A well by the road, in most places you're out of doors, and somewhere at the bottom of it.
   const s = stream(seed, "wells");
   const down = s.shuffle(Object.keys(R.WELLS));
   legs.filter((leg) => OUT.has(leg.area)).forEach((leg, i) => {
-    const spots = s.shuffle(rows.flat().filter((o) => o.area === leg.area && o.type === "danger" && !NO_WELL.has(o.way)));
+    const spots = s.shuffle(rows.flat().filter((o) => o.area === leg.area && o.type === "danger" && !o.temple && !NO_WELL.has(o.way)));
     if (spots[0] && (i === 0 || s() < 0.7)) spots[0].well = down[i % down.length];
   });
+  // Somebody holy, on about one road in three, once you've had time to need her.
+  const h = stream(seed, "holy");
+  if (h() < 0.36) { const o = h.pick(rows.flat().filter((q) => q.type === "danger" && !q.temple && q.step >= 2 && q.step <= 4)); if (o) o.holy = true; }
   // One way round in each place, off to one side of the road.
   const b = stream(seed, "byways");
   const kinds = b.shuffle(R.BYWAYS.map((_, n) => n));
   legs.forEach((leg, i) => {
     if (leg.step > 4) return;
-    const at = b.shuffle(rows.flat().filter((o) => o.area === leg.area && o.type === "danger" && !o.well && !NO_BYWAY.has(o.way)))[0];
+    const at = b.shuffle(rows.flat().filter((o) => o.area === leg.area && o.type === "danger" && !o.temple && !o.well && !NO_BYWAY.has(o.way)))[0];
     if (at) { at.byway = kinds[i % kinds.length]; at.side = b() < 0.5 ? "l" : "r"; }
   });
   // And something odd by the road: one in each place, now and then two.
   const o = stream(seed, "odd/where");
   const deal = o.shuffle(ODDITIES.slice());
   legs.forEach((leg) => {
-    const rooms = o.shuffle(rows.flat().filter((q) => q.area === leg.area && q.type === "danger"));
+    const rooms = o.shuffle(rows.flat().filter((q) => q.area === leg.area && q.type === "danger" && !q.temple));
     for (const q of rooms.slice(0, o() < 0.4 ? 2 : 1)) { const n = deal.findIndex((id) => !EVENTS[id].in || EVENTS[id].in.includes(leg.area)); if (n >= 0) [q.odd] = deal.splice(n, 1); }
   });
   return { rows, legs, odd: stream(seed, "rooms/odd").pick(only("odd", Object.keys(ODD), run.level)) };
 }
+
+// Once you've got the torch, some temples want their fires lit before the door opens. One idea each.
+const FIRES = { 3: "dark", 4: "order" };
 
 // Where going round the side would skip the whole point.
 const NO_WELL = new Set(["brambles", "chimes", "river", "water", "treetops"]);
@@ -201,11 +229,11 @@ const TALL = new Set(["hearth", "throne", "fountain", "statue", "armour", ...["r
 const FLAT = new Set(["banner", "banner-blue", "plate", "window", "steps", "paperbird"]);
 const LINKS = "jklmn";
 const SPOOKED = new Set(["forest", "field"]);
-const OUT = new Set(["wick", "desert", "seaside", "forest", "field"]);
+export const OUT = new Set(["wick", "desert", "seaside", "forest", "field"]);
 export const SPOILS = { cards: { icon: "deck" }, coins: { icon: "coin" }, heart: { icon: "heart" }, anvil: { icon: "hammer" }, keep: { icon: "gift" } };
 
 // One floor, from letters to a place things can stand in.
-function* floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id, bend, spooky = false }) {
+export function* floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id, bend, spooky = false, weather = "" }) {
   const danger = !!NAMES[way] && !(spec.people || []).length;
   // Out of doors, the ruler comes out of it first.
   if (bend && !spec.dark && OUT.has(spec.look || look) && !(danger && way === "chimes" && spec.map[0].length === 15)) spec = shape(spec, bend, { exits: exits.length || 1, road: (spec.look || look) !== "seaside", shift: danger, tidy: danger && !["arches", "shore", "treetops", "barley", "chimes"].includes(way), area: spooky && SPOOKED.has(spec.look || look) ? `spooky-${spec.look || look}` : spec.look || look, dense: way === "beam", most: way === "cliffs" ? 2 : undefined, ...(spec.shape || {}) });
@@ -225,7 +253,7 @@ function* floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id
   const mid = (w - 1) >> 1;
   const p = {
     id, look: spec.look || look, area, way, hour, spooky: spooky && !["town", "inside"].includes(spec.look), mood: spec.mood || "", name: spec.name, w, h, t, start: [mid, h - 2], stamp: 0, tick: 0,
-    dark: !!spec.dark, under: !!spec.dark, wet: !!spec.wet, grown: [], glim: false, beam: null, torchAt: null, foes: [], things: [], people: [], exits: [], links: {}, boats: [], as: {}, gone: [], smashed: [], lever: 0, lamps: 0, opened: false, steps: 0, marks: {}, sun: null, eye: null, tide: null, gust: null,
+    weather: OUT.has(spec.look || look) && !spec.dark ? weather : "", dark: !!spec.dark, under: !!spec.dark, wet: !!spec.wet, grown: [], glim: false, beam: null, torchAt: null, foes: [], things: [], people: [], exits: [], links: {}, boats: [], as: {}, gone: [], smashed: [], lever: 0, lamps: 0, opened: false, steps: 0, marks: {}, sun: null, eye: null, tide: null, gust: null,
   };
   for (const [name, x, y, bw, bh, more] of (spec.put || []).map((o) => [o.name, o.x, o.y, o.w, o.h, o])) {
     const o = { ...more, name, x: X(x, bw), y: y + OY, w: bw, h: bh };
@@ -254,7 +282,7 @@ function* floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id
   if (p.sand) p.links[p.sand[1]].shut = true;
   (spec.boats || []).forEach(([x, y, go, bw = 2]) => p.boats.push({ x: X(x, bw), y: y + OY, w: bw, go: flip ? [...go].map((c) => turn[c] || c).join("") : go, at: 0, wait: rng ? rng.int(30) : 0, fx: 0, fy: 0, move: 0, ...(way === "river" ? { pace: 19 } : {}) }));
   if (t.some((r) => r.includes("S"))) { p.tide = tideOf(p); p.tide.surf = way === "shore"; }
-  if (area === "desert" && !p.under && p.look !== "inside") p.gust = { clock: 200 + (rng ? rng.int(200) : 0), state: "still" };
+  if (weather === "wind" && OUT.has(p.look) && !p.under && danger) p.gust = { clock: 200 + (rng ? rng.int(200) : 0), state: "still" };
   if (way === "beam" && !p.under && spec.map[0].length > 13) p.beam = { x: 0, dir: 1, clock: 0, wait: 120 };
   if (spec.cart) { const c = spec.cart; p.cart = { x: X(c.x, 2), y: c.y + OY, go: c.go, tea: c.tea, at: 0, state: "ready", move: 0, clock: 0 }; p.cart.fx = p.cart.x; p.cart.fy = p.cart.y; }
   if (way === "candles" || way === "shadows") p.glim = p.things.some((o) => o.name === "candle");
@@ -311,6 +339,13 @@ function campOf(seed, stop, level) {
 // What a crate, a barrel or a pot has in it.
 const HOLDERS = { desert: ["pot"], seaside: ["barrel", "crate"], forest: ["crate", "barrel"], field: ["crate", "pot"], halls: ["pot"], cellars: ["barrel", "crate"], dawnspire: ["pot"] };
 
+// A temple room: the same map, with or without fires to light, and now and then in the dark.
+function templeOf(stop) {
+  const spec = R.TEMPLES[stop.area][stop.map];
+  const map = stop.fires ? spec.map : spec.map.map((q) => q.replace(/T/g, "."));
+  return { ...spec, look: spec.look || stop.look, map, dark: stop.fires === "dark" };
+}
+
 // Everything about one stop: its floors, and who's on them.
 // All at once if it's wanted now. roomSlowly hands it over in small pieces,
 // so the next room can be got ready while somebody's walking about in this one.
@@ -319,34 +354,22 @@ export function* roomSlowly(run, road, stop) {
   const { seed } = run;
   const rng = stream(seed, `rooms/one/${stop.id}`);
   const next = following(road, stop);
-  const base = { look: stop.area, area: stop.area, hour: stop.hour, way: stop.way, rng, id: stop.id, spooky: !!stop.spooky };
-  const bend = ["danger", "home", "town", "quiet", "lair"].includes(stop.type) ? stream(seed, `shape/${stop.id}`) : null;
+  const base = { look: stop.look || (stop.area === "homeward" ? "field" : stop.area), weather: stop.weather || "", area: stop.area, hour: stop.hour, way: stop.way, rng, id: stop.id, spooky: !!stop.spooky };
+  const bend = ["danger", "town", "quiet", "lair", "homeward", "garden"].includes(stop.type) ? stream(seed, `shape/${stop.id}`) : null;
   const spec = {
-    home: () => R.WICK, danger: () => { const m = R.ROOMS[stop.area][stop.way]; return plainer((stop.top !== undefined && tall(m[stop.map], m[stop.top])) || m[stop.map]); }, town: () => campOf(seed, stop, run.level), quiet: () => R.QUIET[stop.area],
+    home: () => R.HALL, garden: () => R.GARDEN, homeward: () => R.HOMEWARD, danger: () => { if (stop.temple) return templeOf(stop); const m = R.ROOMS[stop.area][stop.way]; return plainer((stop.top !== undefined && tall(m[stop.map], m[stop.top])) || m[stop.map]); }, town: () => campOf(seed, stop, run.level), quiet: () => R.QUIET[stop.area],
     cave: () => R.CAVE, lair: () => R.LAIRS[stop.boss] || R.LAIRS.any,
   }[stop.type]();
   const floors = { main: yield* floor(spec, { ...base, bend, flip: !!stop.flip, exits: next.length ? next : [{ end: true, type: "end", name: "The sun's gone down" }] }) };
   const main = floors.main;
   for (const [name, f] of Object.entries(spec.floors || {})) floors[name] = yield* floor(f, { ...base, flip: !!stop.flip });
-  if (stop.type === "home") {
-    floors.house = yield* floor(R.HOME, { ...base });
-    main.start = [main.X(4), 30 + OY];
-    link(main, "a", main.X(4), 29 + OY, "door", "house");
-    floors.house.links.a = { x: floors.house.start[0], y: floors.house.h - 2, name: "door", to: "main", shut: false };
-    floors.house.t[floors.house.h - 2][floors.house.start[0]] = "L";
-    floors.house.start = [floors.house.X(4), 1 + OY];
-    // And everywhere else with a door on it.
-    let k = 0;
-    for (const [name, spec2] of Object.entries(R.INSIDES)) {
-      const f = floors[name] = yield* floor(spec2, { ...base, look: spec2.look, way: null });
-      const key = "bcdefg"[k]; k += 1;
-      link(main, key, main.X(spec2.at[0]), spec2.at[1] + OY, "door", name);
-      f.links[key] = { x: f.start[0], y: f.h - 2, name: "door", to: "main", shut: false };
-      f.t[f.h - 2][f.start[0]] = "L";
-      f.start = [f.start[0], f.h - 3];
-    }
+  // Its fires, and a door that's waiting for them.
+  if (stop.fires && main.lamps) {
+    main.exits.forEach((e) => { e.shut = true; });
+    main.gated = true;
+    if (stop.fires === "order") { const all = main.things.filter((o) => o.name === "torch-stand").sort((a, b) => a.x - b.x || a.y - b.y); const n = stream(seed, `fires/${stop.id}`).shuffle(all.map((_, k) => k)); all.forEach((o, k) => { o.nth = n.indexOf(k); }); main.order = n; }
   }
-  for (const f of Object.values(floors)) { tidy(f); f.type = stop.type; f.road = stop.type === "home" ? null : road.odd; }
+  for (const f of Object.values(floors)) { tidy(f); f.type = stop.type; f.road = stop.type === "home" ? null : road.odd; f.temple = !!stop.temple; f.chapter = stop.chapter; }
   if (stop.type === "cave") main.from = stop.from;
   // The same letter on another floor is the other end of it.
   const all = Object.entries(floors);
@@ -359,12 +382,13 @@ export function* roomSlowly(run, road, stop) {
     if (stop.byway !== undefined) yield* goRound(floors, stop, stream(seed, `byways/${stop.id}`), run, base);
   }
   if (stop.type === "cave") { const [a, b] = main.marks[3]; foe(main, a[0], a[1], party(rng, run.road, stop.step).slice(0, 1), "cards", { sight: 3 }).round = roundOf(main, [a, b]); }
-  if (stop.type === "lair") { const [x, y] = main.marks.B[0]; foe(main, x, y, [stop.boss], "boss", { boss: true, sight: 2, all: true }); main.exits.forEach((e) => { e.shut = true; }); main.start = [main.start[0], main.start[1]]; }
+  if (stop.type === "lair") { const [x, y] = main.marks.B[0]; foe(main, x, y, [stop.boss], "boss", { boss: true, sight: 2, all: true, ...(stop.ending === "her" ? { seems: "becalyn" } : {}) }); main.exits.forEach((e) => { e.shut = true; }); main.start = [main.start[0], main.start[1]]; }
   if (road.odd === "asleep") for (const f of Object.values(floors)) f.foes.forEach((o, i) => { if (!o.boss && o.state === "round" && (i + stop.row) % 2 === 0 && !inTheWay(f, o)) { o.state = "asleep"; } });
   if (stop.type === "danger" && road.odd === "washing") sheets(main, rng);
   if (stop.type === "danger" && road.odd === "goose" && !main.animals) { const at = spotFor(main, rng, 1, 1); if (at) main.animals = [{ who: "goose", x: at[0], y: at[1], fx: at[0], fy: at[1], go: 0, dir: "d", wait: 40 }]; }
   // Something odd, lying about. It wasn't there yesterday.
   if (stop.odd) { const at = sideOf(main, stream(seed, `odd/${stop.id}`)); if (at) { main.things.push({ name: "odd", id: stop.odd, pic: EVENTS[stop.odd].pic, x: at[0], y: at[1], w: 1, h: 1 }); main.t[at[1]][at[0]] = "X"; } }
+  if (stop.holy) { const at = sideOf(main, stream(seed, `holy/${stop.id}`)); if (at) main.people.push({ who: "lampsister", x: at[0], y: at[1], dir: "d", rest: "d" }); }
   // Now and then, one thing to break open: HP, money, or once in a while a card or an item.
   if (stop.type === "danger") {
     const r = stream(seed, `finds/${stop.id}`);
@@ -373,7 +397,7 @@ export function* roomSlowly(run, road, stop) {
   // Whatever the seed did, there's a way through. Anybody asleep across it
   // is woken up, and the goose stays at home.
   if (!through(main)) { for (const f of main.foes) if (f.state === "asleep") f.state = "round"; main.animals = main.type === "danger" ? undefined : main.animals; }
-  for (const f of Object.values(floors)) { tidy(f); bare(f); }
+  for (const f of Object.values(floors)) { tidy(f); bare(f); dress(f); }
   return { stop, floors, at: "main" };
 }
 
@@ -469,7 +493,7 @@ function people(p, rng, run, stop, under = false) {
     const spots = p.marks[k];
     // The very first room only wants two of them about.
     if (n >= most) continue;
-    const f = foe(p, spots[0][0], spots[0][1], party(rng, run.road, stop.step), spoils[n % spoils.length], { wait: 20 + rng.int(40) });
+    const f = foe(p, spots[0][0], spots[0][1], party(rng, run.road, stop.step, { temple: !!stop.temple }), spoils[n % spoils.length], { wait: 20 + rng.int(40) });
     n += 1;
     f.round = roundOf(p, spots);
     f.dir = (f.round[0] || "d").toLowerCase().replace(".", "d");

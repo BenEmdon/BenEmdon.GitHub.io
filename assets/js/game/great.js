@@ -12,7 +12,7 @@ const P = (name, x, y, w = 1, h = 1, more = {}) => ({ name, x, y, w, h, ...more 
 const flat = { flat: true };
 
 export const GREAT = [
-  { mood: "Two floors of a hall with a fountain running in the bottom one and nobody awake to hear it.", map: [
+  { mood: "Two floors of a long hall, knights down both sides, and nobody awake but the ones who are.", map: [
     ".......:.......",
     ".......:.......",
     ".......:.......",
@@ -24,17 +24,17 @@ export const GREAT = [
     "KKKKK.....KKKKK".replace(/\./g, "I"),
     ".......:.......",
     ".......:.......",
-    ".i...........i.",
-    "...............",
-    "...............",
-    "...............",
+    ".i.....:.....i.",
+    ".......:.......",
+    ".......:.......",
+    ".......:.......",
     "4.............4",
     "...............",
     ".,...........,.",
     "...............",
     ".......:.......",
     ".......:.......",
-  ], put: [P("fountain", 5, 12, 4, 2), P("banner", 3, 0, 1, 1, flat), P("banner", 11, 0, 1, 1, flat), P("armour", 0, 9), P("armour", 14, 9), P("statue", 0, 18, 2, 1), P("statue", 13, 18, 2, 1)] },
+  ], put: [P("banner", 3, 0, 1, 1, flat), P("banner", 11, 0, 1, 1, flat), P("statue", 0, 18, 2, 1), P("statue", 13, 18, 2, 1)] },
   { mood: "Two staircases up to one gallery, and a long line of armour that may or may not be empty.", map: [
     ".......:.......",
     ".......:.......",
@@ -57,8 +57,8 @@ export const GREAT = [
     "5.............5",
     ".......:.......",
     ".......:.......",
-  ], put: [P("statue", 6, 9, 2, 1), P("armour", 0, 1), P("armour", 14, 1), P("armour", 0, 12), P("armour", 14, 12), P("armour", 0, 17), P("armour", 14, 17), P("banner-blue", 4, 0, 1, 1, flat), P("banner-blue", 10, 0, 1, 1, flat)] },
-  { mood: "A hall for getting warm in. Two fires, one long table, and a stair at the end of it.", map: [
+  ], put: [P("banner", 3, 0, 1, 1, flat), P("banner", 11, 0, 1, 1, flat)] },
+  { mood: "A dining hall with the candles out. Four short tables, a red carpet, and a stair at the end of it.", map: [
     ".......:.......",
     ".......:.......",
     ".......:.......",
@@ -81,7 +81,7 @@ export const GREAT = [
     "5.............5",
     ".......:.......",
     ".......:.......",
-  ], put: [P("hearth", 1, 0, 3, 1), P("hearth", 11, 0, 3, 1), P("chest", 14, 3), P("urn", 0, 9), P("urn", 14, 9)] },
+  ], put: [P("banner", 2, 0, 1, 1, flat), P("banner", 12, 0, 1, 1, flat), P("chest", 14, 3), P("urn", 0, 9), P("urn", 14, 9)] },
   { mood: "A garden somebody's put indoors: two long pools, a path between them, and a stair going up out of it.", map: [
     ".......:.......",
     ".......:.......",

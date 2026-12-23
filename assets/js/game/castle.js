@@ -10,6 +10,8 @@
 export const T = 16;
 export const OX = 1; // where a map starts inside its border
 export const OY = 2;
+// Looks that are one big room with a back wall, drawn by indoors.js.
+export const INSIDE = new Set(["halls", "dawnspire", "spire", "palace", "temple-forest", "temple-desert", "temple-seaside", "temple-field"]);
 export const FACE = { u: [0, -1], r: [1, 0], d: [0, 1], l: [-1, 0] };
 export const TURN = { u: "l", l: "d", d: "r", r: "u" };
 
@@ -53,7 +55,7 @@ export const linkAt = (p, x, y) => Object.values(p.links).find((l) => l.x === x 
 export const lurkAt = (p, x, y) => p.foes.find((f) => !f.gone && f.state === "lurk" && f.x === x && f.y === y);
 export const foeAt = (p, x, y) => p.foes.find((f) => !f.gone && f.state !== "lurk" && !f.watcher && ((f.x === x && f.y === y) || (f.go > 0 && f.fx === x && f.fy === y)));
 export const thingAt = (p, x, y) => p.things.find((o) => !o.off && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
-export const personAt = (p, x, y) => p.people.find((o) => !o.off && o.x === x && o.y === y);
+export const personAt = (p, x, y) => p.people.find((o) => !o.off && !o.follow && o.x === x && o.y === y);
 export const beastAt = (p, x, y) => (p.animals || []).find((o) => !o.off && ((o.x === x && o.y === y) || (o.go > 0 && o.fx === x && o.fy === y)));
 export const exitAt = (p, x, y) => p.exits.find((d) => x >= d.x && x < d.x + (d.w || 1) && d.y === y);
 export const windy = (p) => !!p.gust && p.gust.state === "blow";
@@ -138,7 +140,7 @@ export function route(p, from, to, { avoid = null, near = false, foes = true, la
   const beasts = new Set();
   if (foes) {
     for (const f of p.foes) if (!f.gone && f.state !== "lurk" && !f.watcher) { taken.add(f.y * W + f.x); if (f.go > 0) taken.add(f.fy * W + f.fx); }
-    for (const o of p.people) if (!o.off) taken.add(o.y * W + o.x);
+    for (const o of p.people) if (!o.off && !o.follow) taken.add(o.y * W + o.x);
     for (const o of p.animals || []) if (!o.off) { beasts.add(o.y * W + o.x); if (o.go > 0) beasts.add(o.fy * W + o.fx); }
   }
   cost[first] = 0;
@@ -387,7 +389,7 @@ export function kinds(p, flood = false) {
     if (c === "w") return flood ? "water" : p.tide && p.tide.surf && (p.tide.far.get(y * p.w + x) || 0) > 1 ? "floor" : "wet";
     if (c === "I" && ["treetops", "arches"].includes(p.way)) return "floor";
     if (c === "%") return p.gone.includes(y * p.w + x) ? "hole" : "floor";
-    if (c === "#" && (p.under || ["halls", "cellars", "dawnspire", "inside"].includes(p.look))) return "wall";
+    if (c === "#" && (p.under || INSIDE.has(p.look) && p.look !== "spire" || p.look === "cellars" || p.look === "inside")) return "wall";
     return KINDS[c] || "floor";
   }));
 }
@@ -395,7 +397,7 @@ export function kinds(p, flood = false) {
 // Indoors, what isn't doing anything goes: stubs of wall in the corners, ferns
 // in the middle of the carpet, windows stood on the floor.
 export function tidy(p) {
-  if (!["halls", "dawnspire", "spire"].includes(p.look) || p.tidied) return p;
+  if (!INSIDE.has(p.look) || p.tidied) return p;
   p.tidied = true;
   const seen = new Set(), inside = (x, y) => x > 0 && x < p.w - 1 && y > 1 && y < p.h - 1 && p.t[y][x] === "#";
   for (let y = 2; y < p.h - 1; y += 1) for (let x = 1; x < p.w - 1; x += 1) {
@@ -407,7 +409,7 @@ export function tidy(p) {
     for (const [a, b] of lump) p.t[b][a] = ".";
     // Not if it leaves a gap only one square wide.
     const open = (i, j) => p.t[j] && !["#", "o", "X", undefined].includes(p.t[j][i]);
-    if (lump.some(([a, b]) => ![[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([i, j]) => open(a + i, b + j) && open(a + i + 1, b + j) && open(a + i, b + j + 1) && open(a + i + 1, b + j + 1)))) for (const [a, b] of lump) { p.t[b][a] = "o"; (p.as = p.as || {})[b * p.w + a] = "bookcase"; } // then it's shelves
+    if (!/^(temple|palace)/.test(p.look) && !["great", "temple"].includes(p.way) && lump.some(([a, b]) => ![[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([i, j]) => open(a + i, b + j) && open(a + i + 1, b + j) && open(a + i, b + j + 1) && open(a + i + 1, b + j + 1)))) for (const [a, b] of lump) { p.t[b][a] = "o"; (p.as = p.as || {})[b * p.w + a] = "bookcase"; } // then it's shelves
   }
   const c = p.start && p.start[0];
   p.t.forEach((r, y) => r.forEach((k, x) => { if (k === "," && (x === c || p.exits.some((e) => x >= e.x && x < e.x + (e.w || 1) && y < 4))) r[x] = "."; }));
@@ -419,7 +421,27 @@ export function tidy(p) {
   }
   return p;
 }
+// Down both sides of a hall, turn and turn about: a tall window, a knight.
+// A row counts if there's nothing on it at either side.
+export function dress(p) {
+  if (!INSIDE.has(p.look) || p.panes) return p;
+  const temple = p.look.startsWith("temple");
+  const free = (y) => y > 2 && y < p.h - 1 && [1, p.w - 2].every((x) => ".:,".includes(p.t[y][x]) && ".:,".includes(p.t[y][x === 1 ? 2 : x - 1]) && !p.foes.some((f) => f.home[0] === x && Math.abs(f.home[1] - y) < 1))
+    && !p.things.some((o) => (o.x <= 1 || o.x + (o.w || 1) >= p.w - 1) && y >= o.y - 1 && y <= o.y + (o.h || 1) + 1) && !Object.values(p.links).some((l) => Math.abs(l.y - y) < 3) && !p.people.some((o) => (o.x <= 1 || o.x >= p.w - 2) && Math.abs(o.y - y) < 2);
+  // Never where it'd leave you one square to squeeze by, or stand on somebody.
+  const roomy = (y) => [1, p.w - 2].every((x) => { const d = x === 1 ? 1 : -1; for (let j = -2; j <= 2; j += 1) for (let i = 0; i < 4; i += 1) if ((i || Math.abs(j) < 2) && !".:,DKI".includes((p.t[y + j] || [])[x + i * d] || "K")) return false; return !p.foes.some((f) => Math.abs(f.home[0] - x) < 3 && Math.abs(f.home[1] - y) < 4); });
+  p.panes = [];
+  let last = 0, pane = true;
+  for (let y = 3; y < p.h - 1; y += 1) {
+    if (y - last < 3 || !free(y)) continue;
+    if (pane) p.panes.push(y);
+    else if (!temple && roomy(y)) { for (const x of [1, p.w - 2]) { p.things.push({ name: "armour", x, y, w: 1, h: 1 }); p.t[y][x] = "X"; } } else continue;
+    pane = !pane || temple;
+    last = y;
+  }
+  return p;
+}
 // Ferns are for hiding in, so where there's nobody to hide from they go too.
 export function bare(p) {
-  if (["halls", "dawnspire", "spire"].includes(p.look) && !p.foes.length) p.t.forEach((r) => r.forEach((k, x) => { if (k === ",") r[x] = "."; }));
+  if (INSIDE.has(p.look) && !p.foes.length) p.t.forEach((r) => r.forEach((k, x) => { if (k === ",") r[x] = "."; }));
 }

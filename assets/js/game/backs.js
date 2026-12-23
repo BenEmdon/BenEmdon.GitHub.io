@@ -207,10 +207,12 @@ const LIFE = {
   ruins(dot, t, w, h, f) { for (const x of spread(w, 96)) { fire(dot, t, x - 12, f * 0.5, "O", "P"); for (let i = 0; i < 8; i += 1) dot(x - 2 + R(i, 4) * 3, wrap(i * 21 + t * 120, f), "s2", 1, 5); } },
 };
 const kept = new Map();
+// A piece of map to fight on, where there is one (stages.js puts itself here).
+export const STAGE = { of: null };
 const DAYLIGHT = { day: true, dawn: true, sunset: true, dusk: true };
 export function back(ctx, name, t, { w, h, floor, sky: up = null }) {
-  const n = PAINT[name] ? name : "wick", out = up && !up.under, now = up && { hour: out ? up.hour || "day" : "day", weather: out ? up.weather || "" : "", under: !out, dark: !!up.dark }, key = `${n}${w}x${h}x${floor}${now ? now.hour + now.weather + now.dark : ""}`;
-  if (!kept.has(key)) { if (kept.size > 3) kept.delete(kept.keys().next().value); const s = new Sheet(w, h); NOW = now && !now.under ? now : null; try { PAINT[n](s, w, h, floor); } finally { NOW = null; } if (now) weathered(s, now, floor); kept.set(key, s.canvas()); }
+  const n = PAINT[name] ? name : "wick", out = up && !up.under, now = up && { hour: out ? up.hour || "day" : "day", weather: out ? up.weather || "" : "", under: !out, dark: !!up.dark }, map = STAGE.of && STAGE.of(name, up), key = `${map || n}${w}x${h}x${floor}${now ? now.hour + now.weather + now.dark : ""}`;
+  if (!kept.has(key)) { if (kept.size > 3) kept.delete(kept.keys().next().value); const s = new Sheet(w, h); NOW = now && !now.under ? now : null; try { if (map) STAGE.paint(s, map, floor, now); else PAINT[n](s, w, h, floor); } finally { NOW = null; } if (now) weathered(s, now, floor); if (s.after) s.after(); kept.set(key, s.canvas()); }
   if (up) up.drawn = true;
   ctx.drawImage(kept.get(key), 0, 0);
   const dot = (x, y, c, a = 1, b = 1) => { ctx.fillStyle = INK[c]; ctx.fillRect(Math.round(x), Math.round(y), a, b); };

@@ -12,7 +12,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-stage > canvas { position: absolute; left: 0; top: 0; max-width: none; }
 .dw p, .dw h1, .dw h2 { margin: 0; }
 /* Words straight on the picture: a dot of ink all the way round. */
-.dw-flash, .dw-words span, .dw-name, .dw-home, .dw-hint, .dw-version { text-shadow: 1d 0 var(--ink), -1d 0 var(--ink), 0 1d var(--ink), 0 -1d var(--ink), 1d 1d var(--ink), -1d 1d var(--ink), 1d -1d var(--ink), -1d -1d var(--ink); }
+.dw-flash, .dw-words b, .dw-words span, .dw-name, .dw-home, .dw-hint, .dw-version { text-shadow: 1d 0 var(--ink), -1d 0 var(--ink), 0 1d var(--ink), 0 -1d var(--ink), 1d 1d var(--ink), -1d 1d var(--ink), 1d -1d var(--ink), -1d -1d var(--ink); }
 
 .dw .lf-btn, .dw .k-box { color: var(--cream); }
 .dw .k-cream .lf-btn:not(.lf-btn--go) { --cream: #fff2d2; }
@@ -33,12 +33,15 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-toast.has-face { width: min(200d, calc(100% - 10d)); max-width: none; text-wrap: pretty; min-height: 34d; padding: 1d 5d 2d; }
 .dw-close { display: block; width: 128d; height: 104d; margin: 0 auto 4d; image-rendering: pixelated; box-shadow: 0 0 0 1d var(--ink), 0 0 0 2d #ffd98a, 0 0 0 3d var(--ink); }
 .dw-banner { position: absolute; z-index: 4; left: 50%; bottom: 5d; transform: translateX(-50%); width: max-content; max-width: min(200d, calc(100% - 10d)); margin: 0; padding: 1d 5d 2d; text-align: center; text-wrap: balance; pointer-events: none; animation: dw-pop 0.14s steps(3); }
+.dw-banner em { display: block; margin: 1d 0; font-style: normal; color: #9fb0ff; }
+.dw-banner.is-chapter { padding: 3d 8d 5d; }
 .dw-banner strong { display: block; font: 12d/14d "Dawnspire Big", monospace; color: #ffd98a; }
 .dw-banner span { display: block; margin-top: 1d; color: #cfd6ff; }
 .dw-flash { position: absolute; z-index: 5; left: 0; right: 0; top: 34%; font: 12d/14d "Dawnspire Big", monospace; text-align: center; color: #ffd98a; pointer-events: none; animation: dw-shout 0.18s steps(4); }
 .kit:not(.is-tall) .dw-flash { font: 24d/26d "Dawnspire Big", monospace; }
 @keyframes dw-shout { 0% { transform: scale(0.6) rotate(-3deg); } 60% { transform: scale(1.15) rotate(1deg); } }
 .dw-words { position: absolute; z-index: 5; left: 8d; right: 8d; bottom: 5%; font: 12d/15d "Dawnspire Big", monospace; text-align: center; text-wrap: balance; pointer-events: none; }
+.dw-words b { display: block; color: #ffd98a; font: 8d/11d inherit; }
 .dw-words span { display: block; animation: dw-pop 0.14s steps(3); }
 
 .dw-name { font: 24d/26d "Dawnspire Big", monospace; text-align: center; color: #ffd98a; }
@@ -123,10 +126,14 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 /* The road, in dots, with the tower at the end of it. */
 .dw-road { display: flex; justify-content: center; align-items: flex-end; gap: 1d; margin-top: 4d; height: 10d; }
 .dw-road b { width: 2d; height: 2d; background: #4a53a8; }
+.dw-road b.is-temple { height: 4d; }
+.dw-road b.is-boss { height: 6d; }
+.dw-road b.is-camp { height: 2d; background: linear-gradient(#e2574a, #e2574a); }
 .dw-road b.is-new { margin-left: 3d; }
 .dw-road b.is-done { background: #c98a26; }
-.dw-road b.is-here { width: 4d; height: 4d; background: #ffd98a; }
-.dw-road em { width: 4d; height: 9d; margin-left: 3d; background: linear-gradient(#ea6554, #ea6554) 0 0 / 100% 2d no-repeat, linear-gradient(var(--ink), var(--ink)) 1d 3d / 2d 2d no-repeat, #8b84a8; }
+.dw-road b.is-here { width: 4d; background: #ffd98a; }
+.dw-road b.is-here:not(.is-boss) { height: 4d; }
+.dw-road em { width: 4d; height: 9d; margin-left: 2d; background: linear-gradient(#ea6554, #ea6554) 0 0 / 100% 2d no-repeat, linear-gradient(var(--ink), var(--ink)) 1d 3d / 2d 2d no-repeat, #8b84a8; }
 
 @media (max-height: 460px) { .dw-bar { height: calc(25d + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion: reduce) { .dw *, .dw *::before, .dw *::after { animation: none !important; transition: none !important; } }

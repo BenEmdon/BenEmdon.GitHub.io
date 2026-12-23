@@ -6,6 +6,7 @@
 */
 
 import { Look } from "./look.js?v=k3";
+import * as Drawn from "./comic.js?v=k3";
 import { Sheet, bayer, flowers, grain, heap, heapcloud, hill, house, lawn, meadow, more, roof, sky, slot, stone, swell, tree } from "./places.js?v=k3";
 
 const kept = new Map();
@@ -132,7 +133,7 @@ function sundown(view, cut, g) {
 function stands(view, cut) {
   const { ctx, w, h } = view, t = cut.age, ms = (t * 1000) / 60, at = [0.44, 0.53, 0.63, 0.75], lamp = [Math.round(w * 0.2), Math.round(h * 0.3)];
   ctx.drawImage(paint("stands", w, h, (s) => { sky(s, h * 0.5, ["N1", "N2", "N3", "N4", "D1"]); stars(s, h * 0.4); }), 0, 0);
-  const lit = (i) => ease((t - 50 - (3 - i) * 32) / 26), up = ease((t - 225) / 130);
+  const lit = (i) => ease((t - 50 - (3 - i) * 32) / 26);
   const land = (i, gold) => paint(`stands${i}${gold}`, w, h, (s) => {
     const y = h * at[i], top = (x) => y - Math.sin(x / (30 + i * 6) + i * 2.1) * (5 + i) - Math.sin(x / 13 + i) * 2, C = gold ? ["G1", "G2", "G3", "G4"] : ["L1", "L2", "L3", "L4"];
     ground(s, top, C, 46 + i * 8); for (let x = 9; x < w; x += 17 + i * 4) { const n = grain(x, i, 5); if (n > 0.45) { const r = 3 + i, b = Math.round(top(x)) + 2 - r; for (let q = -r; q <= r; q += 1) for (let p = -r; p <= r; p += 1) if (p * p + q * q <= r * r) s.tone(x + p, b + q, 0.45 + (p + q * 1.3) / (r * 4), C, 1); } }
@@ -142,13 +143,10 @@ function stands(view, cut) {
   const tower = (on) => paint(`standstower${on}`, w, h, (s) => { spire(s, lamp[0], lamp[1] - 8, h, { st: ["N5", "N4", "N3", "N2"], rf: ["A", "y", "z"], lamp: on ? "E" : "N", line: "N3", wide: 15 }); });
   if (t < 3) { at.forEach((_, i) => land(i, "gold")); glow(0); glow(1); tower(true); } // while it's still dark
   at.forEach((_, i) => {
-    // He's the third one along. He always was.
-    if (i === 3) { const x = Math.round(w * 0.66), y = Math.round(h * at[3] + 64 - up * 58 + (up > 0 && up < 1 ? Math.floor(t / 4) % 2 : 0)); walker(ctx, lit(2) > 0.5 ? "gold" : "night", x, y, 0); }
     ctx.drawImage(land(i, ""), 0, 0);
     const u = lit(i);
     if (u > 0) { ctx.save(); ctx.beginPath(); const R = u * Math.hypot(w, h); for (let y = 0; y < h; y += 4) { const q = Math.sqrt(Math.max(0, R * R - (y - lamp[1]) ** 2)); ctx.rect(Math.round(lamp[0] - q), y, Math.round(q * 2), 4); } ctx.clip(); ctx.drawImage(land(i, "gold"), 0, 0); ctx.restore(); }
   });
-  if (up > 0 && up < 1) for (let k = 0; k < 18; k += 1) { ctx.fillStyle = k % 3 ? "#7c5464" : "#e8b060"; ctx.fillRect(Math.round(w * 0.66 + (grain(k, 5) - 0.5) * 150), Math.round(h * at[3] - 8 + ((t * 1.2 + k * 17) % 34)), 2, 2); }
   // The tower you're up, close by, and the light going round.
   const on = t > 8;
   if (on) ctx.drawImage(glow(Math.floor(t / 14) % 2), 0, 0);
@@ -215,6 +213,55 @@ export function TITLE(view, g) {
   view.fade(g.fade || 0);
 }
 
+/* ---------- the comic pages ---------- */
+
+// comic.js draws them, a panel at a time: COMIC.<id>(view, { panel, age, all,
+// who, wear, neck }). Any that isn't drawn yet gets a plain picture from here,
+// so the story's all there to be read and tapped through.
+const hillside = (id, lit) => (view, cut) => {
+  const { ctx, w, h } = view, low = Math.round(h * 0.6), tones = lit ? ["G1", "G2", "G3", "G4"] : ["L1", "L2", "L3", "L4"];
+  ctx.drawImage(paint(`${id}${lit}`, w, h, (s) => { sky(s, low, lit ? ["M1", "M2", "M3", "M4", "M5"] : ["N1", "N2", "N3", "N4"]); if (!lit) { stars(s, low - 20); moon(s, w * 0.8, h * 0.16, 11); } ground(s, (x) => low - Math.sin((x / w) * Math.PI) * 34, tones, 90); }), 0, 0);
+  void cut;
+  return low;
+};
+const PLAIN = {
+  opening: (view, cut, g) => { if (cut.panel > 2) letter(view, { ...cut, age: cut.all, long: 600 }, g); else Look.title(view.ctx, (cut.all * 1000) / 60, { w: view.w, h: view.h, logo: false }); },
+  freed: (view, cut, g) => {
+    const { ctx, w, h } = view, low = Math.round(h * 0.66), ms = (cut.all * 1000) / 60;
+    ctx.drawImage(paint("freed", w, h, (s) => { stone(s, 0, 0, w, low, true, ["N4", "N3", "N2", "N1"]); for (const q of [0.24, 0.76]) { s.rect(Math.round(w * q) - 13, low - 92, 26, 60, "N1"); for (let k = 0; k < 7; k += 1) s.set(Math.round(w * q) - 11 + Math.floor(grain(k, q * 9) * 22), low - 90 + Math.floor(grain(k, 4) * 52), "E"); } ground(s, () => low, ["N5", "N4", "N3"], 70); }), 0, 0);
+    Look.draw(ctx, "map/becalyn", Math.round(w * 0.56), low + 30, { act: "stand", dir: "left", t: ms });
+    hero(ctx, g, Math.round(w * 0.4), low + 30, "stand", "right", ms, { gear: ["torch"] });
+  },
+  tower: (view, cut, g) => stands(view, { ...cut, age: cut.panel < 3 ? 1 : Math.min(400, (cut.panel - 3) * 60 + cut.age) }, g),
+  change: (view, cut, g) => {
+    const { ctx, w } = view, low = hillside("change", false)(view, cut), ms = (cut.all * 1000) / 60, x = Math.round(w / 2), y = low - 22;
+    const n = cut.panel - 1 + ease(cut.age / 30), tall = 30 + n * 34, wide = 9 + n * 9;
+    // What's behind her gets up, and goes on getting up.
+    ctx.fillStyle = "#0a0a1c";
+    for (let j = 0; j < tall; j += 1) { const v = j / tall, q = Math.round(wide * Math.sqrt(1 - v * v) * (1 + Math.sin(j / 7 + cut.all / 16) * 0.06)); for (let i = -q; i <= q; i += 1) if (v < 0.75 || (i + j) & 1) ctx.fillRect(x + i, y - j, 1, 1); }
+    if (n > 1.5) for (const d of [-1, 1]) for (let j = 0; j < 9 * n; j += 1) ctx.fillRect(x + d * Math.round(wide * 0.45 + j * 0.45), Math.round(y - tall * 0.86 - j), 4, 2);
+    if (n > 2.5) { ctx.fillStyle = "#ffe9b0"; for (const d of [-1, 1]) ctx.fillRect(x + d * Math.round(wide * 0.26) - 2, Math.round(y - tall * 0.72), 5, 2); }
+    if (n < 3) Look.draw(ctx, "map/becalyn", x, y + 2, { act: "stand", dir: "up", t: ms });
+    hero(ctx, g, x - 4, low + 44, "stand", "up", ms, { gear: ["torch"] });
+  },
+  cure: (view, cut, g) => {
+    const { ctx, w } = view, low = hillside("cure", true)(view, cut), ms = (cut.all * 1000) / 60, x = Math.round(w / 2);
+    Look.draw(ctx, "map/becalyn", x + 9, low - 20, { act: cut.panel > 3 ? "stand" : "sit", dir: cut.panel > 3 ? "left" : "down", t: ms });
+    hero(ctx, g, x - 12, low - 18, "stand", "right", ms);
+  },
+  home: (view, cut, g) => {
+    const { ctx, w } = view, low = hillside("home", true)(view, cut), ms = (cut.all * 1000) / 60, x = Math.round(w / 2);
+    ["king", "queen", "pip", "baker", "guard", "smith"].forEach((who, i) => Look.draw(ctx, `map/${who}`, x - 66 + i * 17, low + 6 + (i % 2) * 8, { act: (cut.all + i * 13) % 90 < 60 && i > 1 ? "cheer" : "stand", dir: "right", t: ms + i * 90 }));
+    Look.draw(ctx, "map/becalyn", x + 44, low + 8, { act: "stand", dir: "left", t: ms });
+    hero(ctx, g, x + 62, low + 10, "stand", "left", ms);
+  },
+};
+function page(view, cut, g) {
+  const r = g.run || {}, fn = Drawn.COMIC && Drawn.COMIC[cut.page];
+  if (fn) fn(view, { panel: cut.panel, age: cut.age, all: cut.all, who: r.who || g.past.who, wear: r.wear || [], neck: r.neck });
+  else PLAIN[cut.page](view, cut, g);
+}
+
 // Words over a picture are ui.js's. Out of the dark and back into it is here.
 const framed = (fn) => (view, cut, g) => { view.ctx.setTransform(1, 0, 0, 1, 0, 0); view.ctx.imageSmoothingEnabled = false; fn(view, cut, g); view.fade(g.fade || 0); };
-export const CUTS = Object.fromEntries(Object.entries({ road, letter, carried, torch, sundown, stands, asleep, driven }).map(([k, f]) => [k, framed(f)]));
+export const CUTS = Object.fromEntries(Object.entries({ page, torch, sundown }).map(([k, f]) => [k, framed(f)]));

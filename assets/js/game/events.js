@@ -19,6 +19,13 @@ const TYPES = ["crush", "pierce", "fire", "ice", "lightning", "dark", "growth"];
 const CHARM = { crush: "The heavy one", pierce: "The sharp one", fire: "The warm one", ice: "The cold one", lightning: "The fizzy one", dark: "The one you can't quite see", growth: "The one with leaves on" };
 
 export const EVENTS = {
+  /* ---------- once in a while ---------- */
+  // Somebody holy. About one road in three has her on it, and she doesn't sell anything.
+  lampsister: {
+    hail: "Oh, you poor thing. Come here.",
+    words: ["You're carrying a lot that isn't yours.", "Hold still. This tickles."],
+    choices: () => [{ say: "Hold still", does: [{ bless: true }], after: "It does tickle. Then it's all gone, and you've never felt so well." }, { say: "Could I have a card instead?", does: [{ card: "any", rare: 2 }], after: "\"Nobody ever asks for that,\" she says, and looks pleased." }],
+  },
   /* ---------- the caravans ---------- */
   "hat-seller": {
     hail: "Hats! One of them's cursed!",
@@ -285,8 +292,10 @@ export const PASSING = ["witch", "peddler", "old-knight", "beekeeper", "osk"];
 export const ODDITIES = Object.keys(EVENTS).filter((id) => EVENTS[id].odd && !EVENTS[id].home);
 
 // The bonfire. Nobody's been allowed one for nine days.
+CAMPS.halls = { tone: "plum", shop: ["peddler", "Keep your voice down. Everything's half price if you whisper."], two: ["cook", "maid"], fire: ["old-knight", "osk", "maid"] };
+CAMPS.cellars = CAMPS.halls;
 export const FIRE = {
-  cold: { words: { desert: ["A notice on the cold ashes: NO FIRES. BY ORDER.", "Light it, and they'll turn up for you later."], seaside: ["The wood's stacked, and wet, and there's a notice on it: NO FIRES.", "Light it, and they'll turn up for you later."], forest: ["NO FIRES, says the notice. BY ORDER. It's nailed to the only dry log.", "Light it, and they'll turn up for you later."], field: ["Cold ashes, and a notice: NO FIRES. BY ORDER.", "Light it, and they'll turn up for you later."] },
+  cold: { words: { halls: ["NO FIRES. It's signed this time. L. Umber, in very small writing.", "Light it, and they'll turn up for you later."], cellars: ["NO FIRES. It's signed this time. L. Umber, in very small writing.", "Light it, and they'll turn up for you later."], desert: ["A notice on the cold ashes: NO FIRES. BY ORDER.", "Light it, and they'll turn up for you later."], seaside: ["The wood's stacked, and wet, and there's a notice on it: NO FIRES.", "Light it, and they'll turn up for you later."], forest: ["NO FIRES, says the notice. BY ORDER. It's nailed to the only dry log.", "Light it, and they'll turn up for you later."], field: ["Cold ashes, and a notice: NO FIRES. BY ORDER.", "Light it, and they'll turn up for you later."] },
     light: "Buy dry wood and light it", leave: "Leave it cold" },
   lit: { words: ["Everybody budges up.", "There's a space exactly your size."],
     choices: () => [
