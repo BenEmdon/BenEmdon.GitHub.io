@@ -16,9 +16,14 @@
 */
 
 import { Fight } from "./fight.js?v=k3";
-import { FOES, POWER } from "./foes.js?v=k3";
+import { POWER } from "./foes.js?v=k3";
 
 export const TURNS = 5;
+// What he does up here. In the wood he's a fight like any other (foes.js).
+export const HILL = {
+  name: "The Pond Man", type: null, weak: ["growth"], tough: [], boss: true, hp: 140, gentle: true, id: "pondman",
+  turns: [{ hit: 8, all: true, name: "has a look at you" }, { hit: 11, all: true, name: "leans in" }, { hit: 4, times: 4, all: true, name: "shakes off the rain" }, { hit: 19, all: true, name: "turns round" }, { hit: 24, all: true, name: "lies down" }],
+};
 export const LAMP = { hp: 25, hit: 0.09, throw: 45, block: 20 };
 export const FLINCH = 0.5;
 
@@ -27,7 +32,9 @@ export class Roof extends Fight {
     super(["pondman", "shade"], run, rng, "seen");
     this.towns = towns.slice();
     const him = this.him;
-    him.max = Math.round((FOES.pondman.hp + LAMP.hp * towns.length) * this.mode.hp);
+    him.def = HILL;
+    him.type = null;
+    him.max = Math.round((HILL.hp + LAMP.hp * towns.length) * this.mode.hp);
     him.hp = him.max;
     this.was = him.hp;
     this.target = this.alive()[0].uid;
@@ -50,7 +57,7 @@ export class Roof extends Fight {
   }
 
   forceOf(p) {
-    const lamps = (this.him.max / this.mode.hp - FOES.pondman.hp) / LAMP.hp;
+    const lamps = (this.him.max / this.mode.hp - HILL.hp) / LAMP.hp;
     return Math.round(p.hit * POWER.hit[1] * this.mode.hit * (1 + LAMP.hit * lamps) * (this.stung ? 1 + FLINCH : 1));
   }
 
@@ -72,7 +79,7 @@ export class Roof extends Fight {
       if (him.burn > 0) { him.hp = Math.max(0, him.hp - him.burn); him.burn -= 1; this.say("burned", { uid: him.uid, n: him.burn + 1 }); this.settle(); if (this.over) return; }
       this.stung = him.hp < this.was;
       this.was = him.hp;
-      const p = FOES.pondman.turns[Math.min(TURNS, this.turn) - 1];
+      const p = HILL.turns[Math.min(TURNS, this.turn) - 1];
       this.say("act", { uid: him.uid, plan: p });
       const v = this.forceOf(p);
       for (let k = 0; k < (p.times || 1) && !this.over; k += 1) { for (const a of this.allies.slice()) this.hurtAlly(a, v); this.take(v, null); }
