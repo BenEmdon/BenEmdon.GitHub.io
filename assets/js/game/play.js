@@ -1113,7 +1113,7 @@ export class Game {
   }
 
   // What it's like in here: a fight has the same light and the same weather.
-  sky() { const p = this.place; const under = !!p.under || p.look === "inside" || C.INSIDE.has(p.look); return { weather: under ? "" : p.weather || "", hour: p.hour || this.stop.hour || "day", under }; }
+  sky() { const p = this.place; const under = !!p.under || p.look === "inside" || C.INSIDE.has(p.look); return { weather: under ? "" : p.weather || "", hour: p.hour || this.stop.hour || "day", under, dark: !!p.dark }; }
 
   async boss(f) {
     if (this.busy) return;
@@ -1259,11 +1259,11 @@ export class Game {
     if (this.mode === "over") return;
     const fought = this.mode === "fight"; // a fight's already said it
     // In Story mode you get up again, wherever it was.
-    if (!fought && this.run.mode === "story") { this.busy = true; this.halt(); const tune = this.tuneName(); await Fights.gameOver(); this.run.hp = this.run.max; this.run.falls = (this.run.falls || 0) + 1; this.band("scene", tune); this.busy = false; this.ui.refresh(); this.ui.toast("\"Never mind!\""); this.save(); return; }
+    if (!fought && this.run.mode === "story") { this.busy = true; this.halt(); const tune = this.tuneName(); await Fights.gameOver(this.run); this.run.hp = this.run.max; this.run.falls = (this.run.falls || 0) + 1; this.band("scene", tune); this.busy = false; this.ui.refresh(); this.ui.toast("\"Never mind!\""); this.save(); return; }
     this.mode = "over";
     this.busy = true;
     this.halt();
-    if (!fought) { this.run.fell = null; await Fights.gameOver(); }
+    if (!fought) { this.run.fell = null; await Fights.gameOver(this.run); }
     write(SAVE, null);
     Log.end("lost");
     this.past.last = "lost";
@@ -1456,6 +1456,8 @@ export class Game {
     }
   }
 
+  named(o, c) { const n = this.ui.called(o); if (n && c.dataset) c.dataset.name = n; return c; }
+
   // People with something for you, and not only something to say.
   wants(o) {
     return o.role === "shop" || (!!o.is && !o.done);
@@ -1618,7 +1620,7 @@ export class Game {
     if (o.who) o.dir = C.dirTo(o, [this.hero.x, this.hero.y]);
     Log.met(o.who ? this.ui.called(o) : o.id);
     this.noise(o.who === "owl" ? "owl" : "talk", 2);
-    const i = await this.away(() => (this.eventWith || Fights.event)(this.run, { who: this.view.portrait(o.who ? `map/${o.who}` : `prop/${o.pic}`, this.place.look), words: o.is.words, choices }, { name: key }));
+    const i = await this.away(() => (this.eventWith || Fights.event)(this.run, { who: this.named(o, this.view.portrait(o.who ? `map/${o.who}` : `prop/${o.pic}`, this.place.look)), words: o.is.words, choices }, { name: key }));
     if (i === "lost") { this.lost(); return; }
     if (i >= 0 && choices[i].does.length) {
       o.done = true;

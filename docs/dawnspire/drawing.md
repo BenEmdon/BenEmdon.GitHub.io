@@ -71,3 +71,10 @@ Built in `ground.js` (map) and `places.js` (`heap` is the leaves). Try one with 
 - **The heroes:** blonde, amber eyes, cream shirt, brown leather waistcoat, grey-brown trousers or skirt, dark boots, a red neckerchief as the one bright colour. No purple. Becalyn: light brown hair, teal gown with wide sleeves.
 - **Everybody is plainly grown up, elegant and covered.** No humans: elves, goblins, orcs and other creatures.
 - A monster on the map is the same body as in its fight, only smaller. `mapfoes.py` renders both from one drawing, so change the drawing and run both packers.
+
+## Added in v0.4.0
+- `busts.py`: close-ups of the people you talk to (`bust/<who>`, idle, talk, blink). `bust.js` picks one, or cuts a fight figure off at the chest. Add somebody to `CAST` and run `python3 busts.py write`.
+- `weargear.py`: what the hero wears in fights. It draws the hero with and without a thing in every pose and keeps only the dots that changed. Run it after `packwee.py`, since it reads the hero's place in the atlas. `mapgear.py` is the same for the map.
+- `backs.js`: `PAINT` draws a backdrop once, `SKIES` and `LIGHTS` hold the colours for the hour and the weather, `weathered()` lays them in.
+- `over.js`: the GAME OVER letters.
+- `tools/dawnspire-play/seen.mjs <seed>`: is anybody hidden by what's built? `gear.mjs`: everything worn, every pose. `talk.mjs`: somebody talking.

@@ -29,6 +29,8 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-toast { position: absolute; z-index: 4; left: 50%; bottom: 5d; transform: translateX(-50%); width: max-content; max-width: min(200d, calc(100% - 10d)); padding: 0 3d 1d; text-align: center; text-wrap: balance; pointer-events: none; animation: dw-pop 0.14s steps(3); }
 .dw-toast.is-said { text-align: left; }
 .dw-toast b { display: block; color: #ffd98a; font: 10d/10d "Dawnspire Small", monospace; }
+.dw-bust { position: absolute; left: 3d; bottom: 100%; width: 92d; height: 76d; margin-bottom: 0; image-rendering: pixelated; pointer-events: none; }
+.dw-toast.has-face { width: min(200d, calc(100% - 10d)); max-width: none; text-wrap: pretty; min-height: 34d; padding: 1d 5d 2d; }
 .dw-close { display: block; width: 128d; height: 104d; margin: 0 auto 4d; image-rendering: pixelated; box-shadow: 0 0 0 1d var(--ink), 0 0 0 2d #ffd98a, 0 0 0 3d var(--ink); }
 .dw-banner { position: absolute; z-index: 4; left: 50%; bottom: 5d; transform: translateX(-50%); width: max-content; max-width: min(200d, calc(100% - 10d)); margin: 0; padding: 1d 5d 2d; text-align: center; text-wrap: balance; pointer-events: none; animation: dw-pop 0.14s steps(3); }
 .dw-banner em { display: block; margin: 1d 0; font-style: normal; color: #9fb0ff; }

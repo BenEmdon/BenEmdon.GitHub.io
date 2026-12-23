@@ -100,6 +100,11 @@ function figures(text, colour) {
 // The light at each hour, laid over the backdrop. Places under a roof have their own.
 const HOUR = { dawn: "rgba(250,176,150,.14)", sunset: "rgba(214,96,84,.2)", dusk: "rgba(214,96,84,.2)", night: "rgba(16,20,72,.44)", deep: "rgba(10,10,48,.56)" };
 
+const OVER = { dawn: "#fbe8ee", sunset: "#ffeedd", dusk: "#ffeedd", night: "#c6cef2", gloom: "#d4d9f4", deep: "#b4bae6" };
+
+// Half the skeletons found a sword. The others found a club.
+const drawnAs = (f) => (f.id === "skeleton" && Number(String(f.uid).slice(1)) % 2 ? "skeleton-club" : f.id);
+
 export class FightView {
   constructor(canvas) {
     this.canvas = canvas;
@@ -140,7 +145,7 @@ export class FightView {
     ctx.fillStyle = "#1a1532";
     ctx.fillRect(0, 0, w, h);
     ctx.translate(jx, jy);
-    place(ctx, m.area, w, h, at.floor, tick * 16.67, m.sky);
+    place(ctx, m.foes.some((o) => o.id === "landlord") ? "wreck" : m.area, w, h, at.floor, tick * 16.67, m.sky);
 
     this.air(m, tick, at);
     // Something enormous being gathered takes the daylight with it.
@@ -195,7 +200,10 @@ export class FightView {
   front(m, tick, at) {
     const s = m.sky;
     if (!s) return;
-    const { w, h } = this;
+    const { ctx, w, h } = this;
+    // Everybody stands in the same light, only not so much of it that you can't read them.
+    const on = !s.under && (OVER[s.hour] || (s.weather === "rain" ? "#dce4f2" : null));
+    if (on || s.dark) { ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = s.dark ? "#b8bce4" : on; ctx.fillRect(-8, -8, w + 16, h + 16); ctx.globalCompositeOperation = "source-over"; }
     if (s.weather === "rain") this.fall(tick + 40, 1, at);
     if (s.weather === "snow") for (let n = 0; n < w / 5; n += 1) { const v = 0.35 + ((n * 7) % 10) / 14; this.rect((((n * 53 + tick * v * 0.4 + Math.sin(tick / 30 + n) * 6) % w) + w) % w, (n * 37 + tick * v) % h, v > 0.8 ? 2 : 1, v > 0.8 ? 2 : 1, "bone4"); }
     if (s.weather === "wind") for (let n = 0; n < w / 9; n += 1) { const v = 3 + ((n * 7) % 10) / 4; this.rect(((n * 61 + tick * v) % (w + 20)) - 10, ((n * 43) % h) + Math.sin(tick / 9 + n) * 3, 3 + (n % 4), 1, m.area === "desert" ? "floor4" : "bone4"); }
@@ -268,12 +276,12 @@ export class FightView {
     if (will && !m.calm) lift -= Math.abs(Math.sin(tick / 10)) * 3;
     if (will || can) {
       const n = will ? 2 : 1;
-      const o = { kind: "foe", id: f.id, act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "bone4", alpha: will ? 1 : 0.75 };
+      const o = { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "bone4", alpha: will ? 1 : 0.75 };
       for (const [dx, dy] of will ? [[n, 0], [-n, 0], [0, n], [0, -n], [1, 1], [-1, 1], [1, -1], [-1, -1]] : [[n, 0], [-n, 0], [0, n], [0, -n]]) one(ctx, o, x0 + push + sway + dx, by + lift + dy);
     }
-    const tall = one(ctx, { kind: "foe", id: f.id, act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone }, x0 + push + sway, by + lift);
-    if (can && !will) one(ctx, { kind: "foe", id: f.id, act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "ink", alpha: 0.35 }, x0 + push + sway, by + lift);
-    if (a && a.act === "hurt" && a.age < 5) one(ctx, { kind: "foe", id: f.id, act, t: ms, mad: f.raging, type: f.type, tint: f.tint || "bone4" }, x0 + push + sway, by + lift);
+    const tall = one(ctx, { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone }, x0 + push + sway, by + lift);
+    if (can && !will) one(ctx, { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "ink", alpha: 0.35 }, x0 + push + sway, by + lift);
+    if (a && a.act === "hurt" && a.age < 5) one(ctx, { kind: "foe", id: drawnAs(f), act, t: ms, mad: f.raging, type: f.type, tint: f.tint || "bone4" }, x0 + push + sway, by + lift);
     f.tall = f.tall || body("foe", f.id).tall || tall;
     f.top = by + lift - f.tall;
     f.mid = by + lift - Math.round(f.tall * 0.5);

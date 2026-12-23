@@ -112,3 +112,8 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Listening to how it was: these weren't there yet. */
+.is-was [data-new] {
+  opacity: 0.4;
+}

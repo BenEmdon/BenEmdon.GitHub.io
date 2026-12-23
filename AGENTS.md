@@ -63,14 +63,14 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 - `experiment/game-world`, `-fights` and `-music` were worked on side by side. All their finished work is in `experiment/game`. Nothing half-built is waiting on them.
 - `checkpoint/lamplight-keep-1` is the first version.
 
-## Where it stands, December 22, 2026
-**Done, after the owner's first playthrough:** no jump between rooms, taps land where you tapped, sight you can see, a shine on what's usable, map monsters that match their fights, three redrawn bosses, a calmer fight screen, rarer passive items, shops that sell passive items and remove cards, one tune at a time, weather from the first moment, castle rooms tidied.
+## Where it stands, December 23, 2026 (v0.4.0)
+**Round A of the second playthrough is in:** nobody is drawn under steps, everything you wear is drawn for every pose of a fight, the hour and the weather come into a fight, close-ups of everybody you talk to, the Landlord by the sea, one difficulty plus a small Story mode, a drawn GAME OVER, a log of the run with a Copy log button, chests with only cards, no pebbles, a plain torch cave, skeletons that are only bones.
 
-**Also in, newer and less tested:** 28 people and finds with choices, four caravan camps with a bonfire you can light, wells you climb down, four buildings at home you can enter, four castle halls on two floors. Two whole runs were played by a script with no errors, on phone and desktop sizes. Nobody has played them by hand.
+**Checked for it:** 960 rooms, 4 whole roads walked and 28 events by script, about 300 spots looked at for anybody hidden by what's built, two whole runs in a browser at phone and desktop size with no errors.
 
 **What's left:** [TASKS.md](TASKS.md) has every open task, who has it and what's done. Keep it up to date with each upload.
 
 **Known gaps**
 - Never checked on a real iPhone.
 - Nobody building it could hear the music. It was checked as numbers and pictures of sound only.
-- Speed on a phone slowed four times was last measured at 16 to 19 ms for a typical frame and 24 to 26 for 95 in 100: at the goal or a little over it.
+- Speed on a phone slowed four times, v0.4.0: 16 ms for a typical frame, 27 for 95 in 100, one pause of 138 in one of two tries. A little over the goal.

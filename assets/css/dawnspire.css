@@ -29,6 +29,8 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-toast { position: absolute; z-index: 4; left: 50%; bottom: calc(var(--d) * 5); transform: translateX(-50%); width: max-content; max-width: min(calc(var(--d) * 200), calc(100% - (var(--d) * 10))); padding: 0 calc(var(--d) * 3) calc(var(--d) * 1); text-align: center; text-wrap: balance; pointer-events: none; animation: dw-pop 0.14s steps(3); }
 .dw-toast.is-said { text-align: left; }
 .dw-toast b { display: block; color: #ffd98a; font: calc(var(--d) * 10)/calc(var(--d) * 10) "Dawnspire Small", monospace; }
+.dw-bust { position: absolute; left: calc(var(--d) * 3); bottom: 100%; width: calc(var(--d) * 92); height: calc(var(--d) * 76); margin-bottom: 0; image-rendering: pixelated; pointer-events: none; }
+.dw-toast.has-face { width: min(calc(var(--d) * 200), calc(100% - (var(--d) * 10))); max-width: none; text-wrap: pretty; min-height: calc(var(--d) * 34); padding: calc(var(--d) * 1) calc(var(--d) * 5) calc(var(--d) * 2); }
 .dw-close { display: block; width: calc(var(--d) * 128); height: calc(var(--d) * 104); margin: 0 auto calc(var(--d) * 4); image-rendering: pixelated; box-shadow: 0 0 0 calc(var(--d) * 1) var(--ink), 0 0 0 calc(var(--d) * 2) #ffd98a, 0 0 0 calc(var(--d) * 3) var(--ink); }
 .dw-banner { position: absolute; z-index: 4; left: 50%; bottom: calc(var(--d) * 5); transform: translateX(-50%); width: max-content; max-width: min(calc(var(--d) * 200), calc(100% - (var(--d) * 10))); margin: 0; padding: calc(var(--d) * 1) calc(var(--d) * 5) calc(var(--d) * 2); text-align: center; text-wrap: balance; pointer-events: none; animation: dw-pop 0.14s steps(3); }
 .dw-banner em { display: block; margin: calc(var(--d) * 1) 0; font-style: normal; color: #9fb0ff; }

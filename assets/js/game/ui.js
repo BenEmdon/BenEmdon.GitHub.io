@@ -7,6 +7,7 @@
   The fights and everything about cards draw themselves (fights.js).
 */
 
+import { closeup, paint } from "./bust.js?v=k3";
 import { VERSION } from "./version.js?v=k3";
 import { Look } from "./look.js?v=k3";
 import * as S from "./story.js?v=k3";
@@ -109,14 +110,19 @@ export class UI {
   // picture. Somebody talking comes first. Anything else waits its turn.
   hushAll() { this.speech = null; this.later = []; this.unsay(); this.el.banner.hidden = true; clearTimeout(this.bannerTimer); }
 
-  unsay() { this.el.toast.hidden = true; this.toasting = false; clearTimeout(this.toastTimer); }
+  unsay() { this.el.toast.hidden = true; this.face = null; this.toasting = false; clearTimeout(this.toastTimer); }
 
   // Is anybody using the one place there is for words?
   get saying() { return !!this.speech || this.toasting || !this.el.banner.hidden; }
 
-  words(text, who = "") {
+  words(text, who = "", o = null) {
     this.el.toast.innerHTML = `${who ? `<b>${esc(who)}</b>` : ""}${esc(text)}`;
     this.el.toast.classList.toggle("is-said", !!who);
+    // Whoever it is, close up, stood behind the words.
+    const same = this.face && this.face.o === o;
+    this.face = o && !same ? { o, c: closeup(o) } : same ? this.face : null;
+    if (this.face && this.face.c) { this.face.long = text.length * 48; this.face.from = performance.now(); this.el.toast.prepend(this.face.c); }
+    this.el.toast.classList.toggle("has-face", !!(this.face && this.face.c));
     this.el.toast.hidden = false;
     this.speakUp(who ? `${who}: ${text}` : text);
   }
@@ -187,7 +193,7 @@ export class UI {
     s.at += 1;
     if (s.at >= s.list.length) { this.speech = null; this.unsay(); this.nextUp(); return; }
     const [o, text] = s.list[s.at];
-    this.words(text, this.called(o));
+    this.words(text, this.called(o), o);
     o.said = this.game.tick; // a little hop, so you can see who it was
     s.until = this.game.tick + Math.max(s.short ? 80 : 110, 50 + text.length * 3.4);
     const VOICES = { pip: 11, queen: 6, baker: 3, guard: -6, smith: -7, landlord: -11, captain: -8, harbourmaster: -5, owl: 8, "old-knight": -8, witch: 4 };
@@ -200,6 +206,7 @@ export class UI {
   step() {
     const g = this.game;
     if (this.speech && g.tick >= this.speech.until && !this.open) this.nextLine();
+    if (this.face && this.face.c && g.tick % 6 === 0) { const t = performance.now() - this.face.from; paint(this.face.c, this.face.o, { t, talking: t < this.face.long }); }
     const o = g.offer();
     const word = o ? o.word : "";
     if (word !== this.word) { this.word = word; this.el.prompt.hidden = !word; this.el.prompt.textContent = word; }
