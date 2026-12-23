@@ -78,7 +78,7 @@ export function castle(ctx, p, C, { PX, PY, ground, dim }) {
     box(trim, x, y - 3, w, 3); box(line, x, y - 4, w, 1); box(trim, x, y + h, w, 2); box(trim, left ? a - 4 : c, y - 8, 4, 8); box(trim, left ? a - 4 : c, y + h, 4, 5);
   }
   // And the way you came in, at the bottom.
-  if (s) { const x = (s[0] + PX) * T; box(trim, x - 4, d, 24, 4); box(line, x - 1, d, 18, 4); box(red[1], x, d, 16, 4); }
+  if (s && p.type !== "side") { const x = (s[0] + PX) * T; box(trim, x - 4, d, 24, 4); box(line, x - 1, d, 18, 4); box(red[1], x, d, 16, 4); }
 }
 
 const FERN = ["......k....kk......", "..kk.kgk..kggk.....", ".kggkkggkkgghk.kk..", "..kgggkgggghkkkggk.", "kk.kkhggkghkkgggk..", "ggkkggkhggkkgghkk..", ".khgggghkgkggkkggk.", "..kkkhggkggkhggggk.", ".kggggkhgghgggkkk..", "kgghkkkghgkkkhggk..", ".kk..kghkghk..kkk..", "....kgk.khkgk......", ".....kkkkkkkk......", "....kaaaaaabck.....", "....kkkkkkkkkk.....", ".....kaaabbck......", ".....kaaabbck......", "......kabbck.......", "......kkkkkk......."];

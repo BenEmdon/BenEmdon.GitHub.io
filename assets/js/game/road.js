@@ -139,16 +139,19 @@ export function plan(run) {
     o.spooky = o.type === "cave" || (o.type === "lair" && o.boss !== "landlord") || o.area === "cellars" || (o.area === "dawnspire" && o.type !== "quiet") || (o.type === "danger" && (["brambles", "candles"].includes(o.way) || (toss && ["arches", "treetops", "barley", "lamps"].includes(o.way))));
     o.hour = o.type === "home" ? "day" : o.type === "town" ? "sunset" : OUT.has(o.area) ? (o.spooky ? "night" : o.step >= 3 ? "sunset" : "day") : o.hour;
   }
-  // Two side trips, wherever there's a dangerous room to hide one in.
-  const s = stream(seed, "secret/where");
-  const spots = s.shuffle(rows.flat().filter((o) => o.type === "danger" && o.step < 4));
-  s.shuffle(Object.keys(R.SECRETS)).slice(0, SIMPLE ? 0 : 2).forEach((id, i) => { if (spots[i]) spots[i].secret = id; });
+  // A well by the road, in most places you're out of doors, and somewhere at the bottom of it.
+  const s = stream(seed, "wells");
+  const down = s.shuffle(Object.keys(R.WELLS));
+  legs.filter((leg) => OUT.has(leg.area)).forEach((leg, i) => {
+    const spots = s.shuffle(rows.flat().filter((o) => o.area === leg.area && o.type === "danger" && !NO_WELL.has(o.way)));
+    if (spots[0] && (i === 0 || s() < 0.7)) spots[0].well = down[i % down.length];
+  });
   // One way round in each place, off to one side of the road.
   const b = stream(seed, "byways");
   const kinds = b.shuffle(R.BYWAYS.map((_, n) => n));
   legs.forEach((leg, i) => {
     if (leg.step > 4) return;
-    const at = b.shuffle(rows.flat().filter((o) => o.area === leg.area && o.type === "danger" && !o.secret && !NO_BYWAY.has(o.way)))[0];
+    const at = b.shuffle(rows.flat().filter((o) => o.area === leg.area && o.type === "danger" && !o.well && !NO_BYWAY.has(o.way)))[0];
     if (at) { at.byway = kinds[i % kinds.length]; at.side = b() < 0.5 ? "l" : "r"; }
   });
   // And something odd by the road: one in each place, now and then two.
@@ -162,6 +165,7 @@ export function plan(run) {
 }
 
 // Where going round the side would skip the whole point.
+const NO_WELL = new Set(["brambles", "chimes", "river", "water", "treetops"]);
 const NO_BYWAY = new Set(["ruins", "water", "river", "chimes", "lamps", "levers", "shore"]);
 
 // Two rooms, one on top of the other, as one long one. Nothing that opens
@@ -339,7 +343,7 @@ export function* roomSlowly(run, road, stop) {
   if (stop.type === "danger") {
     people(main, rng, run, stop);
     for (const [name, f] of all) if (name !== "main") people(f, rng, run, stop, true);
-    if (stop.secret) yield* hideSecret(floors, stop, rng, run, base);
+    if (stop.well) yield* dig(floors, stop, stream(seed, `well/${stop.id}`), run, base);
     if (stop.byway !== undefined) yield* goRound(floors, stop, stream(seed, `byways/${stop.id}`), run, base);
   }
   if (stop.type === "cave") { const [a, b] = main.marks[3]; const w = foe(main, a[0], a[1], ["cavewolf"], "cards", { round: "walk", sight: 3 }); w.round = roundOf(main, [a, b]); w.wolf = true; }
@@ -552,28 +556,29 @@ function onRound(f, x, y) {
   return false;
 }
 
-function* hideSecret(floors, stop, rng, run, base) {
-  const s = R.SECRETS[stop.secret];
+// A well, a rope, and wherever it goes.
+function* dig(floors, stop, rng, run, base) {
   const p = floors.main;
-  const big = s.in === "house-door";
-  const at = spotFor(p, rng, big ? 3 : 1, big ? 3 : 1) || (big ? null : spotFor(p, rng, 1, 1));
-  if (!at) { stop.secret = null; return; }
-  const [x, y] = at;
-  if (big) { p.things.push({ name: "house", x, y, w: 3, h: 2, tone: 3, secret: true }); for (let j = 0; j < 2; j += 1) for (let i = 0; i < 3; i += 1) p.t[y + j][x + i] = "H"; }
-  const [lx, ly] = big ? [x + 1, y + 2] : [x, y];
-  const f = yield* floor({ ...s, map: s.map }, { ...base });
+  const at = sideOf(p, rng);
+  if (!at) { stop.well = null; return; }
+  const W = R.WELLS[stop.well];
+  const mark = W.map.map((r, y) => [r.indexOf("O"), y]).find(([x]) => x >= 0);
+  const f = yield* floor({ ...W, map: W.map.map((r) => r.replace("O", ".")) }, { ...base, look: W.look, area: "well", way: "well", hour: W.hour || base.hour, spooky: false, flip: rng() < 0.5 });
   f.type = "side";
-  f.name = s.name;
-  f.secret = stop.secret;
-  floors.secret = f;
-  link(p, "s", lx, ly, s.in, "secret");
+  f.print = !!W.print;
+  f.name = W.name;
+  floors.well = f;
+  link(p, "s", at[0], at[1], "well", "well");
   f.links.s = { ...f.links.j, to: "main" };
   delete f.links.j;
-  // The bird that never got to you.
-  const near = [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]].map(([a, b]) => [lx + a, ly + b]).find(([a, b]) => p.t[b] && p.t[b][a] === "." && !p.foes.some((o) => onRound(o, a, b)));
-  if (near) p.things.push({ name: "paperbird", x: near[0], y: near[1], w: 1, h: 1, flat: true, secret: stop.secret });
+  f.start = [f.links.s.x, f.links.s.y - 1];
+  f.t[f.h - 2].fill("#"); // the only way in's the rope
   people(f, rng, run, stop, true);
   for (const c of f.things) if (c.name === "chest") c.holds = "rare";
+  // Something odd down there too, and not the one that's up here.
+  const id = rng.pick(ODDITIES.filter((o) => o !== stop.odd && !EVENTS[o].in));
+  const [x, y] = [f.X(mark[0]), mark[1] + OY];
+  if (f.t[y][x] === ".") { f.things.push({ name: "odd", id, pic: EVENTS[id].pic, x, y, w: 1, h: 1 }); f.t[y][x] = "X"; }
 }
 
 function sheets(p, rng) {

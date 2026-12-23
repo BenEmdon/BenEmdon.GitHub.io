@@ -462,6 +462,7 @@ export const QUIET = {
 /* ---------- the caravans ---------- */
 
 export { TOWNS } from "./camps.js?v=k3";
+export { WELLS } from "./wells.js?v=k3";
 
 /* ---------- the blue cave, and whoever's at the end ---------- */
 
@@ -587,50 +588,6 @@ export const BYWAYS = [
     "..,......",
   ] },
 ];
-
-export const SECRETS = {
-  soup: { name: "Somebody's House", mood: "One warm room with nobody in it, soup on the table, and a chair pulled out.", look: "inside", in: "house-door", map: [
-    "ooo..bb",
-    ".......",
-    "...b...",
-    ".......",
-    ".......",
-    "...j...",
-  ], put: [P("table", 3, 2, 1, 1, { soup: true })], links: { j: "door" } },
-  print: { name: "A Very Large Hole", mood: "Stairs down inside a dry round pool. At the bottom, one enormous toe-print and a chest.", look: "ruins", in: "ladder", dark: 1, map: [
-    "#########",
-    "#...C...#",
-    "#..,.,..#",
-    "#3.....3#",
-    "#.~~~~~.#",
-    "#.~~~~~.#",
-    "#,.....,#",
-    "#...j...#",
-    "#########",
-  ], links: { j: "ladder" } },
-  well: { name: "The Bottom of the Well", mood: "A dry well with a great many marbles in it, and a crack of light at the far end.", look: "cave", in: "well", dark: 1, map: [
-    "#########",
-    "#U.3.3.C#",
-    "#..###..#",
-    "#.,#,#,.#",
-    "#4.....4#",
-    "#,.o.o.,#",
-    "#.......#",
-    "#...j...#",
-    "#########",
-  ], links: { j: "ladder" } },
-  deck: { name: "The Lower Deck", mood: "The inside of a tilted old ship, hammocks, a lamp swinging, somebody asleep on a chest.", look: "ruins", in: "hatch", dark: 1, map: [
-    "###########",
-    "#C..o.o..U#",
-    "#..9...9..#",
-    "#.o.....o.#",
-    "#....3....#",
-    "#.,.....,.#",
-    "#.o..3..o.#",
-    "#....j....#",
-    "###########",
-  ], links: { j: "ladder" } },
-};
 
 export const ROOMS = {
   ...LATER,

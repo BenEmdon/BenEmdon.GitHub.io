@@ -146,7 +146,7 @@ export class MapView {
     [c.width, c.height] = [64, 52];
     c.className = "dw-close";
     const x = c.getContext("2d");
-    const [g0, g1, g2] = ((LOOKS[look] || {}).floor || LOOKS.wick.floor).map((q) => `#${q}`);
+    const [g0, g1, g2] = ((LOOKS[look] || {}).floor || LOOKS.wick.floor).map((q) => `rgb(${q})`);
     x.fillStyle = g1; x.fillRect(0, 0, 64, 52);
     for (let i = 0; i < 40; i += 1) { x.fillStyle = i % 2 ? g0 : g2; x.fillRect(Math.floor(grain(i, 1, 7) * 64), Math.floor(grain(i, 2, 7) * 52), 1 + (i % 3), 1); }
     x.fillStyle = "rgba(20,16,42,.25)"; for (let j = -3; j <= 3; j += 1) { const w = Math.round(Math.sqrt(1 - (j / 3.6) ** 2) * (name.includes("bonfire") ? 20 : 10)); x.fillRect(32 - w, 43 + j, w * 2, 1); }
@@ -367,6 +367,11 @@ export class MapView {
     const { ctx } = this;
     if (p.slabs === undefined) Object.defineProperty(p, "slabs", { value: p.t.some((r) => r.includes(";")) ? Stand.paving(p) : null, enumerable: false });
     if (p.slabs) ctx.drawImage(p.slabs, PX * T, PY * T);
+    // Somebody's stood here. Once, and with one foot.
+    if (p.print) for (const [a, b, r, q] of [[0, 14, 46, 34], [-34, -30, 13, 11], [-13, -38, 12, 11], [8, -39, 11, 10], [27, -34, 10, 9], [44, -26, 9, 8]]) {
+      const [mx, my] = [(PX + p.w / 2) * T + a, (PY + p.h / 2) * T + b];
+      for (let j = -q; j <= q; j += 1) for (let i = -r; i <= r; i += 1) { const d = (i / r) ** 2 + (j / q) ** 2; if (d > 1) continue; const X2 = Math.round(mx + i), Y2 = Math.round(my + j); if (d > 0.8 ? j > 0 : ((X2 + Y2) & 1) === 0) { ctx.fillStyle = d > 0.8 ? "rgba(255,240,200,.35)" : "rgba(24,14,40,.4)"; ctx.fillRect(X2, Y2, 1, 1); } }
+    }
     if (p.way === "treetops") { ctx.fillStyle = "rgba(14,30,34,.34)"; p.t.forEach((r, y) => r.forEach((k, x) => { if (k === "A") ctx.fillRect((x + PX) * T + 5, (y + PY) * T + 3, T, T); })); }
     for (const [x, y, d, at] of g.prints || []) {
       const [a, b] = [(x + PX) * T, (y + PY) * T];
