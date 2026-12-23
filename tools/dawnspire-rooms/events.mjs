@@ -11,7 +11,7 @@ import { stream } from "../../assets/js/game/road.js?v=k3";
 const say = [];
 const bad = (id, what) => { const t = `${id}: ${what}`; if (!say.includes(t)) say.push(t); };
 const all = { ...E.EVENTS, bakes: E.BAKES, charms: E.CHARMS };
-const KNOWN = ["coins", "hp", "max", "card", "give", "cut", "better", "copy", "swap", "curse", "lift", "keep", "lose", "bounty", "steer", "steerkeep", "next", "fight", "wheel"];
+const KNOWN = ["bless", "coins", "hp", "max", "card", "give", "cut", "better", "copy", "swap", "curse", "lift", "keep", "lose", "bounty", "steer", "steerkeep", "next", "fight", "wheel"];
 const flat = (does) => does.flatMap((e) => [e, ...(e.pays || []), ...(e.wheel || []).flatMap(([, ...w]) => w)]);
 let n = 0;
 for (let i = 0; i < (Number(process.argv[2]) || 40); i += 1) {

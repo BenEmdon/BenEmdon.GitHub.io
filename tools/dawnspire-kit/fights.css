@@ -268,6 +268,15 @@
 .lf-won li .lf-card { margin: 0 auto; }
 .lf-level__found { margin-top: 3d; text-align: center; color: #9aa4e6; } .lf-level__found b { color: #cfd6ff; font-weight: 400; }
 
+/* the weather's sign, what's coming after this, the search, and which cards a bag brings */
+.lf .lf-sky { position: absolute; z-index: 4; left: 4d; top: 4d; display: flex; align-items: center; gap: 2d; height: 15d; padding: 0 4d; font: 10d/13d "Dawnspire Small", monospace; } .lf .lf-sky[hidden] { display: none; }
+.lf .lf-sky:not([hidden]) ~ .lf-works { margin-top: 19d; }
+.lf-ahead { flex: 0 0 auto; white-space: nowrap; } .lf:not(.lf--boss) .lf-ahead { flex: 0 1 auto; white-space: normal; text-align: center; } .lf-ahead .k-tag { display: inline-block; margin-left: 1d; padding: 0 2d; font: 10d/9d "Dawnspire Small", monospace; }
+.lf-seek .lf-row { align-items: flex-start; } .lf-seek .lf-card:hover, .lf-seek .lf-card:focus-visible { transform: translateY(-3d); }
+.lf-seek .is-chosen { transform: translateY(-6d); }
+.lf-note .is-right b { color: #8bcc68; }
+.lf-choice__fam { display: block; margin-top: 3d; font-style: normal; color: #3d50c4; }
+
 @media (prefers-reduced-motion: reduce) { .lf-host *, .lf-host *::before, .lf-host *::after { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; transition-duration: 0.01s !important; } }
 
 .lf-kinds { display: grid; gap: 3d; margin: 6d auto; width: max-content; max-width: 100%; text-align: left; } .lf-kind { display: grid; grid-template-columns: 62d 1fr; align-items: center; gap: 6d; min-height: 15d; line-height: 10d; } .lf-kind .lf-type { justify-content: flex-start; }

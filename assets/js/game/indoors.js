@@ -171,3 +171,18 @@ export function glint(ctx, x, y, u) {
   for (let j = 0; j < 22; j += 1) { const i = at - 22 + j; for (const k of [0, 1, 2, 5]) if (i + k > 2 && i + k < 15) ctx.fillRect(x - 9 + i + k, y + 2 + j, 1, 1); }
   if (u > 0.72) { const q = u < 0.86 ? 2 : 1; ctx.fillRect(x + 7 - q, y + 2, q * 2 + 1, 1); ctx.fillRect(x + 7, y + 2 - q, 1, q * 2 + 1); }
 }
+
+// An iron bowl on three legs, big enough to see from across the room. Cold, or lit.
+const BOWL = ["..kkkkkkkkkkkk..", ".kaabbbbbbbbcck.", "kabdddddddddddck", "kabddededdedddck", ".kabbbbbbbbbcck.", ".kkabbbbbbbcckk.", "..kkkkkkkkkkkk..", "...kbk.kk.kck...", "...kbk.bk.kck...", "..kbk..bk..kck..", "..kbk..bk..kck..", ".kkk...kk...kkk."];
+const bowl = (lit) => once(`bowl${lit}`, () => rows(BOWL, { k: "#1c1828", a: "#a8a4b8", b: "#6c6880", c: "#444058", d: lit ? "#f8a03c" : "#2c2838", e: lit ? "#fff0b0" : "#4c4458" }));
+export function brazier(ctx, x, y, lit, tick) {
+  ctx.fillStyle = "rgba(16,12,32,.35)"; ctx.fillRect(x - 7, y - 1, 15, 3);
+  ctx.drawImage(bowl(lit), x - 8, y - 11);
+  if (!lit) return;
+  const n = Math.floor(tick / 7);
+  for (const [c, r, up] of [["#d8502c", 6, 15], ["#f8943c", 5, 12], ["#ffd468", 3, 9], ["#fffbe0", 1.6, 5]]) for (let j = 0; j < up; j += 1) {
+    const v = j / up, w = r * Math.sqrt(1 - v) * (0.86 + grain(j >> 1, n, r | 0) * 0.3), lean = Math.sin(tick / 9 + j / 4) * v * 1.8;
+    ctx.fillStyle = c; ctx.fillRect(Math.round(x - w + lean), y - 9 - j, Math.max(1, Math.round(w * 2)), 1);
+  }
+  for (let i = 0; i < 3; i += 1) { const u = (tick * (0.6 + i * 0.13) + i * 19) % 34; ctx.fillStyle = u < 18 ? "#ffd468" : "#e8643c"; ctx.fillRect(Math.round(x + Math.sin(u / 5 + i * 2) * 5), Math.round(y - 16 - u), 1, 1); }
+}

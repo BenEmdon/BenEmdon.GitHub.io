@@ -204,6 +204,7 @@ def prop(c,o,w,back=False):
     if p=='coins': [c.ball(hx_-3+a,hy_-6-b*3,4.6,2.4,GOLD) for a,b in((0,0),(1,1),(-1,2),(0,3))]; fist(hx_,hy_)
 CAST=dict(
  queen=dict(skin=ELF,sex='f',hair='plait',hue='grey',eyes='violet',wear='gown',cloth='blue',collar='white',hat='crown',mood='worry',old=1),
+ lampsister=dict(skin=ELF,sex='f',hair='long',hue='silver',eyes='amber',wear='gown',cloth='white',collar='yellow'),
  king=dict(skin=ELF,sex='m',hair='slick',hue='grey',beard='full',bhue='grey',jaw=1,build=5,eyes='blue',wear='coat',cloth='navy',collar='white',hat='crown',mood='worry',old=1),
  baker=dict(skin=ORCS,ear='orc',sex='m',jaw=2.4,build=4,tusk=1,eyes='brown',wear='apron',cloth='grey',apron='white',under='cream',hat='chef',prop='rolls',mood='kind'),
  guard=dict(skin=ELF,sex='m',hair='short',hue='brown',eyes='blue',wear='armour',cloth='steel',hat='kettle',prop='spear',jaw=.6,build=2,sleepy=1),
