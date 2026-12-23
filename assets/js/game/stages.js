@@ -8,6 +8,8 @@
 
 import { MapView, PAD } from "./mapview.js?v=k3";
 import { floor } from "./road.js?v=k3";
+import { STAGE } from "./backs.js?v=k3";
+import { bayer } from "./places.js?v=k3";
 
 const T = 16;
 // A row out of a pattern, however wide it has to be: the middle bit stays in the middle.
@@ -18,8 +20,8 @@ const fit = (s, n, fill) => { const cut = Math.max(0, s.length - n) >> 1; s = s.
 */
 export const STAGES = {
   arches: { look: "forest", way: "arches", area: "forest",
-    back: ["#", "#", "#", ["##o#####..#####o##", "#"], ["#..............o.#", "#"], ["o.KKKK.b..KKKKK.oo", "."], [".KKK..:::...KK.b..", "."]],
-    ground: [["..,...::::....b...", "."], ["......:::.........", "."], [".......::.........", "."], ["..................", "."], ["..................", "."], ["..................", "."], ["..................", "."], ["..................", "."]] },
+    back: ["#", "#", "#", ["#######..:..#######", "#"], ["##.o###.,:..##..###", "#"], ["#..KKKKK;;;KKKKK..#", "#"], ["o.,K...b;;;..b.K,.o", "."], ["KKKK.,.;;;;;.,.KKKK", "."]],
+    ground: [["....,.;;;;;;;.,....", "."], ["......;.;;;;;......", "."], [".......;;;;;.......", "."], ["......;;;;;.;......", "."], [".......;;;;;.......", "."], [".,....;;.;;;;....,.", "."], [".......;;;;;.......", "."], ["......;;;;;;.......", "."]] },
 };
 const kept = new Map();
 let view = null;
@@ -42,3 +44,26 @@ export function stage(name, w, h, line) {
   if (kept.size > 3) kept.delete(kept.keys().next().value);
   kept.set(key, c); return c;
 }
+
+// Light through leaves: whole dots in the map's own checker, never a haze.
+const mix = (c, to, k) => { let o = 0xff000000; for (const b of [0, 8, 16]) o |= Math.round(((c >> b) & 255) * (1 - k) + ((to >> b) & 255) * k) << b; return o >>> 0; };
+const SUN = 0x9cf4ff, MOON = 0xf0c4a0, SHADE = 0x4a3214;
+function leaflight(px, w, h, f, night) {
+  const beams = [[0.1, 26, 0.62], [0.34, 13, 0.45], [0.62, 34, 0.7], [0.9, 16, 0.5]];
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    const i = y * w + x, b = (bayer(x, y) + 0.5) / 16;
+    const u = x - y * 0.62, down = Math.min(1, y / (f * 0.5)) * Math.min(1, (h * 0.98 - y) / (h * 0.36));
+    let v = 0; for (const [at, wide, k] of beams) { const d = Math.abs(((u - at * w * 1.4 + w * 2.1) % (w * 1.4)) - w * 0.7); if (d < wide / 2) v = Math.max(v, k * Math.min(1, (wide / 2 - d) / 4)); }
+    if (v * down > b) px[i] = mix(px[i], night ? MOON : SUN, night ? 0.2 : 0.26);
+    // It closes in at the top and the bottom corners.
+    const e = Math.max(0, 1 - y / (f * 0.42)) * 0.8 + Math.max(0, (y - f) / (h - f) - 0.55) * (Math.abs(x / w - 0.5) * 2) ** 2 * 1.3;
+    if (e > b) px[i] = mix(px[i], SHADE, 0.42);
+  }
+}
+const LIGHT = { forest: leaflight };
+STAGE.of = (area, sky) => (sky && sky.way && STAGES[sky.way] ? sky.way : { forest: "arches" }[area] || null);
+STAGE.paint = (s, name, f, now) => {
+  const c = stage(name, s.w, s.h, f);
+  s.px.set(new Uint32Array(c.getContext("2d").getImageData(0, 0, s.w, s.h).data.buffer));
+  s.after = !now || (!now.weather && !now.under) ? () => (LIGHT[STAGES[name].look] || (() => {}))(s.px, s.w, s.h, f, !!now && ["night", "gloom"].includes(now.hour)) : null;
+};
