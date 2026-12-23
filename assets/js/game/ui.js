@@ -345,7 +345,7 @@ export class UI {
     const s = o.stats;
     const mins = Math.max(1, Math.round(s.ticks / 3600));
     const link = `${window.location.origin}${window.location.pathname}?seed=${encodeURIComponent(o.word)}`;
-    const rows = [["Got as far as", lost ? o.where : o.area], ["Fights", s.fights], ["Times seen", s.seen], ["Lamps lit", o.lamps], ["Sat down", s.sat], ["Minutes", mins]];
+    const rows = [["Got as far as", lost ? o.where : o.area], ["Fights", s.fights], ["Times seen", s.seen], ["Fires lit", o.lamps], ["People helped", s.met || 0], ["Minutes", mins]];
     this.sheet(`<h2>${lost ? esc(o.wake) : E.name}</h2>${lost ? "" : E.lines.map((l) => `<p>${esc(l)}</p>`).join("")}
       ${F.levelBar(o.won)}
       <dl class="dw-stats">${rows.map(([k, v]) => `<div class="k-box k-night"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>

@@ -103,7 +103,7 @@ export class MapView {
     for (const [x, y] of lone) k[y][x] = "floor";
     if (CASTLE[p.look]) for (const row of k) row.forEach((c, x) => { if (c === "path" || c === "hide") row[x] = "floor"; });
     const grid = [];
-    for (let y = -PY; y < p.h + PY; y += 1) { const row = []; for (let x = -PX; x < p.w + PX; x += 1) row.push(p.look === "inside" ? "floor" : k[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))].replace("house", p.type === "town" && p.look === "seaside" ? "pier" : "floor")); grid.push(p.look === "seaside" ? row.map((c) => (c === "path" ? "floor" : c)) : row); }
+    for (let y = -PY; y < p.h + PY; y += 1) { const row = []; for (let x = -PX; x < p.w + PX; x += 1) row.push(p.look === "inside" ? "floor" : k[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))].replace("house", "floor")); grid.push(p.look === "seaside" ? row.map((c) => (c === "path" ? "floor" : c)) : row); }
     // The way on, and the way you came, carry on out of the picture with clear ground either side.
     if (!p.under && !["inside", "halls", "cellars", "dawnspire", "spire"].includes(p.look)) for (const [x, y, wide] of [...p.exits.map((e) => [e.x, e.y, e.w || 1]), ...(p.start && p.type !== "side" ? [[p.door ?? p.start[0], p.h - 1, p.door === undefined ? 1 : 2]] : [])]) {
       const [dx, dy] = y <= 1 ? [0, -1] : y >= p.h - 2 ? [0, 1] : x <= 1 ? [-1, 0] : x >= p.w - 2 ? [1, 0] : [0, 0];
@@ -139,6 +139,20 @@ export class MapView {
 
   // A room you've left: its paint can go.
   forget(p) { for (const key of ["seen", "seen2", "seenNext", "seen2Next"]) if (p[key]) { Look.forget(p[key]); keep(p, key, null); } }
+
+  // Somebody close up, or something, stood on a bit of the ground they're on.
+  portrait(name, look, act = "stand") {
+    const c = document.createElement("canvas");
+    [c.width, c.height] = [64, 52];
+    c.className = "dw-close";
+    const x = c.getContext("2d");
+    const [g0, g1, g2] = ((LOOKS[look] || {}).floor || LOOKS.wick.floor).map((q) => `#${q}`);
+    x.fillStyle = g1; x.fillRect(0, 0, 64, 52);
+    for (let i = 0; i < 40; i += 1) { x.fillStyle = i % 2 ? g0 : g2; x.fillRect(Math.floor(grain(i, 1, 7) * 64), Math.floor(grain(i, 2, 7) * 52), 1 + (i % 3), 1); }
+    x.fillStyle = "rgba(20,16,42,.25)"; for (let j = -3; j <= 3; j += 1) { const w = Math.round(Math.sqrt(1 - (j / 3.6) ** 2) * (name.includes("bonfire") ? 20 : 10)); x.fillRect(32 - w, 43 + j, w * 2, 1); }
+    if (Look.has(name)) Look.draw(x, name, 32, 44, { act, dir: "down", t: 0 }); else Stand.draw(x, name, 32, 44, { t: 0, look });
+    return c;
+  }
 
   // What's on the screen, kept, for sliding away.
   snap() { const c = document.createElement("canvas"); c.width = this.w; c.height = this.h; c.getContext("2d").drawImage(this.canvas, 0, 0); return c; }
@@ -230,7 +244,7 @@ export class MapView {
       if (o.off) continue;
       if (indoors && o.name === "window") { const u = shine(o, o.x, o.y, true); if (u) list.push({ y: 0, z: 0, paint: () => In.glint(ctx, X(o.x), (PY + 2) * T - 41, u) }); continue; }
       const act = { lamp: o.lit ? "lit" : o.catching ? "catching" : "dead", bonfire: o.lit ? "lit" : o.catching ? "catching" : "dead", "torch-stand": o.lit ? "lit" : "dead", chest: o.open ? "open" : o.shaking ? "shaking" : "shut", "hum-chest": o.open ? "open" : "shut", lever: p.lever ? "on" : "off", candle: o.lit ? "lit" : "out", brazier: "lit" }[o.name] || null;
-      thing(o.name === "paperbird" ? "bird" : o.name === "shell" ? o.what : o.name, o.x, o.y, o.w, o.h, act, { shine: shine(o, o.x, o.y, (o.name === "chest" || o.name === "hum-chest") ? !o.open : o.name === "lever" && !p.lever), tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers }, o.flat ? -14 : 0);
+      thing(o.name === "odd" ? o.pic : o.name === "paperbird" ? "bird" : o.name === "shell" ? o.what : o.name, o.x, o.y, o.w, o.h, act, { shine: shine(o, o.x, o.y, (o.name === "chest" || o.name === "hum-chest") ? !o.open : o.name === "lever" && !p.lever), tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers }, o.flat ? -14 : 0);
       if (o.name === "nest") { const up = o.up && g.tick - o.up < 200 ? g.tick - o.up : -1; put("map/gull", X(o.x) + (up >= 0 ? Math.round(Math.sin(up / 14) * 22) : 0), Y(o.y) - (up >= 0 ? 26 + Math.round(Math.cos(up / 10) * 6) : 5), { act: up >= 0 ? "walk" : "stand", dir: (tick >> 7) % 2 ? "left" : "right", t: t + o.x * 200 }, 2); }
       if (o.name === "plate" && o.roll) put("prop/roll", X(o.x), Y(o.y) - 2, {}, -13);
     }

@@ -22,6 +22,7 @@ const wide = (n, up) => Array.from({ length: n }, (_, i) => [i, up]);
 export const OVER = {
   tree: TREE, fruit: TREE, tree2: TREE, "tree-deep": BIG, "tree-autumn": BIG, "tree-pink": TREE, "tree-dead": TREE, palm: TREE, pillar: [[0, 1]], bigrock: [[0, 1], [-1, 0]], waterfall: [[2, 0], [2, 1]], bookcase: [[0, 1]],
   house: wide(3, 2), bakery: wide(3, 2), stall: wide(2, 1), inn: wide(4, 3), shed: wide(2, 2), palace: wide(5, 3), gatehouse: [...wide(3, 2), [0, 3], [2, 3]], door: [[0, 1]],
+  ...Object.fromEntries(["red", "blue", "green", "gold", "plum", "shop", "bakes", "charms"].map((k) => [`wagon-${k}`, wide(4, 2)])), bonfire: [[1, 2]],
 };
 
 // Everything at once, or a piece at a time with a breath in between (road.js).

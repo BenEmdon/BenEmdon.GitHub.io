@@ -41,53 +41,11 @@ export const REMEMBER = {
   queen: [["You've grass on you, dear. A great deal of grass."]],
 };
 
-/* ---------- the towns ---------- */
+/* ---------- the caravans (who's in them is in events.js) ---------- */
 
-// open: how they start, one a run. more: if you tap them again.
-export const PEOPLE = {
-  "sand-merchant": { open: [["Sand! Fresh sand!", "No? It's very good sand."], ["You'll want something from here.", "Everybody does, after the ogre."], ["Two for one on sand today. And every day."]], more: [["I bought the desert. Nobody told me it moves."], ["If the wind drops, stand behind something."]], again: [["You! You never paid for the sand in your boots."]] },
-  "hat-seller": { open: [["Four hats. One's cursed.", "No. Yes. I forget."], ["That's not a hat, that's my lunch."], ["You've got a lovely head for it. For what? For on."]], more: [["The cursed one's the nice one. It's always the nice one."], ["I sold one to an ogre. He cried. Happy crying, I think."]], again: [["You've got the same head as last time. Good. I like that head."]] },
-  sweeper: { open: [["Nearly done."], ["If the wind would stop for ONE minute.", "I'd be finished by Thursday."], ["There's a whole street under here. I'll find it."]], more: [["Forty years. I've nearly found my own front door."], ["The big round pond? That's always been there. So have the little ones."]], again: [["Nearly done. Again."]] },
-  harbourmaster: { open: [["Have you got a permit?"], ["You can't tie that up here.", "What do you mean, tie what up?"], ["Name? Business? Weight of shoes?"]], more: [["The bell rings twice a day. Nobody knows who put it there. It's not on my list."], ["The Landlord owes this harbour nine years of rent. I'm not going to ask. YOU ask."]], again: [["You again. Have you got a permit for that?"]] },
-  fisher: { open: [["Shh. He's nearly fallen for it.", "Been nearly falling for it since March."], ["Have a go. When it dips, pull."], ["I had one THIS big. It had me, actually."]], more: [["It's low tide till the bell. Then it isn't."], ["My gran caught a boot here once. Still wears it."]], again: [["The fish were asking after you."]] },
-  "bait-seller": { open: [["Worms, wiggly. Worms, thinking about it."], ["Everything on this stall is alive.", "Except the potions. Probably."], ["You look like you fight things. Buy something."]], more: [["Crabs hate being hit when they're showing off. That's not advice, that's just rude of them."], ["If it glows, drink it second."]], again: [["You still smell of last time. It's a compliment."]] },
-  "net-mender": { open: [["Forty holes. Each one's a story.", "They're all the same story. It's a crab."], ["Mind the net. Mind the OTHER net."], ["If the sea comes in, just wait. It gets bored."]], more: [["You can walk on the boats if you ask nicely. Or if you just do."], ["There's a ship on the beach that says PRIVATE. That's him."]], again: [["You've got a hole in that. Hold still. No? Suit yourself."]] },
-  carpenter: { open: [["Mind the plank.", "Mind the OTHER end."], ["I built this whole town out of one tree.", "It doesn't know yet."], ["Measure twice, cut once.", "Then measure the finger."]], more: [["Nobody goes to the round pool after dark. It hums."], ["If a path grows shut behind you, it's only being polite. It thinks you're staying."]], again: [["You're the one who doesn't duck."]] },
-  "moth-seller": { open: [["We're open. We're only ever open at night.", "Is it night? It's usually night in here."], ["Everything's half price.", "I ate the other half. Wool."], ["Is that a lamp? Is that a LAMP?", "Sorry. I'm fine. I'm at work."]], more: [["We hang chimes on the right way out. For friends. And for people who listen."], ["We used to go up to the tower, all of us, every night. Somebody turned it off. We don't talk about it. We're talking about it now."]], again: [["I remember you. You were warmer."]] },
-  maid: { open: [["Two hundred windows up at the castle.", "I'm on my holidays. I counted yours. Nine."], ["Don't step there. Or there.", "You can step there."], ["His lordship's off his food. Says he's eaten something hot."]], more: [["He hasn't been warm-hearted in years. Now he is. You can see it through the coat."], ["The dust up there's all on one side. Like something leans on the tower."]], again: [["You've brought the outside in again."]] },
-  innkeeper: { open: [["I've a room with a view of the castle, or a nice one."], ["Last orders!", "We're called that. It's also last orders."], ["Kitchen's closed.", "There's soup. There's always soup. Sit."]], more: [["Two bridges, one door. Nobody's ever left without paying. They have left without shoes."], ["Beam comes round every minute or so. We've got used to it. We blink together."]], again: [["Same table? You haven't got a table. Same floor?"]] },
-  gardener: { open: [["That's a big footprint for a small hedge.", "I've put roses round it."], ["Don't talk to the roses. They get ideas.", "They got one last year. It got a captain."], ["I'm not hiding. I'm weeding, quietly, behind this."]], more: [["Four little ponds, one big one. Same all down the road. I just mow round them."], ["Hay's good this year. You could lose a cow in it. I've lost a cow in it."]], again: [["You trod on my leeks. I know the boot."]] },
-  "old-lord": { open: [["I was invited to Umber's birthday.", "I've been on my way since his last one."], ["My grandfather said the light was for a guest.", "We never asked who. Rude, I thought."], ["Is this the queue? It feels like a queue."]], more: [["Umber? Good man. Terrible liar. Goes red. You'll see."], ["\"We'll leave a light on.\" It's carved over a door somewhere. Very hospitable. Very old."]], again: [["Ah. The baker's child. No? The baker's bread, then."]] },
-  cook: { open: [["You're not on the list.", "Nobody on the list ever comes. Sit down."]], fed: ["Eat that. I don't want to know."], more: [["There's more. There's a lot more. He ordered for two hundred."], ["The princess comes down for rolls. She says they're not as good. She's right."]] },
-};
-export const DANCERS = ["Don't stop. If you stop you have to talk to somebody.", "It's his birthday. Nobody's told him we came.", "One, two, three. One, two, sorry, three."];
-export const TRAVELLERS = {
-  witch: { open: [["I'm on holiday.", "If anybody asks, I'm a different witch."], ["I turned somebody into a frog here once. He says he prefers it."], ["Don't drink that. Oh, you weren't. Good."]], more: [["Shadows don't mind being hit. They mind being SEEN."], ["I can tell your future. You're going to ask me again."]], again: [["You were taller in the other ones."]] },
-  peddler: { open: [["I walk both ways. Business is better this way.", "Everybody's going the other way."], ["You're going TO it? By choice?"], ["I sell to both sides. The other side has worse manners and better change."]], more: [["There's a nice bench coming up. Sit on it. People never do."], ["That tower was lit my whole life. You don't look at a thing like that. Then it's off."]], again: [["You owe me nothing. It's unsettling."]] },
-  "old-knight": { open: [["I've fought worse than that goose."], ["In my day the monsters queued."], ["I'm not lost. I'm retired in this direction."]], more: [["Get behind them. It isn't cheating. It's tactics. It's a bit cheating."], ["I had a horse. He outranked me."]], again: [["Ah! You! Remind me."]] },
-  beekeeper: { open: [["They're very calm today. Don't say \"wasp\"."], ["Four hundred bees. Three I don't trust."], ["Stand still. Not for them. I just like company."]], more: [["Bees all point at the tower. They did when it was lit. They still do."], ["Honey? For the road? No, I'm asking if you've got any."]], again: [["They remember you. That's either good or it's bees."]] },
-  osk: { open: [["I came the quick way. There was a cart.", "You could've come in the cart."], ["I've been here for hours. Very brave hours."], ["Tell people you saw me here. Tell my mother."]], more: [["She used to look at that hill for hours. Said it was looking back."], ["If I had your bag I'd go up there myself. Don't give me your bag."]], again: [["We've got to stop meeting where it's safe."]] },
-};
-// Two people who are funnier together.
-export const DUETS = {
-  seaside: [["harbourmaster", "Have you got a permit?"], ["fisher", "They've got a bird."], ["harbourmaster", "Have you got a permit for the bird?"]],
-  desert: [["sweeper", "Nearly done."], ["sand-merchant", "Fresh sand!"], ["sweeper", "I will fight you."]],
-  forest: [["carpenter", "Mind the plank."], ["maid", "I minded it."], ["carpenter", "Mind the other end."], ["maid", "Ow."]],
-  field: [["innkeeper", "Last orders!"], ["old-lord", "I'll have what I had."], ["innkeeper", "You had a lie down."]],
-};
 export const CHEERS = ["It's ON!", "Oh, that's my house!", "I can see my feet!", "Who's paying for that?", "Ooh."];
 export const LIT = { desert: "Nearly's lit. You can see it from the road behind you.", seaside: "Low Damp's lit. The whole bay's gone gold.", forest: "Underbough's lit. The moths are beside themselves.", field: "Last Orders is lit. You could see it from the castle. They can." };
 
-export const LAMP = {
-  dead: "Dead, and dry as a biscuit.", tag: "There's a new tag on it: DO NOT LIGHT. BY ORDER.", locked: "It's got a lock on. Somebody here has the key.",
-  ask: { desert: "The oil's 35 coins. Light it and Nearly will turn up for you later.", seaside: "The oil's 35 coins. Light it and Low Damp will turn up for you later.", forest: "The oil's 35 coins. Light it and Underbough will turn up for you later.", field: "The oil's 35 coins. Light it and Last Orders will turn up for you later." },
-};
-export const JOBS = {
-  plank: { start: ["Lamp key? Hold this end first.", "Don't move. Don't even think left."], moved: ["You moved. It's fine. It's a shelf now."], done: ["Perfect. Best end-holder I've had.", "Key was in my other apron. Here."] },
-  goose: { start: ["The lamp key's on a string.", "The string's on the goose."], done: ["It LET you?", "Keep the key. Keep the goose. No? Worth a try."] },
-  cat: { start: ["The lamp key? The cat's got it.", "The cat's had it since spring."], done: ["You CAUGHT it? Keep the key. Please."] },
-  permit: { start: ["Lamp key? You'll need three names on a form.", "Any three. Not the goose."], sign: ["sweeper"], done: ["Three names. All spelled wrong. Perfect.", "Here's your key."], after: ["Your forms are in order. I'm not used to it."], names: { fisher: "Fine. It dips, I sign.", "bait-seller": "I'll sign anything. I've signed worse.", "net-mender": "There. That's my name and that's a bit of net." } },
-};
 
 /* ---------- on the road ---------- */
 
@@ -116,7 +74,6 @@ export const FINDS = {
   swim: "You swim back. Your boots will never be the same.", soup: ["The soup's hot. Nobody's here.", "You have the soup. You leave a coin."], toe: "It's a toe-print. You could park a cart in it.", marbles: "A great many marbles. Somebody's been missing these.", hatch: "It's tidier than it looks from outside. He's got curtains.",
 };
 export const SIT = { desert: "You sit on the steps. A ball of fluff sits down too.", seaside: "You sit. A boat goes by with somebody asleep in it.", forest: "You sit. Fireflies come up, one at a time, to have a look at you.", field: "You sit. The whole field breathes in, and out.", halls: "You sit. Nobody asks. It's the nicest chair you've sat in all day.", cellars: "You sit. A lost boot floats past. Then the other one.", dawnspire: "You sit, and count the lamps you lit, all the way back.", done: "You've had your sit. The road's still there." };
-export const POST = { ask: "The owl can take one card home. It leaves your deck for good.", open: [["Letters? Parcels? Regrets?"], ["I can take one thing home for you.", "Just the one. I've got a system."], ["Hoo. Sorry. Who. Who's it for?"]], done: [["It'll be on your doormat when you get back."], ["Second class. I'll walk."]] };
 
 export const LAIR = {
   landlord: { desert: ["There was a sea when I bought it.", "And that's MY sand on your boots."], seaside: ["That's MY sand on your boots.", "I'll have it back."] },
@@ -148,6 +105,4 @@ export const STRETCH = { name: "The sun's gone down", lines: ["That's as far as 
 export const BIRD = ["A paper bird. It got lost on the way to you.", "Another one of hers."];
 export const HOUSE = ["Nobody in. Something smells good, though.", "\"We're not in!\" says somebody.", "Locked. There's a note: BACK IN A MINUTE. It's very old.", "They've left the washing-up. You look away."];
 export const GOOSE = ["Honk.", "HONK.", "Honk?"];
-export const CAT = { run: "It's off.", got: "Got it! It gives you the key, and a look." };
 export const CART = { off: ["Hup! Bit heavy today, the sand.", "And we're off."], tea: ["Whoa. Tea.", "Tea time. It's always tea time somewhere. Here."], found: "There's somebody in my sand!", ready: "All aboard that's not aboard!", there: "This is as far as I go. It's all desert after this. It was all desert before." };
-export const FISH = { wait: "Wait for it...", early: "Too soon. It looks at you.", late: "Gone. It left you a bubble.", got: [["A fish! You swap it for 14 coins.", "coins"], ["A boot. There's a whole pie in it.", "heart"], ["Another boot. Now you've got a pair, and 14 coins.", "coins"]] };

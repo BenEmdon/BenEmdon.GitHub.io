@@ -14,6 +14,7 @@ import { tidy, bare, OX, OY } from "./castle.js?v=k3";
 import { shape } from "./shape.js?v=k3";
 import { party, FIGHTS, TORCH_AT } from "./run.js?v=k3";
 import { FOES } from "./foes.js?v=k3";
+import { CAMPS, PASSING, ODDITIES, EVENTS } from "./events.js?v=k3";
 import { only } from "./later.js?v=k3";
 import { footing, settle } from "./footing.js?v=k3";
 
@@ -136,7 +137,7 @@ export function plan(run) {
   for (const o of rows.flat()) {
     const toss = eerie() < 0.5;
     o.spooky = o.type === "cave" || (o.type === "lair" && o.boss !== "landlord") || o.area === "cellars" || (o.area === "dawnspire" && o.type !== "quiet") || (o.type === "danger" && (["brambles", "candles"].includes(o.way) || (toss && ["arches", "treetops", "barley", "lamps"].includes(o.way))));
-    o.hour = o.type === "home" ? "day" : OUT.has(o.area) ? (o.spooky ? "night" : o.step >= 3 ? "sunset" : "day") : o.hour;
+    o.hour = o.type === "home" ? "day" : o.type === "town" ? "sunset" : OUT.has(o.area) ? (o.spooky ? "night" : o.step >= 3 ? "sunset" : "day") : o.hour;
   }
   // Two side trips, wherever there's a dangerous room to hide one in.
   const s = stream(seed, "secret/where");
@@ -149,6 +150,13 @@ export function plan(run) {
     if (leg.step > 4) return;
     const at = b.shuffle(rows.flat().filter((o) => o.area === leg.area && o.type === "danger" && !o.secret && !NO_BYWAY.has(o.way)))[0];
     if (at) { at.byway = kinds[i % kinds.length]; at.side = b() < 0.5 ? "l" : "r"; }
+  });
+  // And something odd by the road: one in each place, now and then two.
+  const o = stream(seed, "odd/where");
+  const deal = o.shuffle(ODDITIES.slice());
+  legs.forEach((leg) => {
+    const rooms = o.shuffle(rows.flat().filter((q) => q.area === leg.area && q.type === "danger"));
+    for (const q of rooms.slice(0, o() < 0.4 ? 2 : 1)) { const n = deal.findIndex((id) => !EVENTS[id].in || EVENTS[id].in.includes(leg.area)); if (n >= 0) [q.odd] = deal.splice(n, 1); }
   });
   return { rows, legs, odd: stream(seed, "rooms/odd").pick(only("odd", Object.keys(ODD), run.level)) };
 }
@@ -184,7 +192,7 @@ export const following = (road, stop) => road.rows[stop.row + 1] || [];
 
 /* ---------- one room ---------- */
 
-const TALL = new Set(["house", "bakery", "shed", "palace", "wreck", "stall", "cart", "waterfall", "inn"]);
+const TALL = new Set([...["red", "blue", "green", "gold", "plum", "shop", "bakes", "charms"].map((k) => `wagon-${k}`), "house", "bakery", "shed", "palace", "wreck", "stall", "cart", "waterfall", "inn"]);
 const FLAT = new Set(["plate", "window", "steps", "paperbird"]);
 const LINKS = "jklmn";
 const SPOOKED = new Set(["forest", "field"]);
@@ -236,7 +244,7 @@ function* floor(spec, { flip = false, exits = [], look, area, hour, way, rng, id
   }
   // What the shaping put where, by name.
   for (const [x, y, name] of spec.as || []) p.as[(y + OY) * w + X(x)] = name;
-  for (const [who, x, y, dir] of spec.people || []) p.people.push({ who, x: X(x), y: y + OY, dir: "d", rest: dir ? (flip ? turn[dir] : dir) : "d" });
+  for (const [who, x, y, dir, role] of spec.people || []) p.people.push({ who, role, x: X(x), y: y + OY, dir: "d", rest: dir ? (flip ? turn[dir] : dir) : "d" });
   if (spec.sand) p.sand = spec.sand.slice();
   if (p.sand) p.links[p.sand[1]].shut = true;
   (spec.boats || []).forEach(([x, y, go, bw = 2]) => p.boats.push({ x: X(x, bw), y: y + OY, w: bw, go: flip ? [...go].map((c) => turn[c] || c).join("") : go, at: 0, wait: rng ? rng.int(30) : 0, fx: 0, fy: 0, move: 0, ...(way === "river" ? { pace: 19 } : {}) }));
@@ -281,6 +289,20 @@ function tideOf(p) {
   return { far, most, level: 0, state: "low", clock: 0 };
 }
 
+// Who's in this caravan today: a shop, a second one, and somebody by the fire.
+function campOf(seed, stop, level) {
+  const spec = R.TOWNS[stop.area];
+  const who = CAMPS[stop.area];
+  const { at } = spec;
+  const r = stream(seed, `camp/${stop.area}`);
+  const second = r() < 0.5 ? "bakes" : "charms";
+  // Half the time it's one of theirs, and half the time it's only somebody passing.
+  const roam = stream(seed, "people/passing").shuffle(only("who", PASSING, level));
+  const keeper = r.pick(who.two);
+  const guest = r() < 0.5 ? r.pick(who.fire.filter((w) => w !== keeper)) : roam[(stop.step - 1) % roam.length];
+  return { ...spec, put: spec.put.map((o) => (o.name === "wagon-two" ? { ...o, name: `wagon-${second}` } : { ...o })), people: [[who.shop[0], ...at.keeper, "d", "shop"], [keeper, ...at.second, "d", second], [guest, ...at.by, null]] };
+}
+
 const VISITS = { chest: "rare", crowd: "cards" };
 
 // Everything about one stop: its floors, and who's on them.
@@ -294,7 +316,7 @@ export function* roomSlowly(run, road, stop) {
   const base = { look: stop.area, area: stop.area, hour: stop.hour, way: stop.way, rng, id: stop.id, spooky: !!stop.spooky };
   const bend = ["danger", "home", "town", "quiet", "lair"].includes(stop.type) ? stream(seed, `shape/${stop.id}`) : null;
   const spec = {
-    home: () => R.WICK, danger: () => { const m = R.ROOMS[stop.area][stop.way]; return plainer((stop.top !== undefined && tall(m[stop.map], m[stop.top])) || m[stop.map]); }, town: () => R.TOWNS[stop.area], quiet: () => R.QUIET[stop.area],
+    home: () => R.WICK, danger: () => { const m = R.ROOMS[stop.area][stop.way]; return plainer((stop.top !== undefined && tall(m[stop.map], m[stop.top])) || m[stop.map]); }, town: () => campOf(seed, stop, run.level), quiet: () => R.QUIET[stop.area],
     cave: () => R.CAVE, lair: () => R.LAIRS[stop.boss] || R.LAIRS.any,
   }[stop.type]();
   const floors = { main: yield* floor(spec, { ...base, bend, flip: !!stop.flip, exits: next.length ? next : [{ end: true, type: "end", name: "The sun's gone down" }] }) };
@@ -325,23 +347,11 @@ export function* roomSlowly(run, road, stop) {
   if (road.odd === "asleep") for (const f of Object.values(floors)) f.foes.forEach((o, i) => { if (!o.boss && !o.wolf && o.state === "round" && (i + stop.row) % 2 === 0 && !inTheWay(f, o)) { o.state = "asleep"; } });
   if (stop.type === "danger" && road.odd === "washing") sheets(main, rng);
   if (stop.type === "danger" && road.odd === "goose" && !main.animals) { const at = spotFor(main, rng, 1, 1); if (at) main.animals = [{ who: "goose", x: at[0], y: at[1], fx: at[0], fy: at[1], go: 0, dir: "d", wait: 40 }]; }
-  if (stop.type === "town") {
-    // Two of them are out today, and whoever's got the job. The rest are in.
-    const job1 = { desert: "hat-seller", seaside: "harbourmaster", forest: "carpenter", field: "innkeeper" }[stop.area];
-    const others = rng.shuffle(main.people.filter((o) => o.who !== job1));
-    main.people = main.people.filter((o) => o.who === job1 || o === others[0]);
-    // One person passing through, never the same one twice in a run.
-    const roam = stream(seed, "people/passing").shuffle(only("who", ["witch", "peddler", "old-knight", "beekeeper", "osk"], run.level));
-    const at = rng.shuffle((spec.spots || []).slice());
-    [...roam, roam[0]].slice((stop.step - 1) * 2, stop.step * 2).slice(0, 1).forEach((who, i) => { if (at[i]) { const [x, y] = settle(main, main.X(at[i][0]), at[i][1] + OY); main.people.push({ who, x, y, dir: "d", rest: "d" }); } });
-    const [w, job] = { desert: ["hat-seller", "cat"], seaside: ["harbourmaster", "permit"], forest: ["carpenter", "plank"], field: ["innkeeper", "goose"] }[stop.area];
-    const j = main.people.find((o) => o.who === w);
-    if (j) j.job = job;
-  }
-  if (stop.type === "town") main.animals = stop.area === "desert" ? [catIn(main, rng)] : stop.area === "field" ? [{ ...catIn(main, rng, [[3, 11], [11, 11], [3, 8], [13, 9]]), who: "goose" }] : [];
+  // Something odd, lying about. It wasn't there yesterday.
+  if (stop.odd) { const at = sideOf(main, stream(seed, `odd/${stop.id}`)); if (at) { main.things.push({ name: "odd", id: stop.odd, pic: EVENTS[stop.odd].pic, x: at[0], y: at[1], w: 1, h: 1 }); main.t[at[1]][at[0]] = "X"; } }
   // Whatever the seed did, there's a way through. Anybody asleep across it
   // is woken up, and the goose stays at home.
-  if (!through(main)) { for (const f of main.foes) if (f.state === "asleep") f.state = "round"; if (!main.animals || !main.animals.some((b) => b.key)) main.animals = main.type === "danger" ? undefined : main.animals; }
+  if (!through(main)) { for (const f of main.foes) if (f.state === "asleep") f.state = "round"; main.animals = main.type === "danger" ? undefined : main.animals; }
   for (const f of Object.values(floors)) { tidy(f); bare(f); }
   return { stop, floors, at: "main" };
 }
@@ -418,11 +428,6 @@ function* goRound(floors, stop, rng, run, base) {
 
 function link(p, k, x, y, name, to) { p.links[k] = { x, y, name, to, shut: false }; p.t[y][x] = "L"; }
 
-function catIn(p, rng, spots = p.marks.c) {
-  const [x, y] = rng.pick(spots);
-  return { who: "cat", x, y, fx: x, fy: y, go: 0, dir: "d", wait: 60, spots, key: true };
-}
-
 export function foe(p, x, y, party, reward, more = {}) {
   const f = { i: p.foes.length, party, lead: party[0], reward, x, y, home: [x, y], fx: x, fy: y, go: 0, dir: "d", face: "d", round: "D...", at: 0, wait: 30, sight: 3, wide: false, state: "round", gone: false, ...more };
   p.foes.push(f);
@@ -454,6 +459,41 @@ function people(p, rng, run, stop, under = false) {
   for (const [x, y] of p.marks.Z || []) foe(p, x, y, party(rng, run.road, stop.step).slice(0, 1), "keep", { state: "asleep", heavy: true });
   for (const [x, y] of p.marks.x || []) foe(p, x, y, ["watcher"], null, { watcher: true, sight: 3, all: true, round: "" });
   for (const c of p.things) if (c.name === "chest") c.holds = stop.prize && !under ? VISITS[stop.prize] : rng.pick(["coins", "cards", "heart", "coins"]);
+}
+
+// Up against something at the side, where it's in nobody's way and nothing
+// gets narrower than two squares for it.
+function sideOf(p, rng) {
+  const shut = new Set(["#", "o", "b", "~", "S", "X", "H", "K", undefined]);
+  const open = (x, y) => p.t[y] && !shut.has(p.t[y][x]);
+  // Every square that's in a block of four you can get to by blocks of four.
+  const wide = () => {
+    const block = (x, y) => open(x, y) && open(x + 1, y) && open(x, y + 1) && open(x + 1, y + 1);
+    const [sx, sy] = p.start;
+    const edge = [[0, 0], [-1, 0], [0, -1], [-1, -1]].map(([a, b]) => [sx + a, sy + b]).filter(([x, y]) => block(x, y)).slice(0, 1);
+    const seen = new Set(edge.map(([x, y]) => y * p.w + x));
+    const on = new Set();
+    while (edge.length) {
+      const [x, y] = edge.pop();
+      for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) on.add((y + b) * p.w + x + a);
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (y + b) * p.w + x + a; if (!seen.has(k) && block(x + a, y + b)) { seen.add(k); edge.push([x + a, y + b]); } }
+    }
+    return on;
+  };
+  const good = [];
+  for (let y = 4; y < p.h - 4; y += 1) for (let x = 1; x < p.w - 1; x += 1) {
+    if (p.t[y][x] !== "." || !open(x, y + 1)) continue;
+    if (Math.abs(x - p.start[0]) + Math.abs(y - p.start[1]) < 5 || p.exits.some((e) => Math.abs(e.x - x) + Math.abs(e.y - y) < 4)) continue;
+    if (p.foes.some((f) => onRound(f, x, y) || (f.x === x && f.y === y)) || [...p.people, ...(p.animals || [])].some((o) => Math.abs(o.x - x) + Math.abs(o.y - y) < 2)) continue;
+    if (p.things.some((o) => !o.flat && x >= o.x - 1 && x <= o.x + (o.w || 1) && y >= o.y - 1 && y <= o.y + (o.h || 1)) || Object.values(p.links).some((l) => Math.abs(l.x - x) + Math.abs(l.y - y) < 2)) continue;
+    good.push([[1, 0], [-1, 0], [0, -1]].every(([a, b]) => open(x + a, y + b)) ? 1 : 0, x, y);
+  }
+  const all = [];
+  while (good.length) all.push(good.splice(0, 3));
+  const n = wide().size;
+  // Up against something first, and out in the open if there's nowhere else.
+  for (const [, x, y] of rng.shuffle(all).sort((a, b) => a[0] - b[0])) { p.t[y][x] = "X"; const left = wide().size; p.t[y][x] = "."; if (left === n - 1) return [x, y]; }
+  return null;
 }
 
 // Somewhere clear, away from where you come in and out of everybody's way.

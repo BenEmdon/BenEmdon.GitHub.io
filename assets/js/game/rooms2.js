@@ -663,57 +663,6 @@ export const QUIET2 = {
   ], put: [P("window", 6, 0, 1, 1, { flat: true, view: true }), P("bench", 9, 4, 2, 1, { sit: true })], people: [["owl", 11, 6]] },
 };
 
-/* ---------- towns ---------- */
-
-export const TOWNS2 = {
-  forest: {
-    name: "Underbough", mood: "Log cottages in the bottom of enormous firs, lamps in the roots, and everybody talking in a whisper.",
-    map: [
-      ".......:.......",
-      ".o.....:.....o.",
-      ".......:.......",
-      ".......:.......",
-      "..:::::::::::..",
-      "o......:......o",
-      ".......:.......",
-      ".......:.......",
-      ".......:.......",
-      "..:::::::::::..",
-      ".......:.......",
-      ".o.....:.......",
-      ".......:.......",
-      ".,.....:.....,.",
-      "o......:......o",
-      ".......:.......",
-    ],
-    put: [P("house", 2, 2, 3, 2, { tone: 1 }), P("house", 10, 2, 3, 2, { tone: 2 }), P("house", 1, 7, 3, 2, { tone: 0 }), P("stall", 10, 8, 2, 1), P("lamp", 8, 5, 1, 1, { town: "forest" }), P("stump", 11, 11, 1, 1), P("crate", 12, 12, 1, 1)],
-    people: [["carpenter", 9, 11], ["moth-seller", 11, 9], ["maid", 4, 9]], spots: [[5, 5], [4, 12], [12, 5]],
-  },
-  field: {
-    name: "Last Orders", mood: "An inn alone on an island in the river between two long bridges, with every window lit.",
-    map: [
-      "~~~~~~~==~~~~~~",
-      "~~~~~~~==~~~~~~",
-      "~~~~~~~==~~~~~~",
-      "~~....::....~~~",
-      "~.....::.....~~",
-      "~.....::......~",
-      "~,....::......~",
-      "~::::::::::::.~",
-      "~.....::......~",
-      "~~.....::....~~",
-      "~~~....::...~~~",
-      "~~~~~~===~~~~~~",
-      "~~~~~~==~~~~~~~",
-      "~~~~~~==~~~~~~~",
-      "......::.......",
-      ".,....::.....,.",
-    ],
-    put: [P("inn", 8, 4, 4, 3), P("cart", 2, 4, 2, 1), P("lamp", 5, 8, 1, 1, { town: "field" }), P("stall", 10, 10, 2, 1), P("barrel", 12, 6, 1, 1), P("barrel", 3, 9, 1, 1)],
-    people: [["innkeeper", 9, 8], ["gardener", 4, 6], ["old-lord", 5, 10]], spots: [[2, 6], [12, 8]],
-  },
-};
-
 /* ---------- the top ---------- */
 
 export const LAIRS2 = {
