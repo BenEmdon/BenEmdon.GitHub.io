@@ -66,6 +66,8 @@ export class Game {
     this.cam = { x: 0, y: 0 };
     this.busy = false;
     this.mode = "title";
+    // What's on the screen, for when somebody adds a note to the log.
+    Log.here(() => (this.run && this.place ? [`at ${this.hero.x},${this.hero.y} in ${this.stop.name}`, this.mode, ...(this.ui.speech ? [`talking to ${this.ui.called(this.ui.speech.list[Math.max(0, this.ui.speech.at)][0])}`] : []), ...this.place.foes.filter((f) => !f.gone && away(f, this.hero) < 7).map((f) => `${f.lead} ${f.state} at ${f.x},${f.y}`)] : [this.mode]));
   }
 
   keepPast() { write(PAST, this.past); }
@@ -217,7 +219,7 @@ export class Game {
   noteRoom() {
     const { stop: s, place: p } = this;
     const sky = this.sky ? this.sky() : {};
-    Log.room(`${s.row}/${this.road.rows.length - 1} ${s.area}`, `${p.name && this.room.at !== "main" ? p.name : s.name} [${s.way && s.map !== undefined ? `${s.way}${s.map}${s.flip ? " flipped" : ""}` : s.type}${this.room.at !== "main" ? `/${this.room.at}` : ""}]`, [sky.weather, s.hour, s.type === "town" && "camp", s.temple && "temple"]);
+    Log.room(`${s.row}/${this.road.rows.length - 1} ${s.area}`, `${p.name && this.room.at !== "main" ? p.name : s.name} [${s.way && s.map !== undefined ? `${s.way} ${s.map}${s.flip ? " flipped" : ""}` : s.type}${this.room.at !== "main" ? `/${this.room.at}` : ""}]`, [sky.weather, s.hour, s.type === "town" && "camp", s.temple && "temple"]);
   }
 
   putBack(p, d) {
@@ -1043,7 +1045,7 @@ export class Game {
     this.band("scene", f.boss ? "boss" : this.tuneName());
     if (!f.boss) this.band("heat", 1);
     this.ui.quietly(true);
-    const { result } = await (this.fightWith || Fights.start)({ run, foes: all.flatMap((o) => o.party), how: f.boss ? "even" : how, boss: !!f.boss, gift: f.boss ? undefined : f.reward, hard: all.some((o) => o.heavy && o.reward === "keep"), name: `${stop.id}.${this.room.at}.${f.i}`, area: this.place.under ? this.place.look : stop.area, sky: this.sky() });
+    const { result } = await (this.fightWith || Fights.start)({ run, foes: all.flatMap((o) => o.party), how: f.boss || stop.type === "cave" ? "even" : how, boss: !!f.boss, gift: f.boss ? undefined : f.reward, hard: all.some((o) => o.heavy && o.reward === "keep"), name: `${stop.id}.${this.room.at}.${f.i}`, area: this.place.under ? this.place.look : stop.area, sky: this.sky() });
     this.ui.quietly(false);
     this.band("heat", 0);
     if (result === "lost") { this.busy = false; this.lost(); return; }
