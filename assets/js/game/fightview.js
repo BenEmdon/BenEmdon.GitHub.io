@@ -232,7 +232,6 @@ export class FightView {
     f.mid = by + lift - Math.round(f.tall * 0.5);
     if (m.lit && f.type === "dark") for (let n = 0; n < 10; n += 1) { const z = n * 0.63 + tick / 40; this.rect(x0 + Math.cos(z) * 34, f.mid + Math.sin(z) * f.tall * 0.55, 2, 2, n % 2 ? "glow4" : "gold4"); }
     if (f.solid) { ctx.fillStyle = "rgba(170,220,250,.45)"; ctx.fillRect(Math.round(x0 - 30), f.top - 2, 60, f.tall + 4); this.rect(x0 - 30, f.top - 2, 60, 2, "ice4"); this.rect(x0 - 30, f.top - 2, 2, f.tall + 4, "ice4"); this.rect(x0 - 20, f.top + 8, 3, 22, "bone4"); }
-    if (f.block) this.ring(x0, f.mid, 36, f.tall * 0.55, tick, "ice3", "ice4");
     if (f.guard) this.board(x0 - Math.round(body("foe", f.id).l) - 5, by + lift - Math.round(f.tall * 0.72), Math.round(f.tall * 0.62), tick);
     if (!f.gone) this.ills(f, x0, by + lift, f.tall, tick);
     if (f.asleep && tick % 70 < 60) for (let n = 0; n < 2; n += 1) { const u = ((tick + n * 35) % 70) / 70; this.word("z", x0 + 14 + u * 16, f.top + 6 - u * 16); }
@@ -247,7 +246,6 @@ export class FightView {
     this.rect(x - 1, y + b, w + 2, h, "ink"); this.rect(x, y + 1 + b, w, h - 2, "steel2"); this.rect(x, y + 1 + b, 2, h - 2, "steel3"); this.rect(x + w - 2, y + 1 + b, 2, h - 2, "steel1"); this.rect(x + (w >> 1) - 1, y + (h >> 1) - 1 + b, 3, 3, "steel4");
   }
 
-  ring(x, y, rx, ry, tick, a, b) { for (let i = 0; i < 84; i += 1) { if ((i + (tick >> 2)) % 6 === 0) continue; const z = (i / 84) * Math.PI * 2; this.rect(x + Math.cos(z) * rx, y + Math.sin(z) * ry, 2, 2, i % 5 < 3 ? a : b); } }
 
   // You, at the back of your own side. What lands on you lands here.
   you(m, tick) {
@@ -260,7 +258,6 @@ export class FightView {
     const push = !a ? 0 : a.act === "hurt" ? -5 * (1 - u) : a.act === "swing" ? 9 * Math.sin(u * Math.PI) : a.act === "cast" || a.act === "guard" ? 3 * Math.sin(u * Math.PI) : 0;
     m.hx = x; m.hy = y; m.tall = tall;
     one(this.ctx, { kind: "hero", id: "hero", who: m.who, gear: m.gear, neck: m.neck, act: a ? a.act : "idle", t: a ? ms : tick * 16.67, blink: tick % 170 < 6, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y);
-    if (m.block > 0) this.ring(x, y - tall / 2, 15, tall * 0.62, tick, "ice3", "ice4");
     if (m.lit) for (let n = 0; n < 22; n += 1) { const v = ((tick + n * 9) % 46) / 46; this.rect((n * 47) % w, h - v * 34, v < 0.5 ? 4 : 2, v < 0.5 ? 4 : 2, v < 0.3 ? "glow4" : v < 0.6 ? "ember4" : "ember2"); }
     const me = m.me || {};
     for (const [n, k1, k2, up] of [[me.burn, "ember4", "ember2", 1], [me.chill, "ice4", "ice3", 0], [me.shock, "gold4", "purple4", 1], [me.power, "red4", "red3", 1]]) {
