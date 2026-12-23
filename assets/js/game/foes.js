@@ -95,8 +95,8 @@ export const FOES = {
   // Rent. He takes a card every other turn, and gives them back when it hurts.
   landlord: {
     name: "The Landlord", place: "seaside", type: "ice", weak: ["crush", "lightning"], tough: ["pierce", "ice"], boss: true, hp: 140,
-    turns: [{ deposit: true, name: "takes a deposit" }, hit(12), { deposit: true, block: 8, name: "takes another" }, hit(5, { times: 3 }), { block: 12, indoors: true, name: "goes indoors" }, hit(15)],
-    rage: [{ charge: 24, name: "draws up a final notice" }, hit(24, { all: true, ult: true, name: "Rent Day" }), { deposit: true, power: 1, name: "puts the rent up" }, hit(5, { times: 3 }), hit(14)],
+    turns: [{ deposit: true, name: "takes a deposit" }, hit(17), { deposit: true, block: 8, name: "takes another" }, hit(6, { times: 3 }), { block: 12, indoors: true, name: "goes indoors" }, hit(20)],
+    rage: [{ charge: 24, name: "draws up a final notice" }, hit(30, { all: true, ult: true, name: "Rent Day" }), { deposit: true, power: 1, name: "puts the rent up" }, hit(7, { times: 3 }), hit(19)],
   },
   // Roots. More of your hand gets tied up all the time, until something cuts it loose.
   tangle: {
@@ -106,28 +106,28 @@ export const FOES = {
   },
   // Ripples. Every card you play comes back at you.
   pondman: {
-    name: "The Pond Man", type: "ice", weak: ["growth", "fire"], tough: ["crush"], boss: true, hp: 130, ripples: true,
+    name: "The Pond Man", type: "ice", weak: ["growth", "fire"], tough: ["crush"], boss: true, hp: 122, ripples: true,
     turns: [hit(3, { ripples: true, all: true, name: "sends the ripples back" }), hit(9, { chill: 1, name: "shakes off the rain" }), hit(3, { ripples: true, all: true, name: "sends the ripples back" }), { block: 12, heal: 4, name: "has a think" }],
     rage: [hit(3, { ripples: true, all: true, name: "sends the ripples back" }), { charge: 26, name: "starts to sit down" }, hit(27, { all: true, ult: true, name: "Sits Down" }), hit(10, { chill: 2, name: "shakes off the rain" })],
   },
   // One question a turn. Right, and she's open. Wrong, and it hurts.
   asker: {
-    name: "The Asker", type: "crush", weak: ["growth", "crush"], tough: ["fire", "pierce"], boss: true, hp: 128, asker: true, drawn: false,
+    name: "The Asker", type: "crush", weak: ["growth", "crush"], tough: ["fire", "pierce"], boss: true, hp: 144, asker: true, drawn: false,
     turns: [hit(17, { name: "isn't pleased" }), hit(7, { times: 3, name: "taps her claws" }), hit(16, { less: 1, name: "breathes sand" })],
     rage: [hit(20, { name: "isn't pleased" }), hit(8, { times: 3, name: "taps her claws" }), hit(18, { hex: "doubt", name: "asks why you came" })],
   },
   // Both or neither. One's up again in two turns if the other's still standing.
-  twokings: { name: "The Gold King", type: "crush", weak: ["crush", "dark"], tough: ["fire"], boss: true, hp: 74, pair: true, twin: "twoking", drawn: false, turns: [hit(9), { ward: 6, name: "stands in front of his brother" }, hit(4, { times: 3 }), hit(12)] },
-  twoking: { name: "The Blue King", type: "ice", weak: ["growth", "lightning"], tough: ["ice"], boss: true, hp: 74, pair: true, drawn: false, turns: [{ chill: 2, name: "says something cold" }, hit(10), { rally: 1, name: "counts to two" }, hit(13)] },
+  twokings: { name: "The Gold King", type: "crush", weak: ["crush", "dark"], tough: ["fire"], boss: true, hp: 64, pair: true, twin: "twoking", drawn: false, turns: [hit(9), { ward: 6, name: "stands in front of his brother" }, hit(4, { times: 3 }), hit(11)] },
+  twoking: { name: "The Blue King", type: "ice", weak: ["growth", "lightning"], tough: ["ice"], boss: true, hp: 64, pair: true, drawn: false, turns: [{ chill: 2, name: "says something cold" }, hit(10), { rally: 1, name: "counts to two" }, hit(13)] },
   // Copycat. Whatever you do last, he does next.
   strawking: { name: "The Straw King", type: "growth", weak: ["fire", "pierce"], tough: ["growth", "dark"], boss: true, hp: 124, copies: true, drawn: false, turns: [hit(7)] },
   // Faster and faster, till you jam it.
-  mill: { name: "The Mill", type: "crush", weak: ["fire", "lightning"], tough: ["pierce", "crush"], boss: true, hp: 140, jams: true, drawn: false, turns: [hit(5)] },
+  mill: { name: "The Mill", type: "crush", weak: ["fire", "lightning"], tough: ["pierce", "crush"], boss: true, hp: 124, jams: true, drawn: false, turns: [hit(5)] },
   // Never the same trick twice.
   captain: {
-    name: "The Captain", type: "pierce", weak: ["ice", "dark"], tough: ["pierce", "crush"], boss: true, hp: 96, drill: true, staff: true,
-    turns: [hit(9, { block: 6 }), hit(12), { call: "halberdier", name: "shouts for a guard" }, hit(5, { times: 3 })],
-    rage: [{ count: 1, block: 6, name: "raises the great sword" }, hit(28, { over: true, ult: true, name: "Thirty Years of Service" }), hit(10, { block: 6 }), hit(5, { times: 3 })],
+    name: "The Captain", type: "pierce", weak: ["ice", "dark"], tough: ["pierce", "crush"], boss: true, hp: 90, drill: true, staff: true,
+    turns: [hit(8, { block: 5 }), hit(11), { call: "halberdier", name: "shouts for a guard" }, hit(5, { times: 3 })],
+    rage: [{ count: 1, block: 6, name: "raises the great sword" }, hit(25, { over: true, ult: true, name: "Thirty Years of Service" }), hit(9, { block: 5 }), hit(5, { times: 3 })],
   },
   // Torn pages, in your deck. They're in the way, and you can throw them back.
   bookwyrm: {
@@ -140,7 +140,7 @@ export const FOES = {
     name: "The Undertow", type: "ice", weak: ["lightning", "growth"], tough: ["ice", "fire"], boss: true, hp: 110, tide: true,
     turns: [hit(10, { all: true }), { chill: 2, block: 8, name: "goes quiet" }, hit(14), hit(5, { times: 3 })],
     rage: [hit(10, { hex: "heavyheart" }), hit(5, { times: 3 }), { chill: 2, heal: 6, name: "goes quiet" }, hit(12)],
-    flood: hit(9, { times: 2, all: true, ult: true, name: "High Tide" }),
+    flood: hit(8, { times: 2, all: true, ult: true, name: "High Tide" }),
   },
   // Eggs. Two turns, and then they aren't eggs.
   cellarmother: {

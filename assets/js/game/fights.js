@@ -584,7 +584,7 @@ export async function prizes(run, { rid = [], stuck = [], gift = "cards", foes, 
     const h = L.heal(run, run.max * MODES[run.mode].heal);
     if (h) list.push(`${pic("small:heal")}${h} HP back`);
     noise("coins", 6);
-    await purse(run, { title: `${FOES[foes[0]].name} is done`, list, go: "What did it leave?" });
+    await purse(run, { title: `${FOES[foes[0]].name} is done`, list, go: stop >= 5 ? "Go on" : "What did it leave?" });
     if (stop >= 5) return;
     // Something good, then what your whole deck's about, then something good and something for the shelf.
     if (stop === 1) { await offer(run, { name: `spoils${name}`, least: 2, title: "Take one card" }); return; }
@@ -1477,7 +1477,8 @@ export async function start(a, b) {
   const { run, foes, how = "even", boss = false, gift = "cards", name = `f${Date.now()}`, area = null, prize = true, hard = false, sky = null } = b ? { run: a.run, ...b } : a;
   const list = Array.isArray(foes) ? foes : [foes];
   const big = boss || !!FOES[list[0]].boss;
-  const where = FOES[list[0]].place || area || (run.road.steps[run.step] || {}).area || "field";
+  const last = area === "homeward"; // the bare hill, in the dark, with nothing after it
+  const where = last ? "field" : FOES[list[0]].place || area || (run.road.steps[run.step] || {}).area || "field";
   if (big) tell("scene", tuneOf(list[0])); else tell("heat", 1);
   tell("energy", 1);
   tell("danger", 0);
@@ -1485,7 +1486,7 @@ export async function start(a, b) {
   // The Landlord's always down by the sea, whatever room you met him in.
   const outside = sky && FOES[list[0]].place ? { ...sky, under: false } : sky;
   // Ours has its own words for these.
-  const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk", seen: big ? "seen" : "lurk" }[how] || "seen", { hard, sky: outside });
+  const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk", seen: big ? "seen" : "lurk" }[how] || "seen", { hard, last, sky: outside });
   Log.fight(f, { foes: list, how: big ? "even" : how, sky: outside });
   const result = await run_(run, f, { area: where, boss: big ? list[0] : null, how, sky: outside });
   // What it did to your deck: Status cards you played are gone, and the ones you were given are in.
@@ -1499,7 +1500,7 @@ export async function start(a, b) {
     tell("jingle", "cheer");
     if (run.keeps.includes("mug")) L.heal(run, 5);
     // An ordinary fight's worth cards and coins. Keepsakes are for bosses and the hard ones.
-    if (prize) await prizes(run, { rid, stuck, gift: hard ? "keep" : gift === "keep" ? "cards" : gift, foes: list, boss: big, name });
+    if (prize && !last) await prizes(run, { rid, stuck, gift: hard ? "keep" : gift === "keep" ? "cards" : gift, foes: list, boss: big, name });
     const owed = FX.count(run, f.foes.map((o) => o.id));
     if (owed) { await note("That's the promise kept", FX.says(owed, run), "Collect"); await does(run, owed, { name: `bounty${name}` }); }
   }
