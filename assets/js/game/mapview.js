@@ -509,15 +509,15 @@ export class MapView {
     const u = o.go > 0 ? o.go / o.pace : 0;
     const [x, y] = [X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u)];
     const how = Math.max(0, Math.min(1, ((o.how || 0) - 0.12) / 0.46));
-    list.push({ y: y - 70, z: -1, paint: () => {
-      const long = Math.round(16 + how * 44), wide = 4 + how * 5;
+    list.push({ y: y - 110, z: -1, paint: () => {
+      const long = Math.round(18 + how * 80), wide = 4 + how * 9;
       ctx.fillStyle = "#141830";
       for (let j = 2; j < long; j += 1) {
         const v = j / long;
         const q = Math.round(v < 0.72 ? wide * (0.75 + v * 0.5) : wide * (1 - ((v - 0.72) / 0.28) ** 2 * 0.8) * 0.8);
         for (let i = -q; i <= q; i += 1) if (((x + i + y - j) & 1) === 0 || v < 0.5 * how + 0.2) ctx.fillRect(x + i + Math.round(Math.sin(tick / 40 + j / 14) * how * 2), y - j - 2, 1, 1);
         // Two more bits to it than there ought to be.
-        if (how > 0.3 && v > 0.8) for (const d of [-1, 1]) ctx.fillRect(x + d * Math.round(wide * 0.5 + (v - 0.8) * 26 * how), y - j - 2 - Math.round(how * 7), 2, 2);
+        if (how > 0.3 && v > 0.8) for (const d of [-1, 1]) ctx.fillRect(x + d * Math.round(wide * 0.5 + Math.sin((v - 0.8) * 9) * 9 * how), y - j - 2 - Math.round(how * 12), v > 0.94 ? 1 : 3, 2);
       }
     } });
     put("map/becalyn", x, y - (tick - o.said < 14 ? Math.round(Math.sin((tick - o.said) / 4.5) * 3) : 0), { act: o.go > 0 ? "walk" : "stand", dir: DIR[o.dir], t: (tick * 1000) / 60 });
@@ -858,6 +858,9 @@ export class MapView {
 
   // Whatever's in the air. It belongs to the place and not to you.
   air(g, p, tick) {
+    // Going home, it gets darker the further you get. The lamp's behind you.
+    const late = p.follow ? Math.min(1, p.follow.how || 0) : g.stop && g.stop.ending === "her" ? 1 : 0;
+    if (late > 0.1) { this.ctx.fillStyle = `rgba(16,14,48,${(late * 0.42).toFixed(3)})`; this.ctx.fillRect(0, 0, this.w, this.h); }
     if (p.spooky) this.eerie(g, p, tick);
     if (CASTLE[p.look] && p.panes && !p.glim) this.motes(p, tick);
     if (p.under || p.look === "inside" || CASTLE[p.look]) return;
