@@ -5,7 +5,7 @@
   kept plain, because that's where you're stood.
 */
 
-import { INK, Sheet, bayer, grain, sky, cloud, hill, stone, roof, slot, tree, house, heap, lawn, meadow, flowers, more, swell } from "./places.js?v=k3";
+import { INK, Sheet, bayer, grain, sky as air, cloud, hill, stone, roof, slot, tree, house, heap, lawn, meadow, flowers, more, swell } from "./places.js?v=k3";
 
 more({
   s1: "#fdeac0", s2: "#f8dca4", s3: "#f0cc8c", s4: "#e6bb78", s5: "#d29c5c", s6: "#b8794a", // sand
@@ -20,6 +20,50 @@ more({
   v1: "#b8a8dc", v2: "#8474b8", v3: "#5c5490", v4: "#463e72", v5: "#342c5a", v6: "#201a40", v7: "#100c2c", v8: "#e8e0ff", // tower
   n1: "#0a0e30", n2: "#142050", n3: "#203474", n4: "#345098", // night
 });
+/* ---------- the hour and the weather ---------- */
+
+more({
+  a1: "#6a78b8", a2: "#a08abc", a3: "#e09a92", a4: "#f8bc7c", a5: "#fddc9c", // sunset
+  e1: "#8a98cc", e2: "#bca6cc", e3: "#ecb8c0", e4: "#fcdcc0", // dawn
+  i1: "#6c7c94", i2: "#8494a8", i3: "#9caaba", i4: "#b0bcc8", // rain
+  j1: "#b0bcc8", j2: "#c2ccd4", j3: "#d2dadc", // fog
+  m1: "#f8f4e0", m2: "#dcdcd0", m3: "#3c4c88", m4: "#8c9cd8", // the moon, its ring, a star
+  o1: "#070a24", o2: "#0c1338", o3: "#16245c", // the dead of night
+});
+const SKIES = { sunset: ["a1", "a2", "a3", "a4", "a5"], dusk: ["a1", "a2", "a3", "a4", "a5"], dawn: ["e1", "e2", "e3", "e4"], night: ["n1", "n2", "n3", "n4"], gloom: ["n2", "n3", "n4", "m3"], deep: ["o1", "o2", "o3", "n3"], rain: ["i1", "i2", "i3", "i4"], fog: ["j1", "j2", "j3"] };
+// What the light does to everything that isn't the sky itself.
+const LIGHTS = { sunset: [255, 218, 188], dusk: [255, 218, 188], dawn: [232, 204, 220], night: [118, 134, 204], gloom: [150, 162, 216], deep: [92, 102, 176], rain: [172, 186, 212] };
+const OWN = new Set(["n1", "n2", "n3", "n4", ...[1, 2, 3, 4, 5].map((n) => `a${n}`), ...[1, 2, 3, 4].flatMap((n) => [`e${n}`, `i${n}`, `m${n}`]), "j1", "j2", "j3", "o1", "o2", "o3"].map((k) => { const n = parseInt(INK[k].slice(1), 16); return ((255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; }));
+const dark = (hour) => ["night", "deep", "gloom"].includes(hour);
+let NOW = null; // the sky the next one's painted under
+function sky(s, to, tones) {
+  if (!NOW) { air(s, to, tones); return; }
+  const { hour, weather } = NOW, wet = weather === "rain" || weather === "fog";
+  air(s, to, dark(hour) ? SKIES[hour] : SKIES[wet ? weather : hour] || tones);
+  if (!dark(hour) || wet) return;
+  for (let i = 0; i < (s.w * to) / 330; i += 1) { const x = Math.floor(grain(i, 1, 61) * s.w), y = Math.floor(grain(i, 2, 61) ** 1.3 * to * 0.8), k = grain(i, 3, 61); s.set(x, y, k > 0.6 ? "m1" : "m4"); if (k > 0.94) { s.set(x - 1, y, "m4"); s.set(x + 1, y, "m4"); s.set(x, y - 1, "m4"); s.set(x, y + 1, "m4"); } }
+  const mx = Math.round(s.w * 0.3), my = Math.round(to * 0.24); // behind you, where nobody stands in front of it
+  for (let y = my - 26; y < my + 26; y += 1) for (let x = mx - 26; x < mx + 26; x += 1) { const d = Math.hypot(x - mx, y - my); if (d < 24 && bayer(x, y) < (24 - d) * 0.9) s.set(x, y, "m3"); }
+  s.oval(mx, my, 9, 9, "m1"); for (const [a, b, r] of [[-3, -2, 2], [3, 3, 1.6], [2, -4, 1.2]]) s.oval(mx + a, my + b, r, r, "m2");
+}
+// The hour laid into the picture itself, once, before it's kept: the light, fog that thickens with distance, wet ground.
+function weathered(s, { hour, weather, under, dark: black }, f) {
+  const L = black ? LIGHTS.deep : under ? null : dark(hour) ? LIGHTS[hour] : LIGHTS[weather === "rain" ? "rain" : hour], { px, w, h } = s;
+  if (L) for (let i = 0; i < px.length; i += 1) {
+    const c = px[i]; if (!c || OWN.has(c)) continue;
+    let r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255;
+    r = (r * L[0]) / 255; g = (g * L[1]) / 255; b = (b * L[2]) / 255;
+    if (weather === "rain" && dark(hour)) { r *= 0.88; g *= 0.92; }
+    px[i] = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+  }
+  if (under) return;
+  if (weather === "fog") { const T = dark(hour) ? [98, 112, 160] : [206, 214, 218]; for (let y = 0; y < h; y += 1) { const far = y < f ? 0.34 + 0.4 * (y / f) ** 2 : 0.74 * Math.max(0, 1 - (y - f) / ((h - f) * 0.7)) ** 1.4; for (let x = 0; x < w; x += 1) { const k = Math.max(0, Math.min(5, Math.floor(far * 6 + half(x, y)))) / 6; if (!k) continue; const c = px[y * w + x], r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255; px[y * w + x] = ((255 << 24) | (Math.round(b + (T[2] - b) * k) << 16) | (Math.round(g + (T[1] - g) * k) << 8) | Math.round(r + (T[0] - r) * k)) >>> 0; } } }
+  if (weather === "rain") for (let i = 0; i < (w * (h - f)) / 2600; i += 1) { // puddles, with the sky in them
+    const x = grain(i, 1, 63) * w, y = f + 14 + grain(i, 2, 63) * (h - f - 18), r = 7 + grain(i, 3, 63) * 12 * (0.6 + (y - f) / (h - f)); const [a, b, c] = dark(hour) ? ["n4", "n3", "n2"] : ["i4", "i3", "i1"];
+    s.oval(x, y, r, r * 0.26 + 1, c); s.oval(x, y + 0.6, r - 1.4, r * 0.24, b); s.rect(Math.round(x - r * 0.5), Math.round(y), Math.round(r * 0.6), 1, a);
+  }
+}
+
 const half = (x, y) => (bayer(x, y) - 7.5) / 16;
 const fill = (s, y0, y1, fn) => { for (let y = Math.max(0, y0); y < Math.min(s.h, y1); y += 1) for (let x = 0; x < s.w; x += 1) { const c = fn(x, y); if (c) s.set(x, y, c); } };
 const pick = (x, y, v, t, k = 1) => t[Math.max(0, Math.min(t.length - 1, Math.floor(v * t.length + half(x, y) * k)))];
@@ -64,6 +108,26 @@ export const PAINT = {
     const bx = Math.round(w * 0.6); s.rect(bx, z - 13, 1, 13, "g"); for (let j = 0; j < 10; j += 1) s.rect(bx + 1, z - 12 + j, 1 + Math.floor(j * 0.8), 1, j > 6 ? "t" : "l"); s.rect(bx - 5, z - 1, 13, 2, "i"); s.rect(bx - 4, z + 1, 11, 1, "g");
     for (const [x0, x1, t] of [[-30, w * 0.24, 46], [w * 0.88, w + 40, 30]]) for (let x = Math.max(0, Math.round(x0)); x < Math.min(w, x1); x += 1) { const e = x0 < 0 ? (x1 - x) / 24 : (x - x0) / 20, y0 = Math.round(z + 4 - t * Math.min(1, e ** 0.6) - Math.sin(x / 9) * 1.4); for (let y = y0; y < z + 9; y += 1) { const d = y - y0, st = Math.floor((x + Math.floor(grain(Math.floor(x / 9), 1, 3) * 5)) / 9); s.set(x, y, d === 0 ? "a" : d < 5 ? (bayer(x, y) < d * 3 ? "c" : "b") : d === 5 ? "p5" : (x + Math.floor(grain(st, 1, 3) * 5)) % 9 === 0 ? "p5" : pick(x, y, 0.25 + d / 60 + grain(st, 2, 3) * 0.3, ["p1", "p2", "p3", "p4"], 1)); } }
     const shore = (x) => f + 8 + Math.sin(x / 40 + 1) * 5 + Math.sin(x / 17) * 1.6 - (x / w) * 8; fill(s, f - 8, h, (x, y) => { const d = y - shore(x); return d < -6 ? null : d < -3 ? "w2" : d < 0 ? "l" : null; }); sand2(s, shore, h);
+  },
+  // Where the Landlord lives: the same shore, with what's left of a ship lying across it.
+  wreck(s, w, h, f) {
+    PAINT.seaside(s, w, h, f);
+    const x0 = w * 0.3, x1 = w * 1.06, up = (x) => { const u = (x - x0) / (x1 - x0); return f + 6 - 18 - 64 * u ** 1.5 - (u < 0.16 ? (0.16 - u) * 190 : 0); }, low = (x) => f + 12 + Math.sin(x / 21) * 2 - Math.max(0, x0 + 26 - x) * 0.9;
+    const hole = (x, y) => { const u = (x - w * 0.62) / 40, v = (y - f + 16) / 25; return u * u + v * v < 1 + Math.sin(Math.atan2(v, u) * 7) * 0.16; };
+    // masts first, so the ship stands in front of them
+    for (const [x, tall, lean] of [[w * 0.56, 84, -0.24], [w * 0.88, 66, 0.12]]) for (let j = 0; j < tall; j += 1) { const y = Math.round(up(x) + 8 - j), c = Math.round(x + j * lean); s.rect(c, y, 4, 1, "h"); s.set(c + 1, y, "i"); s.set(c + 2, y, "g"); }
+    { const y = up(w * 0.56) - 56, c = w * 0.56 - 16; for (let i = -30; i < 26; i += 1) { const a = Math.round(c + i), b = Math.round(y - i * 0.24); s.rect(a, b, 1, 3, "g"); s.set(a, b, "i"); const drop = 30 + Math.sin(i / 5) * 5 + grain(i >> 2, 3, 8) * 14 - Math.abs(i) * 0.3; if (Math.abs(i + 2) < 24) for (let j = 3; j < drop; j += 1) { const bag = Math.sin((j / drop) * Math.PI) * 5; if (grain((i + 60) >> 2, j >> 2, 5) > 0.93) continue; s.set(a + Math.round(bag), b + j, i === -26 || j > drop - 2 ? "o" : pick(a, b + j, 0.24 + ((i + 30) / 56) * 0.5 + (Math.floor((i + 30) / 9) & 1 ? 0.12 : 0), ["m", "m", "n", "o"], 0.8)); } } }
+    for (let x = Math.max(0, Math.round(x0)); x < Math.min(w, x1); x += 1) for (let y = Math.round(up(x)); y < low(x); y += 1) {
+      const top = y - up(x), plank = Math.floor((y - up(x) * 0.62) / 6), seam = Math.floor(y - up(x) * 0.62) % 6 === 0;
+      if (hole(x, y)) { const rib = wrapv(x + (y - f) * 0.16, 13); s.set(x, y, rib < 3 ? (rib < 1 ? "i" : "g") : bayer(x, y) < 3 ? "h" : "N"); continue; }
+      if (grain(Math.floor(x / 15), plank, 12) > 0.94 && top > 14) { s.set(x, y, "h"); continue; }
+      s.set(x, y, top < 2 ? "k" : top < 5 ? "K" : top < 6 ? "h" : seam ? "h" : (Math.floor(x + plank * 11) % 34 === 0) ? "h" : pick(x, y, 0.14 + (y - up(x)) / 110 + grain(Math.floor((x + plank * 11) / 34), plank, 4) * 0.34, ["j", "i", "i", "g", "g"], 0.9));
+    }
+    for (let i = 0; i < 3; i += 1) { const x = w * 0.76 + i * 27, y = up(x) + 24; s.rect(Math.round(x), Math.round(y), 13, 12, "h"); s.rect(Math.round(x) + 2, Math.round(y) + 2, 9, 8, "P"); s.rect(Math.round(x) + 6, Math.round(y) + 2, 1, 8, "h"); s.rect(Math.round(x) + 2, Math.round(y) + 5, 9, 1, "h"); s.rect(Math.round(x) + 2, Math.round(y) + 7, 9, 3, "O"); } // somebody's home
+    for (let i = 0; i < w / 6; i += 1) { const x = Math.round(x0 + grain(i, 1, 14) * (w - x0)), y = Math.round(low(x) - 2 - grain(i, 2, 14) * 9), n = 1 + Math.floor(grain(i, 3, 14) * 3); s.oval(x, y, n, n * 0.8, grain(i, 4, 14) > 0.5 ? "u" : "d"); }
+    for (let x = Math.round(x0) - 6; x < w; x += 1) { const y = Math.round(low(x)); for (let j = -3; j < 5; j += 1) if (bayer(x, y + j) < 9 - Math.abs(j) * 1.6) s.set(x, y + j, j < 0 ? "s2" : "s5"); }
+    barrel(s, Math.round(w * 0.2), f + 24, 0); barrel(s, Math.round(w * 0.2) + 13, f + 28, 1);
+    for (let i = 0; i < 26; i += 1) { const x = w * 0.3 + grain(i, 1, 15) * 22, y = f + 28 + grain(i, 2, 15) * 5; s.rect(Math.round(x), Math.round(y), 2, 1, i % 3 ? "k" : "P"); }
   },
   cave(s, w, h, f) {
     fill(s, 0, h, (x, y) => { const d = Math.hypot((x - w * 0.62) / (w * 0.6), (y - f * 0.62) / (f * 0.95)); return pick(x, y, d * 0.95 + (swell(x, y, 18, 4) - 0.5) * 0.18, ["d3", "d4", "d5", "d6"], 1); });
@@ -114,6 +178,7 @@ export const PAINT = {
     slabs(s, f + 2, ["v3", "v4", "v5"], "v6"); s.rect(0, f + 2, w, 2, "v7");
   },
 };
+const wrapv = (v, n) => ((v % n) + n) % n;
 function sand2(s, shore, h) { const { w } = s; for (let x = 0; x < w; x += 1) for (let y = Math.max(0, Math.round(shore(x))); y < h; y += 1) { const d = y - shore(x), k = swell(x, y * 2, 60, 5); s.set(x, y, d < 13 ? pick(x, y, 1 - d / 15, ["s2", "s4", "s5"], 1) : pick(x, y, 0.3 + (k - 0.4) * 1.1, ["s1", "s2", "s2", "s3"], 1)); } for (let i = 0; i < (w * h) / 5200; i += 1) { const x = Math.floor(grain(i, 1, 4) * w), y = Math.floor(shore(x) + 18 + grain(i, 2, 4) * (h - shore(x) - 20)); s.rows([["....11..", "1111..11", "..22222."], [".1..1.", "1.11.1"], [".11.", "1221", "1.1."]][i % 3], x, y, { 1: "s5", 2: "s1" }); } }
 function crystal(s, x, y, t) { for (const [a, k, l] of [[-5, 0.6, 3], [5, 0.7, 3], [0, 1, 4]]) for (let j = 0; j < t * k; j += 1) { const r = Math.min(l, (t * k - j) * 0.8); for (let i = -Math.floor(r); i <= r; i += 1) s.set(x + a + i + Math.round(a * j * 0.03), y - j, i <= -Math.floor(r) || i >= Math.floor(r) ? "d6" : i < 0 ? "d7" : i === 0 ? "d1" : "d8"); } }
 function drift(s, f, tones, seed) { for (const side of [0, 1]) for (let x = 0; x < s.w * 0.3; x += 1) { const u = 1 - x / (s.w * 0.3), t = u ** 1.6 * 22; for (let y = Math.round(f + 7 - t); y < f + 7 + u * 5; y += 1) { const a = side ? s.w - 1 - x : x; s.set(a, y, y === Math.round(f + 7 - t) ? "s1" : pick(a, y, (y - f + t) / 40 + swell(a, y, 20, seed) * 0.3, tones, 1)); } } }
@@ -130,7 +195,8 @@ const glint = (dot, t, n, x0, x1, y0, y1, c) => { for (let i = 0; i < n; i += 1)
 const LIFE = {
   wick(dot, t, w, h, f) { birds(dot, t, 3, f * 0.3, "x", w); for (let i = 0; i < w / 26; i += 1) dot(wrap(R(i) * w + t * (8 + R(i, 4) * 8), w), f - 6 + R(i, 2) * (h - f) + Math.sin(t * 1.4 + i * 2) * 6, i % 3 ? "l" : "I", Math.sin(t * 5 + i) > 0 ? 2 : 1); },
   desert(dot, t, w, h, f) { for (let i = 0; i < w / 14; i += 1) dot(wrap(R(i) * w + t * (34 + R(i, 4) * 40), w + 20) - 10, f + 4 + R(i, 2) ** 2 * (h - f), i % 3 ? "s1" : "s5", 2 + (i % 5)); birds(dot, t * 0.6, 2, f * 0.4, "c5", w); },
-  seaside(dot, t, w, h, f) { glint(dot, t, Math.round(w / 9), 0, w, f - 30, f - 2, "w1"); birds(dot, t, 4, f * 0.4, "l", w); const k = Math.sin(t * 0.9) * 2.2; for (let x = 0; x < w; x += 2) { const y = f + 8 + Math.sin(x / 40 + 1) * 5 + Math.sin(x / 17) * 1.6 - (x / w) * 8 + k; dot(x, y, "l", 2); if (k > 0.4) dot(x, y - 1, "w2", 2); } },
+  seaside(dot, t, w, h, f) { glint(dot, t, Math.round(w / 9), 0, n === "wreck" ? w * 0.27 : w, f - 30, f - 2, "w1"); birds(dot, t, 4, f * 0.4, "l", w); const k = Math.sin(t * 0.9) * 2.2; for (let x = 0; x < w; x += 2) { const y = f + 8 + Math.sin(x / 40 + 1) * 5 + Math.sin(x / 17) * 1.6 - (x / w) * 8 + k; dot(x, y, "l", 2); if (k > 0.4) dot(x, y - 1, "w2", 2); } },
+  wreck(dot, t, w, h, f) { LIFE.seaside((x, y, ...o) => { if (x < w * 0.27 || y < f - 34) dot(x, y, ...o); }, t, w, h, f); for (let i = 0; i < 4; i += 1) { const u = (t * 0.22 + R(i, 8)) % 1; dot(w * 0.9 + Math.sin(u * 7 + i) * 4 + u * 10, f - 84 - u * 34, "u", u < 0.5 ? 3 : 2, 2); } },
   cave(dot, t, w, h, f) { const x = Math.round(w * 0.62); for (let i = 0; i < 30; i += 1) dot(x - 11 + R(i) * 22, wrap(R(i, 2) * f + t * (90 + R(i, 3) * 50), f), i % 3 ? "d7" : "d1", 1, 3 + (i % 5)); for (let i = 0; i < 10; i += 1) dot(x - 16 + R(i + Math.floor(t * 8)) * 32, f - 1 + R(i, 5) * 5, "l", 2); glint(dot, t, 12, w * 0.45, w * 0.8, f + 4, f + 14, "d7"); for (let i = 0; i < 4; i += 1) { const u = (t * 0.5 + R(i) * 3) % 3; if (u < 0.6) dot(R(i, 7) * w, 40 + u * u * 270, "d1", 1, 2); } },
   forest(dot, t, w, h, f) { for (let i = 0; i < w / 14; i += 1) { const a = Math.sin(t * 1.6 + i * 1.7); if (a > -0.1) dot(R(i) * w + Math.sin(t * 0.4 + i) * 9, f * 0.4 + R(i, 2) * (h - f * 0.5) + Math.cos(t * 0.5 + i * 2) * 7, a > 0.6 ? "f8" : "f1", a > 0.7 ? 2 : 1, a > 0.7 ? 2 : 1); } for (let i = 0; i < 5; i += 1) { const u = (t * 0.07 + R(i)) % 1; dot(R(i, 3) * w + Math.sin(u * 22) * 8, 30 + u * f, "f2", 2); } },
   field(dot, t, w, h, f) { birds(dot, t, 5, f * 0.35, "x", w); for (let i = 0; i < w / 11; i += 1) dot(wrap(R(i) * w + t * (26 + R(i, 4) * 26), w), f - 8 + R(i, 2) * (h - f) + Math.sin(t * 1.8 + i) * 5, i % 4 ? "g1" : "l", i % 3 ? 1 : 2); },
@@ -141,9 +207,20 @@ const LIFE = {
   ruins(dot, t, w, h, f) { for (const x of spread(w, 96)) { fire(dot, t, x - 12, f * 0.5, "O", "P"); for (let i = 0; i < 8; i += 1) dot(x - 2 + R(i, 4) * 3, wrap(i * 21 + t * 120, f), "s2", 1, 5); } },
 };
 const kept = new Map();
-export function back(ctx, name, t, { w, h, floor }) {
-  const n = PAINT[name] ? name : "wick", key = `${n}${w}x${h}x${floor}`;
-  if (!kept.has(key)) { if (kept.size > 3) kept.delete(kept.keys().next().value); const s = new Sheet(w, h); PAINT[n](s, w, h, floor); kept.set(key, s.canvas()); }
+const DAYLIGHT = { day: true, dawn: true, sunset: true, dusk: true };
+export function back(ctx, name, t, { w, h, floor, sky: up = null }) {
+  const n = PAINT[name] ? name : "wick", out = up && !up.under, now = up && { hour: out ? up.hour || "day" : "day", weather: out ? up.weather || "" : "", under: !out, dark: !!up.dark }, key = `${n}${w}x${h}x${floor}${now ? now.hour + now.weather + now.dark : ""}`;
+  if (!kept.has(key)) { if (kept.size > 3) kept.delete(kept.keys().next().value); const s = new Sheet(w, h); NOW = now && !now.under ? now : null; try { PAINT[n](s, w, h, floor); } finally { NOW = null; } if (now) weathered(s, now, floor); kept.set(key, s.canvas()); }
+  if (up) up.drawn = true;
   ctx.drawImage(kept.get(key), 0, 0);
-  LIFE[n]((x, y, c, a = 1, b = 1) => { ctx.fillStyle = INK[c]; ctx.fillRect(Math.round(x), Math.round(y), a, b); }, t / 1000, w, h, floor);
+  const dot = (x, y, c, a = 1, b = 1) => { ctx.fillStyle = INK[c]; ctx.fillRect(Math.round(x), Math.round(y), a, b); };
+  t /= 1000;
+  if (!now || !["rain", "fog"].includes(now.weather)) { if (now && !DAYLIGHT[now.hour]) NIGHT(dot, t, w, h, floor, n); else LIFE[n](dot, t, w, h, floor); } else if (now.under || n === "seaside" || n === "wreck") LIFE[n](dot, t, w, h, floor);
+  if (now && now.weather === "rain") { ctx.fillStyle = "rgba(214,230,246,.55)"; for (let i = 0; i < w / 2.6; i += 1) { const v = 260 + R(i, 3) * 160, y = wrap(R(i, 2) * h + t * v, h + 20) - 10, x = wrap(R(i) * w - t * v * 0.22, w); ctx.fillRect(Math.round(x), Math.round(y), 1, 3); ctx.fillRect(Math.round(x) - 1, Math.round(y) + 3, 1, 3); } }
 }
+// After dark the birds have gone, and something else is about.
+const NIGHT = (dot, t, w, h, f, n) => {
+  if (["halls", "cellars", "spire", "ruins", "cave", "roof"].includes(n)) { LIFE[n](dot, t, w, h, f); return; }
+  if (n === "seaside" || n === "wreck") { glint(dot, t, Math.round(w / 9), 0, n === "wreck" ? w * 0.27 : w, f - 30, f - 2, "m4"); return; }
+  for (let i = 0; i < w / 16; i += 1) { const a = Math.sin(t * 1.5 + i * 1.7); if (a > 0) { const x = R(i) * w + Math.sin(t * 0.4 + i) * 10, y = f - 20 + R(i, 2) * (h - f + 10) + Math.cos(t * 0.5 + i * 2) * 7; dot(x, y, a > 0.6 ? "f8" : "f1", a > 0.75 ? 2 : 1, a > 0.75 ? 2 : 1); } }
+};

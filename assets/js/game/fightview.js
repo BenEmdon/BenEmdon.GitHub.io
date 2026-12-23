@@ -100,6 +100,8 @@ function figures(text, colour) {
 // The light at each hour, laid over the backdrop. Places under a roof have their own.
 const HOUR = { dawn: "rgba(250,176,150,.14)", sunset: "rgba(214,96,84,.2)", dusk: "rgba(214,96,84,.2)", night: "rgba(16,20,72,.44)", deep: "rgba(10,10,48,.56)" };
 
+const OVER = { dawn: "#fbe8ee", sunset: "#ffeedd", dusk: "#ffeedd", night: "#c6cef2", gloom: "#d4d9f4", deep: "#b4bae6" };
+
 export class FightView {
   constructor(canvas) {
     this.canvas = canvas;
@@ -140,7 +142,7 @@ export class FightView {
     ctx.fillStyle = "#1a1532";
     ctx.fillRect(0, 0, w, h);
     ctx.translate(jx, jy);
-    place(ctx, m.area, w, h, at.floor, tick * 16.67, m.sky);
+    place(ctx, m.foes.some((o) => o.id === "landlord") ? "wreck" : m.area, w, h, at.floor, tick * 16.67, m.sky);
 
     this.air(m, tick, at);
     // Something enormous being gathered takes the daylight with it.
@@ -195,7 +197,10 @@ export class FightView {
   front(m, tick, at) {
     const s = m.sky;
     if (!s) return;
-    const { w, h } = this;
+    const { ctx, w, h } = this;
+    // Everybody stands in the same light, only not so much of it that you can't read them.
+    const on = !s.under && (OVER[s.hour] || (s.weather === "rain" ? "#dce4f2" : null));
+    if (on || s.dark) { ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = s.dark ? "#b8bce4" : on; ctx.fillRect(-8, -8, w + 16, h + 16); ctx.globalCompositeOperation = "source-over"; }
     if (s.weather === "rain") this.fall(tick + 40, 1, at);
     if (s.weather === "snow") for (let n = 0; n < w / 5; n += 1) { const v = 0.35 + ((n * 7) % 10) / 14; this.rect((((n * 53 + tick * v * 0.4 + Math.sin(tick / 30 + n) * 6) % w) + w) % w, (n * 37 + tick * v) % h, v > 0.8 ? 2 : 1, v > 0.8 ? 2 : 1, "bone4"); }
     if (s.weather === "wind") for (let n = 0; n < w / 9; n += 1) { const v = 3 + ((n * 7) % 10) / 4; this.rect(((n * 61 + tick * v) % (w + 20)) - 10, ((n * 43) % h) + Math.sin(tick / 9 + n) * 3, 3 + (n % 4), 1, m.area === "desert" ? "floor4" : "bone4"); }
