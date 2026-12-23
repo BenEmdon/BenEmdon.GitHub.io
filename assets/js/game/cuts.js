@@ -249,7 +249,12 @@ const PLAIN = {
     Look.draw(ctx, "map/becalyn", x + 9, low - 20, { act: cut.panel > 3 ? "stand" : "sit", dir: cut.panel > 3 ? "left" : "down", t: ms });
     hero(ctx, g, x - 12, low - 18, "stand", "right", ms);
   },
-  home: (view, cut, g) => driven(view, { ...cut, age: cut.all }, g),
+  home: (view, cut, g) => {
+    const { ctx, w } = view, low = hillside("home", true)(view, cut), ms = (cut.all * 1000) / 60, x = Math.round(w / 2);
+    ["king", "queen", "pip", "baker", "guard", "smith"].forEach((who, i) => Look.draw(ctx, `map/${who}`, x - 66 + i * 17, low + 6 + (i % 2) * 8, { act: (cut.all + i * 13) % 90 < 60 && i > 1 ? "cheer" : "stand", dir: "right", t: ms + i * 90 }));
+    Look.draw(ctx, "map/becalyn", x + 44, low + 8, { act: "stand", dir: "left", t: ms });
+    hero(ctx, g, x + 62, low + 10, "stand", "left", ms);
+  },
 };
 function page(view, cut, g) {
   const r = g.run || {}, fn = Drawn.COMIC && Drawn.COMIC[cut.page];

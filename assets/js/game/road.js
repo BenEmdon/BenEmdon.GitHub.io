@@ -10,7 +10,7 @@
 
 import { mulberry32, hash } from "./pixels.js?v=k3";
 import * as R from "./rooms.js?v=k3";
-import { tidy, bare, OX, OY } from "./castle.js?v=k3";
+import { tidy, bare, dress, OX, OY } from "./castle.js?v=k3";
 import { shape } from "./shape.js?v=k3";
 import { party, FIGHTS, TORCH_AT, LAST } from "./run.js?v=k3";
 import { FOES } from "./foes.js?v=k3";
@@ -84,7 +84,7 @@ const NAMES = {
   beam: ["The Stubble", "Haystack Row", "The Scarecrow", "The Long Wall", "Two Carts"],
   barley: ["In the Barley", "The Crooked Path", "The Ring", "The Gate With No Fence", "Something Rustling"],
   candles: ["The Long Hall", "The Library", "The Small Dog Gallery", "Dinner for Forty", "The Blue Room"],
-  great: ["The Fountain Hall", "The Two Stairs", "The Warm Hall", "The Indoor Garden", "Four Hundred Coats"],
+  great: ["The Long Hall", "The Two Stairs", "The Warm Hall", "The Indoor Garden", "Four Hundred Coats"],
   party: ["The Ballroom", "The Birthday", "Under the Long Table", "The Last Dance", "The Cloakroom"],
   lamps: ["Three Cold Lamps", "Barrels: Do Not", "The Crossroads", "Somebody Lives Here", "The Old Drain"],
   levers: ["The Wheel Room", "Green Water", "The Slow Stream", "The Long Drop", "The Knitted Lever"],
@@ -102,7 +102,7 @@ export function plan(run) {
   const legs = run.road.steps.filter((o) => o.step > 0 && built(o.area)).map((o) => ({
     area: o.area, step: o.step, hour: HOURS[o.step], boss: o.boss, way: stream(seed, `rooms/way/${o.area}`).pick(Object.keys(R.ROOMS[o.area])),
   }));
-  const rows = [[{ type: "home", area: "wick", way: "wick", name: "Home", hour: "day", step: 0 }]];
+  const rows = [[{ type: "home", area: "wick", way: "wick", name: "The Great Hall", hour: "day", step: 0 }], [{ type: "garden", area: "wick", way: "garden", name: "The Castle Garden", hour: "day", step: 0 }]];
   if (SIMPLE) {
     // Each place is a short road forward: a room or two, the town, another
     // room, and whoever's at the end. One door on, always at the top.
@@ -353,9 +353,9 @@ export function* roomSlowly(run, road, stop) {
   const rng = stream(seed, `rooms/one/${stop.id}`);
   const next = following(road, stop);
   const base = { look: stop.look || (stop.area === "homeward" ? "field" : stop.area), weather: stop.weather || "", area: stop.area, hour: stop.hour, way: stop.way, rng, id: stop.id, spooky: !!stop.spooky };
-  const bend = ["danger", "town", "quiet", "lair", "homeward"].includes(stop.type) ? stream(seed, `shape/${stop.id}`) : null;
+  const bend = ["danger", "town", "quiet", "lair", "homeward", "garden"].includes(stop.type) ? stream(seed, `shape/${stop.id}`) : null;
   const spec = {
-    home: () => R.HALL, homeward: () => R.HOMEWARD, danger: () => { if (stop.temple) return templeOf(stop); const m = R.ROOMS[stop.area][stop.way]; return plainer((stop.top !== undefined && tall(m[stop.map], m[stop.top])) || m[stop.map]); }, town: () => campOf(seed, stop, run.level), quiet: () => R.QUIET[stop.area],
+    home: () => R.HALL, garden: () => R.GARDEN, homeward: () => R.HOMEWARD, danger: () => { if (stop.temple) return templeOf(stop); const m = R.ROOMS[stop.area][stop.way]; return plainer((stop.top !== undefined && tall(m[stop.map], m[stop.top])) || m[stop.map]); }, town: () => campOf(seed, stop, run.level), quiet: () => R.QUIET[stop.area],
     cave: () => R.CAVE, lair: () => R.LAIRS[stop.boss] || R.LAIRS.any,
   }[stop.type]();
   const floors = { main: yield* floor(spec, { ...base, bend, flip: !!stop.flip, exits: next.length ? next : [{ end: true, type: "end", name: "The sun's gone down" }] }) };
@@ -394,7 +394,7 @@ export function* roomSlowly(run, road, stop) {
   // Whatever the seed did, there's a way through. Anybody asleep across it
   // is woken up, and the goose stays at home.
   if (!through(main)) { for (const f of main.foes) if (f.state === "asleep") f.state = "round"; main.animals = main.type === "danger" ? undefined : main.animals; }
-  for (const f of Object.values(floors)) { tidy(f); bare(f); }
+  for (const f of Object.values(floors)) { tidy(f); bare(f); dress(f); }
   return { stop, floors, at: "main" };
 }
 

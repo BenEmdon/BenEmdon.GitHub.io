@@ -10,17 +10,24 @@
 export const TITLE = "The Long Road to Dawnspire";
 
 export const NAMES = {
-  baker: "Baker", queen: "The Queen", guard: "Gate guard", smith: "The smith", pip: "Pip", osk: "Prince Osk", owl: "The post", "sand-merchant": "Sand merchant", "hat-seller": "Hat seller", sweeper: "Sweeper",
+  baker: "Baker", queen: "The Queen", king: "The King", guard: "Gate guard", smith: "The smith", pip: "Pip", osk: "Prince Osk", owl: "The post", "sand-merchant": "Sand merchant", "hat-seller": "Hat seller", sweeper: "Sweeper",
   harbourmaster: "Harbourmaster", fisher: "Fisher", "bait-seller": "Bait seller", "net-mender": "Net mender", witch: "A witch, on holiday", peddler: "Peddler", "old-knight": "Old knight", beekeeper: "Beekeeper", cat: "Cat", goose: "Goose", landlord: "The Landlord", gloam: "Gloam", lampsister: "A lamp sister", captain: "The Captain", undertow: "The Undertow", tangle: "The Tangle",
   carpenter: "Carpenter", "moth-seller": "Moth stall", maid: "Maid", innkeeper: "Innkeeper", gardener: "Gardener", "old-lord": "An old lord", cook: "Cook", umber: "Lord Umber", becalyn: "Becalyn",
 };
 
 /* ---------- home ---------- */
 
-// The Queen, from the throne, once, as you set off. She's never got up for anything.
-export const QUEEN = {
-  first: ["Nine nights dark? I've had longer naps, dear.", "Go and see, if you must. And bring her home."],
-  again: [["You've grass on you, dear. A great deal of grass.", "Off you go, then."], ["Back already? Is she with you?", "No. Well, there's still time."], ["I told them you'd gone out for a walk.", "Do bring a coat this time."], ["That road again. It's very long, isn't it.", "They could have put it closer."], ["You were only gone a moment.", "It felt like nine nights."]],
+// The King and the Queen, who haven't slept. It's their daughter.
+export const COURT = {
+  first: [["king", "You've seen it. No light. Nine nights now."], ["queen", "Our Becalyn went to ask it why. She took a sandwich."], ["king", "She'd be home for tea, she said. I've kept the tea."], ["queen", "Please. Go and find our girl."], ["king", "And the light, if you're passing."]],
+  again: [
+    [["queen", "Is she with you? No. No, of course."], ["king", "Try the road again. We'll be here."]],
+    [["king", "I thought I heard her on the stairs."], ["queen", "It was the cat, dear. Please. Bring her home."]],
+    [["queen", "I've aired her room twice today."], ["king", "Four times. Go on. Find our girl."]],
+    [["king", "You've grass on you. All over, in fact."], ["queen", "Never mind the grass. Did you see her?"]],
+    [["queen", "Nobody else will go, you know."], ["king", "I'd go. It's my knees. Bring her back to us."]],
+  ],
+  more: { king: ["I'm not worried. I'm standing up for my health.", "Do you think she's warm enough?", "It's straight up the road. It's only that it's a long one."], queen: ["She writes every day. She's never missed.", "She'll say she's fine. Look at her hands. If they're shaking, she isn't.", "Go on, dear. The doors are open."] },
 };
 
 /* ---------- the comic pages: one entry a panel, drawn in comic.js ---------- */
@@ -28,12 +35,12 @@ export const QUEEN = {
 // words: a box in the corner. says: somebody's bubble, and whose.
 export const PAGES = {
   // The first time only. Nobody has to sit through it twice.
-  opening: [{ words: "There's a light at the end of the road." }, { words: "Nine nights ago, it went out." }, { says: ["queen", "She's written. She's having a lovely time."] }, { words: "\"Do not come. Yours, The Princess.\"" }, { words: "She's never once called herself The Princess." }],
+  opening: [{ words: "There's a light at the end of the road." }, { words: "Nine nights ago, it went out." }, { words: "The princess went to see why. This came back." }, { words: "\"Do not come. Yours, The Princess.\"" }, { says: ["king", "She's never once called herself The Princess."] }],
   freed: [{}, { says: ["becalyn", "You walked? All that way?"] }, { says: ["gloam", "Go on. Light it. It shows what's hidden."] }, { says: ["becalyn", "Don't listen to him. He never stops."] }],
   tower: [{ words: "Nine nights dark." }, {}, {}, { says: ["becalyn", "It'll see us now."] }, { words: "Every hill lights up, all the way home." }],
   change: [{ says: ["becalyn", "Don't look."] }, {}, {}, { words: "It wasn't the light he was hiding." }, {}],
   cure: [{}, {}, { words: "And then it's only her." }, { says: ["becalyn", "Is it always this bright out here?"] }],
-  home: [{ words: "Four hundred people got up to see." }, { says: ["queen", "You've been ages, dear."] }, { says: ["becalyn", "I've had longer naps, Mum."] }, { words: "There's a light at the end of the road." }],
+  home: [{ words: "Four hundred people got up to see." }, { says: ["king", "Tea?"] }, { says: ["becalyn", "Is it still warm?"] }, { words: "There's a light at the end of the road." }],
 };
 
 /* ---------- the caravans (who's in them is in events.js) ---------- */
@@ -94,10 +101,10 @@ export const LAIR_WON = { landlord: "He goes indoors and pulls the curtain. You 
 
 export const HOMEWARD = [
   // how far up the road, and what she says. Funny first. Then less.
-  [0.12, "Grass! I'd forgotten grass."],
-  [0.3, "Did you hear something? No. Nor did I."],
-  [0.46, "It's very bright, isn't it. Behind us."],
-  [0.6, "You go on. I'm just looking at my shadow."],
+  [0.05, "Grass! I'd forgotten grass."],
+  [0.28, "Did you hear something? No. Nor did I."],
+  [0.48, "It's very bright, isn't it. Behind us."],
+  [0.68, "You go on. I'm just looking at my shadow."],
 ];
 export const HOMEWARD_STILL = "You can only hear one of you walking.";
 export const ENDS = {

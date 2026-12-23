@@ -198,7 +198,8 @@ def prop(c,o,w,back=False):
     if p=='letter': c.shape([(hx_-10,hy_-14),(hx_+7,hy_-16),(hx_+9,hy_-4),(hx_-8,hy_-2)],cloth('white'),raw=True,R=6); c.ink([(hx_-10,hy_-14),(hx_-.5,hy_-7),(hx_+7,hy_-16)],cloth('white')[1]); c.ball(hx_,hy_-7,2,2,cloth('red')); fist(hx_+5,hy_-1)
     if p=='coins': [c.ball(hx_-3+a,hy_-6-b*3,4.6,2.4,GOLD) for a,b in((0,0),(1,1),(-1,2),(0,3))]; fist(hx_,hy_)
 CAST=dict(
- queen=dict(skin=ELF,sex='f',old=0,hair='plait',hue='grey',eyes='violet',wear='gown',cloth='purple',collar='cream',hat='crown',mood='kind',sleepy=1),
+ king=dict(skin=ELF,sex='m',old=1,hair='short',hue='grey',eyes='blue',brow='9a90a8',beard='full',bhue='grey',wear='gown',cloth='navy',collar='cream',hat='crown',mood='worry'),
+ queen=dict(skin=ELF,sex='f',old=0,hair='plait',hue='grey',eyes='violet',wear='gown',cloth='purple',collar='cream',hat='crown',mood='worry',sleepy=1),
  baker=dict(skin=ORCS,ear='orc',sex='m',jaw=2.4,build=4,tusk=1,eyes='brown',wear='apron',cloth='grey',apron='white',under='cream',hat='chef',prop='rolls',mood='kind'),
  guard=dict(skin=ELF,sex='m',hair='short',hue='brown',eyes='blue',wear='armour',cloth='steel',hat='kettle',prop='spear',jaw=.6,build=2,sleepy=1),
  pip=dict(skin=GOB,ear='gob',sex='m',hair='mop',hue='mouse',horn=1,eyes='amber',wear='coat',cloth='yellow',collar='brown',mood='kind',fang=1),
