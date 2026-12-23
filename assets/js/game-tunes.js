@@ -35,9 +35,10 @@ const GROUPS = [
   ["the road out: which one?", ["field", "roadA", "roadB", "roadC"]],
   ["everywhere else on the road", ["town", "seaside", "desert", "forest", "meadow", "cave"]],
   ["the castle", ["grounds", "halls", "cellars", "tower"]],
-  ["fights", ["fight", "duel", "boss", "umber"]],
+  ["bosses", ["landlord", "undertow", "pondman", "umber", "becalyn", "cured", "boss"]],
+  ["fights", ["fight", "duel"]],
   ["the story", ["title", "story", "camp", "roof"]],
-  ["the pond man, and both endings", ["pondman", "rest", "gone", "won"]],
+  ["the endings", ["rest", "gone", "won"]],
 ];
 
 setUpPage("tuning up", () => {
@@ -85,9 +86,10 @@ setUpPage("tuning up", () => {
   // up against. Anywhere else there isn't, and nor are the buttons.
   const ages = document.querySelector("[data-ages]");
   let was = null;
+  let had = null; // what there was back then
   if (ages) fetch(new URL("./game/was/sound.js", import.meta.url), { method: "HEAD" }).then((x) => { ages.hidden = !x.ok; }).catch(() => {});
   const swapTo = async (old) => {
-    if (old && !was) { const m = await import("./game/was/sound.js?v=k3"); was = new m.Sound(); was.hold = 0.2; was.bridge = false; }
+    if (old && !was) { const m = await import("./game/was/sound.js?v=k3"); had = new Set((await import("./game/was/tunes.js?v=k3")).TUNE_IDS); for (const li of root.querySelectorAll("li[data-id]")) li.toggleAttribute("data-new", !had.has(li.dataset.id)); was = new m.Sound(); was.hold = 0.2; was.bridge = false; }
     const next = old ? was : fresh;
     if (next === sound) return;
     const again = walking.length > 0;
@@ -98,7 +100,9 @@ setUpPage("tuning up", () => {
     sound = next;
     for (const b of ages.querySelectorAll("button")) b.setAttribute("aria-pressed", String((b.dataset.age === "was") === !!old));
     if (again) off();
-    else if (on) start(on, at);
+    else if (on && (next === fresh || had.has(on))) start(on, at);
+    else if (on) { on = null; show(); drawAll(); }
+    root.classList.toggle("is-was", next === was);
   };
   if (ages) ages.addEventListener("click", (e) => { const b = e.target.closest("[data-age]"); if (b) swapTo(b.dataset.age === "was"); });
   const takeOf = (id) => { const t = TUNES[id]; return t.grows ? grown : mood === "monster" && t.takes.length > 1 ? near : 0; };
@@ -236,6 +240,7 @@ setUpPage("tuning up", () => {
     const li = e.target.closest("li[data-id]");
     if (!li) return;
     const { id } = li.dataset;
+    if (sound === was && !had.has(id)) return; // it's new
     if (e.target.closest("[data-play]")) {
       if (on === id) { on = null; sound.scene(null); show(); drawAll(); } else start(id);
     } else if (e.target.closest("[data-roll]")) {

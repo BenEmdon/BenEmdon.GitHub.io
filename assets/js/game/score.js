@@ -281,7 +281,7 @@ export const beat = (rows, own = {}) => (room) => {
 
 // How long each sort of player's notes last, in seconds, if they don't last
 // as long as they're written.
-const FADES = { drum: 0.05, marimba: 0.12, pizz: 0.12, glass: 0.25, kettle: 0.2, tower: 0.7, lute: 0.4, guitar: 0.6, felt: 0.8, oud: 0.3, cittern: 0.4, harp: 0.45, piano: 0.6, oldpiano: 0.6, dulcimer: 0.4, bass: 0.45 };
+const FADES = { drum: 0.05, keys: 0.6, low: 0.7, marimba: 0.12, pizz: 0.12, glass: 0.25, kettle: 0.2, tower: 0.7, lute: 0.4, guitar: 0.6, felt: 0.8, oud: 0.3, cittern: 0.4, harp: 0.45, piano: 0.6, oldpiano: 0.6, dulcimer: 0.4, bass: 0.45 };
 const CAP = 1.4; // but with only a few of them, nobody's pushed further than this
 const LEVEL = 1.45; // the whole band beside whoever has the tune, in power
 const push = (on, notes, tempo) => notes.reduce((e, n) => e + (n.vol / 10) ** 2 * Math.min((n.len * (n.short ? 0.45 : 1) * 15) / tempo, FADES[on] || 99), 0);
@@ -289,14 +289,14 @@ const push = (on, notes, tempo) => notes.reduce((e, n) => e + (n.vol / 10) ** 2 
 // Two notes next door to each other, held, are what makes a quiet tune
 // itch. Whoever matters less moves to the nearest note of the chord that
 // isn't next door to anybody, or sits that one out.
-const RANK = { bass: 1, cello: 2, strings: 4, ghosts: 4, choir: 4, harp: 5, guitar: 5, felt: 5, oud: 5 };
+const RANK = { bass: 1, low: 1, keys: 5, cello: 2, strings: 4, ghosts: 4, choir: 4, harp: 5, guitar: 5, felt: 5, oud: 5 };
 function settle(said, room) {
   const done = [];
   const next = (p, n) => done.some((o) => Math.min(o.step + o.len, n.step + n.len) - Math.max(o.step, n.step) >= 2 && [1, 11, 13].includes(Math.abs(o.midi - p)) && !(Math.abs(o.midi - p) === 11 && Math.min(o.midi, p) > 57));
   const order = [...said].sort((a, b) => (a.lead ? 0 : a.rank) - (b.lead ? 0 : b.rank));
   for (const part of order) {
     part.notes = part.notes.map((n) => {
-      if (part.lead || part.drum || !next(n.midi, n)) return n;
+      if (part.lead || part.drum || part.fixed || !next(n.midi, n)) return n;
       const { tones } = room.at(n.step);
       for (let d = 1; d <= 5; d += 1) for (const p of [n.midi - d, n.midi + d]) if (tones.includes(mod(p)) && !next(p, n) && !part.notes.some((o) => o !== n && o.step === n.step && o.midi === p)) return { ...n, midi: p };
       return null;
@@ -329,7 +329,7 @@ function take({ form, bar, mode, level, cap = 9, ...about }) {
       const said = { ...(typeof what === "string" ? line(what, up, bar) : what(room)) };
       if (!i && !sec.intro) room.lead = said.notes;
       const on = name.replace(/\d$/, "");
-      return Object.assign(said, { lead: !i && !sec.intro, drum: on === "drum", rank: RANK[on] || 3 });
+      return Object.assign(said, { lead: !i && !sec.intro, drum: on === "drum", fixed: on === "low", rank: RANK[on] || 3 });
     });
     if (about.settled) settle(all, room);
     Object.entries(sec.band).forEach(([name, [vol]], i) => {
@@ -403,6 +403,13 @@ export function song({ simple, few, full, near, close, dark, ...about }) {
   if (near) takes.push(take({ ...about, form: near, level: 1, cap: dark ? CAP : 9 }), take({ ...about, form: close, level: 1.35 }));
   return { ...takes[0], takes };
 }
+// The two sizes of a fight from one list: `band` is who starts it, and
+// `more` is who else turns up when it matters.
+export const sizes = (form) => {
+  const few = form.map(({ more, ...sec }) => sec);
+  const full = form.map(({ more, ...sec }) => ({ ...sec, band: { ...sec.band, ...more } }));
+  return { few, full };
+};
 const both = (about, few, full) => {
   const takes = [take({ ...about, form: few, level: 1.1 }), take({ ...about, form: full, level: LEVEL })];
   return { ...takes[1], takes, grows: true };
