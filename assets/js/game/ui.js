@@ -33,6 +33,7 @@ export class UI {
     this.scale = 1;
     this.motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     this.touch = window.matchMedia("(pointer: coarse)").matches;
+    root.addEventListener("pointerdown", (e) => { const g = this.game; if (g && g.cut && g.cut.panels && !this.el.stage.contains(e.target) && !e.target.closest("button")) g.turnOver(); }); // the strip under the stage
     root.addEventListener("pointerdown", (e) => { this.touch = e.pointerType !== "mouse"; }, true);
     const on = (el, fn) => el.addEventListener("click", (e) => { e.stopPropagation(); fn(); this.root.focus({ preventScroll: true }); });
     on(this.el.deck, () => this.showBag());
@@ -218,14 +219,14 @@ export class UI {
       if (page && this.said !== g.cut.panel && g.cut.age > 6) {
         this.said = g.cut.panel;
         const { words, says } = page[g.cut.panel - 1];
-        this.el.words.hidden = !words && !says; this.el.words.classList.toggle("sr-only", !!COMIC[g.cut.page]); // a drawn page has its own
+        this.el.words.hidden = !words && !says; this.el.words.classList.toggle("dw-words--full", !!COMIC[g.cut.page]);
         this.el.words.innerHTML = words ? `<span>${esc(words)}</span>` : says ? `<b>${esc(S.NAMES[says[0]] || "")}</b><span>${esc(says[1])}</span>` : "";
         if (words || says) this.speakUp(words || says[1]);
       }
       const each = w && w.length > 2 ? 116 : 90;
       const n = w ? Math.min(w.length, Math.floor((g.cut.age - 40) / each) + 1) : 0;
       if (!page && n !== this.said) { this.said = n; this.el.words.hidden = n < 1; if (n > 0) { this.el.words.innerHTML = w.slice(w.length > 2 ? n - 1 : 0, n).map((t) => `<span>${esc(t)}</span>`).join(""); this.speakUp(w[n - 1]); } }
-    } else { this.said = -1; this.el.words.classList.remove("sr-only"); if (!this.el.words.hidden) this.el.words.hidden = true; if (!this.el.titled.hidden) this.el.titled.hidden = true; }
+    } else { this.said = -1; this.el.words.classList.remove("dw-words--full"); if (!this.el.words.hidden) this.el.words.hidden = true; if (!this.el.titled.hidden) this.el.titled.hidden = true; }
   }
 
   // What's through each way out, when there's more than one.

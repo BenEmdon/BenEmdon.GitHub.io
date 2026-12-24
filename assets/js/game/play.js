@@ -11,6 +11,7 @@
   it, kept in this browser and nowhere else.
 */
 
+import { ready as fetchMoment } from "./comic.js?v=k3";
 import { Look } from "./look.js?v=k3";
 import * as E from "./events.js?v=k3";
 import { TOUCH, nameAt, chance } from "./touch.js?v=k3";
@@ -82,6 +83,10 @@ export class Game {
   /* ---------- the title, and starting ---------- */
 
   title() {
+    // dawnspire.html?moment=tower goes straight to one of the big moments, then here.
+    const look = this.looked ? "" : new URLSearchParams(window.location.search).get("moment");
+    this.looked = true;
+    if (Object.hasOwn(S.PAGES, look || "")) { this.mode = "moment"; fetchMoment(look); this.page(look).then(() => this.title()); return; }
     this.mode = "title";
     this.halt();
     this.run = null;
@@ -1184,6 +1189,7 @@ export class Game {
     this.halt();
     await this.fadeTo(16);
     this.band("scene", null);
+    fetchMoment("tower"); // the next one's pictures
     await this.page("freed");
     this.band("scene", "lit");
     await this.page("tower");
