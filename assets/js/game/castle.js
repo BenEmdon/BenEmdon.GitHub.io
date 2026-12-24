@@ -265,7 +265,7 @@ export function stepFoe(p, f, hero) {
 export function noise(p, x, y, far = 7) {
   let n = 0;
   for (const f of p.foes) {
-    if (f.gone || f.boss || f.watcher || f.state === "alert" || f.state === "hunt") continue;
+    if (f.gone || (f.boss && !f.den) || f.watcher || f.state === "alert" || f.state === "hunt") continue;
     if (Math.abs(f.x - x) + Math.abs(f.y - y) > (f.state === "lurk" ? 2 : far)) continue;
     if (f.state === "lurk") f.sight = 3;
     // One that doesn't walk looks round instead, for a good while.
