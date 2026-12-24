@@ -217,9 +217,18 @@ export function back(ctx, name, t, { w, h, floor, sky: up = null }) {
   ctx.drawImage(kept.get(key), 0, 0);
   const dot = (x, y, c, a = 1, b = 1) => { ctx.fillStyle = INK[c]; ctx.fillRect(Math.round(x), Math.round(y), a, b); };
   t /= 1000;
-  if (!now || !["rain", "fog"].includes(now.weather)) { if (now && !DAYLIGHT[now.hour]) NIGHT(dot, t, w, h, floor, n); else LIFE[n](dot, t, w, h, floor); } else if (now.under || n === "seaside" || n === "wreck") LIFE[n](dot, t, w, h, floor);
+  const at = map && STAGE.info(map);
+  if (at && (at.inside || at.still)) { INDOORS(dot, t, w, h, floor, at); return; }
+  if (at && at.life === "bay") { glint(dot, t, Math.round(w / 6), 0, w, 6, floor - 6, now && !DAYLIGHT[now.hour] ? "m4" : "w1"); if (!now || (DAYLIGHT[now.hour] && !now.weather)) birds(dot, t, 3, floor * 0.5, "l", w); if (!now || now.weather !== "rain") return; }
+  if (!now || !["rain", "fog"].includes(now.weather)) { if (now && !DAYLIGHT[now.hour]) NIGHT(dot, t, w, h, floor, n); else LIFE[n](dot, t, w, h, floor); } else if (!(at && at.life) && (now.under || n === "seaside" || n === "wreck")) LIFE[n](dot, t, w, h, floor);
   if (now && now.weather === "rain") { ctx.fillStyle = "rgba(214,230,246,.55)"; for (let i = 0; i < w / 2.6; i += 1) { const v = 260 + R(i, 3) * 160, y = wrap(R(i, 2) * h + t * v, h + 20) - 10, x = wrap(R(i) * w - t * v * 0.22, w); ctx.fillRect(Math.round(x), Math.round(y), 1, 3); ctx.fillRect(Math.round(x) - 1, Math.round(y) + 3, 1, 3); } }
 }
+// Indoors in the map's own hand: dust in the light, and the fires where they stand.
+const BLAZE = [["..a..", ".aa..", ".aba.", "abbba", "abcba", ".aba."], [".a...", ".aa..", "abba.", "abbba", "abcba", ".aba."], ["...a.", "..aa.", ".abba", "abbba", "abcba", ".aba."], ["..a..", "..aa.", ".abba", "abbba", "abcba", ".aba."]];
+const INDOORS = (dot, t, w, h, f, at) => {
+  for (let i = 0; i < w / 13; i += 1) { const a = Math.sin(t * 0.8 + i * 1.7); if (a > 0) dot(wrap(R(i) * w + t * (2 + R(i, 4) * 3), w), wrap(R(i, 2) * h - t * (2 + R(i, 3) * 4), h), at.fires ? "P" : "l"); }
+  for (const [dx, dy] of at.fires || []) { const x = Math.round(w / 2 + dx * 16), y = f + dy * 16, k = BLAZE[Math.floor(t * 9 + dx) & 3]; k.forEach((r, j) => [...r].forEach((c, i) => { if (c !== ".") dot(x - 5 + i * 2, y - 10 + j * 2, { a: "O", b: "P", c: "l" }[c], 2, 2); })); for (let i = 0; i < 3; i += 1) { const u = (t * 0.7 + i / 3 + dx * 0.13) % 1; if (u < 0.8) dot(x + Math.sin(u * 7 + i * 2) * 4, y - 11 - u * 22, u < 0.4 ? "P" : "O"); } }
+};
 // After dark the birds have gone, and something else is about.
 const NIGHT = (dot, t, w, h, f, n) => {
   if (["halls", "cellars", "spire", "ruins", "cave", "roof"].includes(n)) { LIFE[n](dot, t, w, h, f); return; }

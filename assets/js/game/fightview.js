@@ -41,8 +41,10 @@ function apart(p, q, z, badges) {
   const half = (o) => Math.max(o.l, o.r);
   return Math.max((BAR / 2) * z + half(near) * 0.9, badges ? half(far) * 0.9 + 12 * z : 0, badges ? half(near) + 17 * z : 0, (half(far) + half(near)) * 0.86);
 }
+const lanky = (o) => o.tall > 70 && o.tall < 99;
 function side(list, z, badges) {
-  const all = list.map((o, i) => ({ ...o, far: back(list.length, i) }));
+  const flip = badges && list.length > 0 && list.length < 4 && lanky(list[list.length - 1]); // a tall one at the edge stands at the front, or his head's behind the buttons
+  const all = list.map((o, i) => ({ ...o, far: back(list.length, i) !== flip }));
   const gaps = all.slice(1).map((o, i) => apart(all[i], o, z, badges));
   const edge = (o) => Math.max(o.l, o.r, (BAR / 2 + 3) * z);
   return { all, gaps, need: all.length ? edge(all[0]) + gaps.reduce((n, v) => n + v, 0) + edge(all[all.length - 1]) : 0, edge };
@@ -254,9 +256,10 @@ export class FightView {
     if (f.gone >= 1) return;
     const a = f.anim;
     const ms = a ? a.age * 16.67 : 0;
-    let act = a ? a.act : f.asleep ? "sleep" : f.up ? "up" : f.coat ? (f.coat === "lit" ? "open" : "dark") : "idle";
+    let act = a ? a.act : f.asleep ? "sleep" : f.up ? "up" : f.coat ? (f.coat === "lit" ? "open" : "dark") : f.guard && f.id === "barrel" ? "wind" : "idle"; // shut tight, it's its own shield
     let push = 0;
-    let lift = f.up ? -16 - Math.sin(tick / 16 + i) * 3 : 0;
+    const deep = f.up && f.id === "eel"; // down in the sand, not up in the air
+    let lift = deep ? 0 : f.up ? -16 - Math.sin(tick / 16 + i) * 3 : 0;
     if (a) {
       const u = Math.min(1, ms / (a.long || 1));
       if (act === "wind") push = 5 * u;
@@ -287,11 +290,11 @@ export class FightView {
     if (can && !will) one(ctx, { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "ink", alpha: 0.35 }, x0 + push + sway, by + lift);
     if (a && a.act === "hurt" && a.age < 5) one(ctx, { kind: "foe", id: drawnAs(f), act, t: ms, mad: f.raging, type: f.type, tint: f.tint || "bone4" }, x0 + push + sway, by + lift);
     f.tall = f.tall || body("foe", f.id).tall || tall;
-    f.top = by + lift - f.tall;
-    f.mid = by + lift - Math.round(f.tall * 0.5);
+    f.top = by + lift - (deep && !a ? Math.round(f.tall * 0.34) : f.tall);
+    f.mid = by + lift - Math.round(f.tall * (deep && !a ? 0.12 : 0.5));
     if (m.lit && f.type === "dark") for (let n = 0; n < 10; n += 1) { const z = n * 0.63 + tick / 40; this.rect(x0 + Math.cos(z) * 34, f.mid + Math.sin(z) * f.tall * 0.55, 2, 2, n % 2 ? "glow4" : "gold4"); }
     if (f.solid) this.block(f, x0, by + lift);
-    if (f.guard) this.board(x0 - Math.round(body("foe", f.id).l) - 5, by + lift - Math.round(f.tall * 0.72), Math.round(f.tall * 0.62), tick);
+    if (f.guard && f.id !== "barrel") this.board(x0 - Math.round(body("foe", f.id).l) - 5, by + lift - Math.round(f.tall * 0.72), Math.round(f.tall * 0.62), tick);
     if (!f.gone) this.ills(f, x0, by + lift, f.tall, tick);
     if (f.asleep && tick % 70 < 60) for (let n = 0; n < 2; n += 1) { const u = ((tick + n * 35) % 70) / 70; this.word("z", x0 + 14 + u * 16, f.top + 6 - u * 16); }
     if (f.charge > 0) for (let n = 0; n < 26; n += 1) { const u = ((tick * 1.4 + n * 17) % 64) / 64; const z = n * 2.4 + tick / 90; const r = (1 - u) * 78 + 6; const c = hue(f.type); const s = u > 0.6 ? 3 : 2; this.rect(x0 + Math.cos(z) * r, f.mid + Math.sin(z) * r * 0.8, s, s, c[n % 3 ? 1 : 0]); }

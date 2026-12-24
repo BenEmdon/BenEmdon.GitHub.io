@@ -45,7 +45,7 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 - [x] 46. Dying is part of the fun: a big "Game over" with its own short tune, then what beat you and what's new, and another start a tap or two away. A different deck or road calls for a different plan (F, W, A, M) (v0.4.0)
 - [x] 24. Every boss has its own tune (M) (v0.5.0)
 - [x] 51. When a creature spots you or jumps out, the first turn has 1 less energy and 1 less card. Bosses and the torch cave start even (F, W) (v0.4.0)
-- [~] 62. Fight backgrounds in the same art style as the map: same outlines, colours, trees, rocks and water (A)
+- [x] 62. Fight backgrounds in the same art style as the map: same outlines, colours, trees, rocks and water (A) (v0.5.4)
 - [x] 61. Weather changes the light and the rules: in rain, Lightning does double and nothing resists it. One rule each for sun, snow, wind and fog (F, W, A) (v0.5.0)
 - [x] 55. More exciting music for the big moments: bosses, temples, lighting the tower, the final fight. Walking and camps stay calm (M) (v0.5.0)
 
@@ -64,7 +64,7 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 - [~] 57. The Wardens, ancient robots that guard Dawnspire: the strongest ordinary creatures, with the longest sight, and sneaking past them pays best. Dark bluish grey, pulsing blue parts, red glowing eyes. Concept drawings for the owner first (A, W, F)
 - [~] 58. Lord Umber is a boss along the way, in his castle. The boss at the top of Dawnspire is a dark wizard who looks like a person in a wizard's hat, not a bug: first inside the biggest Warden, then himself (F, W, A, M)
 - [x] 65. The frog with coral on his head is redrawn, and every close-up checked for the same kind of mistake (A) (v0.5.0)
-- [ ] 60. Two new creatures for every biome, each with its own way of fighting (F, A, M)
+- [~] 60. Two new creatures for every biome, each with its own way of fighting (F, A, M)
 - [x] 54. Chapters: each new set of biomes opens a chapter as you leave the camp after a boss, and the road with its dots and tower shows every time (W, A, M) (v0.5.0)
 
 ## Round D: polish

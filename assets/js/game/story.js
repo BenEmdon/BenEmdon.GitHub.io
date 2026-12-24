@@ -37,7 +37,7 @@ export const PAGES = {
   // The first time only. Nobody has to sit through it twice.
   opening: [{ words: "There's a light at the end of the road." }, { words: "Nine nights ago, it went out." }, { words: "The princess went to see why." }, { says: ["king", "\"Yours, The Princess.\" She's never once called herself The Princess."] }],
   freed: [{}, { says: ["becalyn", "You walked? All that way?"] }, { says: ["gloam", "Go on. Light it. It shows what's hidden."] }, { says: ["becalyn", "Don't listen to him. He never stops."] }],
-  tower: [{ words: "Nine nights dark." }, {}, { says: ["becalyn", "It'll see us now."] }, { words: "Every hill lights up, all the way home." }],
+  tower: [{ words: "Nine nights dark." }, {}, {}, { says: ["becalyn", "It'll see us now."] }, { words: "Every hill lights up, all the way home." }],
   change: [{ says: ["becalyn", "Don't look."] }, {}, {}, { words: "It wasn't the light he was hiding." }, {}],
   cure: [{}, { words: "And then it's only her." }, { says: ["becalyn", "Is it always this bright out here?"] }],
   home: [{ words: "Four hundred people got up to see." }, { says: ["king", "Tea?"] }, { says: ["becalyn", "Is it still warm?"] }, { words: "There's a light at the end of the road." }],

@@ -60,19 +60,19 @@ export const FOES = {
   echo: { name: "Echo", family: "echo", type: "dark", weak: ["growth", "ice"], tough: ["crush"], hp: 27, turns: [hit(7, { echo: true }), { shock: 2, block: 5, name: "says it back" }, hit(5, { echo: true, hex: "jinx" })], home: ["halls", "cellars"] },
 
   /* more for every place, dealt as they're drawn */
-  hermit: { name: "Cannon Crab", family: "gunner", type: "crush", weak: ["crush", "lightning"], tough: ["fire"], hp: 34, turns: [{ block: 6, name: "loads" }, { charge: 9, block: 4, name: "takes aim" }, hit(24, { over: true, shot: true, name: "bang" }), hit(6, { name: "nips" })], home: ["seaside"], drawn: false },
+  hermit: { name: "Cannon Crab", family: "gunner", type: "crush", weak: ["crush", "lightning"], tough: ["fire"], hp: 34, turns: [{ block: 6, name: "loads" }, { charge: 9, block: 4, name: "takes aim" }, hit(24, { over: true, shot: true, name: "bang" }), hit(6, { name: "nips" })], home: ["seaside"] },
   sailor: { name: "Drowned Sailor", family: "anchor", type: "ice", weak: ["lightning", "fire"], tough: ["ice"], hp: 44, alone: true, turns: [hit(12, { name: "drops the anchor" }), { block: 7, name: "winds it back in" }, hit(9, { all: true, name: "swings it round" }), { block: 7, name: "winds it back in" }], home: ["seaside"], drawn: false },
-  eel: { name: "Sand Eel", family: "digger", type: "pierce", weak: ["ice", "pierce"], tough: ["fire"], hp: 30, turns: [{ up: true, under: true, name: "goes under" }, hit(13, { name: "comes up under you" }), { up: true, under: true, power: 1, name: "circles your feet" }, hit(5, { times: 3 })], home: ["desert"], drawn: false },
+  eel: { name: "Sand Eel", family: "digger", type: "pierce", weak: ["ice", "pierce"], tough: ["fire"], hp: 30, turns: [{ up: true, under: true, name: "goes under" }, hit(13, { name: "comes up under you" }), { up: true, under: true, power: 1, name: "circles your feet" }, hit(5, { times: 3 })], home: ["desert"] },
   beetle: { name: "Rolling Beetle", family: "roller", type: "crush", weak: ["pierce", "ice"], tough: ["crush"], hp: 34, alone: true, twin: "ball", turns: [hit(3, { ball: true, name: "rolls it at you" }), { block: 6, name: "finds more of it" }, hit(3, { ball: true, name: "rolls it at you" })], home: ["desert"], drawn: false },
   ball: { name: "The Ball", family: "ball", type: "crush", weak: ["crush", "growth"], tough: ["pierce"], hp: 18, turns: [{ name: "gets bigger" }], home: [], drawn: false },
-  stag: { name: "Moss Stag", family: "ghost", type: "growth", weak: ["fire", "dark"], tough: ["growth"], hp: 34, turns: [{ chill: 2, name: "drifts through you" }, hit(8), hit(16, { open: true, name: "puts its head down" }), { heal: 6, name: "fades" }], home: ["forest"], drawn: false },
+  stag: { name: "Moss Stag", family: "ghost", type: "growth", weak: ["fire", "dark"], tough: ["growth"], hp: 34, turns: [{ chill: 2, name: "drifts through you" }, hit(8), hit(16, { open: true, name: "puts its head down" }), { heal: 6, name: "fades" }], home: ["forest"] },
   acorns: { name: "Acorn Knight", family: "gang", type: "pierce", weak: ["crush", "fire"], tough: ["growth"], hp: 30, pack: 3, turns: [hit(5), { block: 6, name: "holds the line" }, hit(6, { name: "for the tree" })], home: ["forest"], drawn: false },
-  hayboar: { name: "Hay Boar", family: "charger", type: "growth", weak: ["fire", "ice"], tough: ["crush"], hp: 38, turns: [{ block: 5, wind: true, name: "paws the ground" }, hit(18, { crash: true, name: "charges" }), hit(7)], home: ["field"], drawn: false },
+  hayboar: { name: "Hay Boar", family: "charger", type: "growth", weak: ["fire", "ice"], tough: ["crush"], hp: 38, turns: [{ block: 5, wind: true, name: "paws the ground" }, hit(18, { crash: true, name: "charges" }), hit(7)], home: ["field"] },
   hive: { name: "The Hive", family: "hive", type: "pierce", weak: ["fire", "ice"], tough: ["pierce"], hp: 36, alone: true, turns: [hit(3, { times: 3, name: "lets some out" }), { block: 8, name: "hums" }, hit(4, { times: 3 })], home: ["field"], drawn: false },
   bee: { name: "Bee", family: "gang", type: "pierce", weak: ["fire", "ice"], tough: [], hp: 7, turns: [hit(3)], home: [], drawn: false },
-  armour: { name: "Nobody", family: "bones", type: "crush", weak: ["crush", "lightning"], tough: ["dark"], hp: 32, turns: [hit(9, { block: 5 }), { power: 1, block: 6, name: "tightens a strap" }, hit(13, { name: "both hands" })], home: ["halls"], drawn: false, staff: true },
+  armour: { name: "Nobody", family: "bones", type: "crush", weak: ["crush", "lightning"], tough: ["dark"], hp: 32, turns: [hit(9, { block: 5 }), { power: 1, block: 6, name: "tightens a strap" }, hit(13, { name: "both hands" })], home: ["halls"], staff: true },
   mirror: { name: "The Mirror", family: "mirror", type: "ice", weak: ["crush", "dark"], tough: ["ice", "lightning"], hp: 32, turns: [hit(8, { name: "steps out of the frame" }), hit(4, { times: 2 }), { shock: 2, name: "looks better than you" }], home: ["halls"], drawn: false },
-  barrel: { name: "Barrel", family: "shield", type: "pierce", weak: ["fire", "crush"], tough: ["pierce"], hp: 36, turns: [{ block: 10, name: "is a barrel" }, hit(17, { open: true, name: "isn't a barrel" }), hit(4, { times: 3, steal: 8, name: "chews" })], home: ["cellars"], drawn: false },
+  barrel: { name: "Barrel", family: "shield", type: "pierce", weak: ["fire", "crush"], tough: ["pierce"], hp: 36, turns: [{ block: 10, name: "is a barrel" }, hit(17, { open: true, name: "isn't a barrel" }), hit(4, { times: 3, steal: 8, name: "chews" })], home: ["cellars"] },
   ratking: { name: "The King of Rats", family: "rats", type: "dark", weak: ["fire", "growth"], tough: ["dark"], hp: 62, alone: true, turns: [hit(4, { times: 4, rats: true, name: "all of them at once" }), { power: 1, block: 6, name: "holds court" }, hit(5, { times: 4, rats: true, name: "all of them at once" }), { less: 1, junk: 1, name: "has your pockets" }], home: ["cellars"], drawn: false },
 
   /* living stone, for temples. Not dealt till they're drawn. */
@@ -165,17 +165,17 @@ export const FOES = {
   // Toads. Your cards, mostly. A dark wizard, and not a tall one.
   gloam: {
     name: "Gloam", type: "dark", weak: ["pierce", "ice"], tough: ["dark", "lightning"], boss: true, hp: 92, toads: true, drawn: false,
-    turns: [hit(5, { times: 2 }), { shock: 3, block: 8, name: "rolls up a sleeve" }, hit(15, { name: "says a word" }), hit(7, { drain: true, name: "borrows a bit of you" })],
+    turns: [hit(5, { times: 2, name: "tips his hat" }), { shock: 3, block: 8, name: "rolls up a sleeve" }, hit(15, { name: "says a word" }), hit(7, { drain: true, name: "borrows a bit of you" })],
     rage: [hit(6, { times: 3 }), { charge: 26, name: "starts a long sentence" }, hit(24, { all: true, ult: true, name: "And That Was You" }), { less: 1, power: 1, name: "hides your place" }, hit(14)],
   },
-  // Three stages, each beaten by itself: the wings, the horns, and what's in her.
+  // Three stages, each beaten by itself: the arms folded, the arms loose, and Becalyn pulling back.
   becalyn: {
     name: "The Demon Princess", type: "dark", weak: ["fire", "growth"], tough: ["dark"], boss: true, hp: 60, princess: true, drawn: false,
     turns: [hit(8)],
     stages: [
-      { hp: 60, turns: [{ block: 14, name: "folds her wings" }, hit(10, { all: true, name: "a wing" }), hit(5, { times: 2, block: 8 }), hit(13, { all: true, name: "both wings" })] },
-      { hp: 70, turns: [hit(9, { power: 2 }), { call: "shade", power: 1, name: "calls the dark" }, hit(5, { times: 3 }), hit(18, { over: true, ult: true, name: "Horns" })] },
-      { hp: 66, turns: [hit(12), hit(5, { times: 3, name: "all its hands" }), hit(9, { drain: true, name: "feeds on her" }), hit(17, { all: true, ult: true, name: "The Light Was Calling" })] },
+      { hp: 60, turns: [{ block: 14, name: "folds its arms" }, hit(10, { all: true, name: "reaches" }), hit(5, { times: 2, block: 8, name: "keeps you off" }), hit(13, { all: true, name: "reaches further" })] },
+      { hp: 70, turns: [hit(9, { power: 2, name: "finds another arm" }), { call: "shade", power: 1, name: "drips" }, hit(5, { times: 3, name: "hand over hand" }), hit(18, { over: true, ult: true, name: "All of Its Arms" })] },
+      { hp: 66, turns: [hit(12, { name: "looks at you" }), hit(5, { times: 3, name: "hand over hand" }), hit(9, { drain: true, name: "holds on to her" }), hit(17, { all: true, ult: true, name: "The Light Was Calling" })] },
     ],
   },
   shade: { name: "Leftover", family: "wolf", type: "dark", weak: ["fire", "lightning"], tough: ["dark"], hp: 12, turns: [hit(4), hit(2, { times: 2 })], home: [] },

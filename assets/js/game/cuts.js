@@ -216,7 +216,7 @@ export function TITLE(view, g) {
 
 /* ---------- the story, a screen at a time ---------- */
 
-// comic.js draws them: SCREENS.<id>[n](view, { age, all, who, wear, neck }).
+// comic.js draws them: COMIC.<id>(view, { panel, age, all, who, fade }).
 // Any that isn't drawn yet gets a plain picture from here, so the story's all
 // there to be read and tapped through.
 const hillside = (id, lit) => (view, cut) => {
@@ -262,12 +262,13 @@ const PLAIN = {
 // Each fills the whole screen. A drawn one is SCREENS.<id>[n] in comic.js; until then, one of the plain ones above.
 const old = {};
 function page(view, cut, g) {
-  const r = g.run || {}, { ctx, w, h } = view, fn = Drawn.SCREENS && Drawn.SCREENS[cut.page] && Drawn.SCREENS[cut.page][cut.panel - 1];
+  // The ones drawn right over the screen do their own dissolving, and cover the strip under it too.
+  if (Drawn.COMIC[cut.page]) { Drawn.COMIC[cut.page](view, { panel: cut.panel, age: cut.age, all: cut.all, who: (g.run || {}).who || g.past.who, fade: g.fade }); return; }
+  const { ctx, w, h } = view;
   // What you were looking at goes a dot at a time.
   if (cut.panel > 1 && cut.age < 20 && (old.page !== cut.page || old.panel !== cut.panel)) { const c = (old.c ||= document.createElement("canvas")); [c.width, c.height] = [w, h]; c.getContext("2d").drawImage(view.canvas, 0, 0); }
   old.page = cut.page; old.panel = cut.panel;
-  if (fn) fn(view, { age: cut.age, all: cut.all, who: r.who || g.past.who, wear: r.wear || [], neck: r.neck });
-  else PLAIN[cut.page](view, cut, g);
+  PLAIN[cut.page](view, cut, g);
   const left = 16 - Math.floor(cut.age / 1.4);
   if (cut.panel > 1 && left > 0 && old.c && old.c.width === w && view.sieve) {
     const c = (old.mix ||= document.createElement("canvas")); if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];

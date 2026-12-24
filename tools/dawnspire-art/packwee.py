@@ -1,20 +1,22 @@
 # Every small fight figure, every act, into sheets: python3 packwee.py [names]. Writes assets/img/game/wee-*.png and the wee/ entries in atlas.json
 import sys,json,os; from multiprocessing import Pool
-import wee,big,small,tall,plain,boss3; from exact import *; from clay import fall as falls
+import wee,big,small,tall,plain,boss3,newfoes; from exact import *; from clay import fall as falls
 G='/home/claude/benemdon.github.io/assets/img/game/'
 FOE=dict(idle=4,wind=2,attack=4,hurt=2,trick=3); US=dict(idle=4,attack=4,hurt=2)
 ours=dict(hedgehog='s_bramblehog',cat='s_sphinx',imp='candle',flame='flame',gnome='s_cairnling',firefly='s_sprite',bat='s_duskwing',snowman='ice',cloud='s_whelp',squire='s_hollowsquire',gargoyle='s_gargoyle',bear='beast1'); ours['bear-1']='beast0'; ours['bear-3']='beast2'
 foes={'vulture':'s_vulture','dune-ogre':'ogre','teapot-crab':'s_crab','sand-golem':'s_sandgolem','jelly':'s_jelly','cave-wolf':'s_cavewolf','deadwood':'deadwood','toadstool':'s_toad','wood-wolf':'s_woodwolf','halberdier':'s_halberd','storm-crow':'crow','torchbearer':'goblin','paperwork':'s_paper','snuffer':'s_snuffer','boiler-golem':'s_boiler','echo':'s_echo','long-shadow':'s_shadow','night-watch':'s_nightwatch','lamp-moths':'s_moths','leftover':'s_leftover','skeleton':'skel','skeleton-club':'skelclub'}
+# the newer ones, a sheet for each part of the country, so a phone only fetches the ones it's about to meet
+WHERE=dict(seaside=['hermit'],desert=['eel'],forest=['stag'],field=['hayboar'],halls=['armour'],cellars=['barrel'])
 bosses={'landlord':('landlord',{**FOE,'ult':4,'indoors':2}),'tangle':('tangle',{**FOE,'ult':4}),'captain':('captain',{**FOE,'ult':4}),'undertow':('undertow',{**FOE,'ult':4}),'umber':('umber',{**FOE,'ult':4,'open':4,'dark':4}),'pond-man':('pondman',FOE)}
-EXTRA={'sand-golem':dict(sleep=2),'boiler-golem':dict(sleep=2),'vulture':dict(up=4),'storm-crow':dict(up=4),'lamp-moths':dict(up=4),'paperwork':dict(up=4),'jelly':dict(split=3)}
-JOB=[('ours',k,v,US) for k,v in ours.items()]+[('foes',k,v,{**FOE,**EXTRA.get(k,{})}) for k,v in foes.items()]+[('boss',k,*v) for k,v in bosses.items()]+[('ours','hero-'+w,w,{a:len(p) for a,p in tall.POSES.items()}) for w in('her','him')]
+EXTRA={'eel':dict(up=4),'sand-golem':dict(sleep=2),'boiler-golem':dict(sleep=2),'vulture':dict(up=4),'storm-crow':dict(up=4),'lamp-moths':dict(up=4),'paperwork':dict(up=4),'jelly':dict(split=3)}
+JOB=[('ours',k,v,US) for k,v in ours.items()]+[('foes',k,v,{**FOE,**EXTRA.get(k,{})}) for k,v in foes.items()]+[(g_,k,'n_'+k,{**FOE,**EXTRA.get(k,{})}) for g_,l_ in WHERE.items() for k in l_]+[('boss',k,*v) for k,v in bosses.items()]+[('ours','hero-'+w,w,{a:len(p) for a,p in tall.POSES.items()}) for w in('her','him')]
 CACHE='/tmp/weecache/'
 def one(j):
     # figures named on the command line are drawn again, the rest come from last time
     f=CACHE+f'{j[1]}_{j[4]}_{j[5]}.png'
     if os.path.exists(f) and not(j[1] in sys.argv[1:] or 'all' in sys.argv): return Image.open(f).convert('RGBA')
     im=draw(j)
-    if j[4]=='up': # off the ground: the shadow stays where it was, smaller
+    if j[4]=='up' and j[1]!='eel': # off the ground: the shadow stays where it was, smaller
         a=np.asarray(im).copy(); f_=a[...,3]==255; top=np.nonzero(f_.any(1))[0][0]; up_=min(top,11+[0,2,3,1][j[5]%4]); b=np.zeros_like(a); s_=(a[...,3]>0)&~f_; ys,xs=np.nonzero(s_); c=xs.mean(); k_=np.abs(np.arange(a.shape[1])-c)<(xs.max()-xs.min())*.34; b[s_&k_]=a[s_&k_]; b[:a.shape[0]-up_][f_[up_:]]=a[up_:][f_[up_:]]; im=Image.fromarray(b)
     os.makedirs(CACHE,exist_ok=True); im.save(f); return im
 def draw(j):
@@ -23,14 +25,14 @@ def draw(j):
     ph=i/n
     if fn=='umber' and act=='dark': return big.umber(ph,'open',coat='dark').im()
     if fn in('ogre','deadwood','landlord','captain','undertow','umber','pondman'): return big.im(fn,ph,act)
-    return getattr(wee,fn)(ph,act).im()
+    return getattr(newfoes if fn.startswith('n_') else wee,fn)(ph,act).im()
 if __name__=='__main__':
     J=[(g,n,f,A,a,i,c) for g,n,f,A in JOB for a,c in A.items() for i in range(c)]
     with Pool(4) as p: I=p.map(one,J,chunksize=4)
     R={}
     for j,im in zip(J,I): R.setdefault(j[1],{}).setdefault(j[4],[]).append(im)
     at=json.load(open(G+'atlas.json')); at={k:v for k,v in at.items() if not k.startswith('wee/')}
-    for g in('ours','foes','boss'):
+    for g in('ours','foes',*WHERE,'boss'):
         F=[];M=[]
         for gg,n,fn,A in JOB:
             if gg!=g: continue
@@ -40,8 +42,8 @@ if __name__=='__main__':
             acts={}; s0=len(F)
             size=(max(i.width for a in r.values() for i in a),max(i.height for a in r.values() for i in a))
             for a,L in r.items(): acts[a]=[len(F)-s0,len(L)]; F+=L
-            idle=np.asarray(r['idle'][0])[...,3]; ys=np.nonzero((idle==255).any(1))[0]; foot=dict(ours=5,foes=5,boss=6)[g]
-            foot={'pond-man':15,'undertow':14,'dune-ogre':None,'deadwood':None}.get(n,9 if g=='boss' and n!='tangle' else 6 if n=='tangle' or fn.startswith('s_') else 5); w,h=r['idle'][0].size
+            idle=np.asarray(r['idle'][0])[...,3]; ys=np.nonzero((idle==255).any(1))[0]; foot=6 if g=='boss' else 5
+            foot={'pond-man':15,'undertow':14,'dune-ogre':None,'deadwood':None}.get(n,9 if g=='boss' and n!='tangle' else 6 if n=='tangle' or fn[:2] in('s_','n_') else 5); w,h=r['idle'][0].size
             ay=h-foot if foot else ys[-1]; ax=w//2 if foot else {'dune-ogre':104,'deadwood':78}[n]*w//{'dune-ogre':196,'deadwood':156}[n]
             if hero: ax,ay=w//2-1,62
             M.append((n,w,h,ax,int(ay),acts,s0,len(F),dict(tall=int(ys[-1]-ys[0]+1))))

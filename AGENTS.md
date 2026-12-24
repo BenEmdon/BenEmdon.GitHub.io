@@ -63,12 +63,14 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 - `experiment/game-world`, `-fights` and `-music` were worked on side by side. All their finished work is in `experiment/game`. Nothing half-built is waiting on them.
 - `checkpoint/lamplight-keep-1` is the first version.
 
-## Where it stands, December 24, 2026 (v0.5.2)
+## Where it stands, December 24, 2026 (v0.5.5)
 **The new road is in:** it starts in a grey brick castle with a worried king and queen, then a hedge garden, then chapters. Each area ends in its own temple with the boss, then a camp. Lord Umber has his castle on the way. After the tower there's a dark walk home and one last fight.
 
 **The new fights are in:** ten starting bags, 40 more cards, creatures with several moves each, curses as cards in the deck, weather with one rule each, and effects in dots.
 
-**Still stand-ins:** the last fight uses the Undertow in place of the demon princess, and the boss of the tower is the Captain in place of the dark wizard and his robot. Dawnspire's rooms wait for the Wardens. Only the forest fight has a backdrop in the map's style. One story picture is drawn as a comic, and it'll change to full screens.
+**New creatures:** two are planned for each area. Drawn so far: Cannon Crab, Sand Eel, Moss Stag, Hay Boar, Nobody (empty armour) and Barrel. To draw another: a function in `tools/dawnspire-art/newfoes.py`, its size in `SZ`, its area in `WHERE` in `packwee.py`, its height in `HI` in `mapfoes.py`, run both, then take `drawn: false` off its line in `foes.js`.
+
+**Still stand-ins:** the last fight uses the Undertow in place of the demon princess, and the boss of the tower is the Captain in place of the dark wizard and his robot. Dawnspire's rooms wait for the Wardens. Every fight happens in a piece of the map (`stages.js`; the pictures are painted beforehand by `tools/dawnspire-play/stages.mjs` and `squeeze.py`, so run both after changing a place, the map's painter or its colours). Lighting the tower is told in five moving pictures that fill the screen (`comic.js`, painted by `tools/dawnspire-art/full`; see it at `dawnspire.html?moment=tower`). The other five story moments still have plain pictures.
 
 **Checked for it:** 520 rooms, 6 whole roads walked and 29 events by script, four runs in a browser at phone and desktop size with no errors, one of them all the way home. Those runs were played by a script with more health than you get.
 

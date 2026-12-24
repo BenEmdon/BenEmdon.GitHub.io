@@ -204,7 +204,7 @@
 
 /* ---------- tall screens ---------- */
 .kit .lf-tools { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; right: calc(var(--d) * 3); top: calc(var(--d) * 3); bottom: auto; max-width: 74%; }
-.kit .lf.is-wide .lf-me { width: calc(var(--d) * 330); max-width: 100%; margin: 0 auto; } .lf.is-wide .lf-works { left: var(--mine, calc(var(--d) * 4)); }
+.kit .lf.is-wide .lf-me { width: calc(var(--d) * 330); max-width: 100%; margin: calc(var(--d) * 5) auto 0; } .lf.is-wide .lf-works { left: var(--mine, calc(var(--d) * 4)); }
 .kit.is-tall .lf-pick--keep .lf-row, .kit.is-tall .lf-start:not(.lf-bags) .lf-row { flex-direction: column; align-items: center; }
 .kit.is-tall .lf-pick--keep .lf-keep, .kit.is-tall .lf-start:not(.lf-bags) .lf-choice { width: calc(var(--d) * 190); }
 .kit.is-tall .lf-sheet__in { padding-left: calc(var(--d) * 3); padding-right: calc(var(--d) * 3); }
@@ -270,6 +270,10 @@
 
 /* the weather's sign, what's coming after this, the search, and which cards a bag brings */
 .lf .lf-sky { position: absolute; z-index: 4; left: calc(var(--d) * 4); top: calc(var(--d) * 4); display: flex; align-items: center; gap: calc(var(--d) * 2); height: calc(var(--d) * 15); padding: 0 calc(var(--d) * 4); font: calc(var(--d) * 10)/calc(var(--d) * 13) "Dawnspire Small", monospace; } .lf .lf-sky[hidden] { display: none; }
+.lf.lf--boss .lf-foe .lf-foe__name:empty { display: none; }
+/* On a sheet a card grows till all its words fit, and the ones beside it grow with it. */
+.lf-sheet .lf-card { height: auto; min-height: calc(var(--d) * 112); } .lf-pick .lf-card, .lf-shop .lf-card { height: auto; min-height: calc(var(--d) * 122); } .lf-pick--corner .lf-card { height: auto; min-height: calc(var(--d) * 144); }
+.lf-sheet .lf-card__text { flex: 1 0 auto; overflow: visible; padding: calc(var(--d) * 2) calc(var(--d) * 1); } .lf-flip { display: flex; }
 /* Whoever you've picked. Over everything else on the stage. */
 .lf-here { position: absolute; z-index: 9; width: calc(var(--d) * 13); height: calc(var(--d) * 9); margin: calc(var(--d) * -9) 0 0 calc(var(--d) * -6.5); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23100c26' d='M0 0h13v1h-13z'/%3E%3Cpath fill='%23100c26' d='M0 1h1v1h-1z'/%3E%3Cpath fill='%23ffae86' d='M1 1h9v1h-9z'/%3E%3Cpath fill='%23e23b3b' d='M10 1h2v1h-2z'/%3E%3Cpath fill='%23100c26' d='M12 1h1v1h-1z'/%3E%3Cpath fill='%23100c26' d='M0 2h2v1h-2z'/%3E%3Cpath fill='%23e23b3b' d='M2 2h9v1h-9z'/%3E%3Cpath fill='%23100c26' d='M11 2h2v1h-2z'/%3E%3Cpath fill='%23100c26' d='M1 3h2v1h-2z'/%3E%3Cpath fill='%23e23b3b' d='M3 3h7v1h-7z'/%3E%3Cpath fill='%23100c26' d='M10 3h2v1h-2z'/%3E%3Cpath fill='%23100c26' d='M2 4h2v1h-2z'/%3E%3Cpath fill='%23e23b3b' d='M4 4h5v1h-5z'/%3E%3Cpath fill='%23100c26' d='M9 4h2v1h-2z'/%3E%3Cpath fill='%23100c26' d='M3 5h2v1h-2z'/%3E%3Cpath fill='%23e23b3b' d='M5 5h3v1h-3z'/%3E%3Cpath fill='%23100c26' d='M8 5h2v1h-2z'/%3E%3Cpath fill='%23100c26' d='M4 6h2v1h-2z'/%3E%3Cpath fill='%23e23b3b' d='M6 6h1v1h-1z'/%3E%3Cpath fill='%23100c26' d='M7 6h2v1h-2z'/%3E%3Cpath fill='%23100c26' d='M5 7h3v1h-3z'/%3E%3Cpath fill='%23100c26' d='M6 8h1v1h-1z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; pointer-events: none; animation: lf-here 0.7s steps(2, jump-none) infinite alternate; }
 .lf-here[hidden] { display: none; }
