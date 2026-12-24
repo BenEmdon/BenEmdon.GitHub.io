@@ -5,6 +5,7 @@
   that move drawn over it.
 */
 
+import { shade } from "./shadow.js?v=k3";
 import { Look } from "./look.js?v=k3";
 import * as Drawn from "./comic.js?v=k3";
 import { Sheet, bayer, flowers, grain, heap, heapcloud, hill, house, lawn, meadow, more, roof, sky, slot, stone, swell, tree } from "./places.js?v=k3";
@@ -213,11 +214,11 @@ export function TITLE(view, g) {
   view.fade(g.fade || 0);
 }
 
-/* ---------- the comic pages ---------- */
+/* ---------- the story, a screen at a time ---------- */
 
-// comic.js draws them, a panel at a time: COMIC.<id>(view, { panel, age, all,
-// who, wear, neck }). Any that isn't drawn yet gets a plain picture from here,
-// so the story's all there to be read and tapped through.
+// comic.js draws them: SCREENS.<id>[n](view, { age, all, who, wear, neck }).
+// Any that isn't drawn yet gets a plain picture from here, so the story's all
+// there to be read and tapped through.
 const hillside = (id, lit) => (view, cut) => {
   const { ctx, w, h } = view, low = Math.round(h * 0.6), tones = lit ? ["G1", "G2", "G3", "G4"] : ["L1", "L2", "L3", "L4"];
   ctx.drawImage(paint(`${id}${lit}`, w, h, (s) => { sky(s, low, lit ? ["M1", "M2", "M3", "M4", "M5"] : ["N1", "N2", "N3", "N4"]); if (!lit) { stars(s, low - 20); moon(s, w * 0.8, h * 0.16, 11); } ground(s, (x) => low - Math.sin((x / w) * Math.PI) * 34, tones, 90); }), 0, 0);
@@ -234,19 +235,21 @@ const PLAIN = {
   },
   tower: (view, cut, g) => stands(view, { ...cut, age: cut.panel < 3 ? 1 : Math.min(400, (cut.panel - 3) * 60 + cut.age) }, g),
   change: (view, cut, g) => {
-    const { ctx, w } = view, low = hillside("change", false)(view, cut), ms = (cut.all * 1000) / 60, x = Math.round(w / 2), y = low - 22;
-    const n = cut.panel - 1 + ease(cut.age / 30), tall = 30 + n * 34, wide = 9 + n * 9;
-    // What's behind her gets up, and goes on getting up.
-    ctx.fillStyle = "#0a0a1c";
-    for (let j = 0; j < tall; j += 1) { const v = j / tall, q = Math.round(wide * Math.sqrt(1 - v * v) * (1 + Math.sin(j / 7 + cut.all / 16) * 0.06)); for (let i = -q; i <= q; i += 1) if (v < 0.75 || (i + j) & 1) ctx.fillRect(x + i, y - j, 1, 1); }
-    if (n > 1.5) for (const d of [-1, 1]) for (let j = 0; j < 9 * n; j += 1) ctx.fillRect(x + d * Math.round(wide * 0.45 + j * 0.45), Math.round(y - tall * 0.86 - j), 4, 2);
-    if (n > 2.5) { ctx.fillStyle = "#ffe9b0"; for (const d of [-1, 1]) ctx.fillRect(x + d * Math.round(wide * 0.26) - 2, Math.round(y - tall * 0.72), 5, 2); }
-    if (n < 3) Look.draw(ctx, "map/becalyn", x, y + 2, { act: "stand", dir: "up", t: ms });
+    const { ctx, w, h } = view, ms = (cut.all * 1000) / 60, x = Math.round(w / 2);
+    if (cut.panel === 4) { // black, and then it looks at you
+      ctx.fillStyle = "#06060e"; ctx.fillRect(0, 0, w, h);
+      const u = ease(Math.max(0, cut.age - 40) / 26), look = Math.round(Math.sin(cut.age / 50) * 3), [ey, r] = [Math.round(h * 0.26), 26];
+      if (u > 0) for (let j = -Math.round(17 * u); j <= Math.round(17 * u); j += 1) for (let i = -r; i <= r; i += 1) { if ((i / r) ** 2 + (j / (17 * u)) ** 2 > 1) continue; const d = Math.hypot(i - look, j); ctx.fillStyle = d < 5 ? "#06060e" : d < 11 ? "#e0282c" : d > 21 && (i + j) & 1 ? "#c8c4d4" : "#fdf8f0"; ctx.fillRect(x + i, ey + j, 1, 1); }
+      return;
+    }
+    const low = hillside("change", false)(view, cut), y = low - 22;
+    if (cut.panel > 1) shade(ctx, x, y + (cut.panel < 5 ? 0 : 40), cut.all, [0, 0, 0.12, 0.55, 0, 1][cut.panel], { size: cut.panel === 5 ? Math.max(1.4, (h * 0.5) / 112) : 1, color: "#06060e", solid: cut.panel === 5, eye: cut.panel === 5 ? 1 : 0 });
+    if (cut.panel < 5) Look.draw(ctx, "map/becalyn", x, y + 2, { act: "stand", dir: "up", t: ms });
     hero(ctx, g, x - 4, low + 44, "stand", "up", ms, { gear: ["torch"] });
   },
   cure: (view, cut, g) => {
     const { ctx, w } = view, low = hillside("cure", true)(view, cut), ms = (cut.all * 1000) / 60, x = Math.round(w / 2);
-    Look.draw(ctx, "map/becalyn", x + 9, low - 20, { act: cut.panel > 3 ? "stand" : "sit", dir: cut.panel > 3 ? "left" : "down", t: ms });
+    Look.draw(ctx, "map/becalyn", x + 9, low - 20, { act: cut.panel > 2 ? "stand" : "sit", dir: cut.panel > 2 ? "left" : "down", t: ms });
     hero(ctx, g, x - 12, low - 18, "stand", "right", ms);
   },
   home: (view, cut, g) => {
@@ -256,10 +259,23 @@ const PLAIN = {
     hero(ctx, g, x + 62, low + 10, "stand", "left", ms);
   },
 };
+// Each fills the whole screen. A drawn one is SCREENS.<id>[n] in comic.js; until then, one of the plain ones above.
+const old = {};
 function page(view, cut, g) {
-  const r = g.run || {}, fn = Drawn.COMIC && Drawn.COMIC[cut.page];
-  if (fn) fn(view, { panel: cut.panel, age: cut.age, all: cut.all, who: r.who || g.past.who, wear: r.wear || [], neck: r.neck, fade: g.fade });
+  // The ones drawn right over the screen do their own dissolving, and cover the strip under it too.
+  if (Drawn.COMIC[cut.page]) { Drawn.COMIC[cut.page](view, { panel: cut.panel, age: cut.age, all: cut.all, who: (g.run || {}).who || g.past.who, fade: g.fade }); return; }
+  const r = g.run || {}, { ctx, w, h } = view, fn = null;
+  // What you were looking at goes a dot at a time.
+  if (cut.panel > 1 && cut.age < 20 && (old.page !== cut.page || old.panel !== cut.panel)) { const c = (old.c ||= document.createElement("canvas")); [c.width, c.height] = [w, h]; c.getContext("2d").drawImage(view.canvas, 0, 0); }
+  old.page = cut.page; old.panel = cut.panel;
+  if (fn) fn(view, { age: cut.age, all: cut.all, who: r.who || g.past.who, wear: r.wear || [], neck: r.neck });
   else PLAIN[cut.page](view, cut, g);
+  const left = 16 - Math.floor(cut.age / 1.4);
+  if (cut.panel > 1 && left > 0 && old.c && old.c.width === w && view.sieve) {
+    const c = (old.mix ||= document.createElement("canvas")); if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
+    const x = c.getContext("2d"); x.globalCompositeOperation = "copy"; x.drawImage(old.c, 0, 0); x.globalCompositeOperation = "destination-in"; x.fillStyle = view.sieve(x, left); x.fillRect(0, 0, w, h);
+    ctx.drawImage(c, 0, 0);
+  }
 }
 
 // Words over a picture are ui.js's. Out of the dark and back into it is here.

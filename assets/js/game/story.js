@@ -30,16 +30,16 @@ export const COURT = {
   more: { king: ["I'm not worried. I'm standing up for my health.", "Do you think she's warm enough?", "It's straight up the road. It's only that it's a long one."], queen: ["She writes every day. She's never missed.", "She'll say she's fine. Look at her hands. If they're shaking, she isn't.", "Go on, dear. The doors are open."] },
 };
 
-/* ---------- the comic pages: one entry a panel, drawn in comic.js ---------- */
+/* ---------- the story, a picture at a time (what's in each is in game-plan/story-screens.md, drawn in comic.js) ---------- */
 
-// words: a box in the corner. says: somebody's bubble, and whose.
+// One entry a screen, a tap for the next. words: nobody in particular. says: who, and what.
 export const PAGES = {
   // The first time only. Nobody has to sit through it twice.
-  opening: [{ words: "There's a light at the end of the road." }, { words: "Nine nights ago, it went out." }, { words: "The princess went to see why. This came back." }, { words: "\"Do not come. Yours, The Princess.\"" }, { says: ["king", "She's never once called herself The Princess."] }],
+  opening: [{ words: "There's a light at the end of the road." }, { words: "Nine nights ago, it went out." }, { words: "The princess went to see why." }, { says: ["king", "\"Yours, The Princess.\" She's never once called herself The Princess."] }],
   freed: [{}, { says: ["becalyn", "You walked? All that way?"] }, { says: ["gloam", "Go on. Light it. It shows what's hidden."] }, { says: ["becalyn", "Don't listen to him. He never stops."] }],
-  tower: [{ words: "Nine nights dark." }, {}, {}, { says: ["becalyn", "It'll see us now."] }, { words: "Every hill lights up, all the way home." }],
+  tower: [{ words: "Nine nights dark." }, {}, { says: ["becalyn", "It'll see us now."] }, { words: "Every hill lights up, all the way home." }],
   change: [{ says: ["becalyn", "Don't look."] }, {}, {}, { words: "It wasn't the light he was hiding." }, {}],
-  cure: [{}, {}, { words: "And then it's only her." }, { says: ["becalyn", "Is it always this bright out here?"] }],
+  cure: [{}, { words: "And then it's only her." }, { says: ["becalyn", "Is it always this bright out here?"] }],
   home: [{ words: "Four hundred people got up to see." }, { says: ["king", "Tea?"] }, { says: ["becalyn", "Is it still warm?"] }, { words: "There's a light at the end of the road." }],
 };
 
@@ -102,10 +102,11 @@ export const LAIR_WON = { landlord: "He goes indoors and pulls the curtain. You 
 
 export const HOMEWARD = [
   // how far up the road, and what she says. Funny first. Then less.
-  [0.05, "Grass! I'd forgotten grass."],
-  [0.28, "Did you hear something? No. Nor did I."],
-  [0.48, "It's very bright, isn't it. Behind us."],
-  [0.68, "You go on. I'm just looking at my shadow."],
+  [0.09, "They're bowing. Quick, look like you meant it."],
+  [0.32, "Grass! I'd forgotten grass."],
+  [0.44, "Did you hear something? No. Nor did I."],
+  [0.58, "It's very bright, isn't it. Behind us."],
+  [0.72, "You go on. I'm just looking at my shadow."],
 ];
 export const HOMEWARD_STILL = "You can only hear one of you walking.";
 export const ENDS = {

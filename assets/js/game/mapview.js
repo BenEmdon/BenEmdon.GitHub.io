@@ -14,6 +14,8 @@ import { LOOKS } from "./ground.js?v=k3";
 import { Sheet, bayer, swell, stone, roof, slot } from "./places.js?v=k3";
 import * as In from "./indoors.js?v=k3";
 import { inHand } from "./loot.js?v=k3";
+import { shade } from "./shadow.js?v=k3";
+import { guard } from "./guard.js?v=k3";
 import * as San from "./sanctum.js?v=k3";
 import * as Hedge from "./hedge.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
@@ -26,6 +28,8 @@ import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds } from "./ca
 // can tell to the square where it stops. Red for a look, violet for an eye.
 const SIGHT = { look: ["#e8303c", "#fff0c0", "#7c1024"], eye: ["#8c3cdc", "#ecd8ff", "#3c1470"], hunt: ["#ff2c1c", "#ffffff", "#8c0c10"] };
 const hatches = new Map();
+let soon = null;
+function soonTile() { if (!soon) { soon = document.createElement("canvas"); soon.width = soon.height = T; const x = soon.getContext("2d"); x.fillStyle = "#ff9c94"; for (let j = 0; j < T; j += 4) for (let i = 0; i < T; i += 4) x.fillRect(i + ((j >> 2) & 1) * 2, j, 1, 1); } return soon; }
 function hatch(how, step) {
   const key = how + step;
   if (hatches.has(key)) return hatches.get(key);
@@ -311,6 +315,11 @@ export class MapView {
       if (o.off || o.name === "hedge" || o.name.startsWith("topiary")) continue;
       if (o.name === "torch-stand") { list.push({ y: Y(o.y), z: 0, paint: () => In.brazier(ctx, X(o.x), Y(o.y), !!o.lit, tick) }); continue; }
       if (o.name === "statue" && San.isTemple(p.look)) { list.push({ y: Y(o.y + (o.h || 1) - 1), z: 0, paint: () => San.sat(ctx, X(o.x) + (((o.w || 1) - 1) * T >> 1), Y(o.y), p.look, Math.hypot(g.hero.x - o.x - 0.5, g.hero.y - o.y) < 4.5, tick) }); continue; }
+      if (o.name === "warden") {
+        const far = g.hero.y - o.y, bow = !!o.met && Math.abs(far) < 3, dir = bow || Math.abs(far) < 3 ? o.side : far > 0 ? "d" : "u";
+        list.push({ y: Y(o.y), z: 0, paint: () => guard(ctx, X(o.x), Y(o.y), tick, { kind: o.kind, dir, bow: bow && tick - o.met > 8 }) });
+        continue;
+      }
       if (indoors && o.name === "window") { const u = shine(o, o.x, o.y, true); if (u) list.push({ y: 0, z: 0, paint: () => In.glint(ctx, X(o.x), (PY + 2) * T - 41, u) }); continue; }
       const act = { lamp: o.lit ? "lit" : o.catching ? "catching" : "dead", bonfire: o.lit ? "lit" : o.catching ? "catching" : "dead", odd: "lit", hearth: "lit", fountain: "run", statue: "dark", "torch-stand": o.lit ? "lit" : "dead", chest: o.open ? "open" : o.shaking ? "shaking" : "shut", "hum-chest": o.open ? "open" : "shut", lever: p.lever ? "on" : "off", candle: o.lit ? "lit" : "out", brazier: "lit" }[o.name] || null;
       thing(o.name === "odd" ? o.pic : o.name === "paperbird" ? "bird" : o.name === "shell" ? o.what : o.name, o.x, o.y, o.w, o.h, act, { shine: shine(o, o.x, o.y, (o.name === "chest" || o.name === "hum-chest") ? !o.open : o.name === "lever" && !p.lever), tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers }, o.flat ? -14 : 0);
@@ -528,18 +537,8 @@ export class MapView {
     const { ctx } = this;
     const u = o.go > 0 ? o.go / o.pace : 0;
     const [x, y] = [X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u)];
-    const how = Math.max(0, Math.min(1, ((o.how || 0) - 0.12) / 0.46));
-    list.push({ y: y - 110, z: -1, paint: () => {
-      const long = Math.round(18 + how * 80), wide = 4 + how * 9;
-      ctx.fillStyle = "#141830";
-      for (let j = 2; j < long; j += 1) {
-        const v = j / long;
-        const q = Math.round(v < 0.72 ? wide * (0.75 + v * 0.5) : wide * (1 - ((v - 0.72) / 0.28) ** 2 * 0.8) * 0.8);
-        for (let i = -q; i <= q; i += 1) if (((x + i + y - j) & 1) === 0 || v < 0.5 * how + 0.2) ctx.fillRect(x + i + Math.round(Math.sin(tick / 40 + j / 14) * how * 2), y - j - 2, 1, 1);
-        // Two more bits to it than there ought to be.
-        if (how > 0.3 && v > 0.8) for (const d of [-1, 1]) ctx.fillRect(x + d * Math.round(wide * 0.5 + Math.sin((v - 0.8) * 9) * 9 * how), y - j - 2 - Math.round(how * 12), v > 0.94 ? 1 : 3, 2);
-      }
-    } });
+    const how = Math.max(0, Math.min(1, ((o.how || 0) - 0.3) / 0.42));
+    list.push({ y: y - 120, z: -1, paint: () => shade(ctx, x, y - 2, tick, how) });
     put("map/becalyn", x, y - (tick - o.said < 14 ? Math.round(Math.sin((tick - o.said) / 4.5) * 3) : 0), { act: o.go > 0 ? "walk" : "stand", dir: DIR[o.dir], t: (tick * 1000) / 60 });
   }
 
@@ -704,6 +703,8 @@ export class MapView {
     // Where it stands is part of the shape when it sees all round itself, or there'd be a hole under it.
     for (const f of p.foes) if (!f.gone && [[0, -1], [0, 1], [-1, 0], [1, 0]].every(([i, j]) => on.has((f.y + j) * p.w + f.x + i))) add(f.x, f.y, on.get((f.y + 1) * p.w + f.x));
     for (const b of p.animals || []) if (b.key && !b.off) for (const [x, y] of seenBy(p, { ...b, face: b.dir, sight: 4, wide: true, state: "round" })) add(x, y, "look");
+    // A Warden's about to turn: where it'll look next comes up in dots first.
+    for (const f of p.foes) if (f.still && !f.gone && f.state === "round" && f.wait < 30) { const c = f.round[f.at % f.round.length]; if (c >= "A" && c <= "Z" && c.toLowerCase() !== f.face) for (const [x, y] of seenBy(p, { ...f, face: c.toLowerCase() }, less)) if (!on.has(y * p.w + x)) ctx.drawImage(soonTile(), (x + PX) * T, (y + PY) * T); }
     const step = 7 - ((tick >> 3) % 8), at = (x, y) => x >= 0 && x < p.w && on.has(y * p.w + x);
     for (const [k, how] of on) {
       const x = k % p.w, y = Math.floor(k / p.w), a = (x + PX) * T, b = (y + PY) * T;
@@ -791,6 +792,7 @@ export class MapView {
     for (const o of p.things) {
       if (o.off) continue;
       if (o.name === "torch") spot(o.x, o.y, 48);
+      else if (o.name === "warden") spot(o.x, o.y - 0.7, 26 + ((tick >> 5) % 2), "rgba(120,200,255,A)");
       else if (o.name === "torch-stand") { if (o.lit) spot(o.x, o.y - 0.5, 50); else if (g.run && g.run.torch) spot(o.x, o.y - 0.3, 15, "rgba(255,214,150,A)"); }
       else if (o.name === "candle" && o.lit) spot(o.x, o.y, p.glim ? 42 : 24, "rgba(255,190,110,A)");
       else if (o.name === "brazier") spot(o.x, o.y, p.glim ? 52 : 40, "rgba(255,180,96,A)");
