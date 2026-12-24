@@ -130,17 +130,20 @@ function show(id, view, cut) {
   const cw = home.clientWidth, ch = home.clientHeight, dpr = window.devicePixelRatio || 1, cover = Math.max(cw / W, ch / H), k = Math.max(Math.ceil(cover * dpr - 0.001), Math.round(Math.max(cover, Math.min(cw / 195, ch / 271)) * dpr)) / dpr, vw = Math.min(W, Math.ceil(cw / k)), vh = Math.min(H, Math.ceil(ch / k));
   if (el.width !== vw || el.height !== vh) { for (const c of [el, now, was]) { c.width = vw; c.height = vh; } el.style.width = `${vw * k}px`; el.style.height = `${vh * k}px`; last = ""; }
   el.hidden = false; el.style.opacity = String(1 - Math.round((cut.fade || 0) / 4) / 4);
-  clearTimeout(bye); bye = setTimeout(() => { el.hidden = true; last = ""; }, 160);
+  clearTimeout(bye); bye = setTimeout(() => { el.hidden = true; last = ""; home.classList.remove("is-moment"); }, 160); home.classList.add("is-moment");
   picture(id, cut.panel + 1);
   // Fifteen pictures a second is plenty, and it's what the rest of the game's drawn at.
   const sig = `${id}${cut.panel}.${cut.age >> 2}`; if (sig === last) return;
   const x = el.getContext("2d"), come = cut.panel > 1 ? Math.min(8, cut.age >> 2) : 8;
   if (!last.startsWith(`${id}${cut.panel}.`)) { const w = was.getContext("2d"); w.globalCompositeOperation = "copy"; w.drawImage(el, 0, 0); }
   last = sig;
-  if (come >= 8) { x.globalCompositeOperation = "source-over"; scene(x, id, cut.panel, cut.age, cut.who, vw, vh); return; }
+  if (come >= 8) { x.globalCompositeOperation = "source-over"; scene(x, id, cut.panel, cut.age, cut.who, vw, vh); foot(x, vw, vh); return; }
   const n = now.getContext("2d"); scene(n, id, cut.panel, cut.age, cut.who, vw, vh);
   n.globalCompositeOperation = "destination-in"; n.fillStyle = mask(n, come * 2 + 1); n.fillRect(0, 0, vw, vh); n.globalCompositeOperation = "source-over";
   x.globalCompositeOperation = "copy"; x.drawImage(was, 0, 0); x.globalCompositeOperation = "source-over"; x.drawImage(now, 0, 0);
+  foot(x, vw, vh);
 }
+// The dark comes up from the bottom in dots, so the words read on anything.
+function foot(x, vw, vh) { const w = el.parentElement.querySelector(".dw-words"); if (!w || w.hidden) return; x.fillStyle = "#0d0a1a"; for (let i = 0; i < 7; i += 1) { x.fillStyle = mask(x, 2 + i * 2); x.fillRect(0, vh - 56 + i * 8, vw, 8); } }
 
 export const COMIC = Object.fromEntries(Object.keys(PLAY).map((id) => [id, (view, cut) => show(id, view, cut)]));

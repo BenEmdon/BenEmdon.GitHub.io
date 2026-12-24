@@ -41,6 +41,8 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .kit:not(.is-tall) .dw-flash { font: calc(var(--d) * 24)/calc(var(--d) * 26) "Dawnspire Big", monospace; }
 @keyframes dw-shout { 0% { transform: scale(0.6) rotate(-3deg); } 60% { transform: scale(1.15) rotate(1deg); } }
 .dw-words { position: absolute; z-index: 5; left: calc(var(--d) * 8); right: calc(var(--d) * 8); bottom: 5%; font: calc(var(--d) * 12)/calc(var(--d) * 15) "Dawnspire Big", monospace; text-align: center; text-wrap: balance; pointer-events: none; }
+.dw.is-moment .dw-stage { overflow: visible; }
+.dw.is-moment .dw-words { bottom: calc(var(--d) * -14); }
 .dw-words b { display: block; color: #ffd98a; font: calc(var(--d) * 8)/calc(var(--d) * 11) inherit; }
 .dw-words span { display: block; animation: dw-pop 0.14s steps(3); }
 
