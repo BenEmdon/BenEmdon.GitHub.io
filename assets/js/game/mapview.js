@@ -14,6 +14,7 @@ import { LOOKS } from "./ground.js?v=k3";
 import { Sheet, bayer, swell, stone, roof, slot } from "./places.js?v=k3";
 import * as In from "./indoors.js?v=k3";
 import { inHand } from "./loot.js?v=k3";
+import { shade } from "./shadow.js?v=k3";
 import * as San from "./sanctum.js?v=k3";
 import * as Hedge from "./hedge.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
@@ -529,17 +530,7 @@ export class MapView {
     const u = o.go > 0 ? o.go / o.pace : 0;
     const [x, y] = [X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u)];
     const how = Math.max(0, Math.min(1, ((o.how || 0) - 0.12) / 0.46));
-    list.push({ y: y - 110, z: -1, paint: () => {
-      const long = Math.round(18 + how * 80), wide = 4 + how * 9;
-      ctx.fillStyle = "#141830";
-      for (let j = 2; j < long; j += 1) {
-        const v = j / long;
-        const q = Math.round(v < 0.72 ? wide * (0.75 + v * 0.5) : wide * (1 - ((v - 0.72) / 0.28) ** 2 * 0.8) * 0.8);
-        for (let i = -q; i <= q; i += 1) if (((x + i + y - j) & 1) === 0 || v < 0.5 * how + 0.2) ctx.fillRect(x + i + Math.round(Math.sin(tick / 40 + j / 14) * how * 2), y - j - 2, 1, 1);
-        // Two more bits to it than there ought to be.
-        if (how > 0.3 && v > 0.8) for (const d of [-1, 1]) ctx.fillRect(x + d * Math.round(wide * 0.5 + Math.sin((v - 0.8) * 9) * 9 * how), y - j - 2 - Math.round(how * 12), v > 0.94 ? 1 : 3, 2);
-      }
-    } });
+    list.push({ y: y - 120, z: -1, paint: () => shade(ctx, x, y - 2, tick, how, { eye: Math.max(0, Math.min(1, ((o.how || 0) - 0.62) * 9)) }) });
     put("map/becalyn", x, y - (tick - o.said < 14 ? Math.round(Math.sin((tick - o.said) / 4.5) * 3) : 0), { act: o.go > 0 ? "walk" : "stand", dir: DIR[o.dir], t: (tick * 1000) / 60 });
   }
 

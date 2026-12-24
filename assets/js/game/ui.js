@@ -7,7 +7,6 @@
   The fights and everything about cards draw themselves (fights.js).
 */
 
-import { COMIC } from "./comic.js?v=k3";
 import { closeup, paint } from "./bust.js?v=k3";
 import { VERSION } from "./version.js?v=k3";
 import { Look } from "./look.js?v=k3";
@@ -218,7 +217,7 @@ export class UI {
       if (page && this.said !== g.cut.panel && g.cut.age > 6) {
         this.said = g.cut.panel;
         const { words, says } = page[g.cut.panel - 1];
-        this.el.words.hidden = !words && !says; this.el.words.classList.toggle("sr-only", !!COMIC[g.cut.page]); // a drawn page has its own
+        this.el.words.hidden = !words && !says;
         this.el.words.innerHTML = words ? `<span>${esc(words)}</span>` : says ? `<b>${esc(S.NAMES[says[0]] || "")}</b><span>${esc(says[1])}</span>` : "";
         if (words || says) this.speakUp(words || says[1]);
       }
