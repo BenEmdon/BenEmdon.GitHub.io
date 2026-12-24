@@ -102,10 +102,11 @@ export const LAIR_WON = { landlord: "He goes indoors and pulls the curtain. You 
 
 export const HOMEWARD = [
   // how far up the road, and what she says. Funny first. Then less.
-  [0.05, "Grass! I'd forgotten grass."],
-  [0.28, "Did you hear something? No. Nor did I."],
-  [0.48, "It's very bright, isn't it. Behind us."],
-  [0.68, "You go on. I'm just looking at my shadow."],
+  [0.09, "They're bowing. Quick, look like you meant it."],
+  [0.32, "Grass! I'd forgotten grass."],
+  [0.44, "Did you hear something? No. Nor did I."],
+  [0.58, "It's very bright, isn't it. Behind us."],
+  [0.72, "You go on. I'm just looking at my shadow."],
 ];
 export const HOMEWARD_STILL = "You can only hear one of you walking.";
 export const ENDS = {

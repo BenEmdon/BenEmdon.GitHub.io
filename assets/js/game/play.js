@@ -1226,12 +1226,14 @@ export class Game {
         if (x !== f.x || y !== f.y) Object.assign(f, { dir: C.dirTo(f, [x, y]), fx: f.x, fy: f.y, x, y, pace: h.pace, go: h.pace });
       }
     }
+    // The ones who used to chase you put their heads down as you go by.
+    for (const o of p.things) if (o.name === "warden" && !o.met && Math.abs(h.y - o.y) < 2) { o.met = this.tick; this.noise("stonetap"); }
     const L = S.HOMEWARD;
     if (f.told < L.length && up >= L[f.told][0] && !this.ui.speech) {
       this.ui.talk([[f, L[f.told][1]]]);
       f.told += 1;
-      if (f.told === 2) this.noise("rustle");
-      if (f.told === 3) this.band("energy", 0);
+      if (f.told === 3) this.noise("rustle");
+      if (f.told === 4) this.band("energy", 0);
       if (f.told === L.length) { f.stay = true; f.dir = "d"; }
     }
     if (f.stay && !f.off && h.y < f.y - 6) { f.off = true; this.band("scene", null); this.ui.toast(S.HOMEWARD_STILL); }

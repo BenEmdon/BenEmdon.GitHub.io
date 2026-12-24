@@ -15,6 +15,7 @@ import { Sheet, bayer, swell, stone, roof, slot } from "./places.js?v=k3";
 import * as In from "./indoors.js?v=k3";
 import { inHand } from "./loot.js?v=k3";
 import { shade } from "./shadow.js?v=k3";
+import { guard } from "./guard.js?v=k3";
 import * as San from "./sanctum.js?v=k3";
 import * as Hedge from "./hedge.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
@@ -314,6 +315,11 @@ export class MapView {
       if (o.off || o.name === "hedge" || o.name.startsWith("topiary")) continue;
       if (o.name === "torch-stand") { list.push({ y: Y(o.y), z: 0, paint: () => In.brazier(ctx, X(o.x), Y(o.y), !!o.lit, tick) }); continue; }
       if (o.name === "statue" && San.isTemple(p.look)) { list.push({ y: Y(o.y + (o.h || 1) - 1), z: 0, paint: () => San.sat(ctx, X(o.x) + (((o.w || 1) - 1) * T >> 1), Y(o.y), p.look, Math.hypot(g.hero.x - o.x - 0.5, g.hero.y - o.y) < 4.5, tick) }); continue; }
+      if (o.name === "warden") {
+        const far = g.hero.y - o.y, bow = !!o.met && Math.abs(far) < 3, dir = bow || Math.abs(far) < 3 ? o.side : far > 0 ? "d" : "u";
+        list.push({ y: Y(o.y), z: 0, paint: () => guard(ctx, X(o.x), Y(o.y), tick, { kind: o.kind, dir, bow: bow && tick - o.met > 8 }) });
+        continue;
+      }
       if (indoors && o.name === "window") { const u = shine(o, o.x, o.y, true); if (u) list.push({ y: 0, z: 0, paint: () => In.glint(ctx, X(o.x), (PY + 2) * T - 41, u) }); continue; }
       const act = { lamp: o.lit ? "lit" : o.catching ? "catching" : "dead", bonfire: o.lit ? "lit" : o.catching ? "catching" : "dead", odd: "lit", hearth: "lit", fountain: "run", statue: "dark", "torch-stand": o.lit ? "lit" : "dead", chest: o.open ? "open" : o.shaking ? "shaking" : "shut", "hum-chest": o.open ? "open" : "shut", lever: p.lever ? "on" : "off", candle: o.lit ? "lit" : "out", brazier: "lit" }[o.name] || null;
       thing(o.name === "odd" ? o.pic : o.name === "paperbird" ? "bird" : o.name === "shell" ? o.what : o.name, o.x, o.y, o.w, o.h, act, { shine: shine(o, o.x, o.y, (o.name === "chest" || o.name === "hum-chest") ? !o.open : o.name === "lever" && !p.lever), tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers }, o.flat ? -14 : 0);
@@ -531,7 +537,7 @@ export class MapView {
     const { ctx } = this;
     const u = o.go > 0 ? o.go / o.pace : 0;
     const [x, y] = [X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u)];
-    const how = Math.max(0, Math.min(1, ((o.how || 0) - 0.12) / 0.46));
+    const how = Math.max(0, Math.min(1, ((o.how || 0) - 0.3) / 0.42));
     list.push({ y: y - 120, z: -1, paint: () => shade(ctx, x, y - 2, tick, how) });
     put("map/becalyn", x, y - (tick - o.said < 14 ? Math.round(Math.sin((tick - o.said) / 4.5) * 3) : 0), { act: o.go > 0 ? "walk" : "stand", dir: DIR[o.dir], t: (tick * 1000) / 60 });
   }
@@ -786,6 +792,7 @@ export class MapView {
     for (const o of p.things) {
       if (o.off) continue;
       if (o.name === "torch") spot(o.x, o.y, 48);
+      else if (o.name === "warden") spot(o.x, o.y - 0.7, 26 + ((tick >> 5) % 2), "rgba(120,200,255,A)");
       else if (o.name === "torch-stand") { if (o.lit) spot(o.x, o.y - 0.5, 50); else if (g.run && g.run.torch) spot(o.x, o.y - 0.3, 15, "rgba(255,214,150,A)"); }
       else if (o.name === "candle" && o.lit) spot(o.x, o.y, p.glim ? 42 : 24, "rgba(255,190,110,A)");
       else if (o.name === "brazier") spot(o.x, o.y, p.glim ? 52 : 40, "rgba(255,180,96,A)");
