@@ -15,6 +15,7 @@ import * as K from "./cards.js?v=k3";
 import * as L from "./loot.js?v=k3";
 import { MODES, canPost, needs, waiting, bagsFor } from "./run.js?v=k3";
 import { FOES } from "./foes.js?v=k3";
+import { STAGE } from "./backs.js?v=k3";
 import * as FX from "./effects.js?v=k3";
 import { found } from "./levels.js?v=k3";
 import * as Log from "./log.js?v=k3";
@@ -1501,7 +1502,8 @@ export async function start(a, b) {
   tell("danger", 0);
   await want(run.who, [...new Set(list.flatMap((id) => [id, FOES[id].twin, FOES[id].then, ...(FOES[id].boss ? ["shade", "halberdier"] : []), ...(id === "hive" ? ["bee"] : id === "cellarmother" ? ["egg", "hatchling"] : id === "strawking" ? ["crow"] : [])]).filter(Boolean))], where);
   // The Landlord's always down by the sea, whatever room you met him in.
-  const outside = sky && FOES[list[0]].place ? { ...sky, under: false } : sky;
+  const outside = sky && FOES[list[0]].place ? { ...sky, under: false, look: undefined } : sky;
+  await STAGE.want(where, outside);
   // Ours has its own words for these.
   const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk", seen: big ? "seen" : "lurk" }[how] || "seen", { hard, last, sky: outside });
   Log.fight(f, { foes: list, how: big ? "even" : how, sky: outside });

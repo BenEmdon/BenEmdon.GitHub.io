@@ -45,7 +45,7 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 - [x] 46. Dying is part of the fun: a big "Game over" with its own short tune, then what beat you and what's new, and another start a tap or two away. A different deck or road calls for a different plan (F, W, A, M) (v0.4.0)
 - [x] 24. Every boss has its own tune (M) (v0.5.0)
 - [x] 51. When a creature spots you or jumps out, the first turn has 1 less energy and 1 less card. Bosses and the torch cave start even (F, W) (v0.4.0)
-- [~] 62. Fight backgrounds in the same art style as the map: same outlines, colours, trees, rocks and water (A)
+- [x] 62. Fight backgrounds in the same art style as the map: same outlines, colours, trees, rocks and water (A) (v0.5.4)
 - [x] 61. Weather changes the light and the rules: in rain, Lightning does double and nothing resists it. One rule each for sun, snow, wind and fog (F, W, A) (v0.5.0)
 - [x] 55. More exciting music for the big moments: bosses, temples, lighting the tower, the final fight. Walking and camps stay calm (M) (v0.5.0)
 

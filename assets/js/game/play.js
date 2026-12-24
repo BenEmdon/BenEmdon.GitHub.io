@@ -25,6 +25,7 @@ import * as F from "./fights.js?v=k3";
 import * as Log from "./log.js?v=k3";
 import { MapView } from "./mapview.js?v=k3";
 import { CUTS, TITLE } from "./cuts.js?v=k3";
+import { STAGE } from "./backs.js?v=k3";
 import { UI } from "./ui.js?v=k3";
 import * as S from "./story.js?v=k3";
 
@@ -262,6 +263,7 @@ export class Game {
 
   // Everything that has to be put straight when the floor changes.
   settle() {
+    if (this.stop && this.place && STAGE.want) STAGE.want(this.stop.area, this.sky()); // where a fight in here would be
     const h = this.hero;
     Object.assign(h, { go: 0, fx: h.x, fy: h.y, act: null, held: null, since: 0 });
     this.halt();
@@ -1143,7 +1145,7 @@ export class Game {
   }
 
   // What it's like in here: a fight has the same light and the same weather.
-  sky() { const p = this.place; const under = !!p.under || p.look === "inside" || C.INSIDE.has(p.look); return { weather: under ? "" : p.weather || "", hour: p.hour || this.stop.hour || "day", under, dark: !!p.dark, way: p.way }; }
+  sky() { const p = this.place; const under = !!p.under || p.look === "inside" || C.INSIDE.has(p.look); return { weather: under ? "" : p.weather || "", hour: p.hour || this.stop.hour || "day", under, dark: !!p.dark, way: p.way, look: p.look }; }
 
   async boss(f) {
     if (this.busy) return;
