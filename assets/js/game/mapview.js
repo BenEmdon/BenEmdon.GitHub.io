@@ -19,6 +19,7 @@ import { guard } from "./guard.js?v=k3";
 import * as San from "./sanctum.js?v=k3";
 import * as Hedge from "./hedge.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
+import * as Glow from "./glow.js?v=k3";
 import { TOUCH, nameAt, lean, pickOf, chance as grain } from "./touch.js?v=k3";
 import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds } from "./castle.js?v=k3";
 
@@ -64,7 +65,7 @@ function ray(h) {
 }
 const lampglow = [];
 function mist(r) {
-  if (!mists.has(r)) { const c = document.createElement("canvas"); c.width = r * 2; c.height = 30; const x = c.getContext("2d"); x.fillStyle = "#eef4f8"; for (let j = 0; j < 30; j += 1) for (let i = 0; i < r * 2; i += 1) { const d = ((i - r) / r) ** 2 + ((j - 15) / (13 + Math.sin(i / 7) * 2)) ** 2; if (d < 1 && bayer(i, j) < 3.6 * (1 - d)) x.fillRect(i, j, 1, 1); } mists.set(r, c); }
+  if (!mists.has(r)) { const c = document.createElement("canvas"); c.width = r * 2; c.height = 30; const x = c.getContext("2d"); x.fillStyle = "#eef4f8"; for (let j = 0; j < 30; j += 1) for (let i = 0; i < r * 2; i += 1) { const d = ((i - r) / r) ** 2 + ((j - 15) / (13 + Math.sin(i / 7) * 2)) ** 2; if (d < 1 && bayer(i, j) < 6.5 * (1 - d)) { x.fillStyle = j > 15 + Math.sin(i / 9) * 3 ? "#b4c4d8" : "#eef4f8"; x.fillRect(i, j, 1, 1); } } mists.set(r, c); }
   return mists.get(r);
 }
 // A computer sees further to the sides than a phone does, so there has to be
@@ -174,6 +175,7 @@ export class MapView {
       const breath = () => new Promise((r) => { setTimeout(r, now ? 0 : 40); });
       // What's laid over a temple, and the leaf shade, before anybody's there to wait for them.
       if (San.isTemple(p.look)) { await breath(); San.laid(p, { PX, PY }); } else if (["wick", "forest", "field"].includes(p.look)) for (const n of [0, 1, 2, 3]) if (!dapples[n]) { await breath(); dapple(n); }
+      if (!p.under && p.hour === "day") for (const f of Glow.ahead) { await breath(); f(); }
       return this.fallen(p, now);
     });
     if (!p.tide || !p.tide.surf || p.floods) return dry;
@@ -511,6 +513,8 @@ export class MapView {
         ctx.drawImage(dapple((x + y * 3) % 4), Math.round(a + sway), Math.round(b));
       }
     }
+    const open = OUTSIDE.has(p.look) || p.look === "wick";
+    if (open && !p.under && !p.spooky && p.hour === "day" && (!p.weather || p.weather === "wind")) Glow.clouds(ctx, this.cy + PY * T, this.cx + PX * T, this.w, this.h, (p.w + PX * 2) * T, (p.h + PY * 2) * T, tick, p.weather === "wind");
     // Somebody's stood here. Once, and with one foot.
     if (p.print) for (const [a, b, r, q] of [[0, 14, 46, 34], [-34, -30, 13, 11], [-13, -38, 12, 11], [8, -39, 11, 10], [27, -34, 10, 9], [44, -26, 9, 8]]) {
       const [mx, my] = [(PX + p.w / 2) * T + a, (PY + p.h / 2) * T + b];
@@ -911,6 +915,14 @@ export class MapView {
     const { ctx, w, h } = this;
     const [ox, oy] = this.over();
     const drift = (i, vx, vy, wob) => [Math.floor((((grain(i, 1) * 999 + tick * vx - ox + Math.sin(tick / 40 + i) * wob) % w) + w) % w), Math.floor((((grain(i, 2) * 777 + tick * vy - oy) % h) + h) % h)];
+    const clear = !p.weather || p.weather === "wind", dim = p.hour === "sunset";
+    if (dim || (p.look === "forest" && p.hour === "day" && clear)) { if (p.weather !== "rain" && p.weather !== "fog") Glow.shafts(ctx, this.cx, this.cy, w, h, dim ? "#fff0b0" : "#f8ffc8", dim ? 8 : 6, tick); }
+    if (!p.spooky) for (const o of p.things) {
+      if (o.off || !(o.name.startsWith("wagon") || o.name === "house" || o.name === "bakery" || (o.name === "bonfire" && o.lit))) continue;
+      const house = !o.name.startsWith("wagon"), fire = o.name === "bonfire", a = (o.x + o.w / 2) * T - this.cx, b = (o.y + o.h) * T - 3 - this.cy;
+      if (a > -40 && a < w + 40 && b > -10 && b < h + 70) Glow.smoke(ctx, Math.round(a + (fire ? 0 : 14)), Math.round(b - (fire ? 26 : house ? 56 : 51)), tick, o.x * 3 + o.y, p.weather === "wind" ? 2.2 : 1, dim ? "#f4dcc8" : p.hour === "day" ? "#eceaea" : "#a8a8c4");
+    }
+    if (dim) Glow.edges(ctx, w, h, "rgba(80,24,84,.3)", 5); else if (["night", "dawn"].includes(p.hour)) Glow.edges(ctx, w, h, "rgba(6,6,34,.5)", 8);
     // Rain cools everything down. A blazing sun bleaches it, and the air over the ground won't keep still.
     const tint = { rain: "rgba(44,62,112,.2)", sun: "rgba(255,246,206,.17)", fog: "rgba(206,216,226,.14)" }[p.weather];
     if (tint) { ctx.fillStyle = tint; ctx.fillRect(0, 0, w, h); }
@@ -928,7 +940,7 @@ export class MapView {
       if (!p.damp) { const all = []; for (let y = 1; y < p.h - 1; y += 1) for (let x = 1; x < p.w - 1; x += 1) if (p.t[y][x] === "~" && p.t[y][x - 1] === "~" && p.t[y - 1][x] === "~" && !all.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) < 6)) all.push([x, y]); keep(p, "damp", all); }
       ctx.globalAlpha = 0.6; for (const [a, b] of p.damp) { const q = b * T - this.cy; if (q > -20 && q < h + 20) ctx.drawImage(mist(34), Math.round(a * T - 34 - this.cx + Math.sin(tick / 130 + a) * 12), Math.round(q - 16)); } ctx.globalAlpha = 1;
     }
-    if (p.weather === "fog") for (let i = 0; i < 9; i += 1) { const x = Math.floor((((grain(i, 1) * 999 + tick * 0.22 - ox) % (w + 200)) + w + 200) % (w + 200)) - 100; const y = Math.floor((((grain(i, 2) * 777 - oy) % (h + 60)) + h + 60) % (h + 60)) - 30; const r = 44 + grain(i, 3) * 40; ctx.globalAlpha = 0.5; ctx.drawImage(mist(Math.round(r)), x - Math.round(r), y - 15); ctx.globalAlpha = 1; }
+    if (p.weather === "fog") for (let i = 0; i < 12; i += 1) { const x = Math.floor((((grain(i, 1) * 999 + tick * (i % 2 ? 0.22 : 0.36) - ox) % (w + 200)) + w + 200) % (w + 200)) - 100; const y = Math.floor((((grain(i, 2) * 777 - oy) % (h + 60)) + h + 60) % (h + 60)) - 30; const r = 44 + grain(i, 3) * 40; ctx.globalAlpha = 0.72; ctx.drawImage(mist(Math.round(r)), x - Math.round(r), y - 15); ctx.globalAlpha = 1; }
     if (p.look === "wick" || p.look === "field") for (let i = 0; i < 6; i += 1) { const [x, y] = drift(i, 0.35, 0.2, 14); ctx.fillStyle = "#fffbe8"; ctx.fillRect(x, y, 1, 1); }
     if (p.hour === "night" && p.look !== "seaside") for (let i = 0; i < 9; i += 1) { const [x, y] = drift(i, 0.05, 0.02, 18); if ((tick + i * 37) % 190 < 110) { ctx.fillStyle = "#ffe98a"; ctx.fillRect(x, y, 1, 1); } }
   }

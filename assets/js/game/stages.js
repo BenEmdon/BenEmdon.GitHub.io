@@ -1,163 +1,128 @@
 /*
-  The Long Road to Dawnspire: where a fight happens, in the map's own hand.
-  Each place is a piece of map, seen from the same side as always: the
-  thick of it along the back, something standing in front of that, and
-  clear ground to fight on. The map's own painter draws it, so a fight
-  looks like the spot you were walking through.
+  The Long Road to Dawnspire: where a fight happens. Every kind of place
+  has a view of its own behind it: the deep wood, the farm and its mill,
+  the hall's windows, the inside of the sea. They're painted beforehand in
+  the map's dots (tools/dawnspire-art/vista), bigger than any screen
+  wants, and a fight cuts its piece out of the middle. The sky is left
+  open in them, so the hour and the weather can be put in behind, and
+  whatever moves is drawn on top, a few dots at a time.
 */
 
-import { MapView, PAD } from "./mapview.js?v=k3";
-import { floor } from "./road.js?v=k3";
 import { STAGE } from "./backs.js?v=k3";
-import { bayer } from "./places.js?v=k3";
+import { bayer, grain } from "./places.js?v=k3";
 
-const T = 16;
-// A row out of a pattern, however wide it has to be: the middle bit stays in the middle.
-const fit = (s, n, fill) => { const cut = Math.max(0, s.length - n) >> 1; s = s.slice(cut, cut + n); const l = (n - s.length) >> 1; return fill.repeat(l) + s + fill.repeat(Math.max(0, n - s.length - l)); };
-/*
-  back: rows from the horizon up, nearest last. ground: rows from there
-  down. Each is [pattern, what carries it on to the sides].
-*/
+// inside: no weather gets in. dim: painted dark already. rim: how far over the ground the sky stops. fires: where a bowl of fire stands. sky: colours of its own by day.
 export const STAGES = {
-  arches: { look: "forest", way: "arches", area: "forest",
-    back: ["#", "#", "#", ["#######..:..#######", "#"], ["##.o###.,:..##..###", "#"], ["#..KKKKK;;;KKKKK..#", "#"], ["o.,K...b;;;..b.K,.o", "."], ["KKKK.,.;;;;;.,.KKKK", "."]],
-    ground: [["....,.;;;;;;;.,....", "."], ["......;.;;;;;......", "."], [".......;;;;;.......", "."], ["......;;;;;.;......", "."], [".......;;;;;.......", "."], [".,....;;.;;;;....,.", "."], [".......;;;;;.......", "."], ["......;;;;;;.......", "."]] },
-  // The beach: nothing behind you but sea, and one small island that's somebody's.
-  shore: { look: "seaside", way: "shore", area: "seaside", life: "bay", seed: "c",
-    back: ["~", "~", "~", ["~~~~~~~~~~~~~~~~~~~~~~~~~~~", "~"], ["~~~~~~...~~~~~~~~~~~~~~~~~~", "~"], ["~~~~~~.o.~~~~~~~~~~~~~~~~~~", "~"], ["~~~~~~~~~~~~~~~~~~~~~~~~~~~", "~"]],
-    ground: ["w", ["....o.....................o....", "."], ["..,.............,..", "."], ["...................", "."], [".,...............,.", "."], "."] },
-  // The sand: red rock either side, and the road going up between.
-  dunes: { look: "desert", way: "dunes", area: "desert",
-    back: ["#", "#", "#", ["#######..:..#######", "#"], ["##o.###..:..###.o##", "#"], ["#..,.##.::..##..,.#", "#"], ["o.......::.......o.", "."], [".,......::......,..", "."]],
-    ground: [["........::.........", "."], ["...,...::......,...", "."], [".......::..........", "."], ["......::...........", "."], [".,....::........,..", "."], ["......::...........", "."]] },
-  // The farm: corn at the back, and the road through it.
-  barley: { look: "field", way: "barley", area: "field",
-    back: ["#", "#", "#", ["#######..:..#######", "#"], ["##o,,,,..:..,,,,o##", "#"], ["#,,,,,,..:..,,,,,,#", ","], [",,,,,,...::..,,,,,,", ","], [",.,,.....::....,.,,", "."]],
-    ground: [["........::.........", "."], ["...,...::......,...", "."], [".......::..........", "."], ["......::...........", "."], [".,....::........,..", "."], ["......::...........", "."]] },
-  // Under the castle: black water along the back, a bridge over it, barrels nobody's counted.
-  vault: { look: "cellars", way: "vault", area: "cellars", still: true, fires: [[-4, -3], [4, -3]],
-    back: ["#", "#", "#", ["###################", "#"], ["..o..T.......T..o..", "."], ["~~~~~~~~===~~~~~~~~", "~"], ["~~~~~~~~===~~~~~~~~", "~"]],
-    ground: [["...................", "."], ["...................", "."]], put: [["barrel", -7, 2], ["barrel", 6, 1], ["crate", 7, 1]] },
-  blue: { look: "cave", way: "cave", area: "cave", still: true,
-    back: ["#", "#", ["#######..:..#######", "#"], ["####....::....#####", "#"], ["##o.....::......o##", "#"], ["~~~~~~~====~~~~~~~~", "~"], ["~~~~~~~====~~~~~~~~", "~"]],
-    ground: [["...................", "."], [".,...............,.", "."], ["...................", "."]] },
-  wall: { look: "ruins", way: "wall", area: "cellars", still: true,
-    back: ["#", "#", "#", ["#######..:..#######", "#"], ["##o.KK...:...KK.o##", "#"], ["#...K....:....K...#", "#"], [".........:.........", "."]],
-    ground: [["...................", "."], [".,...............,.", "."], ["...................", "."]] },
-  hedges: { look: "wick", way: "garden", area: "wick",
-    back: ["#", "#", "#", ["#######..:..#######", "#"], [".........:.........", "."], [".........:.........", "."], [".........:.........", "."]],
-    ground: [["........::.........", "."], ["........::.........", "."], ["........:..........", "."], ["...................", "."]], put: [["hedge", -9, -3, 4, 1], ["hedge", 5, -3, 4, 1], ["topiary-knight", -4, -2, 2, 1], ["topiary-knight", 3, -2, 2, 1]] },
-  // Indoors there's a wall at the back in place of a horizon, with the way on in the middle of it.
-  great: { look: "halls", way: "great", area: "halls", inside: true, side: true, back: [],
-    ground: [[".......:.......", "."]], put: [["banner", -3, 0, 1, 1, { flat: true }], ["banner", 3, 0, 1, 1, { flat: true }], ["knight", -6, 0, 2, 1], ["knight", 5, 0, 2, 1], ["banner", -8, 0, 1, 1, { flat: true }], ["banner", 8, 0, 1, 1, { flat: true }], ["knight", -11, 0, 2, 1], ["knight", 10, 0, 2, 1]] },
-  spire: { look: "dawnspire", way: "spire", area: "dawnspire", inside: true, back: [],
-    ground: [["o......o.....:.....o......o", "."], [".......:.......", "."]] },
-  "temple-wardens": { look: "temple-wardens", way: "wardens", area: "dawnspire", inside: true, back: [], ground: [["o......o.....:.....o......o", "."], [".......:.......", "."]] },
-  "temple-forest": { look: "temple-forest", way: "temple", area: "forest", inside: true, fires: [[-5, 0], [5, 0]], back: [], ground: [["o....,.oT....:....To.,....o", "."], [".......:.......", "."]] },
-  "temple-desert": { look: "temple-desert", way: "temple", area: "desert", inside: true, fires: [[-5, 0], [5, 0]], back: [], ground: [["o....,.oT....:....To.,....o", "."], [".......:.......", "."]] },
-  "temple-seaside": { look: "temple-seaside", way: "temple", area: "seaside", inside: true, fires: [[-5, 0], [5, 0]], back: [], ground: [["o....,.oT....:....To.,....o", "."], [".......:.......", "."]] },
-  "temple-field": { look: "temple-field", way: "temple", area: "field", inside: true, fires: [[-5, 0], [5, 0]], back: [], ground: [["o....,.oT....:....To.,....o", "."], [".......:.......", "."]] },
+  arches: { area: "forest", light: "leaves" }, shore: { area: "seaside", life: "bay", rim: 52 }, dunes: { area: "desert", rim: 8, sky: ["y1", "y2", "y3", "y4", "y5"], sun: [262, 104] }, barley: { area: "field", rim: 44 }, hedges: { area: "wick", rim: 46 },
+  vault: { area: "cellars", inside: true }, blue: { area: "cave", inside: true, dim: true }, wall: { area: "cellars", inside: true, dim: true },
+  great: { area: "halls", inside: true, window: true, light: "sides" }, spire: { area: "dawnspire", inside: true }, "temple-wardens": { area: "dawnspire", inside: true },
+  "temple-forest": { area: "forest", inside: true, window: true, fires: [[262, 175], [378, 175]] }, "temple-desert": { area: "desert", inside: true, fires: [[296, 175], [350, 175]] }, "temple-seaside": { area: "seaside", inside: true }, "temple-field": { area: "field", inside: true, fires: [[274, 178], [366, 178]] },
 };
-let view = null;
-export function plan(name, w, h, line, bare = false) {
-  const S = STAGES[name], n = (Math.ceil(w / T) + 2) | 1, up = S.inside ? 0 : Math.ceil(line / T) + 1, down = Math.ceil((h - line) / T) + 2;
-  const row = (r) => (typeof r === "string" ? r.repeat(n) : fit(r[0], n, r[1])), back = up ? S.back.slice(-up) : [], top = Array.from({ length: Math.max(0, up - back.length) }, () => "#");
-  const map = [...top, ...back, ...Array.from({ length: down }, (_, i) => S.ground[Math.min(i, S.ground.length - 1)])].map(row).map((r) => (bare ? ".".repeat(n) : r));
-  const it = floor({ map, name, put: (bare ? [] : S.put || []).filter(([, x, , wide = 1]) => (n >> 1) + x >= 0 && (n >> 1) + x + wide <= n).map(([name, x, y, wide = 1, tall = 1, more = {}]) => ({ name, x: (n >> 1) + x, y: up + y, w: wide, h: tall, ...more })) }, { look: S.look, area: S.area, way: S.way, hour: "day", id: `stage/${name}/${n}${S.seed || ""}${bare ? "/bare" : ""}`, exits: S.inside && !bare ? [{ type: "end" }] : [] });
-  let r = it.next(); while (!r.done) r = it.next();
-  const p = r.value; p.type = "side"; if (!S.inside) p.exits = []; p.marks = {}; p.gust = null;
-  return { p, up, n };
-}
-// The wall goes on up past what the map needs: the same bricks again, going up into the dark.
-const DARK = [10, 8, 26];
-function higher(c, bare, w, line) {
-  const top = line - 48, tall = 28, x = c.getContext("2d"), d = x.getImageData(0, 0, w, top), a = new Uint32Array(d.data.buffer), from = new Uint32Array(bare.getContext("2d").getImageData(0, 0, w, line).data.buffer);
-  for (let y = 0; y < top; y += 1) for (let i = 0; i < w; i += 1) {
-    const src = line - 42 + (((y - top) % tall) + tall) % tall, v = 1 - y / top, k = y * w + i;
-    a[k] = from[src * w + i];
-    const q = d.data, s4 = k * 4, b = (bayer(i, y) + 0.5) / 16, m = v * 1.25 > b ? (v * 1.25 - 0.55 > b ? 0.28 : 0.55) : 0.8;
-    for (let z = 0; z < 3; z += 1) q[s4 + z] = Math.round(q[s4 + z] * m + DARK[z] * (1 - m));
-  }
-  x.putImageData(d, 0, 0);
-}
-// Painted once at this size, in daylight: the hour and the weather are laid over it by whoever asked.
-function painted(name, w, h, line, bare) {
-  const { p, up } = plan(name, w, h, line, bare), c = document.createElement("canvas");
-  view = new MapView(c); view.size(w, h);
-  view.draw({ place: p, hero: { x: -9, y: -9, fx: -9, fy: -9, go: 0, dir: "u", off: true }, run: { who: "her", wear: [] }, stop: { area: STAGES[name].area, way: STAGES[name].way }, room: { floors: { main: p }, at: "main" }, mode: "walk", tick: 0, fade: 0, slide: null, unseenBy: () => 0, sparks: [], drops: [], bits: [], cam: { x: (p.w * T - w) / 2, y: (2 + up) * T - line } });
-  return c;
-}
-// By hand it takes half a second, which is a long time to stand and look at nothing. So they're painted beforehand, bigger
-// than any screen wants (tools/dawnspire-play/stages.mjs), and a fight cuts its piece out of the middle.
+const WAY = { arches: "arches", shore: "shore", dunes: "dunes", barley: "barley", vault: "vault", cave: "blue", garden: "hedges", great: "great" };
 export const BIG = { w: 640, h: 340, line: 190 };
-export function paint(name, w = BIG.w, h = BIG.h, line = BIG.line) {
-  const c = painted(name, w, h, line, false);
-  if (STAGES[name].inside && line > 52) higher(c, painted(name, w, line + 2, line, true), w, line);
-  return c;
-}
 const pics = new Map();
 function want(name) {
   if (!STAGES[name]) return Promise.resolve();
-  if (!pics.has(name)) { const im = new Image(), p = { im, ok: false }; im.src = new URL(`../../img/game/stage-${name}.png`, import.meta.url).href; p.come = im.decode().then(() => { p.ok = true; }, () => {}); pics.set(name, p); }
+  if (!pics.has(name)) { const im = new Image(), p = { im, ok: false }; im.src = new URL(`../../img/game/stage-${name}.png`, import.meta.url).href; p.come = im.decode().then(() => { p.ok = true; }, () => { pics.delete(name); }); pics.set(name, p); }
   return pics.get(name).come;
-}
-function stage(name, w, h, line) {
-  const p = pics.get(name), c = document.createElement("canvas"); c.width = w; c.height = h;
-  if (!p || !p.ok) return paint(name, w, h, line);
-  const x = c.getContext("2d"), at = Math.round((w - BIG.w) / 2), top = line - BIG.line;
-  if (at > 0) { x.save(); x.scale(-1, 1); x.drawImage(p.im, -at, top); x.drawImage(p.im, -at - BIG.w * 2, top); x.restore(); }
-  x.drawImage(p.im, at, top); return c;
 }
 
 // Light through leaves: whole dots in the map's own checker, never a haze.
 const mix = (c, to, k) => { let o = 0xff000000; for (const b of [0, 8, 16]) o |= Math.round(((c >> b) & 255) * (1 - k) + ((to >> b) & 255) * k) << b; return o >>> 0; };
 const SUN = 0x9cf4ff, MOON = 0xf0c4a0, SHADE = 0x4a3214;
-function leaflight(px, w, h, f, night) {
+function leaves(px, w, h, f, night) {
   const beams = [[0.1, 26, 0.62], [0.34, 13, 0.45], [0.62, 34, 0.7], [0.9, 16, 0.5]];
   for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
     const i = y * w + x, b = (bayer(x, y) + 0.5) / 16;
     const u = x - y * 0.62, down = Math.min(1, y / (f * 0.5)) * Math.min(1, (h * 0.98 - y) / (h * 0.36));
     let v = 0; for (const [at, wide, k] of beams) { const d = Math.abs(((u - at * w * 1.4 + w * 2.1) % (w * 1.4)) - w * 0.7); if (d < wide / 2) v = Math.max(v, k * Math.min(1, (wide / 2 - d) / 4)); }
     if (v * down > b) px[i] = mix(px[i], night ? MOON : SUN, night ? 0.2 : 0.26);
-    // It closes in at the top and the bottom corners.
-    const e = Math.max(0, 1 - y / (f * 0.42)) * 0.8 + Math.max(0, (y - f) / (h - f) - 0.55) * (Math.abs(x / w - 0.5) * 2) ** 2 * 1.3;
-    if (e > b) px[i] = mix(px[i], SHADE, 0.42);
+    // It closes in at the bottom corners.
+    const e = Math.max(0, (y - f) / (h - f) - 0.55) * (Math.abs(x / w - 0.5) * 2) ** 2 * 1.3; if (e > b) px[i] = mix(px[i], SHADE, 0.42);
   }
 }
-// A hall has its windows down the sides: long pieces of sun, falling in from both.
-function sidelight(px, w, h, f, night) {
-  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
-    const i = y * w + x, b = (bayer(x, y) + 0.5) / 16, m = Math.min(x, w - 1 - x) / (w / 2), u = Math.min(x, w - 1 - x) - (y - f * 0.55) * 1.15;
-    const d = Math.abs((((u + 400) % 84) - 42)); const v = d < 17 && u < w * 0.2 && u > -150 ? Math.min(1, (17 - d) / 4) * (0.62 - m * 0.34) * Math.min(1, y / (f * 0.6)) : 0;
+// The hall's windows throw their shapes on the floor, one long piece of sun each.
+function sides(px, w, h, f, night) {
+  const x0 = Math.round((w - BIG.w) / 2);
+  for (let y = Math.max(0, f - 60); y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    const i = y * w + x, b = (bayer(x, y) + 0.5) / 16, u = x - x0 - (y - f + 60) * 0.62, d = Math.abs(((u - 60 + 1300) % 130) - 65), v = 65 - d < 17 ? Math.min(1, (17 - 65 + d) / 4) * (y > f + 2 ? 0.7 : 0.3) * Math.min(1, (h - y) / 40) : 0;
     if (v > b) px[i] = mix(px[i], night ? MOON : SUN, night ? 0.2 : 0.28);
-    const e = Math.max(0, 0.34 - m) * 1.5 * (1 - v * 2) + Math.max(0, 1 - y / (f * 0.5)) * 0.4; if (e > b) px[i] = mix(px[i], SHADE, 0.34);
   }
 }
-// A temple has its fires: warm close to them, dark in the corners.
-const EMBER = 0x4c9cff, FLARE = 0x9ce4ff;
-const firelight = (at, cold) => (px, w, h, f) => {
-  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
-    const i = y * w + x, b = (bayer(x, y) + 0.5) / 16; let v = 0;
-    for (const [dx, dy] of at) v = Math.max(v, 1 - Math.hypot(x - w / 2 - dx * T, (y - f - dy * T) * 1.25) / 74);
-    if (v * 0.9 > b) px[i] = mix(px[i], v > 0.62 ? FLARE : EMBER, 0.24);
-    const e = Math.max(0, Math.abs(x / w - 0.5) * 2 - 0.5) * 0.9 + Math.max(0, (y - f) / (h - f) - 0.5) * 0.7 - v; if (e > b) px[i] = mix(px[i], cold, 0.4);
-  }
-};
-const LIGHT = { forest: leaflight, halls: sidelight };
-const lightOf = (S) => LIGHT[S.look] || (S.inside || S.still ? firelight(S.fires || [], 0x40201a) : () => {});
+const LIGHT = { leaves, sides };
+
 // By the look of the room first, then the kind of place, then the part of the country.
 const HOME = { forest: "arches", seaside: "shore", wreck: "shore", desert: "dunes", field: "barley", halls: "great", cellars: "vault", spire: "spire", dawnspire: "spire", cave: "blue", ruins: "wall", wick: "hedges" };
 const LOOKS = { halls: "great", dawnspire: "spire", spire: "spire", cave: "blue", ruins: "wall", cellars: "vault" };
 STAGE.of = (area, sky) => {
-  const S = sky || {};
+  const S = sky || {}, way = WAY[S.way];
   if (STAGES[S.look] || LOOKS[S.look]) return STAGES[S.look] ? S.look : LOOKS[S.look];
-  return STAGES[S.way] && STAGES[S.way].area === area ? S.way : HOME[area] || null;
+  return way && STAGES[way].area === area ? way : HOME[area] || null;
 };
 STAGE.want = (area, sky) => want(STAGE.of(area, sky));
 STAGE.info = (name) => STAGES[name];
-STAGE.paint = (s, name, f, now) => {
-  const c = stage(name, s.w, s.h, f);
-  s.px.set(new Uint32Array(c.getContext("2d").getImageData(0, 0, s.w, s.h).data.buffer));
-  const S = STAGES[name], shut = S.inside || S.still;
-  s.after = shut || !now || (!now.weather && !now.under) ? () => lightOf(S)(s.px, s.w, s.h, f, !shut && !!now && ["night", "gloom"].includes(now.hour)) : null;
+// The view onto a sheet: its sky first, then itself. No if the picture isn't here (backs.js has a plainer one).
+STAGE.paint = (s, name, f, now, hour) => {
+  const p = pics.get(name), S = STAGES[name], { w, h } = s; if (!p || !p.ok) return false;
+  if (!S.inside || S.window) STAGE.sky(s, S.inside ? 110 : f - (S.rim || 0), S.sky || "qrst", S.window ? { hour: hour || "day", weather: "" } : undefined, S.sun && [Math.round((w - BIG.w) / 2) + S.sun[0], f - BIG.line + S.sun[1]]);
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const x = c.getContext("2d", { willReadFrequently: true }), at = Math.round((w - BIG.w) / 2), top = f - BIG.line;
+  if (at > 0) { x.save(); x.scale(-1, 1); x.drawImage(p.im, -at, top); x.drawImage(p.im, -at - BIG.w * 2, top); x.restore(); }
+  x.drawImage(p.im, at, top);
+  const from = new Uint32Array(x.getImageData(0, 0, w, h).data.buffer); for (let i = 0; i < from.length; i += 1) if (from[i] >>> 24) s.px[i] = from[i];
+  const night = ["night", "gloom", "deep"].includes(S.inside ? hour : now && now.hour);
+  s.after = S.light && (S.inside || !now || !now.weather) ? () => LIGHT[S.light](s.px, w, h, f, night) : null;
+  return true;
+};
+
+/* ---------- what moves ---------- */
+
+const R = (i, k = 1) => grain(i, k, 77), wrap = (v, n) => ((v % n) + n) % n;
+// A few pictures of one thing, made the first time it's seen.
+const reels = new Map();
+function reel(key, n, w, h, dot) {
+  if (!reels.has(key)) reels.set(key, Array.from({ length: n }, (_, i) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); for (let b = 0; b < h; b += 1) for (let a = 0; a < w; a += 1) { const q = dot(a, b, i); if (q) { x.fillStyle = q; x.fillRect(a, b, 1, 1); } } return c; }));
+  return reels.get(key);
+}
+const flames = () => reel("flame", 8, 17, 26, (a, b, i) => { const p = (i / 8) * Math.PI * 2, y = 23 - b, k = y / 22, u = a - 8 - Math.sin(p + y * 0.42) * k * 2.6, r = 6.6 * Math.sin(Math.min(1, (y + 4) / 9) * 1.57) * (1 - Math.max(0, y - 4) / (17 + Math.sin(p * 2) * 2.4)), d = Math.abs(u) / Math.max(0.1, r); return r < 0.4 || d > 1 ? null : d < 0.34 && k < 0.3 ? "#fffcdc" : d < 0.6 && k < 0.46 ? "#fce484" : d < 0.82 && k < 0.7 ? "#fc9c3c" : "#e85c2c"; });
+const sails = () => reel("sails", 12, 65, 65, (a, b, i) => { for (let q = 0; q < 4; q += 1) { const t = ((i / 12 + q) * Math.PI) / 2, c = Math.cos(t), z = Math.sin(t), X = a - 32, Y = b - 32, u = X * c + Y * z, v = -X * z + Y * c; if (u > 0 && u < 31 && Math.abs(v) < 0.9) return "#5c3c34"; if (u > 5 && u < 30 && v >= 0 && v < 6) return Math.floor(u) % 5 === 0 || v > 5 ? "#c8a878" : "#fcf4dc"; } return Math.hypot(a - 32, b - 32) < 2.4 ? "#4c3440" : null; });
+const FISH = ["..kkkk....", ".kaaaakk.k", "kaeaaaaaka", "kaaaaabbab", ".kbbbbkk.k", "..kkkk...."], TINT = [["#fc9c5c", "#d8603c"], ["#fce07c", "#d89c3c"], ["#f47c8c", "#b84468"], ["#dcf4fc", "#7cbcd8"]];
+const fish = (c, flip) => reel(`fish${c}${flip}`, 1, 10, 6, (a, b) => { const k = FISH[b][flip ? 9 - a : a]; return { a: TINT[c][0], b: TINT[c][1], k: "#14284c", e: "#10183c" }[k] || null; });
+const heart = () => reel("heart", 8, 84, 84, (a, b, i) => { const X = a - 41.5, Y = b - 41.5, r = Math.hypot(X, Y), p = (i / 8) * 40; if (r > 39 || r < 14) return null; const t = Math.atan2(Y, X), spoke = Math.abs(((t + Math.PI * 2 + Math.PI / 8) % (Math.PI / 4)) - Math.PI / 8) * r; if (spoke < 3.2) return null; const d = Math.min(Math.abs(r - p), Math.abs(r - p + 40)); return (1 - d / 9) * 16 > bayer(a, b) + 0.5 ? (d < 3 ? "#e0f8ff" : "#6cc4fc") : null; });
+const WICKS = [[573, 188], [563, 188], [608, 195], [32, 186], [30, 193], [278, 193], [105, 190], [464, 193], [363, 185], [552, 189], [599, 191], [216, 187], [126, 191], [133, 185], [194, 185], [22, 190], [504, 196], [409, 193], [588, 187], [139, 194], [295, 188], [419, 190], [292, 184], [515, 195], [539, 185], [39, 193], [328, 195], [484, 191], [280, 189], [217, 194], [446, 188], [120, 193], [16, 184], [477, 187], [89, 191], [350, 187], [180, 195], [14, 186], [602, 187], [608, 192], [139, 192], [25, 190], [553, 190], [42, 188]];
+// D.p(x, y, colour, wide, tall) and D.pic(canvas, x, y), both in the big picture's own dots.
+const drops = (D, t, x, w, y0, y1, n, cols, fast) => { for (let i = 0; i < n; i += 1) D.p(x - w + R(i, 2) * (w * 2 - 1), y0 + wrap(R(i) * (y1 - y0) + t * fast * (0.7 + R(i, 3) * 0.6), y1 - y0), cols[i % cols.length], 1, 3 + (i % 4)); };
+const splash = (D, t, x, w, y) => { for (let i = 0; i < 7; i += 1) D.p(x - w + R(i + Math.floor(t * 8) * 7) * w * 2, y - R(i + Math.floor(t * 8) * 7, 5) * 4, "#f4ffff", i % 3 ? 1 : 2); };
+const glitter = (D, t, n, x0, x1, y0, y1, c) => { for (let i = 0; i < n; i += 1) { const a = Math.sin(t * (1 + R(i, 6)) + i * 2.4); if (a > 0.3) D.p(x0 + R(i, 7) * (x1 - x0) + Math.sin(t * 0.5 + i) * 3, y0 + R(i, 8) * (y1 - y0), c, a > 0.75 ? 4 : 2); } };
+const wick = (D, t, x, y, i, [a, b] = ["#fcac3c", "#fffce0"]) => { const k = Math.floor(t * 7 + i * 1.7) % 4, s = [0, 1, 0, -1][k]; D.p(x - 1, y - 2, a, 3, 2); D.p(x, y - 2, b, 1, 2); D.p(x + (k === 1 ? s : 0), y - 4, a, 1, 2); };
+const MILL = [326, 123];
+const MOVES = {
+  barley(D, t) { D.pic(sails()[11 - (Math.floor(t * 5) % 12)], MILL[0] - 32, MILL[1] - 32); },
+  shore(D, t, day) { glitter(D, t, 60, 0, 640, 142, 184, day ? "#f4ffff" : "#a8bcf0"); },
+  hedges(D, t) { for (const x of [246, 456]) { splash(D, t, x, 22, 196); for (let i = 0; i < 8; i += 1) { const u = (t * 0.9 + i / 8) % 1, q = i % 2 ? 1 : -1; D.p(x + q * u * 17, 158 - Math.sin(u * 2.6) * 7 + u * u * 34, "#e8fcff"); } } },
+  spire(D, t) { for (const [i, x] of [140, 275, 365, 500].entries()) wick(D, t, x, 155, i, ["#6c8cfc", "#e4f0ff"]); for (let i = 0; i < 26; i += 1) { const x = 26 + R(i, 3) * 588, a = Math.sin(t * 1.7 + i * 2.2); if (a > 0.7 && Math.abs(((x - 50) % 90) - 45) > 22 && Math.hypot(x - 302, 60) > 70) D.p(x, 40 + R(i, 4) * 60, "#ffffff"); } },
+  vault(D, t) { glitter(D, t, 40, 0, 640, 172, 192, "#3c80a0"); for (const [i, x] of [96, 208, 320, 432, 544].entries()) { for (let k = 0; k < 6; k += 1) D.p(x - 5 + Math.sin(t * 2.2 + k * 1.9 + i) * 3, 172 + k * 4, "#fce08c", 5 + (k % 3)); } },
+  blue(D, t) { drops(D, t, 262, 9, 0, 184, 26, ["#f4ffff", "#9cdcf4", "#e4fcff"], 130); drops(D, t, 404, 14, 0, 184, 40, ["#f4ffff", "#9cdcf4", "#e4fcff"], 150); splash(D, t, 262, 14, 184); splash(D, t, 404, 20, 184); glitter(D, t, 34, 60, 600, 184, 196, "#dcfcff"); for (const [i, [x, y]] of [[212, 170], [226, 184], [442, 164], [458, 180], [96, 164], [560, 160]].entries()) { const a = Math.sin(t * 1.6 + i * 2.1); if (a > 0.72) { D.p(x, y, "#ffffff"); if (a > 0.86) { D.p(x - 1, y, "#ffffff", 3); D.p(x, y - 1, "#ffffff", 1, 3); } } } for (let i = 0; i < 4; i += 1) { const u = (t * 0.5 + R(i) * 3) % 3; if (u < 0.75) D.p(180 + R(i, 7) * 280, 90 + u * u * 190, "#d1f8ff", 1, 2); } },
+  wall(D, t) { for (let i = 0; i < 26; i += 1) { const y = wrap(R(i, 2) * 200 + t * (4 + R(i, 3) * 5), 200), a = Math.sin(t + i * 1.7); if (a > -0.2) D.p(270 + y * 0.1 + (R(i) - 0.5) * (30 + y * 0.3) + Math.sin(t * 0.6 + i) * 3, y, a > 0.6 ? "#f4f8ff" : "#a8b8ec"); } },
+  "temple-forest"(D, t) { for (let i = 0; i < 9; i += 1) { const u = (t * 0.06 + R(i)) % 1; D.p(230 + R(i, 3) * 190 + Math.sin(u * 20 + i) * 9, 60 + u * 150, i % 2 ? "#a8dc78" : "#72b860", 2); } },
+  "temple-desert"(D, t) { for (const x of [76, 564, 262]) { drops(D, t, x + 0.5, 3, 0, x === 262 ? 172 : 172, 16, ["#fff4cc", "#dca468", "#fce4a8"], 110); splash(D, t, x, 5, 175); } },
+  "temple-seaside"(D, t) {
+    for (const x of [60, 136, 204, 436, 504, 580]) { drops(D, t, x, 3, 150, 186, 7, ["#ffffff", "#84d8dc"], 70); splash(D, t, x, 7, 187); } glitter(D, t, 40, 0, 640, 180, 196, "#d4f8f4");
+    for (const [n, [cx, cy, r, k]] of [[320, 104, 54, 6], [168, 106, 30, 2], [472, 106, 30, 2], [34, 106, 30, 2], [606, 106, 30, 2]].entries()) {
+      for (let i = 0; i < k; i += 1) { const y = cy - r * 0.62 + ((i + R(i, n + 20) * 0.6) / k) * r * 1.2, half = Math.sqrt(Math.max(0, r * r - (Math.abs(y - cy) + 4) ** 2)) - 7, u = wrap(t * (0.045 + R(i, n + 30) * 0.05) + R(i, n + 40), 1) * 2, back = u > 1, x = cx - half + (back ? 2 - u : u) * half * 2; if (half > 6) D.pic(fish((i + n) % 4, !back)[0], x - 5, y - 3 + Math.sin(t * 1.3 + i * 2) * 2); }
+      for (let i = 0; i < k + 1; i += 1) { const u = (t * 0.16 + R(i, n + 50)) % 1, x = cx + (R(i, n + 60) - 0.5) * r + Math.sin(u * 16 + i) * 2, y = cy + r * 0.7 - u * r * 1.4; D.p(x, y - 1, "#d4fcfc", 2); D.p(x - 1, y, "#d4fcfc"); D.p(x + 2, y, "#d4fcfc"); D.p(x, y + 1, "#d4fcfc", 2); }
+    }
+  },
+  "temple-field"(D, t) { WICKS.forEach(([x, y], i) => wick(D, t, x, y, i)); },
+  "temple-wardens"(D, t) {
+    D.pic(heart()[Math.floor(t * 5) % 8], 278.5, 64.5);
+    const run = (x0, y0, x1, y1, o) => { const n = Math.abs(x1 - x0) + Math.abs(y1 - y0), k = wrap(t * 46 + o, 74); for (let d = k; d < n; d += 74) D.p(x0 + Math.sign(x1 - x0) * d - 1, y0 + Math.sign(y1 - y0) * d - 1, "#f4fcff", x1 === x0 ? 3 : 7, x1 === x0 ? 7 : 3); };
+    run(320, 176, 190, 176, 0); run(320, 176, 450, 176, 0); run(190, 176, 190, 40, 74 - (130 % 74)); run(450, 176, 450, 40, 74 - (130 % 74)); run(130, 130, 130, 30, 20); run(512, 130, 512, 30, 20);
+    const e = Math.sin(t * 0.7); if (e > 0.93) for (const x of [476, 482]) D.p(x, 125, "#fc5c3c", 3); // one of them isn't quite finished
+  },
+};
+STAGE.moves = (ctx, name, t, w, f, day) => {
+  const S = STAGES[name], ox = Math.round((w - BIG.w) / 2), oy = f - BIG.line, D = { p: (x, y, c, a = 1, b = 1) => { x = Math.round(x) + ox; if (x + a < 0 || x >= w) return; ctx.fillStyle = c; ctx.fillRect(x, Math.round(y) + oy, a, b); }, pic: (c, x, y) => { x = Math.round(x) + ox; if (x + c.width > 0 && x < w) ctx.drawImage(c, x, Math.round(y) + oy); } };
+  if (MOVES[name]) MOVES[name](D, t, day);
+  for (const [i, [x, y]] of (S.fires || []).entries()) { D.pic(flames()[(Math.floor(t * 11) + i * 3) % 8], x - 8, y - 23); for (let k = 0; k < 4; k += 1) { const u = (t * 0.6 + k / 4 + i * 0.13) % 1; if (u < 0.85) D.p(x + Math.sin(u * 7 + k * 2) * 5, y - 18 - u * 34, u < 0.4 ? "#fce484" : "#fc9c3c"); } }
 };

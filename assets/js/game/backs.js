@@ -28,18 +28,25 @@ more({
   i1: "#6c7c94", i2: "#8494a8", i3: "#9caaba", i4: "#b0bcc8", // rain
   j1: "#b0bcc8", j2: "#c2ccd4", j3: "#d2dadc", // fog
   m1: "#f8f4e0", m2: "#dcdcd0", m3: "#3c4c88", m4: "#8c9cd8", // the moon, its ring, a star
+  m5: "#fffbe4", y1: "#4f9ad6", y2: "#7cbce4", y3: "#b4dcec", y4: "#e4ecdc", y5: "#fcecc0", y6: "#fcdc90", // the sun, and the desert's sky
   o1: "#070a24", o2: "#0c1338", o3: "#16245c", // the dead of night
 });
 const SKIES = { sunset: ["a1", "a2", "a3", "a4", "a5"], dusk: ["a1", "a2", "a3", "a4", "a5"], dawn: ["e1", "e2", "e3", "e4"], night: ["n1", "n2", "n3", "n4"], gloom: ["n2", "n3", "n4", "m3"], deep: ["o1", "o2", "o3", "n3"], rain: ["i1", "i2", "i3", "i4"], fog: ["j1", "j2", "j3"] };
 // What the light does to everything that isn't the sky itself.
 const LIGHTS = { sunset: [255, 218, 188], dusk: [255, 218, 188], dawn: [232, 204, 220], night: [118, 134, 204], gloom: [150, 162, 216], deep: [92, 102, 176], rain: [172, 186, 212] };
-const OWN = new Set(["n1", "n2", "n3", "n4", ...[1, 2, 3, 4, 5].map((n) => `a${n}`), ...[1, 2, 3, 4].flatMap((n) => [`e${n}`, `i${n}`, `m${n}`]), "j1", "j2", "j3", "o1", "o2", "o3"].map((k) => { const n = parseInt(INK[k].slice(1), 16); return ((255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; }));
+const OWN = new Set(["n1", "n2", "n3", "n4", ...[1, 2, 3, 4, 5].map((n) => `a${n}`), ...[1, 2, 3, 4].flatMap((n) => [`e${n}`, `i${n}`, `m${n}`]), "j1", "j2", "j3", "o1", "o2", "o3", "m5"].map((k) => { const n = parseInt(INK[k].slice(1), 16); return ((255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; }));
 const dark = (hour) => ["night", "deep", "gloom"].includes(hour);
 let NOW = null; // the sky the next one's painted under
-function sky(s, to, tones) {
-  if (!NOW) { air(s, to, tones); return; }
-  const { hour, weather } = NOW, wet = weather === "rain" || weather === "fog";
+// The sun, and the sky lit up in dots around it.
+function disc(s, x, y, r, hour) {
+  const [a, b, c] = { dawn: ["m1", "e4", "e4"], day: ["m5", "y5", "y6"] }[hour] || ["m5", "a5", "a5"];
+  for (let j = Math.floor(y - r * 4); j < y + r * 4; j += 1) for (let i = Math.floor(x - r * 4); i < x + r * 4; i += 1) { const d = Math.hypot(i - x, j - y); if (d < r + 1.4) s.set(i, j, d < r ? a : c); else if (bayer(i, j) + 0.5 < (1 - (d - r) / (r * 3)) * 12) s.set(i, j, b); }
+}
+function sky(s, to, tones, now = NOW, sun = null) {
+  if (!now) { air(s, to, tones); return; }
+  const { hour, weather } = now, wet = weather === "rain" || weather === "fog";
   air(s, to, dark(hour) ? SKIES[hour] : SKIES[wet ? weather : hour] || tones);
+  if (!dark(hour) && !wet) { const low = ["sunset", "dusk", "dawn"].includes(hour), x = low ? Math.round(s.w * 0.36) : sun && sun[0], y = low ? Math.round(to * 0.6) : sun && sun[1]; if (low || sun) disc(s, x, y, low ? 16 : 13, hour); }
   if (!dark(hour) || wet) return;
   for (let i = 0; i < (s.w * to) / 330; i += 1) { const x = Math.floor(grain(i, 1, 61) * s.w), y = Math.floor(grain(i, 2, 61) ** 1.3 * to * 0.8), k = grain(i, 3, 61); s.set(x, y, k > 0.6 ? "m1" : "m4"); if (k > 0.94) { s.set(x - 1, y, "m4"); s.set(x + 1, y, "m4"); s.set(x, y - 1, "m4"); s.set(x, y + 1, "m4"); } }
   const mx = Math.round(s.w * 0.3), my = Math.round(to * 0.24); // behind you, where nobody stands in front of it
@@ -208,27 +215,24 @@ const LIFE = {
 };
 const kept = new Map();
 // A piece of map to fight on, where there is one (stages.js puts itself here).
-export const STAGE = { of: null };
+export const STAGE = { of: null, sky };
 const DAYLIGHT = { day: true, dawn: true, sunset: true, dusk: true };
 export function back(ctx, name, t, { w, h, floor, sky: up = null }) {
-  const n = PAINT[name] ? name : "wick", out = up && !up.under, now = up && { hour: out ? up.hour || "day" : "day", weather: out ? up.weather || "" : "", under: !out, dark: !!up.dark }, map = STAGE.of && STAGE.of(name, up), key = `${map || n}${w}x${h}x${floor}${now ? now.hour + now.weather + now.dark : ""}`;
-  if (!kept.has(key)) { if (kept.size > 3) kept.delete(kept.keys().next().value); const s = new Sheet(w, h); NOW = now && !now.under ? now : null; try { if (map) STAGE.paint(s, map, floor, now); else PAINT[n](s, w, h, floor); } finally { NOW = null; } if (now) weathered(s, now, floor); if (s.after) s.after(); kept.set(key, s.canvas()); }
+  const map = STAGE.of && STAGE.of(name, up), n = PAINT[name] ? name : "wick", out = up && !up.under, now = up && { hour: out ? up.hour || "day" : "day", weather: out ? up.weather || "" : "", under: !out, dark: !!up.dark && !(map && STAGE.info(map).dim) }, hour = (up && up.hour) || "day", key = `${map || n}${map ? hour : ""}${w}x${h}x${floor}${now ? now.hour + now.weather + now.dark : ""}`;
+  if (!kept.has(key)) { if (kept.size > 3) kept.delete(kept.keys().next().value); const s = new Sheet(w, h); NOW = now && !now.under ? now : null; try { if (!(map && STAGE.paint(s, map, floor, now, hour))) PAINT[n](s, w, h, floor); } finally { NOW = null; } if (now) weathered(s, now, floor); if (s.after) s.after(); kept.set(key, s.canvas()); }
   if (up) up.drawn = true;
   ctx.drawImage(kept.get(key), 0, 0);
   const dot = (x, y, c, a = 1, b = 1) => { ctx.fillStyle = INK[c]; ctx.fillRect(Math.round(x), Math.round(y), a, b); };
   t /= 1000;
   const at = map && STAGE.info(map);
-  if (at && (at.inside || at.still)) { INDOORS(dot, t, w, h, floor, at); return; }
-  if (at && at.life === "bay") { glint(dot, t, Math.round(w / 6), 0, w, 6, floor - 6, now && !DAYLIGHT[now.hour] ? "m4" : "w1"); if (!now || (DAYLIGHT[now.hour] && !now.weather)) birds(dot, t, 3, floor * 0.5, "l", w); if (!now || now.weather !== "rain") return; }
+  if (at) STAGE.moves(ctx, map, t, w, floor, !now || !!DAYLIGHT[now.hour]);
+  if (at && at.inside) { DUST(dot, t, w, h, at.fires ? "P" : "l"); return; }
+  if (at && at.life === "bay") { if (!now || (DAYLIGHT[now.hour] && !now.weather)) birds(dot, t, 3, floor * 0.5, "l", w); if (!now || now.weather !== "rain") return; }
   if (!now || !["rain", "fog"].includes(now.weather)) { if (now && !DAYLIGHT[now.hour]) NIGHT(dot, t, w, h, floor, n); else LIFE[n](dot, t, w, h, floor); } else if (!(at && at.life) && (now.under || n === "seaside" || n === "wreck")) LIFE[n](dot, t, w, h, floor);
   if (now && now.weather === "rain") { ctx.fillStyle = "rgba(214,230,246,.55)"; for (let i = 0; i < w / 2.6; i += 1) { const v = 260 + R(i, 3) * 160, y = wrap(R(i, 2) * h + t * v, h + 20) - 10, x = wrap(R(i) * w - t * v * 0.22, w); ctx.fillRect(Math.round(x), Math.round(y), 1, 3); ctx.fillRect(Math.round(x) - 1, Math.round(y) + 3, 1, 3); } }
 }
-// Indoors in the map's own hand: dust in the light, and the fires where they stand.
-const BLAZE = [["..a..", ".aa..", ".aba.", "abbba", "abcba", ".aba."], [".a...", ".aa..", "abba.", "abbba", "abcba", ".aba."], ["...a.", "..aa.", ".abba", "abbba", "abcba", ".aba."], ["..a..", "..aa.", ".abba", "abbba", "abcba", ".aba."]];
-const INDOORS = (dot, t, w, h, f, at) => {
-  for (let i = 0; i < w / 13; i += 1) { const a = Math.sin(t * 0.8 + i * 1.7); if (a > 0) dot(wrap(R(i) * w + t * (2 + R(i, 4) * 3), w), wrap(R(i, 2) * h - t * (2 + R(i, 3) * 4), h), at.fires ? "P" : "l"); }
-  for (const [dx, dy] of at.fires || []) { const x = Math.round(w / 2 + dx * 16), y = f + dy * 16, k = BLAZE[Math.floor(t * 9 + dx) & 3]; k.forEach((r, j) => [...r].forEach((c, i) => { if (c !== ".") dot(x - 5 + i * 2, y - 10 + j * 2, { a: "O", b: "P", c: "l" }[c], 2, 2); })); for (let i = 0; i < 3; i += 1) { const u = (t * 0.7 + i / 3 + dx * 0.13) % 1; if (u < 0.8) dot(x + Math.sin(u * 7 + i * 2) * 4, y - 11 - u * 22, u < 0.4 ? "P" : "O"); } }
-};
+// Indoors: dust, in whatever light there is.
+const DUST = (dot, t, w, h, c) => { for (let i = 0; i < w / 13; i += 1) { const a = Math.sin(t * 0.8 + i * 1.7); if (a > 0) dot(wrap(R(i) * w + t * (2 + R(i, 4) * 3), w), wrap(R(i, 2) * h - t * (2 + R(i, 3) * 4), h), c); } };
 // After dark the birds have gone, and something else is about.
 const NIGHT = (dot, t, w, h, f, n) => {
   if (["halls", "cellars", "spire", "ruins", "cave", "roof"].includes(n)) { LIFE[n](dot, t, w, h, f); return; }
