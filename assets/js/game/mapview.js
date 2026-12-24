@@ -878,7 +878,7 @@ export class MapView {
     if (!p.peeps) {
       const all = [];
       const see = (x, y) => p.t[y] && p.t[y][x] !== undefined && !["#", "K", "o"].includes(p.t[y][x]);
-      if (OUTSIDE.has(p.look)) for (let y = 3; y < p.h - 3; y += 1) for (let x = 0; x < p.w; x += 1) if (p.t[y][x] === "#" && (see(x - 1, y) || see(x + 1, y)) && grain(x, y, 31) < 0.6) all.push([x, y]);
+      if (OUTSIDE.has(p.look)) for (let y = 3; y < p.h - 3; y += 1) for (let x = 0; x < p.w; x += 1) if (p.t[y][x] === "#" && (see(x - 1, y) || see(x + 1, y)) && grain(x, y, 31) < 0.6 && !p.things.some((o) => o.name === "warden" && Math.abs(o.x - x) < 3 && y <= o.y && y > o.y - 4)) all.push([x, y]);
       keep(p, "peeps", all.filter((_, i) => i % Math.max(1, Math.ceil(all.length / 9)) === 0));
     }
     // These light themselves, so the night goes on underneath them.
