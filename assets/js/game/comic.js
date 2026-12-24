@@ -138,7 +138,7 @@ function scene(o, id, n, age, who, vw, vh) {
     if (name === "crowd") { for (let i = 0; i < 3; i += 1) { const h = Math.max(0, Math.sin(s * 6.4 + i * 2.1)); bit(A.crowd[i * 2 + (h > 0.2 ? 1 : 0)], f, 0, -Math.round(h * 4)); } for (let i = 0; i < 9; i += 1) { const t = ((s * 0.42 + grain(i, 4)) % 1) * 1.9, q = A.hats[i % A.hats.length]; if (t < 1) bit(q, f, Math.round(240 + (i & 1 ? 1 : -1) * (46 + grain(i, 2) * 76)) + Math.round((t - 0.5) * 12 * (i & 2 ? 1 : -1)), Math.round(292 + grain(i, 6) * 110 - Math.sin(t * Math.PI) * (40 + grain(i, 8) * 26))); } continue; }
     if (name === "walk") { const L = A[who === "him" ? "him" : "her"]; bit(L[Math.floor(s * fps) % L.length], f, 0, 6 - Math.min(56, Math.round(s * 6))); continue; }
     // He's trying very hard. His hands aren't helping.
-    if (name === "king") { const t = age % 300; bit(t > 130 && t < 138 ? A.blink[0] : (s > 2.6 ? A.hope : A.king)[Math.floor(s * fps) % 4], f); continue; }
+    if (name === "king" && A.hope) { const t = age % 300; bit(t > 130 && t < 138 ? A.blink[0] : (s > 2.6 ? A.hope : A.king)[Math.floor(s * fps) % 4], f); continue; }
     if (name === "cup") { const w = Math.floor(s * 13); bit(A.cup[0], f, (w % 3) - 1, w % 5 === 0 ? 1 : 0); continue; }
     if (name === "glad") { bit(s % 5 < 2.6 ? A.glad[Math.floor(s * 7) & 1] : A.glad[2 + (Math.floor(s * fps) % 4)], f); continue; }
     if (name === "arm") { const t = s % 2.6; bit(A.arm[t < 1.4 ? Math.floor(t * 8) % 4 : 0], f); continue; }
