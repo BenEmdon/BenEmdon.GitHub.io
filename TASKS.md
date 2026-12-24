@@ -37,7 +37,7 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 - [x] 18. Curses are status cards in the deck: some vanish when played, the worst stay, and they last between fights (F) (v0.5.0)
 - [x] 19. A rare holy person who can bless you and lift every curse (F, W, A) (v0.5.0)
 - [x] 20. Each boss has its own signature attacks and effects (F, A) (v0.6.1)
-- [~] 21. More bosses, so runs differ: the last seven are drawn and moving, and wait to be seen before anybody meets them (F, A)
+- [~] 21. More bosses, so runs differ: the Asker, the Two Kings, the Straw King and the Mill are in (v0.6.9); the Bookwyrm and the Cellar Mother are drawn and need a place on the road, and the odds with the new four need a check (F, W, A)
 - [x] 22. Keep: cards are never removed as a prize for winning (F) (v0.5.0)
 - [x] 23. Win rates measured again, with events and bonfires counted. Aim: about 1 win in 5 for a player who knows the game (F) (v0.5.0)
 - [x] 48. The Sphinx reads clearly as a cat, on the map and in fights (A) (v0.5.8)
