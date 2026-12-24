@@ -7,6 +7,7 @@
 
 import { IDX, bayer, grain } from "./pixels.js?v=k3";
 import { puff } from "./dots.js?v=k3";
+import { SPELLS } from "./spells.js?v=k3";
 
 // Brightest first.
 export const HUES = {
@@ -114,7 +115,7 @@ export function boom(view, e, tick) {
   halo(view.buf, e, t, k, K);
   after(view.buf, e, t, k);
   if (e.big && t < 0.6) ring(view.buf, e.x, e.y, t * 90 * k, K[0], 70, 0.75);
-  (BOOM[e.type] || BOOM.plain)(view.buf, e, t, k, K);
+  (SPELLS[e.type] || BOOM[e.type] || BOOM.plain)(view.buf, e, t, k, K);
   if (t < 0.7) view.light(e.x, e.y, (70 - t * 40) * k, 1.2);
   void tick;
 }
@@ -129,35 +130,24 @@ export const ULTS = {
   landlord({ buf }, t, tick) {
     const { w, h } = buf;
     for (let i = 0; i < 26; i += 1) { const u = Math.min(1, Math.max(0, t * 2.4 - r(i, 1) * 0.8)); if (u <= 0) continue; const x = Math.round(w * r(i, 2) + (1 - u) * 60); const y = Math.round(h * (0.1 + r(i, 3) * 0.86) - (1 - u) * 120); buf.rect(x - 1, y - 1, 15, 19, "ink"); buf.rect(x, y, 13, 17, "paper3"); buf.rect(x, y + 15, 13, 2, "paper2"); buf.rect(x + 2, y + 2, 9, 3, "red2"); for (let j = 0; j < 3; j += 1) buf.rect(x + 2, y + 7 + j * 2, 9 - j, 1, "paper1"); }
-    if (t > 0.5) { const u = Math.min(1, (t - 0.5) * 7); const y0 = -h * (1 - u) * 1.2; for (const d of [-1, 1]) for (let y = 0; y < h * 0.94; y += 1) { const half = Math.sin(Math.min(1, y / (h * 0.9)) * Math.PI) * w * 0.17; const x = w * 0.5 + d * (w * 0.17 - Math.max(0, y / h - 0.3) * w * 0.13); buf.rect(Math.round(x - half / 2 - 2), Math.round(y0 + y), Math.round(half + 4), 1, "ink"); buf.rect(Math.round(x - half / 2), Math.round(y0 + y), Math.round(half), 1, "red1"); buf.rect(Math.round(x - half / 2), Math.round(y0 + y), Math.round(half * 0.6), 1, "red2"); buf.rect(Math.round(x - half / 2), Math.round(y0 + y), Math.round(half * 0.2), 1, "red3"); } }
-    if (t > 0.63 && t < 0.72) wash(buf, "bone4", (0.72 - t) * 170);
+    if (t > 0.45 && t < 0.52) wash(buf, "bone4", (0.52 - t) * 170);
     void tick;
   },
   // The Whole Wood. It comes up through the floor.
   tangle({ buf }, t, tick) {
-    const { w, h } = buf;
-    for (let i = 0; i < 13; i += 1) { const u = Math.min(1, Math.max(0, t * 2.6 - r(i, 4) * 0.7)); const back = Math.max(0, t * 5 - 4); const x0 = (i + 0.5) * (w / 13); const tall = h * (0.7 + r(i, 5) * 0.5) * u * (1 - back); for (let j = 0; j < tall; j += 1) { const v = j / (h * 1.1); const x = Math.round(x0 + Math.sin(v * 6 + i * 2 + tick / 14) * 13 * v * 2); const z = Math.max(2, Math.round((1 - j / (tall + 1)) * 13)); const y = h - j; buf.rect(x - (z >> 1) - 1, y, z + 2, 1, "ink"); buf.rect(x - (z >> 1), y, z, 1, "bark1"); buf.rect(x - (z >> 1), y, z >> 1, 1, i % 2 ? "leaf2" : "moss3"); if (j % 13 === i % 13) { buf.line(x + (z >> 1), y, x + (z >> 1) + 5, y - 4, "leaf4"); buf.line(x - (z >> 1), y, x - (z >> 1) - 5, y - 4, "leaf3"); } if (j % 31 === 9) buf.oval(x, y, 4, 3, i % 3 ? "red2" : "pink2"); } }
     if (t > 0.42 && t < 0.52) wash(buf, "leaf4", (0.52 - t) * 150);
+    void tick;
   },
   // Thirty Years of Service. One cut, the width of the world.
   captain({ buf }, t, tick) {
     const { w, h } = buf;
-    if (t < 0.34) { wash(buf, "ink", t * 40); const x = w * 0.5; for (let y = 0; y < h * 0.8 * Math.min(1, t * 5); y += 1) { buf.rect(Math.round(x - 5), y, 11, 1, "ink"); buf.rect(Math.round(x - 4), y, 9, 1, "steel2"); buf.rect(Math.round(x - 4), y, 4, 1, "steel3"); buf.set(Math.round(x), y, "steel4"); } if ((tick >> 1) % 2) { const g = Math.round(h * t * 2.2); buf.rect(Math.round(x - 14), g, 29, 1, "bone4"); buf.rect(Math.round(x), g - 14, 1, 29, "bone4"); } return; }
-    const u = (t - 0.34) / 0.66;
-    if (u < 0.1) wash(buf, "bone4", 16 - u * 100);
-    const K = ["bone4", "steel4", "steel2"];
-    slash(buf, -20, h * 0.12, w + 20, h * 0.92, 26 * (1 - u), K, 0, Math.min(1, u * 9));
-    for (let i = 0; i < 6; i += 1) slash(buf, -10, h * (0.1 + i * 0.05), w + 10, h * (0.84 + i * 0.06 - 0.1), 3 * (1 - u), K, u * 0.8, 1);
-    if (u > 0.12) { const gap = Math.round(Math.sin(Math.min(1, u * 1.4) * Math.PI) * 8); if (gap) { const old = buf.px.slice(); for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const low = y > h * 0.12 + (x / w) * h * 0.8; const sx = x + (low ? -gap : gap); buf.px[y * w + x] = sx >= 0 && sx < w ? old[y * w + sx] : IDX.ink; } } }
+    if (t < 0.42) { wash(buf, "ink", Math.min(11, t * 44)); void tick; return; }
+    const u = (t - 0.42) / 0.58;
+    if (u < 0.12) wash(buf, "bone4", 16 - u * 110);
+    for (let i = 0; i < 6; i += 1) slash(buf, w + 10, h * (0.1 + i * 0.05), -10, h * (0.84 + i * 0.06 - 0.1), 3 * (1 - u), ["bone4", "steel4", "steel2"], u * 0.8, 1);
   },
   // High Tide.
-  undertow({ buf }, t, tick) {
-    const { w, h } = buf;
-    const up = t < 0.75 ? Math.min(1, t * 1.9) : 1 - (t - 0.75) * 4;
-    flood(buf, h - up * h * 1.12, (x, y, d) => { const e = d - Math.sin(x / 17 + tick / 7) * 6 - Math.sin(x / 7 - tick / 5) * 2; if (e < 0) return 0; if (e < 3) return "bone4"; if (e < 6) return "ice3"; const v = Math.sin(y / 5 + Math.sin(x / 13 + tick / 11) * 3) + bayer(x, y) / 16; return v > 1.35 ? "blue3" : v > 0.5 ? (bayer(x, y) < 10 ? "blue1" : 0) : bayer(x, y) < 12 ? "blue0" : 0; });
-    if (up > 0.6) for (let i = 0; i < 5; i += 1) { const x = Math.round(w * r(i, 8)); const y = Math.round(h * (0.2 + r(i, 9) * 0.6)); buf.rect(x, y, 5, 2, "glow3"); buf.rect(x + 9, y, 5, 2, "glow3"); }
-    for (let i = 0; i < 20; i += 1) { const y = h - ((tick * 2 + i * 23) % h); if (y > h - up * h) buf.oval(Math.round(w * r(i, 6) + Math.sin(y / 9) * 3), y, 1 + (i % 3), 1 + (i % 3), "ice3"); }
-  },
+  undertow({ buf }, t, tick) { if (t < 0.3) wash(buf, "blue0", t * 24); if (t > 0.45 && t < 0.53) wash(buf, "bone4", (0.53 - t) * 180); void tick; },
   // Lights Out.
   umber(view, t, tick, m) {
     const { buf } = view;
@@ -172,16 +162,8 @@ export const ULTS = {
   pondman({ buf }, t, tick) {
     const { w, h } = buf;
     const down = t < 0.46 ? (t / 0.46) ** 3 : t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
-    const y0 = -30 + down * h * 1.06 + (t > 0.46 && t < 0.6 ? Math.sin(t * 90) * 2 : 0);
     // the shadow it throws, before it gets here
     if (t < 0.46) for (let y = Math.floor(h * 0.6); y < h; y += 1) for (let x = 0; x < w; x += 1) { const d = Math.hypot((x - w / 2) / (w * (0.2 + down * 0.6)), (y - h * 0.86) / (h * (0.05 + down * 0.2))); if ((1 - d) * (0.5 + down) * 16 > bayer(x, y)) buf.px[y * w + x] = IDX.shade0; }
-    for (let x = 0; x < w; x += 1) {
-      const u = (x / w - 0.5) * 2;
-      const hang = y0 - u * u * h * 0.3 + Math.sin(x / 9) * 3 + Math.sin(x / 3.3 + 2) * 2;
-      const drip = r(Math.floor(x / 5), 3) * 26 * (0.5 + 0.5 * Math.sin(x / 1.6));
-      for (let y = 0; y < Math.min(h, hang + drip); y += 1) { const d = hang + drip - y; const v = y / h + (bayer(x, y) - 7.5) / 34 + Math.sin(x / 7 + y / 11) * 0.07; buf.px[y * w + x] = IDX[d < 1.5 ? "ink" : d < 5 ? "leaf1" : v > 0.72 ? "moss1" : v > 0.45 ? "leaf2" : v > 0.2 ? "leaf3" : "moss3"]; }
-    }
-    if (t > 0.46) { const u = (t - 0.46) / 0.54; for (let i = 0; i < 14; i += 1) { const side = i % 2 ? 1 : -1; puff(buf, w / 2 + side * (r(i, 1) * w * 0.3 + u * w * 0.5), h - 8 - r(i, 2) * 16 - u * 26, 12 + r(i, 4) * 12 + u * 8, ["paper2", "paper1", "paper3"][i % 3], (1 - u) * 1.1); } }
     void tick;
   },
   // The Last Chapter. The page turns, and you're on it.

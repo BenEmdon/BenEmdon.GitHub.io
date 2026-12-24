@@ -6,6 +6,7 @@
   nothing here changes when it does.
 */
 
+import { BIG, bigOne } from "./bigones.js?v=k3";
 import { Surface, paint, tables, IDX, bayer } from "./pixels.js?v=k3";
 import { draw, drawPal, PALS } from "./beasts.js?v=k3";
 import { drawSmall, setHero } from "./people.js?v=k3";
@@ -72,10 +73,10 @@ const seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 export async function want(who, foes = [], area = "") {
   await loadLook();
   if (!Look || !Look.want) return;
-  const names = foes.map(artName);
+  const names = [...foes.map(artName), ...foes.filter((id) => BIG[id]).map((id) => `big/${BIG[id]}`)];
   const ready = Promise.all([Look.want(names), area && Look.wantBack ? Look.wantBack(area) : 0]);
   try { await Promise.race([ready, new Promise((r) => { setTimeout(r, 2000); })]); } catch { /* the stand-ins will do */ }
-  if (Look.flashes) Look.flashes(names);
+  if (Look.flashes) Look.flashes(names.filter((n) => n[0] === "w"));
 }
 
 // How long each act runs, in ms, and what the old drawings make of it.
@@ -219,6 +220,7 @@ export function picture(id) { // "card:match", "keep:mug", "type:fire", "small:s
 }
 // Somebody's portrait for a sheet, standing still.
 export function portrait(o, w, h) { const c = make(w, h); const x = c.getContext("2d"); one(x, { act: "idle", t: 0, ...o }, w / 2, h - 4); return c; }
+export const bigUlt = (ctx, id, o) => bigOne(ctx, id, Look, o);
 export async function load(names) { try { if (Look && Look.want) await Look.want(names); } catch { /* a stand-in will do */ } }
 // Somebody from the map, or from the talking scenes, by their name in the atlas.
 export function somebody(name) {

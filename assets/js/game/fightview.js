@@ -9,9 +9,9 @@
 
 import { Surface, IDX, bayer, grain } from "./pixels.js?v=k3";
 import { boom, ULTS, HUES } from "./fx.js?v=k3";
-import { edges, fade, fill, flame, soft } from "./dots.js?v=k3";
+import { curtain, edges, fade, fill, flame, soft } from "./dots.js?v=k3";
 import * as art from "./art.js?v=k3";
-import { one, body, place, picture, long, make, LIT, surface, TALL } from "./figures.js?v=k3";
+import { one, body, place, picture, long, make, bigUlt, LIT, surface, TALL } from "./figures.js?v=k3";
 import { CARDS } from "./cards.js?v=k3";
 
 const hex = (k) => { const v = LIT[IDX[k]]; return `rgb(${v & 255},${(v >> 8) & 255},${(v >> 16) & 255})`; };
@@ -193,12 +193,13 @@ export class FightView {
       for (let i = 0; i < px.length; i += 1) px[i] = buf.px[i] ? LIT[buf.px[i]] : 0;
       this.octx.putImageData(this.img, 0, 0);
       ctx.drawImage(this.over, 0, 0);
+      if (m.ult) bigUlt(ctx, m.ult.id, { t: m.ult.age / m.ult.for, tick, w, h, hx: Math.round(m.hx || w * 0.15), hy: Math.round(m.hy || h - 50), floor: at.floor || h - 80 });
     }
     this.front(m, tick, at);
     for (const n of m.floats) this.number(n);
     if (m.hurt > 0) edges(ctx, "red2", m.hurt / 20, w, h);
     if (m.white > 0) fade(ctx, m.whiteKey || "bone4", Math.min(0.75, m.white / 14), w, h);
-    if (m.dark > 0) fade(ctx, "#120d2b", m.dark, w, h);
+    if (m.dark > 0 && m.shut) curtain(ctx, "#120d2b", m.dark, Math.round(h * 0.6), w, h); else if (m.dark > 0) fade(ctx, "#120d2b", m.dark, w, h);
   }
 
   // The hour and the weather you were walking in come in with you: this is the light on the ground and

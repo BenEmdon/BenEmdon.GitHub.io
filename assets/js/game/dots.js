@@ -35,6 +35,16 @@ export function fill(ctx, k, n, x, y, w, h) {
 }
 export const fade = (ctx, k, v, w, h) => fill(ctx, k, v * 16, -8, -8, w + 16, h + 16);
 
+// The dark drawing back from a line across the middle, top and bottom. v: 1 shut, 0 open.
+export function curtain(ctx, k, v, y, w, h) {
+  const [B, W] = [48, w + 16], u = 1 - (1 - v) ** 1.6, e = Math.round((1 - u) * (Math.max(y, h - y) + B)) - B;
+  for (const s of [-1, 1]) {
+    const row = (from, n, m) => fill(ctx, k, m, -8, s > 0 ? y + from : y - from - n, W, n);
+    for (let i = 0; i < 16; i += 1) { const a = e + i * 3; if (a + 3 > 0) row(Math.max(0, a), Math.min(3, a + 3), i + 1); }
+    row(Math.max(0, e + B), h + 16, 16);
+  }
+}
+
 export function soft(ctx, x, y, r, k, v = 1, flat = 1) {
   const R = Math.max(1, Math.round(r));
   const V = Math.round(v * 10) / 10;

@@ -1,0 +1,147 @@
+/*
+  The Long Road to Dawnspire: what a card does when it lands.
+
+  Each type is drawn here dot by dot, at whatever size whoever got hit is, so
+  the dots stay the same size as everybody else's. e: { x, y, seed, big, twice },
+  t runs 0 to 1, k is how big, K is its four colours with the brightest first.
+*/
+import { bayer, grain } from "./pixels.js?v=k3";
+
+const TAU = Math.PI * 2, { sin, cos, abs, min, max, hypot, floor, round, atan2 } = Math;
+const r = (n, k) => grain(n, k, 171);
+const lim = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const part = (t, a, b) => lim((t - a) / (b - a));
+const at = (x, y) => (bayer(x & 255, y & 255) + 0.5) / 16;
+// Something soft to push flames about with.
+const N = new Float32Array(4096); for (let i = 0; i < 4096; i += 1) N[i] = grain(i & 63, i >> 6, 5);
+const swell = (x, y) => { const i = floor(x), j = floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = i & 63, b = (i + 1) & 63, c = (j & 63) << 6, d = ((j + 1) & 63) << 6; return (N[a + c] * (1 - u) + N[b + c] * u) * (1 - v) + (N[a + d] * (1 - u) + N[b + d] * u) * v; };
+
+// Any shape with corners. how(x, y) says which colour, or nothing.
+function shape(buf, P, how) {
+  let [a, b] = [1e9, -1e9]; for (const [, y] of P) { a = min(a, y); b = max(b, y); }
+  for (let y = max(0, floor(a)); y <= min(buf.h - 1, b); y += 1) {
+    const X = [];
+    for (let i = 0; i < P.length; i += 1) { const [x0, y0] = P[i], [x1, y1] = P[(i + 1) % P.length]; if ((y0 <= y + 0.5) !== (y1 <= y + 0.5)) X.push(x0 + ((y + 0.5 - y0) / (y1 - y0)) * (x1 - x0)); }
+    X.sort((p, q) => p - q);
+    for (let i = 0; i + 1 < X.length; i += 2) for (let x = max(0, round(X[i])); x < min(buf.w, round(X[i + 1])); x += 1) { const c = how(x, y); if (c) buf.set(x, y, c); }
+  }
+}
+// A cut: white along the front of it, and coming apart in dots behind. u: how much of it's there, from one end; v: how much has gone, from the same end.
+function cut(buf, cx, cy, R, a0, a1, fat, K, u, v) {
+  const X = [cx - R - 2, cx + R + 2].map(round), Y = [cy - R - 2, cy + R + 2].map(round);
+  for (let y = max(0, Y[0]); y <= min(buf.h - 1, Y[1]); y += 1) for (let x = max(0, X[0]); x <= min(buf.w - 1, X[1]); x += 1) {
+    const d = R - hypot(x - cx, y - cy); if (d < 0 || d > fat + 1) continue;
+    let q = (atan2(y - cy, x - cx) - a0) / (a1 - a0); if (q < 0) q += TAU / abs(a1 - a0); if (q > u || q < v || q > 1) continue;
+    const w = sin(min(1, q / max(0.2, u)) * Math.PI) ** 0.7 * fat; if (d > w) continue;
+    const z = d / (w + 0.01); if (z > 0.35 && (z - 0.35) * 1.5 > at(x, y)) continue;
+    buf.set(x, y, d < 1.2 || z < 0.22 ? "bone4" : z < 0.45 ? K[0] : z < 0.7 ? K[1] : K[2]);
+  }
+}
+const bits = (buf, e, t, k, keys, n, far, up = 0) => { for (let i = 0; i < n; i += 1) { const a = r(i, e.seed) * TAU, d = far * k * (0.35 + r(i, e.seed + 1) * 0.65) * (1 - (1 - t) ** 3), z = t < 0.55 ? 2 : 1; if (t > 0.7 + r(i, 7) * 0.3) continue; buf.rect(round(e.x + cos(a) * d), round(e.y + sin(a) * d * 0.8 - up * t * k + t * t * 26 * k * (up ? 0 : 1)), z, z, keys[i % 3]); } };
+
+export const SPELLS = {
+  // One fire, not nine: it swells, licks upward and tears off at the top.
+  fire(buf, e, t, k, K) {
+    const W = 33 * k, H = 88 * k, foot = round(e.y + 32 * k), on = min(1, t * 5) * (1 - part(t, 0.55, 1) ** 1.5), lift = part(t, 0.5, 1) * 34 * k;
+    for (let y = max(0, round(foot - H)); y <= min(buf.h - 1, foot); y += 1) { const v = (foot - y) / H, sway = sin(v * 5 - t * 15 + e.seed) * 6 * v * k; for (let x = max(0, round(e.x - W * 1.35)); x <= min(buf.w - 1, e.x + W * 1.35); x += 1) {
+      const s = (x - e.x - sway) / W; if (on * 1.8 - abs(s) ** 1.7 * (0.75 + v * 1.1) - v * 1.5 + 0.62 < 0.12) continue;
+      const n = swell(x / (7 * k) + e.seed, y / (13 * k) + t * 13) * 0.62 + swell(x / (3.4 * k), y / (6 * k) + t * 21 + 31) * 0.38;
+      const tongue = 0.62 + 0.38 * sin(s * 6.5 + e.seed * 1.7 + t * 5) * (1 - v);
+      let q = on * (1.55 * tongue + 0.25) - abs(s) ** 1.7 * (0.75 + v * 1.1) - v * 1.5 + (n - 0.5) * 1.25;
+      if (lift && v < lift / H) q -= (lift / H - v) * 7; // the last of it leaves the ground
+      if (q <= 0.12) continue;
+      const z = q + (at(x, y) - 0.5) * 0.2;
+      buf.set(x, y, z > 1.24 ? "bone4" : z > 0.9 ? K[0] : z > 0.6 ? K[1] : z > 0.34 ? K[2] : K[3]);
+    } }
+    bits(buf, e, t, k, K, 18, 34, 46);
+  },
+  // Crystals, all at once, and then they break.
+  ice(buf, e, t, k, K) {
+    const up = 1 - (1 - part(t, 0, 0.2)) ** 3, off = part(t, 0.52, 1), foot = e.y + 33 * k;
+    const S = [[-28, 30, 15, -0.5], [27, 34, 15, 0.46], [-17, 50, 18, -0.22], [17, 58, 19, 0.2], [-2, 74, 22, -0.03], [-35, 15, 10, -0.75], [35, 17, 10, 0.7], [10, 30, 15, 0.12], [-12, 24, 13, -0.14]];
+    S.forEach(([dx, tall, w, lean], i) => {
+      const h = tall * k * up * (0.9 + r(i, e.seed) * 0.25), W = w * k * (0.6 + up * 0.4), x = e.x + dx * k, L = lean * h, N = off ? 4 : 1;
+      for (let n = 0; n < N; n += 1) { // whole, or in pieces going their own way
+        const a = n / N, b = (n + 1) / N, fx = off * (dx * 0.9 + (r(i * 4 + n, 5) - 0.5) * 46) * k, fy = (-off * (20 + r(i * 4 + n, 6) * 34) + off * off * 66) * k, wa = W * (a > 0.62 ? (1 - a) / 0.38 : 0.8 + a * 0.32), wb = W * (b > 0.62 ? (1 - b) / 0.38 : 0.8 + b * 0.32), sk = off ? (r(i * 4 + n, 9) - 0.5) * 8 * k : 0;
+        const P = [[x + L * a - wa / 2 + fx, foot - h * a + fy + sk], [x + L * b - wb / 2 + fx, foot - h * b + fy], [x + L * b + wb / 2 + fx, foot - h * b + fy], [x + L * a + wa / 2 + fx, foot - h * a + fy - sk]];
+        shape(buf, P, (X, Y) => {
+          if (off && off * 1.15 > at(X, Y) + 0.12) return 0;
+          const v = (foot + fy - Y) / (h + 0.01), m = x + L * v + fx, half = (v > 0.62 ? (1 - v) / 0.38 : 0.8 + v * 0.32) * W * 0.5, q = (X + 0.5 - m) / (half + 0.01);
+          if (abs(q) > 1 - 1.2 / (half + 0.4)) return q < 0 ? "bone4" : K[3];
+          if (q < -0.12) return v * 0.7 + 0.25 > at(X, Y) ? K[0] : K[1];
+          if (q < 0.06) return "bone4";
+          return v * 0.8 + 0.1 > at(X, Y) ? K[1] : K[2];
+        });
+      }
+    });
+    if (t < 0.7) for (let i = 0; i < 6; i += 1) { const u = part(t, 0.12 + i * 0.07, 0.34 + i * 0.07), z = round(sin(u * Math.PI) * 4 * k); if (!z) continue; const [x, y] = [round(e.x + (r(i, e.seed + 2) - 0.5) * 62 * k), round(e.y + (r(i, e.seed + 3) - 0.7) * 66 * k)]; buf.rect(x - z, y, z * 2 + 1, 1, "bone4"); buf.rect(x, y - z, 1, z * 2 + 1, "bone4"); }
+  },
+  // It never takes the same way down twice.
+  lightning(buf, e, t, k, K) {
+    const go = floor(t * 8), on = t < 0.6 && (t * 8) % 1 < 0.72, foot = e.y + 30 * k;
+    const way = (x0, y0, x1, y1, n, wild, seed) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [x0 + (x1 - x0) * u + (i && i < n ? (r(i, seed) - 0.5) * wild : 0), y0 + (y1 - y0) * u + (i && i < n ? (r(i, seed + 1) - 0.5) * wild * 0.4 : 0)]; });
+    const run = (P, fat, c) => { for (let i = 0; i + 1 < P.length; i += 1) buf.line(round(P[i][0]), round(P[i][1]), round(P[i + 1][0]), round(P[i + 1][1]), c, fat); };
+    if (on) {
+      const sd = e.seed + go * 3, main = way(e.x + (r(go, e.seed) - 0.5) * 70 * k, -6, e.x, foot, 9, 34 * k, sd), F = max(1, round(3 * k * (1 - t)));
+      const arms = [3, 5, 6].map((j, i) => way(main[j][0], main[j][1], main[j][0] + (i % 2 ? 1 : -1) * (24 + r(j, sd) * 26) * k, main[j][1] + (22 + r(j, sd + 2) * 18) * k, 4, 14 * k, sd + j));
+      if (e.big) arms.push(way(e.x + 46 * k, -6, e.x + 14 * k, foot - 8, 8, 30 * k, sd + 9));
+      for (const [f, c] of [[F + 4, K[3]], [F + 2, K[1]], [F, "bone4"]]) { for (const a of arms) if (f > 2 || c === "bone4") run(a, max(1, f - 2), c); run(main, f, c); }
+      for (let i = 0; i < 7; i += 1) { const a = Math.PI + (i / 6) * Math.PI, d = (12 + r(i, sd) * 26) * k; buf.line(round(e.x + cos(a) * 6 * k), round(foot + sin(a) * 2), round(e.x + cos(a) * d), round(foot + sin(a) * d * 0.4), i % 2 ? "bone4" : K[0], 1); }
+    }
+    for (let i = 0; i < 5; i += 1) { const u = (t * 3 + r(i, 4)) % 1; if (t < 0.25 || t > 0.9 || u > 0.55) continue; const x = e.x + (r(i + floor(t * 3) * 7, 5) - 0.5) * 50 * k, y = e.y + (r(i + floor(t * 3) * 7, 6) - 0.5) * 56 * k; run(way(x, y, x + (r(i, 8) - 0.5) * 26 * k, y + (r(i, 9) - 0.5) * 22 * k, 3, 9 * k, e.seed + i + floor(t * 24)), 1, i % 2 ? "bone4" : K[0]); } // and it hangs about on whoever it hit
+  },
+  // Rocks with corners on. They come down, they bounce, they roll off.
+  crush(buf, e, t, k, K) {
+    for (let i = 0; i < 4; i += 1) {
+      const u = part(t, i * 0.055, i * 0.055 + 0.2), R = (15 - i * 2 + r(i, e.seed) * 5) * k, side = (i % 2 ? 1 : -1) * (8 + i * 6) * k, land = e.y + ([-6, 6, 20, 24][i]) * k, after = part(t, i * 0.055 + 0.2, 1);
+      if (!u) continue;
+      const x = e.x + side * (0.5 + after * 1.5), y = u < 1 ? land - (1 - u * u) * 120 * k : land - abs(sin(after * Math.PI * 1.6)) * 20 * k * (1 - after) + after * after * 22 * k, turn = i * 1.7 + (u + after * 2.4) * (i % 2 ? 1 : -1), n = 7 + (i % 2);
+      const P = Array.from({ length: n }, (_, j) => { const a = (j / n) * TAU + turn, q = R * (0.82 + r(i * 9 + j, 3) * 0.3); return [x + cos(a) * q, y + sin(a) * q]; });
+      const gone = part(t, 0.72, 1);
+      shape(buf, P.map(([a, b]) => [x + (a - x) * (1 + 2 / R), y + (b - y) * (1 + 2 / R)]), (X, Y) => (gone * 1.1 > at(X, Y) ? 0 : "ink"));
+      P.forEach(([a, b], j) => { // one flat face to each side, and one on top
+        const [c, d] = P[(j + 1) % n], [mx, my] = [x + cos(turn) * R * 0.12 - R * 0.1, y - R * 0.16], g = atan2((b + d) / 2 - my, (a + c) / 2 - mx), lit = 0.5 - cos(g - 0.9) * 0.46;
+        shape(buf, [[mx, my], [a, b], [c, d]], (X, Y) => { if (gone * 1.1 > at(X, Y)) return 0; const v = lit + (at(X, Y) - 0.5) * 0.14 + (r(X * 3 + j, Y) > 0.93 ? -0.2 : 0); return v > 0.8 ? K[0] : v > 0.55 ? K[1] : v > 0.28 ? K[2] : K[3]; });
+      });
+    }
+    if (t > 0.17 && t < 0.8) bits(buf, { x: e.x, y: e.y + 26 * k, seed: e.seed }, part(t, 0.17, 0.8), k, [K[1], K[2], "paper2"], 16, 44);
+  },
+  // In one side and out the other.
+  pierce(buf, e, t, k, K) {
+    const go = part(t, 0.04, 0.26), out = part(t, 0.34, 0.72);
+    if (out < 1) cut(buf, e.x + 40 * k, e.y - 50 * k, 70 * k, 1.05, 3.3, 19 * k, K, go, out);
+    if (e.big || e.twice) { const g2 = part(t, 0.18, 0.4), o2 = part(t, 0.5, 0.86); if (g2 && o2 < 1) cut(buf, e.x - 40 * k, e.y - 50 * k, 70 * k, 2.09, -0.16, 19 * k, K, g2, o2); }
+    const f = part(t, 0.16, 0.5); if (f && f < 1) for (let i = 0; i < 7; i += 1) { const a = 0.3 + (i / 7) * TAU, d0 = (6 + f * 26) * k, d1 = d0 + (1 - f) * 20 * k; buf.line(round(e.x + cos(a) * d0), round(e.y + sin(a) * d0), round(e.x + cos(a) * d1), round(e.y + sin(a) * d1), i % 2 ? "bone4" : K[0], 1); }
+  },
+  // Three long nails, out of a hole that wasn't there.
+  dark(buf, e, t, k, K) {
+    const open = sin(part(t, 0, 0.86) * Math.PI) ** 0.6, R = 40 * k * open;
+    if (R > 2) for (let y = max(0, round(e.y - R)); y <= min(buf.h - 1, e.y + R); y += 1) for (let x = max(0, round(e.x - R)); x <= min(buf.w - 1, e.x + R); x += 1) {
+      const d = hypot(x - e.x, (y - e.y) * 1.05) / R; if (d > 1) continue;
+      const arm = sin(atan2(y - e.y, x - e.x) * 3 + d * 7 - t * 19 + e.seed) * 0.5 + 0.5, q = (1 - d) * 1.35 + arm * 0.62 - 0.32, b = at(x, y);
+      if (q > 0.78 + b * 0.3) buf.set(x, y, "ink"); else if (q > 0.52 + b * 0.3) buf.set(x, y, K[3]); else if (q > 0.3 + b * 0.34) buf.set(x, y, arm > 0.8 ? K[1] : K[2]);
+    }
+    for (let i = 0; i < 3; i += 1) { const go = part(t, 0.16 + i * 0.05, 0.36 + i * 0.05), out = part(t, 0.5 + i * 0.04, 0.8 + i * 0.04); if (go && out < 1) cut(buf, e.x + (32 + i * 16) * k, e.y - (62 - i * 6) * k, 74 * k, 1.2, 3.25, 11 * k, ["purple4", "purple3", "purple2"], go, out); }
+    for (let i = 0; i < 14; i += 1) { const u = (t * 1.7 + r(i, 2)) % 1, a = r(i, 3) * TAU + u * 2.6, d = (1 - u) * 56 * k; if (t < 0.66) buf.rect(round(e.x + cos(a) * d), round(e.y + sin(a) * d), u < 0.5 ? 2 : 1, u < 0.5 ? 2 : 1, i % 2 ? K[0] : K[1]); } // everything near goes in
+  },
+  // Up through the ground, round, and then they flower.
+  growth(buf, e, t, k, K) {
+    const foot = e.y + 34 * k, G = [[-26, 1, 58, 4.2], [25, -1, 66, 4.4], [-9, -1, 84, 5], [12, 1, 74, 4.6]];
+    G.forEach(([dx, way, tall, fat], i) => {
+      const up = 1 - (1 - part(t, i * 0.035, 0.32 + i * 0.035)) ** 2, back = part(t, 0.74 + i * 0.02, 1), len = tall * k * up * (1 - back ** 2), n = floor(len); let tip = null;
+      const pt = (j) => { const v = j / (tall * k); return [e.x + dx * k + sin(v * 4.6 + i) * 15 * way * k + dx * -0.25 * v * k, foot - j * 0.96]; };
+      for (const edge of [1, 0]) for (let j = 0; j <= n; j += 1) {
+        const [x, y] = pt(j), z = max(0.8, fat * k * (1 - (j / (tall * k + 1)) ** 1.6) * min(1, (n - j + 3) / 9)), a = round(x - z - edge), b = round(x + z + edge);
+        for (let X = a; X <= b; X += 1) buf.set(X, round(y), edge ? "ink" : (X - x) / z < -0.25 + (at(X, round(y)) - 0.5) * 0.5 ? K[0] : (X - x) / z < 0.4 ? K[1] : K[2]);
+        if (j === n) tip = [x, y];
+      }
+      for (let j = floor(11 * k); j < n - 4; j += floor(12 * k)) { // leaves, one side and then the other
+        const [x, y] = pt(j), s = (floor(j / floor(12 * k)) + i) % 2 ? 1 : -1, z = min(1, (n - j) / 14) * 8.5 * k;
+        for (let q = 0; q < z; q += 1) { const h = sin((q / z) * Math.PI) * 3 * k; for (let w = -h; w <= h; w += 1) buf.set(round(x + s * (fat * k * 0.7 + q)), round(y - q * 0.5 + w), abs(w) > h - 1 ? K[3] : w < 0 ? K[0] : K[1]); }
+      }
+      const f = part(t, 0.3 + i * 0.05, 0.46 + i * 0.05) * (1 - back); // and a flower
+      if (tip && f) { const z = 6.5 * k * f, C = i % 2 ? ["bone4", "ember4", "ember3"] : ["bone4", "red3", "red2"]; for (let p = 0; p < 5; p += 1) { const a = (p / 5) * TAU + t * 2; const [X, Y] = [tip[0] + cos(a) * z * 0.8, tip[1] + sin(a) * z * 0.8]; for (let yy = -z * 0.62; yy <= z * 0.62; yy += 1) for (let xx = -z * 0.62; xx <= z * 0.62; xx += 1) if (hypot(xx, yy) < z * 0.6) buf.set(round(X + xx), round(Y + yy), yy + xx < -z * 0.25 ? C[0] : hypot(xx, yy) > z * 0.6 - 1 ? C[2] : C[1]); } buf.oval(round(tip[0]), round(tip[1]), z * 0.36, z * 0.36, "gold3"); }
+    });
+    if (t > 0.34) for (let i = 0; i < 16; i += 1) { const u = part(t, 0.34 + r(i, 1) * 0.2, 1); if (u > 0 && u < 0.95) buf.rect(round(e.x + (r(i, e.seed) - 0.5) * 78 * k + sin(u * 8 + i) * 5), round(e.y + (30 - u * 70 * (0.5 + r(i, 4) * 0.5)) * k), u < 0.6 ? 2 : 1, u < 0.6 ? 2 : 1, i % 3 ? K[0] : "gold4"); }
+  },
+};
