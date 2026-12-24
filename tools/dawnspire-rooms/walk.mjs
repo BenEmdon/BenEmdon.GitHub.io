@@ -26,6 +26,7 @@ const fake = () => new Proxy(function f() {}, {
 });
 const shelf = new Map();
 Object.assign(globalThis, {
+  Image: class { set src(v) { this.at = v; } decode() { return Promise.resolve(); } }, // the story's pictures are fetched early
   document: fake(), localStorage: { getItem: (k) => shelf.get(k) ?? null, setItem: (k, v) => shelf.set(k, v), removeItem: (k) => shelf.delete(k) },
   window: Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener: noop }), location: { search: "", origin: "", pathname: "/" }, addEventListener: noop }),
 });
