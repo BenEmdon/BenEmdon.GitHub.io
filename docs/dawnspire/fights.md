@@ -1,56 +1,88 @@
 # The Long Road to Dawnspire: fights and cards
-How fights, cards, monsters and win rates work. Try a fight alone at `fight-test.html`. Where this and the code differ, the code is right.
+How fights, cards, monsters and win rates work. Rewritten Dec 23 for the second playthrough. Try a fight alone at `fight-test.html`. Where this and the code differ, the code is right.
 
 ## How a fight feels
-1. **Meet:** from behind you get 1 more energy and 2 more cards. Spotted is normal. Ambushed is 1 less energy and 1 less card.
-2. **Read:** every monster has one trick and shows it on turn one. You see its next move, and what's coming at you in total.
-3. **Build, then pop:** 3 to 4 turns for monsters, 6 to 8 for bosses.
+1. **Meet:** from behind you get 1 more energy and 2 more cards. Seen or jumped, 1 less energy and 1 less card.
+2. **Read:** every creature has three or four moves in a fixed order, and shows the next one.
+3. **Build, then pop:** 2 to 3 turns for creatures, 4 to 6 for bosses.
 4. **Lose fair:** nothing hidden except your draw. The end screen says what got you.
 
-You can run from anybody but a boss. Everybody gets one swing, and there's no prize.
+You can run from anybody but a boss. Everybody gets one swing, and there's no prize. Past turn 16 everybody tires.
 
-## Easy and Normal
-Same strength on both. Easy has less going on.
-
-| | Easy | Normal |
-|---|---|---|
-| Monsters in a room | One or two | Up to three, but no threes before the fourth stop |
-| Tricks | Gentler | Full |
-| Rest | Heal 40% after a stop, 12 at a quiet place | 25% and 6 |
-| Curses | None from monsters | Yes |
-| Hiding monsters | None | One room in four |
-| First time you fall | Somebody catches you, no price | A bargain: 15 HP and two curses |
-| Ultimates | Two thirds size | Full size |
+**One difficulty.** Story mode is for looking around: they have half the HP, and if you fall it says Game over, you get up, and say "Never mind!"
 
 ## Win rates
-Whole runs, start to roof, by made-up players, walked on the real map with real fights. 150 runs behind each number, so give or take 4..
+Whole runs by made-up players on the game's own rules. Normal difficulty, Dec 23. Share of runs past each boss:
 
-| Player | Normal, first run | Normal, everything found | Easy, first run | Easy, everything found |
+| Player | 1 | 2 | 3 | 4 | 5 | Wins |
+|---|---|---|---|---|---|---|
+| Knows the game, sneaks up 4 times in 10 | 93% | 77% | 56% | 35% | 23% | **19%** |
+| Plays sensibly on the real map, never sneaks | 93% | 60% | 30% | 18% | 10% | **10%** |
+
+- **On the starting deck alone,** with no card picked up, a sensible player gets past the first boss 7 times in 10. Weakest are the wriggling and humming bags, at 4 or 5 in 10.
+- **Every run can be won:** all 100 roads tried, most by the second go, the worst by the thirteenth.
+- **By deck,** wins run from 13% (Somebody else's) to about 28% (wriggling).
+- **A full run** is about 17 fights, 7 minutes of walking, 25 cards and 6 keepsakes.
+- **They aren't people.** The real numbers come from friends playing.
+- **Changing a card or a creature?** `node tools/dawnspire-sim/run.mjs knowing normal 200`, then `stretch.mjs sensible normal 10` for the real map, then `winnable.mjs 25`.
+
+## Starting decks
+Three hang on the wall, dealt by the seed. Yours brings its own family of cards: nearly half of what you're offered on the road is from it, and most of the rest from two other families the road has picked.
+
+| Deck | Finds more | Plan | Catch | HP |
 |---|---|---|---|---|
-| **Learning:** sensible, but one card in three is a mistake | 18% | 11% | 85% | 77% |
-| **Sensible:** always plays the best single card | 25% | 21% | 91% | 85% |
+| The candle bag | Embers | Set things alight, pile it on, then stand back | Hardly any block | 80 |
+| The tin bag | Iron | Big block, and a shield you can hit people with | Loud Shoes in the deck | 84 |
+| The wriggling bag | Company | Friends stand in front and do the hitting | No stamina | 56 |
+| The humming bag | Storm | Lots of little cards, all at once | Every hit is a small one | 56 |
+| The trapper's bag | Snares | Set traps, look innocent | Weak if they never swing | 64 |
+| The bag of nettles | Briar | Grow thorns, and let them hit you | They do have to | 78 |
+| The cold bag | Frost | Chill them slow and soft, then shatter them | Takes a turn to get going | 82 |
+| Somebody else's bag | Bad ideas | Strong and dark | Heavy Heart in the deck | 104 |
+| The kitchen drawer | Sharp things | Sharp things, sharpened, one after another | Nothing to hide behind | 74 |
+| No bag at all | Anything | Five cards, 40 coins, 1 more energy every turn | Only while the deck stays small | 70 |
 
-- **Between the two is about 1 in 5** on Normal and a bit over 8 in 10 on Easy, after passive items got rarer.
-- **Passive items:** about 3 from bosses in a run. The rest you work for: hard fights, dear shops, events with a price.
-- **Getting past each stop on Normal:** 98%, 84%, 66%, 29%, 22%. The fourth stop is where most runs end.
-- **A run** is about 17 fights and ends with about 22 cards.
-- **One new thing at a time:** ordinary monsters can't curse you before the second area, and early prizes bring one new word at most.
-- **Bosses:** the Undertow and the Captain end about as many runs as each other now. Meet a boss with under 40% of your HP and you catch your breath first, up to 40%.
-- **What they play badly:** neither sneaks or finds a secret, and neither plans two turns ahead. They aren't people, so the real numbers come from friends playing.
-- **Changing a card or a monster?** Run `stretch.mjs` again, with `LEVEL=1` and `LEVEL=20`.
+## Cards
+158 of them. Power rises with distance:
 
-## Every run can be won
-- **Tested:** the strong player beat all of 160 roads on Normal within 60 tries, half at level 1 and half with everything found. Most took one or two. Of the last few, some fell when it kept trying and some didn't.
-- **Matched:** a seed deals its monsters first, then the cards you'll be offered. Something in season hurts everybody you'll meet.
-- **No fight goes on for ever:** past turn 16 everybody tires a bit more each turn, them twice as fast as you.
-- **Main road only:** none of this counts on a secret, a shop or a side way.
+| Stop | Uncommon | Rare | Already better | Legendary |
+|---|---|---|---|---|
+| 1 | 14% | none | none | none |
+| 2 | 26% | 2% | 5% | none |
+| 3 | 36% | 6% | 12% | under 1% |
+| 4 | 42% | 12% | 22% | 1% |
+| 5 | 46% | 18% | 30% | 1% |
+
+- **Bosses leave** an uncommon or better, then a cornerstone, then a card and a keepsake each.
+- **Things add up.** Cards make each other bigger by adding. Anything that doubles is rare.
+- **Search:** some cards let you take one from the draw or discard pile. The same ones show once, with how many.
+- **Nothing takes a card away as a prize.** Only people, fires and shops do that, and shops charge 20 more each time.
+
+| Family | Cornerstone | What it does |
+|---|---|---|
+| Embers | The Long Burn | Burn goes up each turn, not down |
+| Iron | The Keep | End your turn, everybody takes your block |
+| Company | Everybody In | Five spaces, and whoever joins attacks straight away |
+| Storm | The Old Storm | Every second card makes all your hits 1 bigger, all fight |
+| Frost | Dead of Winter | At 10 chill it freezes solid, and the next hit does triple |
+| Briar | The Rose Queen | Your thorns hit all of them, every time |
+| Snares | The Perfect Plan | The first trap to go off each turn sets itself again |
+| Sharp things | Grandmother's Sword | Each kill adds 3 damage, for good |
+| Bad ideas | Bad Company | Each Status card you carry adds 3 to every hit |
+
+## Status cards
+They sit in your deck between fights, from marked hits, an ultimate at full size, or your own greed.
+- **Play it and it's gone for good:** Bruise, Cold Feet, Butterfingers, Loud Shoes, and Bad Penny for 15 coins.
+- **Gone by themselves:** Torn Page (throw it back for 12) and Toad (it was your card a minute ago).
+- **The worst three stay:** Heavy Heart, Second Thoughts, Jinx. Playing one only puts it away for this fight.
+- **Somebody holy,** about once in three runs, clears the lot and fills your HP.
 
 ## Types: seven, and no chart
-Every creature has its own weak spots, one or two, and shrugs off one thing at most (a boss, two). Three results only: double, normal, half. A mixed bag does well.
+Every creature has its own weak spots, found by hitting it, and shrugs off one type (a boss, two). Double, normal or half.
 
 | Type | What it does |
 |---|---|
-| **Crush** (Bludgeoning) | Breaks shields |
+| **Crush** | Breaks shields |
 | **Pierce** | Goes past shields and block |
 | **Fire** | Burns |
 | **Ice** | Chills, so they hit softer |
@@ -58,151 +90,50 @@ Every creature has its own weak spots, one or two, and shrugs off one thing at m
 | **Dark** | Strong, and costs you a little HP |
 | **Growth** | Starts small, grows each turn |
 
-- **Found by hitting.** A weak spot is a "?" until you hit it with the right thing. Then there's a burst, and it's remembered for every run after, in that browser. It only changes what's shown, never how a road plays.
-- **The torch** is in the blue cave at stop 2. Raising it makes every hit on a Dark creature count double that turn, and it's ready again after three.
-
-| Creature | Double | Half |
-|---|---|---|
-| The Vulture | Pierce, Fire | Crush |
-| Dune Ogre | Pierce, Dark | Crush |
-| Teapot Crab | Crush, Lightning | Pierce |
-| Sand Golem | Crush, Growth | Fire |
-| Jelly | Pierce, Lightning | Crush |
-| Cave Wolf | Fire, Pierce | Dark |
-| Deadwood | Fire, Dark | Growth |
-| Toadstool | Ice, Crush | Growth |
-| Wood Wolf | Growth, Pierce | Dark |
-| Halberdier | Lightning, Crush | Pierce |
-| Storm Crow | Pierce, Ice | Lightning |
-| Torchbearer | Ice, Dark | Fire |
-| Paperwork | Fire, Pierce | Crush |
-| Snuffer | Lightning, Crush | Fire |
-| Boiler Golem | Ice, Lightning | Fire |
-| Rattlebones | Crush | Pierce |
-| Echo | Growth, Ice | Crush |
-| Long Shadow | Fire, Lightning | Dark |
-| Night Watch | Crush, Dark | Pierce |
-| Lamp Moths | Dark, Ice | Fire |
-| The Landlord (boss) | Crush, Lightning | Pierce, Ice |
-| The Tangle (boss) | Fire, Pierce | Growth, Crush |
-| The Captain (boss) | Ice, Dark | Pierce, Crush |
-| The Undertow (boss) | Lightning, Growth | Ice, Fire |
-| Lord Umber (boss) | Lightning, Growth | Fire, Dark |
-| The Pond Man (boss) | Growth | nothing |
-| Leftover | Fire, Lightning | Dark |
-
-## Levels: what one run leaves for the next
-- **A bar fills after every run**, won or lost: how far you got, fights, big ones, things found. Winning is worth the most.
-- **20 levels.** One a run or so for the first few, then slower. Someone who plays 26 times is at about 17.
-- **A level brings** two or three cards, a keepsake, and whatever World lets in at that level: creatures, places, people, weather. Never strength.
-- **Level 1 has** 60 cards, 21 keepsakes and 4 cornerstones, this morning's favourites among them.
-- **Seed codes** carry the level and difficulty (`marble-n4`), so a friend gets the same road whatever they've found.
-- **Start again** is a small button where you pick who's getting up. It asks twice.
-- The lists are in `levels.js`, the road's half in `later.js`.
-
-## Cards
-Common 6 in 10, uncommon 3 in 10, rare 1 in 10 and more by the tower. **Cornerstones:** the first boss always offers some, one for your deck. **Legendaries:** 1 card in 100. Better cards take longer to turn over, and the room goes dark for the best two.
-
-Commons and uncommons go up twice with bigger numbers. Rares and cornerstones go up once, and it changes what they do.
-
-| Deck | Cornerstone | What it does |
-|---|---|---|
-| Fire | The Long Burn | Burn goes up each turn, not down |
-| Wall | The Keep | End your turn, everybody takes your block |
-| Friends | Everybody In | Five spaces, and whoever joins attacks straight away |
-| Storm | The Old Storm | Every second card makes all your hits 1 bigger, all fight |
-| Cold | Dead of Winter | At 10 chill it freezes solid, and the next hit does triple |
-| Thorns | The Rose Queen | Your thorns hit all of them, every time |
-| Traps | The Perfect Plan | The first trap to go off each turn sets itself again |
-| Sword | Grandmother's Sword | Each kill adds 3 damage, for good |
-| Bad luck | Bad Company | Each curse you carry adds 3 to every hit |
-
-At most two traps go off for one attack. All of them at once won every fight.
-
-**Legendaries:** Second Breakfast (another turn), The Moon on a Stick, Royal Echo (every card twice), Golden Goose (damage equal to your coins), The Last Cheese Roll (full HP, once a run).
-
-## Bags
-Three hang on the wall at home, dealt by the seed, and two are always bags you can lean on. There are seven in all, each a head start with a price: candle (Fire, hardly any block), tin (Wall, Loud Shoes), wriggling (Friends, 56 HP), humming (Storm, tiny hits), trapper's (Traps, weak if they never swing), somebody else's (120 coins, a rare and Heavy Heart), none (5 cards and 1 more energy).
-
-## Clothes
-Head, back, hands, feet, one piece each. A new one replaces the old one, and the screen says which before you take it. They show on the hero.
-
-| | Piece | What it does | For |
-|---|---|---|---|
-| Head | Paper Crown | Summons attack twice, your own hits do 2 less | Friends |
-| Head | Magician's Hat | Every third Spell happens twice | Fire, Storm, Cold |
-| Head | Black Veil | Curses cost nothing and draw a card | Bad luck |
-| Back | Heavy Cloak | Block stays between turns, draw 1 fewer | Wall |
-| Back | Bramble Cape | Thorns double while you've no block | Thorns |
-| Back | Moth Cape | 2 more cards on turn one, seen from 1 tile further | Anything quick |
-| Hands | Trapper's Gloves | Traps go off twice, Charms are free | Traps |
-| Hands | Odd Gloves | Your first Strike each turn is free | Sword |
-| Feet | Felt Slippers | Seen from 1 tile less | Sneaking |
-
-## Curses
-From marked hits, an ultimate at full size, the bargain, or your own greed. Pay to lose one, or shake it off:
-
-| Curse | While you've got it | Gone for good if you |
-|---|---|---|
-| Cold Feet | 3 less block | win without playing a Guard |
-| Heavy Heart | 3 HP a turn in hand | heal 15 in one fight |
-| Butterfingers | You drop a card | empty your hand three times in a fight |
-| Second Thoughts | 1 less energy | end three turns with energy left |
-| Loud Shoes | Seen from 1 tile further | sneak past three monsters |
-| Bad Penny | 10 coins a fight | spend down to nothing |
-| Jinx | Hits do a third less | land three double hits holding it |
-
-## Monsters
-No humans. Staff go home when they lose. Each seed gives every stop three kinds from its pool, so the same area has different company next time.
-
-| Trick | Who | Beat it by |
-|---|---|---|
-| Hits harder per friend standing | Dune Ogre, Torchbearer | Dropping one fast |
-| Shield eats the first hit each turn | Teapot Crab, Halberdier, Night Watch | A small hit first |
-| Asleep, then hits like a cart | Sand Golem, Boiler Golem | Setting up while it sleeps |
-| Swallows 1 energy each turn it isn't hurt | Wolves, Snuffer, Long Shadow | Hurting it every turn. You get it all back |
-| Splits at half HP | Jelly | One huge hit, or hits on everybody |
-| Grows 2 stronger every turn | Deadwood, Toadstool | Fire, and hurrying |
-| In the air every other turn | Vulture, Storm Crow, Paperwork, Lamp Moths | Lightning, or waiting |
-| Gets up once | Rattlebones, the skeleton, at the first stop of every run | Crush |
-| Plays your last card back at you | Echo | Ending on something small |
-
-| Stop | Who can turn up |
-|---|---|
-| Desert | Vulture, Dune Ogre, Sand Golem, Storm Crow |
-| Seaside | Teapot Crab, Jelly, Storm Crow, Cave Wolf (sea caves, once you have the torch) |
-| Forest | Deadwood, Toadstool, Wood Wolf, Storm Crow |
-| Big field | Halberdier, Torchbearer, Storm Crow, Deadwood, Toadstool, Wood Wolf |
-| Halls | Halberdier, Torchbearer, Paperwork, Snuffer, Echo |
-| Cellars | Snuffer, Boiler Golem, Echo, Jelly, Teapot Crab, Toadstool, Cave Wolf |
-| Dawnspire | Long Shadow, Night Watch, Lamp Moths |
-
-Two of a kind can stand together, never three. Cut for now: the Deep Jelly (a plain Jelly does its job) and a fight with the mossy giant.
+## Weather
+It counts for both sides, and nothing resists it. Rain: Lightning does double. Sun: Fire. Snow: Ice. Wind: burn jumps to whoever's beside it. Fog has no rule in a fight, it's how far they see on the map. Three rare cards bring weather of their own.
 
 ## Bosses
-Each winds up where you can see it. Full size the ultimate hurts and curses you. Answered, it's half and no curse.
+| Boss | The one idea | What you do about it |
+|---|---|---|
+| **The Landlord** | Takes your cards as a deposit | Hurt him and he pays out, or pay him off |
+| **The Undertow** | Water covers more of your hand each turn | Weak spots push it back |
+| **The Tangle** | Ties your cards up | Fire or a big hit cuts them loose |
+| **The Pond Man** | Sends back a ripple for every card you play | A few big cards, or a wall |
+| **The Asker** | Asks for one thing a turn | Do it and she's open for double |
+| **The Two Kings** | One gets up while the other stands | Take them down together |
+| **The Straw King** | Copies your last card | End on something harmless |
+| **The Mill** | One more swing every turn | Enough damage in one turn jams it |
+| **Lord Umber** | Puts the lights out and eats your energy | The torch |
+| **The First Warden** | Shows its whole round, and speeds up | Break off the move you like least |
+| **Gloam** | Turns your cards into toads | Pay 1 to get one back |
+| **The Demon Princess** | Three stages: wings, horns, torn loose | Break the wall, hurry, then hit it and not her |
 
-| Boss | How it fights | Ultimate | Your answer |
-|---|---|---|---|
-| **The Landlord** | Takes a card as a deposit, goes indoors | Rent Day | Damage, or pay him 60 coins |
-| **The Tangle** | Ties up a card a turn | The Whole Wood | Cut its four roots. Each takes off a quarter |
-| **The Captain** | Shrugs off the type you hit him with last. Calls a guard, once | Thirty Years of Service | Block it. He tells you the number |
-| **The Undertow** | Water covers cards in your hand | High Tide | Double hits push it back |
-| **Lord Umber** | Eats your light, then his coat opens: one side pale, one black, and you see which is next. Pale takes double, black takes half | Lights Out | Damage |
+The Captain, the Bookwyrm and the Cellar Mother work too, but Lord Umber always has the castle, so they've no place on the road for now. A boss or creature isn't dealt until it's drawn. New creatures are listed in `foes.js`.
 
-## The roof: the Pond Man
-Five turns. The great lamp's lit behind you, so anything can hit a shadow, even your fists.
-- **He isn't fighting you.** He's a hill, he's lost, and he's walking to the light. His swings are big and slow, and shadows come off him every turn.
-- **Leave him be** and stay standing for five turns, and he lies down: the quiet ending.
-- **Hit him** down to nothing and he goes away: the other ending. You only hit him if you point at him yourself.
-- **Every town you lit helps once.** Each turn one can hold the roof (20 block) or throw everything (45 damage).
+## Clothes
+Head, back, hands, feet, one piece each. A new one replaces the old one, and the screen says which before you take it.
 
-| A sensible player on Normal who gets there | No towns | Two | Three |
-|---|---|---|---|
-| Still standing after five turns | 76% | 80% | 88% |
+| | Piece | What it does |
+|---|---|---|
+| Head | Paper Crown | Summons attack twice, your own hits do 2 less |
+| Head | Magician's Hat | Every third Spell happens twice |
+| Head | Black Veil | Status cards cost nothing and draw a card |
+| Back | Heavy Cloak | Block stays between turns, draw 1 fewer |
+| Back | Bramble Cape | Thorns double while you've no block |
+| Back | Moth Cape | 2 more cards on turn one, seen from 1 tile further |
+| Hands | Trapper's Gloves | Traps go off twice, Charms are free |
+| Hands | Odd Gloves | Your first Strike each turn is free |
+| Feet | Felt Slippers | Seen from 1 tile less |
+
+## Levels: what one run leaves for the next
+A bar fills after every run, won or lost. 20 levels, each with two or three cards, a keepsake, and whatever the road lets in. Never strength. Seed codes carry the level, so a friend gets the same road.
+
+## Light, smoke and frost
+All in dots, the map's way: `dots.js`. Nothing's half see-through.
 
 ## What only a person can tell us
 - Is a good card a thrill, or only a bigger number?
-- Is losing to the Captain fair, or annoying?
-- Does anybody notice the Pond Man isn't fighting?
-- Do the sounds sound right? Nobody has listened yet.
+- Can you learn a creature's pattern in one run?
+- Which deck feels like nothing special?
+- Do the sounds sound right?

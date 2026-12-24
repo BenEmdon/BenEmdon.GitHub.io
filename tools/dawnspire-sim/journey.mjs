@@ -187,7 +187,8 @@ export function journey(word, { mode = "normal", bot = "knowing", bag = null, sa
       if (run.coins > PRICE.card + 10) { run.coins -= PRICE.card + 10; offer(`shop${stop}`, 4, 0.12); }
     }
   }
-  if (R.isLastBoss) { run.step = 6; heal(run.max); if (!fight(["becalyn"], "seen", "becalyn")) return done(false, "becalyn"); return done(true); }
+  // The way home: HP full again, two or three people, and then the last one.
+  if (F.NEW_ROAD.on) { const end = F.lastOne(); run.step = 6; heal(run.max); if (!fight([end], "seen", "the last one", { last: true })) return done(false, `the last one, ${end}`); return done(true); }
   // The lamp room: a cheese roll, and then the roof.
   heal(run.max); // she's kept one for you
   const h0 = run.hp;

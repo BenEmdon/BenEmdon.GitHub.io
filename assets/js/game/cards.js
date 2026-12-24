@@ -77,10 +77,10 @@ export const ALLIES = {
   flame: { name: "Hearth Spirit", sort: "Spirit", hp: 4, atk: 2, type: "fire", feeds: 2 },
   snowman: { name: "Rimeling", sort: "Spirit", hp: 14, atk: 3, type: "ice", chill: 1 },
   cloud: { name: "Cloud Whelp", sort: "Dragon", hp: 6, atk: 5, type: "lightning", all: true },
-  squire: { name: "Hollow Squire", sort: "Armour", hp: 10, atk: 5, type: "pierce", guard: 3 },
-  bear: { name: "Grandfather Moss", sort: "Elder", hp: 16, atk: 6, type: "growth", grows: [2, 4] },
-  gnome: { name: "Cairnling", sort: "Golem", hp: 10, atk: 3, type: "crush", guard: 2 },
-  gargoyle: { name: "Tower Gargoyle", sort: "Golem", hp: 22, atk: 7, type: "crush" },
+  squire: { name: "Hollow Squire", sort: "Armour", hp: 9, atk: 4, type: "pierce", guard: 2 },
+  bear: { name: "Grandfather Moss", sort: "Elder", hp: 14, atk: 5, type: "growth", grows: [2, 4] },
+  gnome: { name: "Cairnling", sort: "Golem", hp: 8, atk: 3, type: "crush", guard: 1 },
+  gargoyle: { name: "Tower Gargoyle", sort: "Golem", hp: 18, atk: 6, type: "crush" },
   firefly: { name: "Dawn Sprite", sort: "Spirit", hp: 3, atk: 3, type: "lightning" },
   bat: { name: "Duskwing", sort: "Beast", hp: 6, atk: 4, type: "dark", drink: 2 },
 };
@@ -125,7 +125,7 @@ export const CARDS = {
   quick: { name: "Quick Bolt", type: "lightning", kind: "spell", cost: 0, rare: 2, icon: "quick", ops: [hit([3, 5]), give("draw", 1)] },
   clap: { name: "Thunderclap", type: "lightning", kind: "spell", cost: 1, rare: 2, icon: "clap", ops: [hit([4, 5], { times: (f) => Math.max(1, f.me.played), timesText: "once for every card played this turn" })] },
   vane: { name: "Weathervane", type: "lightning", kind: "artifact", cost: 1, rare: 2, icon: "vane", ops: [{ do: "place", n: [8, 11], text: (n) => `Every third card in a turn deals ${n} Lightning damage to somebody.` }] },
-  jar: { name: "Storm in a Jar", type: "lightning", kind: "potion", cost: 0, rare: 3, icon: "jar", once: true, ops: [give("energy", [2, 3]), give("draw", 1)] },
+  jar: { name: "Storm in a Jar", type: "lightning", kind: "potion", cost: 0, rare: 3, icon: "jar", once: true, ops: [give("energy", [2, 3])] },
 
   // blades and iron
   sword: { name: "Borrowed Sword", type: "pierce", kind: "strike", cost: 1, rare: 1, icon: "sword", ops: [hit([8, 11])] },
@@ -157,7 +157,7 @@ export const CARDS = {
   squire: { name: "Hollow Squire", type: "pierce", kind: "summon", cost: 2, rare: 2, icon: "ally:squire", once: true, ops: [give("ally", "squire")] },
   bear: { name: "Grandfather Moss", type: "growth", kind: "summon", cost: 3, rare: 3, icon: "ally:bear", once: true, ops: [give("ally", "bear")] },
   whistle: { name: "Whistle", kind: "spell", cost: [1, 0], rare: 2, icon: "whistle", ops: [{ do: "fx", text: () => "All your summons attack right now.", go: (f) => f.alliesStrike() }, give("draw", 1)] },
-  banner: { name: "Banner", kind: "artifact", cost: 1, rare: 2, icon: "banner", ops: [{ do: "place", n: [2, 4], text: (n) => `Your summons do ${n} more damage.` }] },
+  banner: { name: "Banner", kind: "artifact", cost: 1, rare: 2, icon: "banner", ops: [{ do: "place", n: [1, 2], text: (n) => `Your summons do ${n} more damage.` }] },
 
   // everything else
   breath: { name: "Deep Breath", kind: "spell", cost: 1, rare: 1, icon: "breath", ops: [give("draw", [3, 4])] },
@@ -223,7 +223,7 @@ export const CARDS = {
   flashover: { name: "Flashover", type: "fire", kind: "spell", cost: [2, 1], rare: 2, icon: "flashover", ops: [hit((f, c, t) => (t ? t.burn || 0 : 0), { all: true, nText: "as much Fire damage as it has burn, to every enemy" })] },
 
   heatwave: { name: "Heatwave", type: "fire", kind: "spell", cost: 1, rare: 3, icon: "heatwave", once: true, ops: [{ do: "fx", text: () => "The sun comes out, indoors too. Until the fight's over, Fire does double and nothing shrugs it off.", go: (f) => f.turnWeather("sun") }, give("burn", [2, 4], { all: true })] },
-  raindance: { name: "Rain Dance", type: "lightning", kind: "spell", cost: 1, rare: 3, icon: "raindance", once: true, ops: [{ do: "fx", text: () => "It rains, indoors too. Until the fight's over, Lightning does double and nothing shrugs it off.", go: (f) => f.turnWeather("rain") }, give("draw", [1, 2])] },
+  raindance: { name: "Rain Dance", type: "lightning", kind: "spell", cost: 2, rare: 3, icon: "raindance", once: true, ops: [{ do: "fx", text: () => "It rains, indoors too. Until the fight's over, Lightning does double and nothing shrugs it off.", go: (f) => f.turnWeather("rain") }, give("draw", [1, 2])] },
   firstsnow: { name: "First Snow", type: "ice", kind: "spell", cost: 1, rare: 3, icon: "firstsnow", once: true, ops: [{ do: "fx", text: () => "It snows, indoors too. Until the fight's over, Ice does double and nothing shrugs it off.", go: (f) => f.turnWeather("snow") }, give("chill", [1, 3], { all: true })] },
 
   // iron: block that counts for something
@@ -232,16 +232,16 @@ export const CARDS = {
 
   // company: more of them, and better
   treat: { name: "Bit of Cheese", kind: "charm", cost: 0, rare: 1, icon: "cheese", ops: [{ do: "charm", n: [2, 3], text: (n) => `Your front summon does ${n} more damage.`, go: (f, a, n) => { a.def.atk += n; } }, give("draw", 1)] },
-  cheer: { name: "Three Cheers", kind: "spell", cost: 1, rare: 2, icon: "cheer", ops: [{ do: "fx", text: (c) => `All your summons do ${c.up ? 3 : 2} more damage for the rest of the fight.`, go: (f, c) => { for (const a of f.allies) { a.def.atk += c.up ? 3 : 2; f.say("feed", { uid: a.uid, n: c.up ? 3 : 2 }); } } }] },
+  cheer: { name: "Three Cheers", kind: "spell", cost: 1, rare: 2, icon: "cheer", ops: [{ do: "fx", text: (c) => `All your summons do ${c.up ? 2 : 1} more damage for the rest of the fight.`, go: (f, c) => { for (const a of f.allies) { a.def.atk += c.up ? 2 : 1; f.say("feed", { uid: a.uid, n: c.up ? 2 : 1 }); } } }] },
   opendoor: { name: "Open Door", kind: "artifact", cost: [1, 0], rare: 2, icon: "opendoor", ops: [{ do: "place", n: 1, text: () => "Whenever a summon joins you, draw a card." }] },
-  stampede: { name: "Stampede", type: "crush", kind: "spell", cost: 2, rare: 2, icon: "stampede", ops: [hit((f, c) => (c.up ? 11 : 8) * (f ? f.allies.length : 0), { nText: (c) => `${c.up ? 11 : 8} Crush damage for every summon you have` })] },
+  stampede: { name: "Stampede", type: "crush", kind: "spell", cost: 2, rare: 2, icon: "stampede", ops: [hit((f, c) => (c.up ? 9 : 6) * (f ? f.allies.length : 0), { nText: (c) => `${c.up ? 9 : 6} Crush damage for every summon you have` })] },
   offyoupop: { name: "Off You Pop", kind: "guard", cost: 1, rare: 2, icon: "offyoupop", ops: [{ do: "fx", text: (c) => `Your front summon goes home. Gain as much block as it had HP${c.up ? ", and 4 more" : ""}, and have its card back.`, go: (f, c) => f.goHome(c.up ? 4 : 0) }] },
   rollcall: { name: "Roll Call", kind: "spell", cost: 0, rare: 1, icon: "rollcall", ops: [{ do: "seek", from: "pile", want: "summon", n: [0, 0], text: (c) => `Find a summon in your draw pile and take it.${c.up ? " Draw a card." : ""}` }, { do: "fx", text: () => "", go: (f, c) => { if (c.up) f.draw(1); } }] },
 
   // storm: lots of little ones
   patter: { name: "Pitter Patter", type: "lightning", kind: "spell", cost: 0, rare: 1, icon: "patter", ops: [hit([2, 4]), { do: "fx", text: () => "If it's your third card this turn or later, draw a card.", go: (f) => { if (f.me.played >= 3) f.draw(1); } }] },
   metronome: { name: "Metronome", type: "lightning", kind: "artifact", cost: [1, 0], rare: 2, icon: "metronome", ops: [{ do: "place", n: 1, text: () => "Every fourth card in a turn gives you 1 energy." }] },
-  downpour: { name: "Downpour", type: "lightning", kind: "spell", cost: 4, rare: 2, icon: "downpour", less: (f) => f.me.played, ops: [hit([13, 18], { all: true }), { do: "fx", text: () => "Costs 1 less for every card you've played this turn.", go: () => {} }] },
+  downpour: { name: "Downpour", type: "lightning", kind: "spell", cost: 4, rare: 2, icon: "downpour", less: (f) => f.me.played, ops: [hit([11, 15], { all: true }), { do: "fx", text: () => "Costs 1 less for every card you've played this turn.", go: () => {} }] },
 
   // snares
   tripwire: { name: "Tripwire", type: "pierce", kind: "trap", cost: 0, rare: 1, icon: "tripwire", ops: [{ do: "set", n: [5, 8], text: (n) => `The next enemy to attack takes ${n} Pierce damage, and you draw a card more next turn.` }] },
@@ -483,13 +483,13 @@ export function wordsOf(c) {
 // A run starts by taking one. Each plays its own way, and the road's cards lean its way too (see FAMILIES).
 export const BAGS = {
   candle: { name: "The candle bag", fam: "ember", icon: "match", plan: "Set things alight, pile it on, then stand back.", catch: "Hardly any block.", hp: 80, coins: 0, keeps: ["matchbox"], deck: ["shove", "shove", "duck", "duck", "duck", "duck", "match", "match", "coals", "cinders"] },
-  tin: { name: "The tin bag", fam: "iron", icon: "buckler", plan: "Big block, and a shield you can hit people with.", catch: "It clanks. Starts with Loud Shoes in the deck.", hp: 84, coins: 0, keeps: ["thimble"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "cobble", "buckler", "brace", "bash", "loud"] },
-  wriggling: { name: "The wriggling bag", fam: "friends", icon: "ally:hedgehog", plan: "Friends stand in front and do the hitting.", catch: "You've no stamina at all.", hp: 62, coins: 0, keeps: ["treats"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "cat", "hedgehog", "whistle", "treat"] },
-  humming: { name: "The humming bag", fam: "storm", icon: "static", plan: "Lots of little cards, all at once.", catch: "Every hit is a small one.", hp: 64, coins: 0, keeps: ["candle"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "quick", "quick", "spark", "patter"] },
+  tin: { name: "The tin bag", fam: "iron", icon: "buckler", plan: "Big block, and a shield you can hit people with.", catch: "It clanks. Starts with Loud Shoes in the deck.", hp: 84, coins: 0, keeps: ["thimble"], deck: ["shove", "shove", "duck", "duck", "cobble", "cobble", "cobble", "buckler", "brace", "bash", "loud"] },
+  wriggling: { name: "The wriggling bag", fam: "friends", icon: "ally:hedgehog", plan: "Friends stand in front and do the hitting.", catch: "You've no stamina at all.", hp: 56, coins: 0, keeps: ["treats"], deck: ["shove", "shove", "cobble", "cobble", "duck", "duck", "cat", "hedgehog", "treat", "treat"] },
+  humming: { name: "The humming bag", fam: "storm", icon: "static", plan: "Lots of little cards, all at once.", catch: "Every hit is a small one.", hp: 56, coins: 0, keeps: ["candle"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "quick", "quick", "spark", "patter"] },
   trapper: { name: "The trapper's bag", fam: "snares", icon: "jaws", plan: "Set traps, look innocent, let them walk in.", catch: "Weak if they never swing.", hp: 64, coins: 0, keeps: ["mapkit"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "bucket", "tripwire", "tripwire", "innocent"] },
-  briar: { name: "The bag of nettles", fam: "briar", icon: "whip", plan: "Grow thorns, and let them hit you.", catch: "They do have to hit you.", hp: 72, coins: 0, keeps: ["thistle"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "whip", "bramble", "nettles", "hug"] },
-  frost: { name: "The cold bag", fam: "frost", icon: "icicle", plan: "Chill them slow and soft, then shatter them.", catch: "Takes a turn to get going.", hp: 74, coins: 0, keeps: ["tray"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "duck", "icicle", "icicle", "hail", "shatter"] },
-  stolen: { name: "Somebody else's bag", fam: "shadow", icon: "bargain", plan: "Strong, dark, and a bit of a bad idea.", catch: "Starts with Heavy Heart in the deck.", hp: 96, coins: 0, keeps: ["veil"], deck: ["shove", "shove", "duck", "duck", "duck", "duck", "pinch", "pinch", "bat", "bargain", "oldgrudge", "heavyheart"] },
+  briar: { name: "The bag of nettles", fam: "briar", icon: "whip", plan: "Grow thorns, and let them hit you.", catch: "They do have to hit you.", hp: 78, coins: 0, keeps: ["thistle"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "whip", "bramble", "nettles", "hug"] },
+  frost: { name: "The cold bag", fam: "frost", icon: "icicle", plan: "Chill them slow and soft, then shatter them.", catch: "Takes a turn to get going.", hp: 82, coins: 0, keeps: ["tray"], deck: ["shove", "shove", "shove", "duck", "duck", "duck", "duck", "icicle", "icicle", "hail", "shatter"] },
+  stolen: { name: "Somebody else's bag", fam: "shadow", icon: "bargain", plan: "Strong, dark, and a bit of a bad idea.", catch: "Starts with Heavy Heart in the deck.", hp: 104, coins: 0, keeps: ["veil"], deck: ["shove", "shove", "duck", "duck", "duck", "duck", "pinch", "pinch", "bat", "bargain", "oldgrudge", "heavyheart"] },
   edge: { name: "The kitchen drawer", fam: "edge", icon: "sword", plan: "Sharp things, sharpened, one after another.", catch: "Nothing to hide behind.", hp: 74, coins: 0, keeps: ["oddgloves"], deck: ["shove", "shove", "duck", "duck", "duck", "duck", "sword", "parry", "daggers", "hone", "lastword"] },
   none: { name: "No bag at all", fam: null, icon: "acorn", plan: "Five cards in your pockets, 40 coins, and 1 more energy every turn.", catch: "It only works while your deck stays small.", hp: 70, coins: 40, keeps: ["pocket"], deck: ["shove", "shove", "duck", "duck", "acorn"] },
 };
@@ -542,7 +542,7 @@ export const KEEPS = {
   thistle: { name: "Thistle", tier: 1, icon: "thistle", text: "Start every fight with 3 thorns." },
   candle: { name: "Candle Stub", tier: 1, icon: "candle", text: "1 more energy on the first turn." },
   spoon: { name: "Good Spoon", tier: 1, icon: "spoon", text: "Resting at a fire heals twice as much." },
-  treats: { name: "Bag of Treats", tier: 1, icon: "treats", text: "Your summons have 3 more HP." },
+  treats: { name: "Bag of Treats", tier: 1, icon: "treats", text: "Your summons have 2 more HP." },
   wing: { name: "Moth Wing", tier: 1, icon: "wing", text: "Draw 2 more cards on the first turn." },
 
   cork: { name: "Good Cork", tier: 1, icon: "cork", text: "The first potion you use each fight isn't used up." },
@@ -551,7 +551,7 @@ export const KEEPS = {
   nose: { name: "Good Nose", tier: 1, icon: "nose", text: "You can see who's hiding in the grass and behind the curtains." },
 
   hourglass: { name: "Cracked Hourglass", tier: 2, icon: "hourglass", text: "The first card you play each turn happens twice. Draw 1 fewer card." },
-  bells: { name: "Jester's Bells", tier: 2, icon: "jester", text: "Every fourth card you play costs nothing." },
+  bells: { name: "Jester's Bells", tier: 2, icon: "jester", text: "Every fifth card you play costs nothing." },
   glass: { name: "Stained Glass", tier: 2, icon: "stained", text: "Super effective hits do half as much again. Resisted hits do nothing." },
   crown: { name: "Paper Crown", tier: 2, icon: "crown", slot: "head", text: "Your summons attack twice. Your own hits do 2 less." },
   cloak: { name: "Heavy Cloak", tier: 2, icon: "hood", slot: "back", text: "You keep all your block between turns. Draw 1 fewer card." },
@@ -561,7 +561,7 @@ export const KEEPS = {
   lantern: { name: "Second Lantern", tier: 2, icon: "pilot", text: "Artifacts cost 1 less, and you draw a card when you play one." },
   rosethorn: { name: "Angry Rose", tier: 2, icon: "rose", text: "Whenever you lose HP to a hit, every enemy takes 6." },
   wick: { name: "Spare Wick", tier: 2, icon: "candles", text: "The first time you'd fall, get back up with half your HP. Then it's used up." },
-  drum: { name: "Tin Drum", tier: 2, icon: "drum", text: "If you play 5 cards in a turn, every enemy takes 12." },
+  drum: { name: "Tin Drum", tier: 2, icon: "drum", text: "If you play 5 cards in a turn, every enemy takes 9." },
   ledger: { name: "Ledger", tier: 2, icon: "ledger", text: "Start every fight with 1 power for every 60 coins you're carrying." },
   settings: { name: "Table Settings", tier: 2, icon: "settings", text: "Play three different kinds of card in a turn and gain 2 energy. Once a turn." },
   hat: { name: "Magician's Hat", tier: 2, icon: "hat", slot: "head", text: "Every third Spell you cast happens twice." },

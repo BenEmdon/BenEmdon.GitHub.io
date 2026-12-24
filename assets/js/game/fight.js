@@ -42,11 +42,11 @@ function twin(o, done = new Map(), key = "") {
 export class Fight {
   // run: { hp, max, deck, keeps, coins, step, mode, torch }.
   // how: "seen", "ambush" (you jumped out) or "lurk" (they did).
-  constructor(party, run, rng, how = "seen", { hard = false, sky = null } = {}) {
+  constructor(party, run, rng, how = "seen", { hard = false, sky = null, last = false } = {}) {
     this.hard = hard; // worth it, if you can
     this.run = run;
     this.mode = MODES[run.mode || "normal"];
-    this.step = run.step || 1;
+    this.step = last ? 6 : run.step || 1; // the last one of all is past the end of the road
     this.rng = rng;
     this.weather = sky && !sky.under && WEATHER[sky.weather] ? sky.weather : null;
     this.log = [];
@@ -320,7 +320,7 @@ export class Fight {
   }
 
   costNow(c) {
-    if (this.has("bells") && this.me.total % 4 === 3) return 0;
+    if (this.has("bells") && this.me.total % 5 === 4) return 0;
     if (this.has("toolbox") && CARDS[c.id].kind === "charm") return 0;
     if (bad(c) && (this.works_("badcompany") || this.has("veil"))) return 0;
     if (CARDS[c.id].kind === "strike" && this.has("oddgloves") && !this.struck) return 0;
@@ -386,7 +386,7 @@ export class Fight {
       if (w.id === "cairn" && d.kind === "guard" && this.alive().length) this.stir("cairn");
       if (w.id === "cairn" && d.kind === "guard" && this.alive().length) this.strike(this.rng.pick(this.alive()), w.n, { type: "crush", flat: true });
     }
-    if (this.has("drum") && me.played === 5) for (const f of this.alive()) this.strike(f, 12, { flat: true });
+    if (this.has("drum") && me.played === 5) for (const f of this.alive()) this.strike(f, 9, { flat: true });
     this.settle();
     return true;
   }
@@ -739,7 +739,7 @@ export class Fight {
   join(id, up = false, card = null) {
     if (this.allies.length >= this.room) return;
     const def = { ...allyStats(id, up) }; // its own copy: charms change it
-    const hp = def.hp + (this.has("treats") ? 3 : 0);
+    const hp = def.hp + (this.has("treats") ? 2 : 0);
     const a = { uid: `a${(this.ids += 1)}`, id, def, hp, max: hp, type: def.type, card };
     this.allies.push(a);
     this.say("join", { uid: a.uid, id });
