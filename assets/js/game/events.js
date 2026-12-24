@@ -91,7 +91,7 @@ export const EVENTS = {
     choices: () => [
       { say: "Talk to the roses", hide: true, does: [{ wheel: [[3, { card: "growth" }], [2, { hp: "-15%" }], [2, { max: 4 }]] }] },
       { say: "Take a cutting", does: [{ hp: -4 }, { give: "growth" }], after: "It holds your finger. It's either sweet or it isn't." },
-      { say: "Help with the weeding", does: [{ cut: 1 }, { hp: -6 }], after: "One of those was yours. It's compost now." },
+      { say: "Help with the weeding", does: [{ hp: -6 }, { cut: 1 }], after: "One of those was yours. It's compost now." },
     ],
   },
   "old-lord": {
@@ -202,7 +202,7 @@ export const EVENTS = {
     words: ["Somebody's left a mirror out.", "Your reflection waves first."],
     choices: () => [
       { say: "Wave back", does: [{ copy: 1 }, { curse: "doubt" }], after: "It copies you. Then it stops copying you." },
-      { say: "Swap places for a bit", does: [{ swap: 1 }, { hp: -4 }], after: "You're nearly sure you're the right one." },
+      { say: "Swap places for a bit", does: [{ hp: -4 }, { swap: 1 }], after: "You're nearly sure you're the right one." },
       { say: "Turn it to face the wall", does: [{ next: { thorns: 3 }, n: 2 }], after: "Something in there says something rude." },
     ],
   },
@@ -229,7 +229,7 @@ export const EVENTS = {
     words: ["A bucket of water with the moon in it.", "You look up. The moon isn't there."],
     choices: () => [
       { say: "Drink some", does: [{ steer: "ice", n: 3 }, { hp: 6 }], after: "It tastes of night. Your teeth are very clean." },
-      { say: "Wash a card in it", does: [{ cut: 1 }, { hp: -6 }], after: "It comes out completely clean. There's nothing on it." },
+      { say: "Wash a card in it", does: [{ hp: -6 }, { cut: 1 }], after: "It comes out completely clean. There's nothing on it." },
       { say: "Pour it back up", does: [{ next: { draw: 1 }, n: 2 }], after: "You're not sure how you did that. Neither's the moon." },
     ],
   },

@@ -48,7 +48,10 @@ export function can(run, does) {
 
 const STARTWORDS = { block: (n) => `${n} block`, energy: (n) => `${n} more energy`, draw: (n) => `${many(n, "more card")}`, power: (n) => `${n} power`, thorns: (n) => `${n} thorns`, burn: (n) => `${n} burn on you`, chill: (n) => `${n} chill on you`, shock: (n) => `${n} shock on you` };
 export function says(does, run = null) {
+  // The same thing twice is said once.
+  const twice = does.filter((e) => e.better), two = twice.length > 1 && twice.every((e) => e.better === twice[0].better);
   return does.map((e) => {
+    if (two && e.better) return e !== twice[0] ? "" : e.better === "random" ? `${twice.length} of your cards get better.` : `Make ${twice.length} cards better.`;
     if (e.coins) return e.coins > 0 ? `Get ${e.coins} coins.` : `Pay ${-e.coins} coins.`;
     if (e.hp !== undefined) { const n = run ? part(run, e.hp) : e.hp; return `${parseFloat(n) > 0 ? "Heal" : "Lose"} ${`${n}`.replace("-", "")} HP.`; }
     if (e.max) return `${Math.abs(e.max)} ${e.max > 0 ? "more" : "less"} HP for good.`;
@@ -70,7 +73,7 @@ export function says(does, run = null) {
     if (e.fight) return `${e.hard ? "A hard fight" : "A fight"}. Win, and: ${says(e.pays || [], run) || "nothing but pride."}`;
     if (e.wheel) return "Spin it and see.";
     return "";
-  }).join(" ");
+  }).filter(Boolean).join(" ");
 }
 
 /* ---------- the ones with nothing to pick ---------- */
