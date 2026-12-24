@@ -278,7 +278,7 @@ export class Game {
     this.ui.hushAll();
     // Nobody's looking straight at the door when you come through it.
     for (const f of this.place.foes) {
-      if (f.gone || f.boss || f.watcher || f.state !== "round") continue;
+      if (f.gone || (f.boss && !f.den) || f.watcher || f.state !== "round") continue;
       const sees = () => C.seenBy(this.place, f, this.unseenBy()).some(([x, y]) => Math.abs(x - h.x) + Math.abs(y - h.y) < 2);
       for (let k = 0; k < 3 && sees(); k += 1) { f.face = C.TURN[f.face]; f.dir = f.face; f.wait = Math.max(f.wait, 80); }
       if (Math.abs(f.x - h.x) + Math.abs(f.y - h.y) < 3) f.wait = Math.max(f.wait, 110);
@@ -341,7 +341,7 @@ export class Game {
     this.place = other;
     const h = this.hero;
     // Come out standing beside it.
-    const free = [["d", 0, 1], ["u", 0, -1], ["r", 1, 0], ["l", -1, 0]].find(([, dx, dy]) => !C.solid(other, end.x + dx, end.y + dy) && !C.personAt(other, end.x + dx, end.y + dy) && C.tileAt(other, end.x + dx, end.y + dy) !== "D") || ["d", 0, 0];
+    const free = [["d", 0, 1], ["u", 0, -1], ["r", 1, 0], ["l", -1, 0]].find(([, dx, dy]) => !C.linkAt(other, end.x + dx, end.y + dy) && !C.solid(other, end.x + dx, end.y + dy) && !C.personAt(other, end.x + dx, end.y + dy) && C.tileAt(other, end.x + dx, end.y + dy) !== "D") || ["d", 0, 0];
     [h.dir] = free;
     h.x = end.x + free[1];
     h.y = end.y + free[2];
@@ -351,6 +351,7 @@ export class Game {
     this.busy = false;
     if (other.name && !other.named) { other.named = true; this.ui.banner(other.name); }
     if (other.under) this.tip("dark");
+    if (other.den && other.foes.some((f) => f.den && !f.gone)) this.soon("den");
     if (other.sun && other.sun.beam && !other.opened) this.tip("mirror");
     this.save();
   }
@@ -1079,7 +1080,7 @@ export class Game {
   strike(f) {
     if (this.busy || f.gone) return;
     this.halt();
-    if (f.boss) { this.boss(f); return; }
+    if (f.boss) { this.boss(f, f.den ? "behind" : "seen"); return; }
     if (this.tray) { this.tray = false; this.hero.held = null; this.noise("rattle"); }
     Object.assign(f, { go: 0, fx: f.x, fy: f.y });
     this.fight(f, f.state === "hunt" ? "seen" : "behind");
@@ -1130,7 +1131,7 @@ export class Game {
     this.ui.hushAll();
     if (stop.type === "cave" && !f.boss) how = "even";
     if (!this.past.tips[`how-${how}`] && S.SEEN[how]) { this.past.tips[`how-${how}`] = true; this.keepPast(); }
-    this.ui.flash(f.boss ? "" : S.SEEN[how]);
+    this.ui.flash(f.boss && !(f.den && how === "behind") ? "" : S.SEEN[how]);
     Log.seen(all.flatMap((o) => o.party), how);
     this.band("scene", null);
     await this.frames(18);
@@ -1140,7 +1141,7 @@ export class Game {
     this.band("scene", f.boss ? "boss" : this.tuneName());
     if (!f.boss) this.band("heat", 1);
     this.ui.quietly(true);
-    const { result } = await (this.fightWith || Fights.start)({ run, foes: all.flatMap((o) => o.party), how: f.boss || stop.type === "cave" ? "even" : how, boss: !!f.boss, gift: f.boss ? undefined : f.reward, hard: all.some((o) => o.heavy && o.reward === "keep"), name: `${stop.id}.${this.room.at}.${f.i}`, area: this.place.under ? this.place.look : stop.area, sky: this.sky() });
+    const { result } = await (this.fightWith || Fights.start)({ run, foes: all.flatMap((o) => o.party), how: (f.boss && !(f.den && how === "behind")) || stop.type === "cave" ? "even" : how, boss: !!f.boss, gift: f.boss ? undefined : f.reward, hard: all.some((o) => o.heavy && o.reward === "keep"), name: `${stop.id}.${this.room.at}.${f.i}`, area: this.place.under ? this.place.look : stop.area, sky: this.sky() });
     this.ui.quietly(false);
     this.band("heat", 0);
     if (result === "lost") { this.busy = false; this.lost(); return; }
@@ -1160,7 +1161,7 @@ export class Game {
   // What it's like in here: a fight has the same light and the same weather.
   sky() { const p = this.place; const under = !!p.under || p.look === "inside" || C.INSIDE.has(p.look); return { weather: under ? "" : p.weather || "", hour: p.hour || this.stop.hour || "day", under, dark: !!p.dark, way: p.way, look: p.look }; }
 
-  async boss(f) {
+  async boss(f, how = "seen") {
     if (this.busy) return;
     this.busy = true;
     this.halt();
@@ -1185,7 +1186,7 @@ export class Game {
       await this.page("change");
     }
     this.busy = false;
-    this.fight(f, "seen");
+    this.fight(f, how);
   }
 
   bossDown(f) {
@@ -1385,7 +1386,7 @@ export class Game {
         this.world(p);
         for (const f of p.foes) {
           if (f.state === "hunt" && f.until && this.tick > f.until) { f.state = "back"; f.quick = false; f.path = C.route(p, [f.x, f.y], f.home, { foes: false }) || []; }
-          if (!f.boss) C.stepFoe(p, f, [this.hero.x, this.hero.y, this.hero.up]);
+          if (!f.boss || f.den) C.stepFoe(p, f, [this.hero.x, this.hero.y, this.hero.up]);
         }
         this.beasts(p);
         this.walk();

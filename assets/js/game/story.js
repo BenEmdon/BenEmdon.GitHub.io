@@ -59,6 +59,7 @@ export const SPOOKY = ["Something giggled. It wasn't you.", "Nobody's here. They
 export const SPOOKY_TOO = { forest: ["The trees were further apart a minute ago.", "Mind the mushrooms. They mind you."], field: ["The scarecrow waved. There isn't a scarecrow."], halls: ["Forty chairs. One of them's warm."], cellars: ["Drip. Drip. \"Drip,\" says somebody."], dawnspire: ["The stairs creak before you step on them."] };
 
 export const TIPS = {
+  den: "Somebody big lives in here. Stay out of sight and the chest's yours. Or turn round. The road goes on without this.",
   wardens: "Wardens. Your torch gives you away here, so put it out of sight. If they never see you, the chest is yours.",
   sight: "The red floor's where it's looking. Get seen and it starts the fight better off.", behind: "It hasn't seen you. Come at it from behind and you start better off.", grass: "Tall grass. Nobody sees you in there unless they step on you.",
   order: "Cold fires, with dots over them. One dot first, then two.",
