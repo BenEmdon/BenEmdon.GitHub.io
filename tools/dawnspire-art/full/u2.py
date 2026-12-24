@@ -1,13 +1,13 @@
 # the cure, picture 2: asleep, and somebody keeping watch
 from sky import *
-SUN=(196,178); K=1.12; OX,OY=250,318
+SUN=(196,178); K=1.12; OX,OY=250,306
 def back():
     s=pane(); dawn(s,250,SUN); rays(s,SUN,13,.42); [puff(s,x,y,w,h,sd,['b8a4d4','e4bccc','fcd8bc','fff4d8']) for x,y,w,h,sd in((340,80,150,20,3),(90,62,130,17,8),(420,128,100,11,5))]; sunball(s,SUN,18)
     hill(s,206,8,3,['8c90c8','aca8d0','d4b8c8','f8d4b8']); hill(s,228,9,8,['6484a8','84a4b0','b0c0a8','f0dca8'],trees=12,tc=('54749c','6c8ca4','94acac','ccc8a8')); hill(s,250,7,4,['24584c','34784c','58a050','98c45c','e4e480'],.012); s.glow(SUN[0],SUN[1],130,'fff0c8',.24)
     blades(s,('24584c','34784c','58a050','98c45c','b8d868'),620,262,446,flower=.07,h=(6,12)); return s
 def sleeper(f=0,n=6):
     """on her side in the grass, in her own dress. The grass has gone flat under her"""
-    s=pane(); b=.5+.5*math.sin(f/n*math.tau); k=ellm(s,330,378,170,34)&(s.B<.7); s.a[k]=(*hx('1c4840'),255)
+    s=pane(); b=.5+.5*math.sin(f/n*math.tau); k=ellm(s,330,366,170,34)&(s.B<.7); s.a[k]=(*hx('1c4840'),255)
     p=pane(k=K,o=(OX/K,OY/K)); GW=BC.GOW
     # all her hair, spread out where she put her head down
     for i,(P,w) in enumerate((([(-4,20),(-34,30),(-62,28),(-84,40)],9),([(4,34),(-24,48),(-54,52),(-78,66)],10),([(10,44),(-10,62),(-38,70),(-58,86)],9),([(-6,8),(-38,10),(-64,2),(-88,8)],8),([(20,50),(8,70),(-14,84),(-28,100)],8))):

@@ -16,7 +16,7 @@ def cut(edge=1):
     E=[np.full(H,-1.)]+E+[np.full(H,W+1.)]; out=[]
     for i in range(N):
         p=pane(); a,b=E[i][:,None],E[i+1][:,None]; b=np.maximum(b,a+7); m=(p.xx>=a-2)&(p.xx<b+3); p.tone(m,np.clip(.3+(vnoise(p.xx/30+i*9,p.yy/40,4)-.5)*.9,0,1),['030208','08060f','0f0c1c'],1.1)
-        J=432+4*np.sin(np.arange(W)/3.1+i)+3.5*np.sin(np.arange(W)/1.3+i*2); m&=p.yy<J[None,:]
+        J=430+9*vnoise(np.arange(W)/7.+i*5,np.arange(W)*0.+i,3); m&=p.yy<J[None,:]
         for q,c in((0,'d8c8cc'),(1.4,'8c7c98'),(3,'2c2440')): # paper, where it's torn
             for z in((p.xx-(a-2),(b+3)-p.xx,J[None,:]-p.yy-.5) if edge else ()): k=(z>=q)&(z<q+1.5)&m; p.a[k&m]=(*hx(c),255)
         # creases

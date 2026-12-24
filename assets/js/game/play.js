@@ -548,6 +548,7 @@ export class Game {
 
   // A page of the comic: a panel at a time, and a tap for the next.
   async page(id) {
+    fetchMoment(id); // while it's fading
     if (this.pageWith) { this.pageWith(id); return; }
     const words = S.PAGES[id];
     this.halt();

@@ -1,6 +1,6 @@
 # home, picture 2: "Tea?"
 from folk import *
-K=1.62; OX,OY=238,140; HB_=F.HB
+K=1.62; OX,OY=238,128; HB_=F.HB
 def back():
     """the great hall: grey brick, blue cloth, sun from the side"""
     s=pane(); xx,yy=s.xx,s.yy; r=np.floor(yy/22); q=(xx+(r%2)*26)/52; n=np.floor(q); L=np.clip(1-np.abs(xx-(430-yy*.55))/210,0,1); s.tone(yy<H,np.clip(.20+(vnoise(n*2.3+5,r*3.1,4)-.5)*.2+L*.5+(vnoise(xx/5,yy/4,9)-.5)*.06,0,1),['2c3454','444c70','646c90','8890ac','b4b8cc','dcdce4'],1.); s.a[(yy%22<1.4)|(q%1<.028)]=(*hx('343c60'),255)
@@ -10,7 +10,7 @@ def back():
 def him(f=0,n=4,e='soft',look_=(0,.3),tilt=2,w=1): s=pane(k=K,o=(OX/K,OY/K)); b=.6*math.sin(f/n*math.tau); robe(s,1.12); king(s,e,tilt,look_,w,sw=b*2); return s.outline('241828')
 def cup():
     """a good big one, in both hands, held out as far as they'll go"""
-    s=pane(k=1.9,o=(238/1.9,322/1.9)); CP=pal('8c6c74','c8b0b0','ecdcd0','fbf4e8','ffffff')
+    s=pane(k=1.9,o=(238/1.9,304/1.9)); CP=pal('8c6c74','c8b0b0','ecdcd0','fbf4e8','ffffff')
     for sg in(-1,1):
         c=lambda x:sg*x; s.limb([(c(96),92),(c(72),52),(c(50),30),(c(40),18)],[24,20,16,13],BLUE,cuts=(-.04,.42,.86)); m=s.last; [s.ink(P,BLUE[z],1.6,m) for P,z in(([(c(62),30),(c(58),44)],1),([(c(50),20),(c(46),34)],3))]; s.limb([(c(44),6),(c(29),24)],[6.4,6.4],FUR,cuts=(-.2,.3,.8)); m=s.last; [s.ink([(c(x),y),(c(x+2),y+4)],'2c2440',2,m) for x,y in((41,8),(35,15),(30,22))]
     s.ball(0,29,21,5,pal('6c4c54','b89c9c','e4d0c4','f8ece0')); s.shape([(-21,-15),(21,-15),(20,4),(13,20),(6,26),(-6,26),(-13,20),(-20,4)],CP,R=13,cuts=(-.02,.4,.84)); m=s.last
@@ -21,7 +21,7 @@ def cup():
         for j in range(4): s.limb([(c(27),1+j*5),(c(19),1.4+j*5.1),(c(10.4-j*.7),3+j*4.7)],[3.6,3.5,2.7],SK,cuts=CS); m=s.last; s.ink([(c(19),-.6+j*5.1),(c(19.4),3+j*5.1)],SK[1],1.2,m)
         s.limb([(c(30),1),(c(23),-8),(c(17.4),-14)],[4.2,3.8,2.9],SK,cuts=CS)
     return s.outline('241828')
-def steam(f,n=8,x0=238,y0=286,w=1.,h=120):
+def steam(f,n=8,x0=238,y0=268,w=1.,h=120):
     s=pane(); xx,yy=s.xx,s.yy; ph=f/n; u=(y0-yy)/h; q=np.clip(u,0,1); m=np.zeros((H,W))
     for i,(o,am) in enumerate(((-13,7),(3,9),(17,6))): c=x0+o*w+am*w*np.sin(q*6.4-ph*math.tau+i*2)*(.3+q); m=np.maximum(m,(1-np.abs(xx-c)/((3.4+7*q)*w))*(1-q)**.7*(.7+.3*np.sin(q*11-ph*math.tau*1+i)))
     k=(u>0)&(u<1)&(m*.95>s.B); s.a[k]=(*hx('fffaf0'),255); return s
