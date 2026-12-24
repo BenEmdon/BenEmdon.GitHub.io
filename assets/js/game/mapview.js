@@ -175,7 +175,7 @@ export class MapView {
       const breath = () => new Promise((r) => { setTimeout(r, now ? 0 : 40); });
       // What's laid over a temple, and the leaf shade, before anybody's there to wait for them.
       if (San.isTemple(p.look)) { await breath(); San.laid(p, { PX, PY }); } else if (["wick", "forest", "field"].includes(p.look)) for (const n of [0, 1, 2, 3]) if (!dapples[n]) { await breath(); dapple(n); }
-      if (!p.under && p.hour === "day") for (const f of Glow.ahead) { await breath(); f(); }
+      if (!p.under && this.w) for (const f of Glow.ahead(p.hour, this.w, this.h)) { await breath(); f(); }
       return this.fallen(p, now);
     });
     if (!p.tide || !p.tide.surf || p.floods) return dry;
@@ -922,7 +922,7 @@ export class MapView {
       const house = !o.name.startsWith("wagon"), fire = o.name === "bonfire", a = (o.x + o.w / 2) * T - this.cx, b = (o.y + o.h) * T - 3 - this.cy;
       if (a > -40 && a < w + 40 && b > -10 && b < h + 70) Glow.smoke(ctx, Math.round(a + (fire ? 0 : 14)), Math.round(b - (fire ? 26 : house ? 56 : 51)), tick, o.x * 3 + o.y, p.weather === "wind" ? 2.2 : 1, dim ? "#f4dcc8" : p.hour === "day" ? "#eceaea" : "#a8a8c4");
     }
-    if (dim) Glow.edges(ctx, w, h, "rgba(80,24,84,.3)", 5); else if (["night", "dawn"].includes(p.hour)) Glow.edges(ctx, w, h, "rgba(6,6,34,.5)", 8);
+    if (dim) Glow.edges(ctx, w, h, ...Glow.EVENING); else if (["night", "dawn"].includes(p.hour)) Glow.edges(ctx, w, h, ...Glow.NIGHT);
     // Rain cools everything down. A blazing sun bleaches it, and the air over the ground won't keep still.
     const tint = { rain: "rgba(44,62,112,.2)", sun: "rgba(255,246,206,.17)", fog: "rgba(206,216,226,.14)" }[p.weather];
     if (tint) { ctx.fillStyle = tint; ctx.fillRect(0, 0, w, h); }

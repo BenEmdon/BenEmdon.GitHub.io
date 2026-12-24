@@ -13,7 +13,7 @@ import { bayer, grain } from "./places.js?v=k3";
 
 // inside: no weather gets in. dim: painted dark already. rim: how far over the ground the sky stops. fires: where a bowl of fire stands. sky: colours of its own by day.
 export const STAGES = {
-  arches: { area: "forest", light: "leaves" }, shore: { area: "seaside", life: "bay", rim: 52 }, dunes: { area: "desert", rim: 8, sky: ["y1", "y2", "y3", "y4", "y5"], sun: [262, 104] }, barley: { area: "field", rim: 44 }, hedges: { area: "wick", rim: 46 },
+  arches: { area: "forest", light: "leaves" }, shore: { area: "seaside", life: "bay", rim: 52 }, dunes: { area: "desert", rim: 8, sky: ["y1", "y2", "y3", "y4", "y5"], sun: [262, 104] }, barley: { area: "field", rim: 38 }, hedges: { area: "wick", rim: 36 },
   vault: { area: "cellars", inside: true }, blue: { area: "cave", inside: true, dim: true }, wall: { area: "cellars", inside: true, dim: true },
   great: { area: "halls", inside: true, window: true, light: "sides" }, spire: { area: "dawnspire", inside: true }, "temple-wardens": { area: "dawnspire", inside: true },
   "temple-forest": { area: "forest", inside: true, window: true, fires: [[262, 175], [378, 175]] }, "temple-desert": { area: "desert", inside: true, fires: [[296, 175], [350, 175]] }, "temple-seaside": { area: "seaside", inside: true }, "temple-field": { area: "field", inside: true, fires: [[274, 178], [366, 178]] },

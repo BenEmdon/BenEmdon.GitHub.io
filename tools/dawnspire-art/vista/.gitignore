@@ -1,0 +1,4 @@
+cut-*.png
+[a-z]*.png
+!plain-*.png
+__pycache__/

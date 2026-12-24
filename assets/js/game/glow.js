@@ -34,7 +34,6 @@ const cloud = (n) => {
     return (thick[at] = Math.min(10, d * 15));
   });
 };
-export const ahead = [0, 1, 2].map((n) => () => cloud(n)); // one at a time, before anybody's there to wait
 export function clouds(ctx, top, left, w, h, wide, tall, tick, quick) {
   const W = wide + 260;
   for (let n = 0; n < Math.max(2, Math.round((wide * tall) / 52000)); n += 1) {
@@ -69,7 +68,15 @@ export function smoke(ctx, x, y, tick, seed, wind = 1, colour = "#e8e4e4") {
 }
 
 // Evening and night come in from the edges.
-export function edges(ctx, w, h, colour, how) {
-  const c = once(`edges${w},${h},${colour},${how}`, w, h, colour, (i, j) => { const d = Math.max(Math.abs(i - w / 2) / (w / 2), Math.abs(j - h / 2) / (h / 2)) * 0.6 + Math.hypot((i - w / 2) / w, (j - h / 2) / h) * 0.75; return (d - 0.62) * how * 2.6; });
-  ctx.drawImage(c, 0, 0);
-}
+const rim = (w, h, colour, how) => {
+  const thick = [], over = (w >> 2) + 1;
+  return once(`edges${w},${h},${colour},${how}`, w, h, colour, (i, j) => {
+    const at = (j >> 2) * over + (i >> 2); if (thick[at] !== undefined) return thick[at];
+    const a = (i | 3) - 1.5, b = (j | 3) - 1.5, d = Math.max(Math.abs(a - w / 2) / (w / 2), Math.abs(b - h / 2) / (h / 2)) * 0.6 + Math.hypot((a - w / 2) / w, (b - h / 2) / h) * 0.75;
+    return (thick[at] = (d - 0.62) * how * 2.6);
+  });
+};
+export function edges(ctx, w, h, colour, how) { ctx.drawImage(rim(w, h, colour, how), 0, 0); }
+// What a place will want by this hour, one piece at a time, before anybody's there to wait for it.
+export const EVENING = ["rgba(80,24,84,.3)", 5], NIGHT = ["rgba(6,6,34,.5)", 8];
+export const ahead = (hour, w, h) => (hour === "day" ? [0, 1, 2].map((n) => () => cloud(n)) : hour === "sunset" || hour === "dusk" ? [() => rim(w, h, ...EVENING), () => shaft(Math.ceil(h / 16) * 16, "#fff0b0", 8)] : [() => rim(w, h, ...NIGHT)]);
