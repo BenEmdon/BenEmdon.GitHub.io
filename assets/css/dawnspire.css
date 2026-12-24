@@ -67,7 +67,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .is-quiet .dw-hud, .is-quiet .dw-bar, .is-quiet .dw-toast, .is-quiet .dw-banner, .is-quiet .dw-tags { visibility: hidden; }
 
 /* ---------- screens ---------- */
-.dw-sheet { position: absolute; z-index: 10; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: calc(var(--d) * 6); overflow: auto; background: rgba(20, 16, 64, 0.7); }
+.dw-sheet { position: absolute; z-index: 10; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: calc(var(--d) * 6); overflow: hidden auto; background: rgba(20, 16, 64, 0.7); }
 .dw-sheet__in { width: min(100%, calc(var(--d) * 184)); text-align: center; }
 .dw-sheet h2 { margin-bottom: calc(var(--d) * 5); color: #ffd98a; }
 .dw-sheet p + p { margin-top: calc(var(--d) * 4); }

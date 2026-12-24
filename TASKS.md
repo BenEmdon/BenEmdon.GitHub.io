@@ -51,7 +51,7 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 
 ## Round C: the journey and the story
 - [x] 25. Start inside a regal castle: grey brick and blue, colourful carpets, knight statues, sunbeams from side windows, no fireplaces. The worried king and queen give the quest. One way out (W, A) (v0.5.0)
-- [x] 64. A beautiful hedge garden as you leave the castle (W, A) (v0.5.0)
+- [x] 64. A beautiful hedge garden as you leave the castle (W, A) (v0.5.0, laid out properly in v0.6.7)
 - [x] 26. Each main area ends in its own temple with harder creatures and the boss, then a caravan camp (W, A) (v0.5.0)
 - [x] 27. A forest temple, and magical rock creatures (W, A, F) (v0.5.8)
 - [x] 28. The Pond Man is a forest boss, no longer the ending (W, F) (v0.5.0)

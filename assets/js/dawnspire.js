@@ -42,7 +42,7 @@ const fit = () => {
   const dpr = window.devicePixelRatio || 1;
   // A big window shows more of the place, not bigger dots: about a whole room.
   const big = w > 900 && h > 600 && !was;
-  const n = Math.max(1, big ? Math.max(Math.ceil((w * dpr) / 584), Math.floor(Math.min((w * dpr) / 352, (h * dpr) / 256))) : Math.floor(Math.min((w * dpr) / 176, (h * dpr) / 192)));
+  const n = Math.max(1, big ? Math.max(Math.ceil((w * dpr) / 584), Math.floor(Math.min((w * dpr) / 352, (h * dpr) / 256))) : Math.floor(Math.min((w * dpr) / 180, (h * dpr) / 192)));
   const scale = n / dpr;
   // The words are made of the same dots. A fight has its own, so they come back after it.
   if (!root.querySelector(".lf") && root.style.getPropertyValue("--d") !== `${scale}px`) kit(root, { k: n });
