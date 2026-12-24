@@ -63,7 +63,7 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 - `experiment/game-world`, `-fights` and `-music` were worked on side by side. All their finished work is in `experiment/game`. Nothing half-built is waiting on them.
 - `checkpoint/lamplight-keep-1` is the first version.
 
-## Where it stands, December 24, 2026 (v0.6.1)
+## Where it stands, December 24, 2026 (v0.6.2)
 **The new road is in:** it starts in a grey brick castle with a worried king and queen, then a hedge garden, then chapters. Each area ends in its own temple with the boss, then a camp. Lord Umber has his castle on the way. After the tower there's a dark walk home and one last fight.
 
 **The new fights are in:** ten starting bags, 40 more cards, creatures with several moves each, curses as cards in the deck, weather with one rule each, and effects in dots.
@@ -74,7 +74,9 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 
 **What attacks look like:** `spells.js` draws each type landing, dot by dot at the size of whoever's hit. `fx.js` has the dust, the dark and the other bosses' big ones. `bigones.js` moves five big drawings about (wave, claw, sword, roots, hill; painted by `tools/dawnspire-art/bigones.py`) and they land at t = 0.47, with the numbers.
 
-**Going from place to place:** `iris()` in `mapview.js` closes a ring of dots on the hero, or on the two of you before a fight. A fight opens from a line across the middle (`curtain()` in `dots.js`). Pictures that fill the screen still fade in squares.
+**Going from place to place:** `iris()` in `mapview.js` closes a ring of dots on the hero, or on the two of you before a fight. A fight opens from a line across the middle (`curtain()` in `dots.js`). Pictures that fill the screen fade in single dots.
+
+**Places, first round of polish (v0.6.2):** puddles have a shape and some sky in them, barley grows in patches, great halls have an inlaid floor and long light from the windows, and castle and temple rooms have masonry round them (`beyond()` in `indoors.js`). The Wardens on the way home are the fight's own robots with their eyes turned blue (`guard.js`). On the map the robot called the Sweeper is `map/broom-robot`, because `map/sweeper` is a goblin with a broom in the camps. Something in `Look.scene`'s list is skipped only when both where it sorts and where it stands are off the screen. In a short computer window a fight with a giant steps back until the head fits (`tops()` in `fightview.js`), and `higher()` and `edges()` in `stages.js` carry the view on past its top and sides.
 
 **Fight views:** Every fight has a view of its own behind it: `tools/dawnspire-art/vista` paints sixteen of them (`python3 all.py`), with the sky left clear so `stages.js` can put the hour and the weather in, and `MOVES` in `stages.js` draws what moves. No doorway, gap or path in the middle of any of them. The plain ground they stand on is `plain-*.png`, out of the map's own painter (`tools/dawnspire-play/stages.mjs`). Lighting the tower is told in five moving pictures that fill the screen (`comic.js`, painted by `tools/dawnspire-art/full`; see it at `dawnspire.html?moment=tower`). The other five story moments still have plain pictures.
 
@@ -85,4 +87,4 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 **Known gaps**
 - Never checked on a real iPhone.
 - Nobody building it could hear the music. It was checked as numbers and pictures of sound only.
-- Speed on a phone slowed four times, v0.5.0: 16 to 18 ms for a typical frame, 28 for 95 in 100, one pause of 100 to 270 as a run starts. A little over the goal.
+- Speed on a phone slowed four times, v0.6.2: 16 ms for a typical frame, 25 for 95 in 100, two pauses of up to 140 as a run starts. A little over the goal.

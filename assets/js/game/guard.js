@@ -11,7 +11,7 @@
 import { spare } from "./slack.js?v=k3";
 import { Look } from "./look.js?v=k3";
 
-const WHO = ["map/sweeper", "map/lamplighter", "map/doorkeeper"];
+const WHO = ["map/broom-robot", "map/lamplighter", "map/doorkeeper"];
 const kept = new Map();
 
 function paint(name, act, frame, bow, flip) {

@@ -124,15 +124,25 @@ export function flight(ctx, a, b, p, x, y, C) {
 
 // What's round a room: the thick of the wall, with its stones showing near the light and gone further out.
 function beyond(ctx, [l, t, r, u], W, H, C) {
-  const img = ctx.getImageData(0, 0, W, H), D = new Uint32Array(img.data.buffer), rgb = (k) => { const n = parseInt(k.slice(1), 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; }, [edge, face, lit] = [rgb(C[1]), rgb(C[5]), rgb(C[2])], far = 62;
-  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
-    if (x >= l && x < r && y >= t && y < u) { x = Math.floor(r) - 1; continue; }
-    const d = Math.hypot(Math.max(l - x, 0, x - r + 1), Math.max(t - y, 0, y - u + 1)); if (d > far) continue;
-    const v = 1 - d / far + (grain(x >> 4, y >> 3, 31) - 0.5) * 0.3, row = Math.floor(y / 9), o = x + (row % 2) * 11 + Math.floor(grain(row, 1, 33) * 6), q = ((o % 22) + 22) % 22, b = (bayer(x, y) + 0.5) / 16;
-    const seam = y % 9 === 8 || q === 0, top = y % 9 === 0 || q === 1, n = grain(Math.floor(o / 22), row, 35);
-    if (seam) { if (v * 1.5 > b) D[y * W + x] = edge; } else if (top ? v * 0.95 > b : v * (0.5 + n * 0.35) > b) D[y * W + x] = top && v > 0.45 ? lit : face;
-  }
-  ctx.putImageData(img, 0, 0);
+  const rgb = (k) => { const n = parseInt(k.slice(1), 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; }, [edge, face, lit] = [rgb(C[1]), rgb(C[5]), rgb(C[2])], far = 62;
+  l = Math.floor(l); t = Math.floor(t); r = Math.ceil(r); u = Math.ceil(u);
+  // Four strips, one each side. Anything worked out for a whole brick is worked out once for it.
+  const strip = (x0, y0, x1, y1) => {
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1); const w = x1 - x0, h = y1 - y0; if (w < 1 || h < 1) return;
+    const c = make(w, h), k = c.getContext("2d"), img = k.createImageData(w, h), D = new Uint32Array(img.data.buffer), rough = new Float32Array((w >> 4) + 2), stone = new Float32Array(Math.ceil(w / 22) + 3);
+    for (let y = y0, was = -1, wall = -1; y < y1; y += 1) {
+      const row = Math.floor(y / 9), off = (row % 2) * 11 + Math.floor(grain(row, 1, 33) * 6), first = Math.floor((x0 + off) / 22), dy = Math.max(t - y, 0, y - u + 1);
+      if (y >> 3 !== was) { was = y >> 3; for (let i = 0; i < rough.length; i += 1) rough[i] = (grain((x0 >> 4) + i, was, 31) - 0.5) * 0.3; }
+      if (row !== wall) { wall = row; for (let i = 0; i < stone.length; i += 1) stone[i] = 0.5 + grain(first + i, row, 35) * 0.35; }
+      for (let x = x0; x < x1; x += 1) {
+        const dx = x < l ? l - x : x >= r ? x - r + 1 : 0, d = dx && dy ? Math.sqrt(dx * dx + dy * dy) : dx + dy; if (d > far) continue;
+        const v = 1 - d / far + rough[(x >> 4) - (x0 >> 4)], o = x + off, q = o % 22, b = (bayer(x, y) + 0.5) / 16, up = y % 9 === 0 || q === 1;
+        if (y % 9 === 8 || q === 0) { if (v * 1.5 > b) D[(y - y0) * w + x - x0] = edge; } else if (up ? v * 0.95 > b : v * stone[Math.floor(o / 22) - first] > b) D[(y - y0) * w + x - x0] = up && v > 0.45 ? lit : face;
+      }
+    }
+    k.putImageData(img, 0, 0); ctx.drawImage(c, x0, y0);
+  };
+  strip(l - far, t - far, r + far, t); strip(l - far, u, r + far, u + far); strip(l - far, t, l, u); strip(r, t, r + far, u);
 }
 
 export function castle(ctx, p, C, { PX, PY, ground, dim }) {

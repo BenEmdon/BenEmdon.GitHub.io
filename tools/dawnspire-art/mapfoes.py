@@ -43,5 +43,5 @@ if __name__=='__main__':
     for m,n in enumerate(HI):
         L=I[m*8:m*8+8]; W,H=L[0].size; L=[i if i.size==(W,H) else i.crop((0,0,W,H)) for i in L]; x0,y0,x1,y1=ink(L[0]); foot={'undertow':0}.get(n,0); M.append((n,W,H,W//2 if n not in('dune-ogre','deadwood') else (x0+x1)//2,y1-1-({'undertow':3}.get(n,1)),len(F),y1-y0,x1-x0)); F+=L
     S,q=trimpack(F,768); savep(S,G+'beasts2.png'); at=json.load(open(G+'atlas.json'))
-    for n,w,h,ax,ay,a,hh,ww in M: at['map/'+n]=dict(s='beasts2',w=w,h=h,ax=int(ax),ay=int(ay),f=8,k='s',acts=dict(stand=[0,2,2],walk=[2,4],spot=[6,1],sleep=[7,1]),q=q[a:a+8]); print(n,ww,hh,end=' | ')
+    for n,w,h,ax,ay,a,hh,ww in M: at['map/'+{'sweeper':'broom-robot'}.get(n,n)]=dict(s='beasts2',w=w,h=h,ax=int(ax),ay=int(ay),f=8,k='s',acts=dict(stand=[0,2,2],walk=[2,4],spot=[6,1],sleep=[7,1]),q=q[a:a+8]); print(n,ww,hh,end=' | ')
     json.dump(at,open(G+'atlas.json','w'),separators=(',',':')); print(S.size,os.path.getsize(G+'beasts2.png'))
