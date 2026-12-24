@@ -63,7 +63,7 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 - `experiment/game-world`, `-fights` and `-music` were worked on side by side. All their finished work is in `experiment/game`. Nothing half-built is waiting on them.
 - `checkpoint/lamplight-keep-1` is the first version.
 
-## Where it stands, December 24, 2026 (v0.6.0)
+## Where it stands, December 24, 2026 (v0.6.1)
 **The new road is in:** it starts in a grey brick castle with a worried king and queen, then a hedge garden, then chapters. Each area ends in its own temple with the boss, then a camp. Lord Umber has his castle on the way. After the tower there's a dark walk home and one last fight.
 
 **The new fights are in:** ten starting bags, 40 more cards, creatures with several moves each, curses as cards in the deck, weather with one rule each, and effects in dots.
@@ -71,6 +71,10 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 **New creatures:** two for each area are in. Temples have living stone (Scree, Mossback, Old Idol, Standing Stone) with one creature from outside. The Mirror's reflection is the hero, drawn at run time (`inside()` in `fightview.js`), and the beetle's ball has three sizes by its HP (`grown()`). To draw another: a function in `tools/dawnspire-art/newfoes.py`, its size in `SZ`, its area in `WHERE` in `packwee.py`, its height in `HI` in `mapfoes.py`, run both, then take `drawn: false` off its line in `foes.js`.
 
 **The end of the road:** the four Wardens (`tools/dawnspire-art/wardens.py`) keep Dawnspire, in fights and on the map. The First Warden is the boss of the tower. It breaks open when it's beaten (`fall`, then `wreck`), Gloam climbs out (`f.climb` in `fightview.js`) and fights on. Nothing before that may say or show that somebody's inside. The last fight is the Demon Princess (`demon3.py`): she stands there as Becalyn, grows (`grow`), and the picture steps back to fit her. Her arms are folded in stage one (`fold`), loose in two, and in three somebody inside pulls back: eye shut (`shut`), eye open (`pull`). When she's beaten Becalyn is left standing. To see any of it: `fight-test.html?fight=firstwarden&area=dawnspire&look=spire&under=1&weak=5`, or `fight=becalyn&area=homeward&weak=4`; `weak` is how much HP they get.
+
+**What attacks look like:** `spells.js` draws each type landing, dot by dot at the size of whoever's hit. `fx.js` has the dust, the dark and the other bosses' big ones. `bigones.js` moves five big drawings about (wave, claw, sword, roots, hill; painted by `tools/dawnspire-art/bigones.py`) and they land at t = 0.47, with the numbers.
+
+**Going from place to place:** `iris()` in `mapview.js` closes a ring of dots on the hero, or on the two of you before a fight. A fight opens from a line across the middle (`curtain()` in `dots.js`). Pictures that fill the screen still fade in squares.
 
 **Fight views:** Every fight has a view of its own behind it: `tools/dawnspire-art/vista` paints sixteen of them (`python3 all.py`), with the sky left clear so `stages.js` can put the hour and the weather in, and `MOVES` in `stages.js` draws what moves. No doorway, gap or path in the middle of any of them. The plain ground they stand on is `plain-*.png`, out of the map's own painter (`tools/dawnspire-play/stages.mjs`). Lighting the tower is told in five moving pictures that fill the screen (`comic.js`, painted by `tools/dawnspire-art/full`; see it at `dawnspire.html?moment=tower`). The other five story moments still have plain pictures.
 

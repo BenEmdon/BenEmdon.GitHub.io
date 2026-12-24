@@ -1132,7 +1132,9 @@ export class Game {
     Log.seen(all.flatMap((o) => o.party), how);
     this.band("scene", null);
     await this.frames(18);
+    this.eye = [(f.x + this.hero.x) * 8, (f.y + this.hero.y) * 8 - 6]; // it closes on the two of you
     await this.fadeTo(16);
+    this.eye = null;
     this.band("scene", f.boss ? "boss" : this.tuneName());
     if (!f.boss) this.band("heat", 1);
     this.ui.quietly(true);
@@ -1356,7 +1358,7 @@ export class Game {
 
   update() {
     this.tick += 1;
-    if (this.fadeGoal !== undefined && this.fade !== this.fadeGoal && this.tick % 2 === 0) this.fade += Math.sign(this.fadeGoal - this.fade) * 2;
+    if (this.fadeGoal !== undefined && this.fade !== this.fadeGoal) this.fade += Math.sign(this.fadeGoal - this.fade);
     if (this.fadeDone && this.fade === this.fadeGoal) { const f = this.fadeDone; this.fadeDone = null; f(); }
     if (this.shake > 0) this.shake -= 1;
     if (this.hero.flash > 0) this.hero.flash -= 1;

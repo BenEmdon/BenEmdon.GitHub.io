@@ -36,7 +36,7 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 - [x] 17. Cards that search the deck (F) (v0.5.0)
 - [x] 18. Curses are status cards in the deck: some vanish when played, the worst stay, and they last between fights (F) (v0.5.0)
 - [x] 19. A rare holy person who can bless you and lift every curse (F, W, A) (v0.5.0)
-- [~] 20. Each boss has its own signature attacks and effects (F, A)
+- [x] 20. Each boss has its own signature attacks and effects (F, A) (v0.6.1)
 - [~] 21. More bosses, so runs differ (F, A)
 - [x] 22. Keep: cards are never removed as a prize for winning (F) (v0.5.0)
 - [x] 23. Win rates measured again, with events and bonfires counted. Aim: about 1 win in 5 for a player who knows the game (F) (v0.5.0)
@@ -68,7 +68,7 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 - [x] 54. Chapters: each new set of biomes opens a chapter as you leave the camp after a boss, and the road with its dots and tower shows every time (W, A, M) (v0.5.0)
 
 ## Round D: polish
-- [~] 63. Dithered light, air and magic in more places: spells, smoke, campfires, torchlight, sunbeams, mist, scene changes (A, F)
+- [x] 63. Dithered light, air and magic in more places: spells, smoke, campfires, torchlight, sunbeams, mist, scene changes (A, F) (v0.6.1)
 - [ ] 32. Castle start (A, everybody)
 - [ ] 33. Desert (A, everybody)
 - [ ] 34. Seaside (A, everybody)
