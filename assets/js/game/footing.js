@@ -239,6 +239,18 @@ export function* footing(p, { hide = true, road = false } = {}) {
     if (!fine) t.forEach((r) => r.forEach((k, x) => { if (pair.includes(k)) r[x] = "."; }));
   }
 
+  // ---- a flight of steps is as wide at the top as at the bottom
+  const flight = (x, y) => { let [l, r] = [x, x]; while (at(l - 1, y) === "I") l -= 1; while (at(r + 1, y) === "I") r += 1; return [l, r]; };
+  const taken = (x, y) => p.things.some((o) => o.x <= x && x < o.x + o.w && o.y <= y && y < o.y + o.h) || p.people.some((o) => o.x === x && o.y === y) || Object.values(p.links).some((l) => l.x === x && l.y === y) || marked.has(y * W + x);
+  for (let k = 0; k < 2; k += 1) for (let y = 2; y < H - 1; y += 1) for (let x = 1; x < W - 1; x += 1) if (at(x, y) === "I") for (const j of [-1, 1]) {
+    const [a, b] = flight(x, y);
+    const more = []; if (x === a) for (let i = a; i <= b; i += 1) if (at(i, y + j) !== "I") more.push(i);
+    if (!more.length || more.length > b - a) continue;
+    // The wall gives way for it. If it can't, the flight's narrower instead.
+    if (more.every((i) => ["#", "K", ".", ",", ":"].includes(at(i, y + j)) && !taken(i, y + j) && opens(i, y + j * 2))) more.forEach((i) => { t[y + j][i] = "I"; delete p.as[(y + j) * W + i]; });
+    else if (b - a + 1 - more.length > 1 && more.every((i) => ["#", "K"].includes(at(i, y + j)))) more.forEach((i) => { t[y][i] = at(i, y + j); });
+  }
+
   // ---- and which two squares you come in by, so one room's road runs on into the next's
   { const y = p.start[1]; const pair = (x) => (opens(x, y) && opens(x + 1, y) ? 1 + (at(x, y) === ":") + (at(x + 1, y) === ":") : 0); const s = p.start[0]; p.door = pair(s) >= pair(s - 1) ? s : s - 1; }
 

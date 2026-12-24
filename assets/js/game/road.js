@@ -541,9 +541,12 @@ function sideOf(p, rng) {
   const good = [];
   for (let y = 4; y < p.h - 4; y += 1) for (let x = 1; x < p.w - 1; x += 1) {
     if (p.t[y][x] !== "." || !open(x, y + 1)) continue;
+    // Not in the surf, and not behind a tree.
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => p.t[y + b][x + a] === "S") || [[0, 1], [-1, 1], [1, 1], [0, 2]].some(([a, b]) => p.t[y + b] && p.t[y + b][x + a] === "o")) continue;
     if (Math.abs(x - p.start[0]) + Math.abs(y - p.start[1]) < 5 || p.exits.some((e) => Math.abs(e.x - x) + Math.abs(e.y - y) < 4)) continue;
     if (p.foes.some((f) => onRound(f, x, y) || (f.x === x && f.y === y)) || [...p.people, ...(p.animals || [])].some((o) => Math.abs(o.x - x) + Math.abs(o.y - y) < 2)) continue;
-    if (p.things.some((o) => !o.flat && x >= o.x - 1 && x <= o.x + (o.w || 1) && y >= o.y - 1 && y <= o.y + (o.h || 1)) || Object.values(p.links).some((l) => Math.abs(l.x - x) + Math.abs(l.y - y) < 2)) continue;
+    if (p.things.some((o) => !o.flat && x >= o.x - 1 && x <= o.x + (o.w || 1) && y >= o.y - 1 && y <= o.y + (o.h || 1)) || Object.values(p.links).some((l) => Math.abs(l.x - x) + Math.abs(l.y - y) < 3)
+      || p.things.some((o) => o.name === "odd" && Math.abs(o.x - x) < 4 && Math.abs(o.y - y) < 3)) continue; // the big ones need room round them
     good.push([[1, 0], [-1, 0], [0, -1]].every(([a, b]) => open(x + a, y + b)) ? 1 : 0, x, y);
   }
   const all = [];
