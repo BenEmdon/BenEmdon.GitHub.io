@@ -270,6 +270,7 @@
 
 /* the weather's sign, what's coming after this, the search, and which cards a bag brings */
 .lf .lf-sky { position: absolute; z-index: 4; left: calc(var(--d) * 4); top: calc(var(--d) * 4); display: flex; align-items: center; gap: calc(var(--d) * 2); height: calc(var(--d) * 15); padding: 0 calc(var(--d) * 4); font: calc(var(--d) * 10)/calc(var(--d) * 13) "Dawnspire Small", monospace; } .lf .lf-sky[hidden] { display: none; }
+.lf.lf--boss .lf-foe .lf-foe__name:empty { display: none; }
 /* On a sheet a card grows till all its words fit, and the ones beside it grow with it. */
 .lf-sheet .lf-card { height: auto; min-height: calc(var(--d) * 112); } .lf-pick .lf-card, .lf-shop .lf-card { height: auto; min-height: calc(var(--d) * 122); } .lf-pick--corner .lf-card { height: auto; min-height: calc(var(--d) * 144); }
 .lf-sheet .lf-card__text { flex: 1 0 auto; overflow: visible; padding: calc(var(--d) * 2) calc(var(--d) * 1); } .lf-flip { display: flex; }

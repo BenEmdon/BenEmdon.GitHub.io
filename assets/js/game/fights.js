@@ -1091,7 +1091,7 @@ class Screen {
       case "answered": { const o = foe(e.uid); noise(e.ok ? "solved" : "no"); if (e.ok) this.spray(o.x, o.mid, 40, ["gold4", "glow4", "bone4"], { speed: 2, up: 1 }); else shake(8); this.say(e.ok ? "\"Hm. Yes.\"" : "\"No.\"", e.ok ? "She's open: everything does double next turn." : "That's going to hurt."); return 40; }
       case "reached": { const o = foe(e.uid); noise("cleanse"); flash(8, "glow4"); this.spray(o.x, o.mid, 60, ["glow4", "gold4", "bone4"], { speed: 1.6, up: 1, g: -0.02, life: 50 }); this.say("She heard you", "She's holding it still. Hit it now."); return 46; }
       case "turns": { const o = foe(e.uid); act(o, "trick"); noise("swallow"); shake(6); this.pop(o, e.front === "her" ? "The eye's shut" : "The eye's open", e.front === "her" ? "" : "is-super"); return 22; }
-      case "stage": { const o = foe(e.uid); act(o, "ult"); noise("rage"); voice(o.id, "a"); shake(26); flash(16, "red3"); this.spray(o.x, o.mid, 90, ["red3", "purple3", "ember3", "bone4"], { speed: 3, up: 1, g: -0.01, life: 50 }); tell("energy", e.n); this.say({ 2: "The arms come loose", 3: "Somebody's pulling back" }[e.n], { 2: "All of them.", 3: "Eye open, hit it. Eye shut, that's Becalyn: block, healing and light reach her." }[e.n]); return 80; }
+      case "stage": { const o = foe(e.uid); act(o, "ult"); noise("rage"); voice(o.id, "a"); shake(26); flash(16, "red3"); this.spray(o.x, o.mid, 90, ["red3", "purple3", "ember3", "bone4"], { speed: 3, up: 1, g: -0.01, life: 50 }); tell("energy", e.n); this.say({ 2: "The arms come loose", 3: "Somebody's pulling back" }[e.n], { 2: "All of them.", 3: "Eye open, hit it. Eye shut, that's Becalyn." }[e.n]); return 80; }
       case "down": { const o = foe(e.uid); act(o, "fall", o.id, { keep: true }); noise("bigfall"); shake(16); this.pop(o, "Down, but not for long", "is-super"); return 30; }
       case "jam": { const o = foe(e.uid); noise("fizzle"); noise("crumble"); shake(18); act(o, "hurt"); this.pop(o, "Jammed!", "is-super"); return 30; }
       case "partoff": { const o = foe(e.uid); noise("crumble"); noise("fizzle"); shake(20); flash(6, "gold4"); act(o, "hurt"); o.lost = [...(o.lost || []), e.part]; this.spray(o.x, o.mid, 60, ["bark3", "gold3", "bone4", "steel3"], { speed: 3, up: 1.4 }); this.say("Something comes off", `No more "${e.name}". Ever.`); return 50; }
@@ -1278,7 +1278,7 @@ class Screen {
         p.children[0].style.marginLeft = `${x - mid}px`;
       }
       const foot = p.children[2];
-      foot.children[0].textContent = o.name;
+      foot.children[0].textContent = FOES[o.id].boss ? o.name : ""; // the small ones round a boss go without, there isn't room
       p.children[0].dataset.tip = plan ? plan.text : "";
       const def = FOES[o.id];
       const found = K.known(this.run, o.id);
