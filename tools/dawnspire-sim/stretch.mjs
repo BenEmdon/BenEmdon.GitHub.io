@@ -64,7 +64,7 @@ globalThis.ours = (g, out) => {
     const began = !boss && rng() < SNEAK ? "ambush" : way;
     const won = me.fight(foes, began, `fight${name}`, { hard, sky, last });
     const rare = run.deck.reduce((n, c) => n + K.CARDS[c.id].rare, 0) / run.deck.length;
-    now.fights.push({ stop: last ? 6 : run.step, foes, how, began, room: g.stop && g.stop.name, boss: !!boss, lost: h0 - run.hp, won, was: h0 / run.max, deck: run.deck.length, rare, ups: run.deck.reduce((n, c) => n + (c.up || 0), 0), keeps: run.keeps.length, coins: run.coins });
+    now.fights.push({ stop: last ? 6 : run.step, foes, how, began, room: g.stop && g.stop.name, boss: !!boss, lost: h0 - run.hp, won, was: h0 / run.max, deck: run.deck.length, rare, ups: run.deck.reduce((n, c) => n + (c.up || 0), 0), keeps: run.keeps.length, coins: run.coins, turns: me.trail.at(-1).turns });
     if (!won) { now.by = foes.join("+"); run.hp = 0; return { result: "lost" }; }
     if (last) { now.won = true; return { result: "won" }; }
     const n = foes.length;

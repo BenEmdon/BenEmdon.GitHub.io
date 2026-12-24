@@ -114,7 +114,7 @@ export class Fight {
     if (def.family === "shield") foe.guard = true;
     if (def.family === "sleeper") { foe.asleep = 3; foe.step = 0; foe.woken = Math.round(hp * 0.3); }
     if (def.family === "flyer") foe.step = i % 2;
-    if (def.jams) { foe.swings = 1; foe.jamAt = Math.round(hp * 0.16); }
+    if (def.jams) { foe.swings = 2; foe.jamAt = Math.round(hp * 0.13); }
     if (def.hatches) foe.hatch = 2;
     if (def.family === "ghost") foe.faded = true;
     if (def.stages) { foe.stage = 1; foe.block = Math.round(10 * this.mode.hp); }
@@ -545,7 +545,7 @@ export class Fight {
     if (f.def.family === "mirror") { const k = POWER.hit[this.step]; f.block = Math.max(f.block, this.shown.block); f.thorns = this.shown.thorns; f.power = Math.min(6, Math.round(this.shown.power / k)); this.say("copies", { uid: f.uid }); }
     if (f.def.family === "rooted") { f.power += 2; this.say("grows", { uid: f.uid }); }
     if (f.def.clockwork) { const n = f.def.turns.length - (f.gone || []).length; f.ticks = (f.ticks || 0) + 1; if (f.ticks >= n) { f.ticks = 0; f.power += 2; this.say("faster", { uid: f.uid }); } }
-    if (f.def.jams && f.hp > 0) f.swings = Math.min(9, f.swings + 1);
+    if (f.def.jams && f.hp > 0) f.swings = Math.min(6, f.swings + 1);
     if (f.stage === 3) { f.front = f.front === "her" ? "demon" : "her"; this.say("turns", { uid: f.uid, front: f.front }); }
     if ((f.def.family === "wolf" && !f.hurt) || (f.def.eats && this.turn % 2 === 0)) {
       if (this.me.nextEnergy > -1) { this.me.nextEnergy -= 1; f.eaten = (f.eaten || 0) + 1; this.say("swallow", { uid: f.uid }); }
@@ -782,7 +782,7 @@ export class Fight {
     if (f.def.flood && this.water >= 5) return f.def.flood;
     if (f.hatch) return { hatching: true };
     if (f.def.copies) return this.copied(f);
-    if (f.def.jams) return { hit: 5, times: f.swings, name: f.swings > 5 ? "flat out" : "turns" };
+    if (f.def.jams) return { hit: 5, times: f.swings, name: f.swings > 4 ? "flat out" : "turns" };
     if (f.def.ripples && !(f.charge > 0)) { const p = f.def.turns[f.step % f.def.turns.length]; if (p.ripples) return { ...p, hit: 3, times: Math.max(1, f.ripples || 0) }; }
     if (f.def.clockwork) { const l = f.def.turns.filter((q) => !(f.gone || []).includes(q.part)); return l[Math.max(0, f.step) % l.length]; }
     if (f.stage) { const l = f.def.stages[f.stage - 1].turns; return l[Math.max(0, f.step) % l.length]; }
@@ -797,20 +797,20 @@ export class Fight {
   // The Straw King does what you did last.
   copied(f) {
     const c = this.lastPlayed || f.kept;
-    if (!c) return { hit: 7, name: "waits to see what you'll do" };
+    if (!c) return { hit: 8, name: "waits to see what you'll do" };
     const d = CARDS[c.id];
     const say = { name: `does your ${d.name}`, copy: c.id };
     const o = d.ops.find((q) => ["hit", "block", "burn", "chill", "shock", "heal", "thorns", "power", "ally", "place", "set", "draw"].includes(q.do));
     const n = o && typeof o.n !== "function" && o.n !== undefined ? num(o.n, c) : 6;
     switch (o ? o.do : "") {
       case "hit": return { ...say, hit: Math.max(8, Math.min(18, n + 2)), ...(typeof o.times === "number" ? { times: Math.min(3, o.times) } : {}), ...(["burn", "chill", "shock"].includes(d.type) ? {} : {}) };
-      case "block": return { ...say, hit: 7, block: Math.min(18, n) };
-      case "burn": case "chill": case "shock": return { ...say, hit: 7, [o.do]: Math.min(4, n) };
-      case "heal": return { ...say, hit: 7, heal: n * 2 };
-      case "thorns": return { ...say, hit: 7, thorns: 1 };
-      case "power": case "place": return { ...say, hit: 7, power: 1 };
-      case "ally": return { ...say, hit: 7, call: "crow" };
-      default: return { ...say, hit: 7 };
+      case "block": return { ...say, hit: 8, block: Math.min(18, n) };
+      case "burn": case "chill": case "shock": return { ...say, hit: 8, [o.do]: Math.min(4, n) };
+      case "heal": return { ...say, hit: 8, heal: n * 2 };
+      case "thorns": return { ...say, hit: 8, thorns: 1 };
+      case "power": case "place": return { ...say, hit: 8, power: 1 };
+      case "ally": return { ...say, hit: 8, call: "crow" };
+      default: return { ...say, hit: 8 };
     }
   }
 
