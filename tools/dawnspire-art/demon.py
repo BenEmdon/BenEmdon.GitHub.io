@@ -3,7 +3,7 @@ import sys; sys.path.insert(0,'/home/claude/work/map/comic')
 from base import *
 BLK=pal('04030a','0f0b1c','1c1530','2e2349','463763','6c5c90'); LIN=pal('06141c','0c2c38','14505a','22807e','48b8a4'); PALE=pal('4c3048','8c6c84','c8b0b8','ece0dc','fffaf4'); HA=pal('24141c','5c3828','94643c','c4945c','ecc890'); GO=pal('5c3c18','a87428','e0b048','fce890'); HORN=pal('08060c','1c1420','382838','60485c','a08898')
 CB=(-.10,.26,.62,.88)
-def demon(ph=0,stage=1,W=236,H=242):
+def demon(ph=0,stage=1,jaw=0,W=236,H=242):
     c=Clay(W,H,0,16); cx=118; w=math.sin(ph*math.tau); u=lambda k=1:w*k
     # ---- the backs of the wings, up behind her shoulders
     def wing(s,back):
@@ -31,16 +31,16 @@ def demon(ph=0,stage=1,W=236,H=242):
     c.shape([(110,62),(126,62),(126,76),(132,82),(118,90),(104,82),(110,76)],PALE,R=6,cuts=(.05,.45,.95)); c.ink([(113,70),(112,80)],PALE[1]); c.ink([(123,70),(124,80)],PALE[1]); c.shape([(108,60),(128,60),(125,72),(118,76),(111,72)],pal('4c3048','6c4c64'),line=False,clip=c.last) # too long a neck
     c.shape([(92,87),(103,79),(109,86),(118,91),(127,86),(133,79),(144,87),(131,93),(118,98),(105,93)],GO,R=3)
     wing(-1,False); wing(1,False)
-    # ---- her arms in her own wide sleeves, crossed, and the hands holding the wings shut. Too long, by one joint
+    # ---- her arms: out from under the wings, bare, thin, and much too long, holding them shut from outside
     for s in(-1,1):
-        X=lambda x:cx+s*x; dy=(0 if s>0 else 20)+u(.6); Y=lambda y:y+dy
-        c.shape([(X(-25),92),(X(-18),86),(X(-6),Y(93)),(X(12),Y(98)),(X(17),Y(100)),(X(15),Y(108)),(X(18),Y(116)),(X(11),Y(122),1),(X(8),Y(116)),(X(3),Y(128),1),(X(-2),Y(118)),(X(-8),Y(124),1),(X(-12),Y(112)),(X(-24),Y(108))],LIN,R=10,cuts=(-.05,.35,.84)); m=c.last
-        for q in([(-18,96),(-4,Y(103)),(10,Y(106))],[(-18,102),(-8,Y(110)),(2,Y(116))]): c.ink([(X(a),b) for a,b in q],LIN[1],1,m)
-        c.ink([(X(16),Y(99)),(X(14),Y(108)),(X(17),Y(116))],GO[2],1.6,m)
-        c.shape([(X(14),Y(101)),(X(22),Y(101)),(X(30),Y(104)),(X(33),Y(110)),(X(30),Y(117)),(X(22),Y(118)),(X(14),Y(114))],PALE,R=7,cuts=(-.05,.35,.92))
-        for a,b,e in(((29,105),(44,103),(58,113)),((30,109),(45,113),(56,130)),((28,113),(39,123),(44,144)),((24,115),(29,130),(29,152))):
-            a,b,e=[(X(q[0]),Y(q[1])) for q in(a,b,e)]; d=(e[0]-b[0],e[1]-b[1]); n=math.hypot(*d); d=(d[0]/n,d[1]/n)
-            c.limb([a,b,((b[0]+e[0])/2+s*1.8,(b[1]+e[1])/2-1),e],[3.2,2.9,2.3,1.7],PALE,cuts=(-.05,.35,.92)); c.ink([(b[0]-d[1]*1.6,b[1]+d[0]*1.6),(b[0]+d[1]*1.6,b[1]-d[0]*1.6)],PALE[2])
+        X=lambda x:cx+s*x; dy=(0 if s>0 else 14)+u(.6); dx=0 if s>0 else -8; T=lambda q:(X(q[0]+dx),q[1]+dy)
+        c.limb([T(q) for q in((12,94),(30,99),(46,108),(58,122))],[5.4,4.2,4.6,3],PALE,cuts=(-.05,.35,.92)); m=c.last; c.ink([T(q) for q in((24,100),(40,107),(53,119))],PALE[2],1,m)
+        c.shape([T(q) for q in((4,86),(14,84),(22,88),(30,91),(35,94),(33,99),(36,106,1),(29,105),(27,115,1),(21,107),(16,117,1),(11,107),(4,104))],LIN,R=8,cuts=(-.05,.35,.84)); m=c.last # what's left of a wide sleeve
+        c.ink([T(q) for q in((10,92),(20,95),(29,99))],LIN[1],1,m); c.ink([T(q) for q in((33,93),(32,99),(34,103))],GO[2],1.6,m)
+        c.shape([T(q) for q in((54,117),(61,116),(67,122),(69,131),(64,137),(56,135),(53,126))],PALE,R=6,cuts=(-.05,.35,.92))
+        for a,b,e in(((66,122),(78,124),(88,139)),((67,128),(77,135),(83,155)),((64,133),(70,145),(72,167)),((58,133),(60,147),(57,169))):
+            a,b,e=T(a),T(b),T(e); d=(e[0]-b[0],e[1]-b[1]); n=math.hypot(*d); d=(d[0]/n,d[1]/n)
+            c.limb([a,b,((b[0]+e[0])/2+s*1.8,(b[1]+e[1])/2-1),e],[3.1,2.8,2.2,1.6],PALE,cuts=(-.05,.35,.92)); c.ink([(b[0]-d[1]*1.6,b[1]+d[0]*1.6),(b[0]+d[1]*1.6,b[1]-d[0]*1.6)],PALE[2])
             c.shape([(e[0]-d[1]*2.1,e[1]+d[0]*2.1),(e[0]+d[1]*2.1,e[1]-d[0]*2.1),(e[0]+d[0]*10,e[1]+d[1]*10+2,1)],HORN,R=2,cuts=(.0,.5))
     # ---- horns, out of the parting, black, and cracked
     for s in(-1,1):
@@ -49,13 +49,19 @@ def demon(ph=0,stage=1,W=236,H=242):
         for q in([(9,24),(15,18),(18,20),(25,12)],[(31,13),(37,8),(42,10),(48,-1)]): c.ink([(X(a),b) for a,b in q],'ff7a2c',1,m)
     # ---- the face: hers, and quite still
     x,y=cx,46
-    c.shape([(x-13,y-14),(x-14.6,y),(x-12.4,y+9),(x-6.4,y+17),(x,y+21.4),(x+6.4,y+17),(x+12.4,y+9),(x+14.6,y),(x+13,y-14),(x,y-18)],PALE,R=12,cuts=(-.25,.12,.94)); f=c.last
+    c.shape([(x-13,y-14),(x-14.6,y),(x-12.4,y+9),(x-6.4-jaw*2,y+17+jaw*12),(x,y+21.4+jaw*16),(x+6.4+jaw*2,y+17+jaw*12),(x+12.4,y+9),(x+14.6,y),(x+13,y-14),(x,y-18)],PALE,R=12,cuts=(-.25,.12,.94)); f=c.last
     c.shape([(x-16,y-14),(x-15,y+6),(x-9,y+2),(x-5,y-4),(x,y-5),(x+5,y-4),(x+9,y+2),(x+15,y+6),(x+16,y-14)],pal('6c4c64','8c6c84'),line=False,clip=f)
     for s in(-1,1): # sockets, gone dark, and what's burning in them
         c.shape([(x+s*2.4,y+3),(x+s*5,y-2),(x+s*10.4,y-3),(x+s*13,y+1),(x+s*11,y+6.4),(x+s*5.6,y+7.4)],pal('140a18','2c1830'),R=4,line=False,clip=f)
         r=["....oyyo",".oyyWWWy","oyWWWWyo",".oyyyyo.","..ooo..."] if s>0 else ["oyyo....","yWWWyyo.","oyWWWWyo",".oyyyyo.","...ooo.."]; c.cells(r,x+(4 if s>0 else -12),y-1,dict(y='ffc83c',W='fffbe0',o='f0641c'))
         for j in range(15): c.dot(int(x+s*(7.6+(j>6)*.6+(j>11)*.6)),int(c.o[1]+y+6+j),'140a18' if j<13 else '3c2438',f) # what it's run down her face
-    c.cells(["k..k"],x-2,y+11,dict(k='8c6c84')); c.ink([(x-9.6,y+13),(x-4,y+15.6),(x,y+15),(x+4,y+15.6),(x+9.6,y+13)],'2c1428',1); [c.dot(int(c.o[0]+x+q),int(c.o[1]+y+16),'2c1428',f) for q in(-6,-3,0,3,6)]
+    c.cells(["k..k"],x-2,y+11,dict(k='8c6c84')); J=jaw*15+2.2 # the mouth goes all the way back to the hinge, and it's never quite shut
+    c.shape([(x-13,y+8.4),(x-8,y+12.4),(x,y+13.6),(x+8,y+12.4),(x+13,y+8.4),(x+9,y+13+J*.72),(x,y+13.6+J),(x-9,y+13+J*.72)],pal('1c0a18','0a040c'),line=False,clip=f); mo=c.last
+    for q in range(-11,12,2): # needles, up and down
+        yt=13.6-abs(q/12)**2*4.4; yb=13.6+J-abs(q/12)**2*(4.4+J*.3); h=1+jaw*(4 if q%4 else 2.6)
+        for v in range(int(round(h))): c.dot(int(c.o[0]+x+q),int(round(c.o[1]+y+yt+v)),'ece0dc',f)
+        if jaw>.3:
+            for v in range(int(round(h))): c.dot(int(c.o[0]+x+q+1),int(round(c.o[1]+y+yb-v)),'c8b0b8',f)
     yy,xx=np.mgrid[0:c.h,0:c.w]; B=np.tile(B4,(c.h//4+1,c.w//4+1))[:c.h,:c.w]
     for s in(-1,1): d=np.hypot(xx-(x+s*8),(yy-c.o[1]-(y+4))*1.1)/11; k=f&((1-d)*.8>B)&(c.a[...,0]>120)&(c.a[...,1]>90); c.a[k,:3]=hx('f0a070')
     # ---- her own hair over it, parted in the middle, the way she always has it
@@ -65,7 +71,7 @@ def demon(ph=0,stage=1,W=236,H=242):
     # the pin she always wears. It's the only thing on her that hasn't changed
     c.cells(["..y..",".yYy.","yYWYy",".yYy.","..y.."],x-18,y-8,dict(y='f8b83c',Y='fce890',W='ffffff'))
     c.outline('04030a'); return c
-def sheet():
+def sheet(jaw=0):
     from tall1 import small; import tower5
     W,H=360,262; s=Pane(W,H); xx,yy=s.xx,s.yy; HZ=150
     s.tone(yy<H,np.clip(yy/HZ,0,1)**1.3,['05061a','0a0c2c','121640','1e1e54','34286c','5c3c80'],1.2); s.stars(150,110,seed=12)
@@ -75,7 +81,7 @@ def sheet():
     for i in range(150): x,y=R.uniform(0,W),R.uniform(200,H); [s.dot(int(x+a),int(y+b),'245050') for a,b in((0,0),(-1,-1),(1,-1),(0,-2))]
     cx=232 # the dark she stands in, in dots
     d=np.hypot((xx-cx)/150,(yy-118)/128); k=(1-d)*1.25>s.B; s.mixdots(k,'04030e',.62); d=np.hypot((xx-cx)/122,(yy-236)/16); k=(1-d)*1.6>s.B; s.a[k]=(*hx('04030c'),255)
-    c=demon(); b=Image.fromarray(s.a); b.alpha_composite(c.im(),(cx-118,2)); s.a[...]=np.asarray(b)
+    c=demon(jaw=jaw); b=Image.fromarray(s.a); b.alpha_composite(c.im(),(cx-118,2)); s.a[...]=np.asarray(b)
     # smoke off her hem and her horns: dots, going up in steps
     R=random.Random(8)
     for i in range(46): x=cx+R.uniform(-104,104); y=R.uniform(206,240); r=R.uniform(5,15); s.mixdots(((1-np.hypot(xx-x,(yy-y)*1.8)/r)*.9>s.B),'0a0816',.85)
@@ -84,4 +90,4 @@ def sheet():
     s.shadow(74,239,13,3)
     return s
 if __name__=='__main__':
-    s=sheet(); s.im().convert('RGB').resize((360*4,262*4),0).save('/tmp/demon.png')
+    for j,n in((0,''),(1,'-open')): sheet(j).im().convert('RGB').resize((360*4,262*4),0).save(f'/tmp/demon{n}.png')

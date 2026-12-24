@@ -2,7 +2,7 @@ from base import *
 from tall1 import small,weebec
 def p1(W=268,H=128,flame=0,sway=0):
     """from low by the door: the lamp room, round, all window, and the great lamp in the middle of it, out"""
-    s=Pane(W,H); xx,yy=s.xx,s.yy; fx,fy=226,88 # the torch
+    s=Pane(W,H); xx,yy=s.xx,s.yy; fx,fy=214,88 # the torch
     # night outside
     v=np.clip(yy/92,0,1); s.tone(yy<H,v,['080a28','0e1238','161c50','202a68','2c3a80'],1.); s.stars(110,80,seed=8)
     m=ellm(s,58,26,9,9)&~ellm(s,62,23,8.6,8.6); s.a[m]=(*hx('e8ecff'),255); s.glow(56,27,24,'3c4c94',.5)
@@ -39,13 +39,13 @@ def p1(W=268,H=128,flame=0,sway=0):
     for r,c,a in((104,'6c3450',.40),(74,'a85444',.46),(46,'e88c48',.52),(26,'fcc060',.6)): 
         dd=np.hypot(xx-fx,(yy-fy)*1.05)/r; k=((1-dd)*a*1.5>s.B)&(yy>=sill); s.mixdots(k,c,.62); k=((1-dd)*a*.8>s.B)&(yy<sill)&(d>63); s.mixdots(k,c,.45)
     # doorway: an arch in the near wall, on the right, with the stair's dark behind it
-    dx=238; m=(yy<H)&(xx>196); arch=((np.abs(xx-dx)<22)&(yy>62))|ellm(s,dx,62,22,24); wall=(xx>dx-34)&~arch&(yy>22+((xx-dx)/34)**2*0); r=np.floor(yy/7); o=(xx+(r%2)*7); seam=(yy%7<1)|(o%14<1); lt=np.clip(1-np.hypot(xx-fx,yy-fy)/52,0,1)
+    dx=232; aw=28; m=(yy<H)&(xx>190); arch=((np.abs(xx-dx)<aw)&(yy>62))|ellm(s,dx,62,aw,24); wall=(xx>dx-38)&~arch&(yy>22+((xx-dx)/34)**2*0); r=np.floor(yy/7); o=(xx+(r%2)*7); seam=(yy%7<1)|(o%14<1); lt=np.clip(1-np.hypot(xx-fx,yy-fy)/52,0,1)
     s.tone(wall,np.clip(.16+lt*.75+(vnoise(np.floor(o/14),r,3)-.5)*.2,0,1),['141632','2c2c54','544870','8c6c7c','c89c84','f0cca0']); s.a[wall&seam,:3]=(s.a[wall&seam,:3]*.62).astype(np.uint8)
-    e=(xx>dx-35)&(xx<=dx-33)&(yy>20); s.a[e]=(*hx('0a0c22'),255); e=(yy<=22)&(yy>19)&(xx>dx-35); s.a[e]=(*hx('5c68a4'),255)
-    s.tone(arch,np.clip(.1+lt*.5,0,1),['080818','14122c','2c2040','54344c']); ring=(~arch)&((np.abs(xx-dx)<26)&(yy>62)|ellm(s,dx,62,26,28)); s.tone(ring,np.clip(.3+lt*.8,0,1),['2c2c54','6c5c80','b08c8c','f0d0a8']); s.a[ring&((np.abs(xx-dx)>25)|(np.floor((np.arctan2(yy-62,xx-dx)*8))%4==0)&(yy<62))]=(*hx('2c2444'),255)
+    e=(xx>dx-39)&(xx<=dx-37)&(yy>20); s.a[e]=(*hx('0a0c22'),255); e=(yy<=22)&(yy>19)&(xx>dx-39); s.a[e]=(*hx('5c68a4'),255)
+    s.tone(arch,np.clip(.1+lt*.5,0,1),['080818','14122c','2c2040','54344c']); ring=(~arch)&((np.abs(xx-dx)<aw+4)&(yy>62)|ellm(s,dx,62,aw+4,28)); s.tone(ring,np.clip(.3+lt*.8,0,1),['2c2c54','6c5c80','b08c8c','f0d0a8']); s.a[ring&((np.abs(xx-dx)>aw+3)|(np.floor((np.arctan2(yy-62,xx-dx)*8))%4==0)&(yy<62))]=(*hx('2c2444'),255)
     for y in range(104,H,5): k=arch&(yy>=y)&(yy<y+1); s.a[k]=(*hx('6c4458'),255)
     # the two of them
-    weebec(s,252,120); small(s,233,121,'her',flame,'win',True,3); hx0,hy0=225,89
+    weebec(s,239,120); small(s,221,121,'her',flame,'win',True,3); hx0,hy0=213,89
     s.limb([(hx0+1,hy0+3),(hx0-1,hy0-6)],1.2,pal('3c2018','7c4c2c','b07840')); F=(0,1,-1,0)[flame%4]; fx,fy=hx0+3,hy0-6
     s.shape([(fx-8,fy),(fx-9,fy-5),(fx-5+F,fy-14,1),(fx-1,fy-7),(fx+1,fy-3),(fx,fy+1),(fx-4,fy+2)],pal('d8582c','f8903c','ffc850','fff0a0'),R=5,cuts=(-.3,.1,.5))
     s.glow(fx-3,fy-4,13,'ffe098',.4,m=(np.hypot(xx-fx+4,yy-fy+4)>7)&(xx<fx+3)); [s.dot(int(fx-4+a),int(fy-14-b),'ffd070') for a,b in((3,2),(-3,6),(1,11),(5,8),(-6,12))]
