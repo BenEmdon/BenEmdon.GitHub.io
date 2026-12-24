@@ -13,6 +13,10 @@ let until = 0, news = 0;
 export const spare = () => { if (!until) return; if (news && performance.now() > until) throw LATER; news += 1; };
 // Between two things already painted: stop here if something new was, and the time's up.
 export const rest = () => { if (until && news && performance.now() > until) throw LATER; };
+// Do this bit in one go: it's already a small piece of something bigger.
+export const whole = (fn) => { const was = until; until = 0; try { return fn(); } finally { until = was; } };
+// Something big, handed over a piece at a time. If the time runs out in the middle, keep hold of `it` and it goes on from there.
+export const bits = (it) => { let o; do { spare(); o = whole(() => it.next()); } while (!o.done); return o.value; };
 export const enough = () => { if (until) throw ENOUGH; };
 // True when there was nothing left to paint.
 export function rehearse(fn, ms = 4) {

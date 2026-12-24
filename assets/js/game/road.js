@@ -377,7 +377,7 @@ export function* roomSlowly(run, road, stop) {
   for (const [name, f] of all) for (const [k, l] of Object.entries(f.links)) if (!l.to) { const o = all.find(([n, g]) => n !== name && g.links[k]); l.to = o ? o[0] : null; }
 
   if (stop.type === "danger") {
-    people(main, rng, run, stop);
+    yield; people(main, rng, run, stop); yield;
     for (const [name, f] of all) if (name !== "main") people(f, rng, run, stop, true);
     if (stop.well) yield* dig(floors, stop, stream(seed, `well/${stop.id}`), run, base);
     if (stop.byway !== undefined) yield* goRound(floors, stop, stream(seed, `byways/${stop.id}`), run, base);
@@ -385,6 +385,7 @@ export function* roomSlowly(run, road, stop) {
   if (stop.type === "cave") { const [a, b] = main.marks[3]; foe(main, a[0], a[1], party(rng, run.road, stop.step).slice(0, 1), "cards", { sight: 3 }).round = roundOf(main, [a, b]); }
   if (stop.type === "lair") { const [x, y] = main.marks.B[0]; foe(main, x, y, [stop.boss], "boss", { boss: true, sight: 2, all: true, ...(stop.ending === "her" ? { seems: "becalyn" } : {}) }); main.exits.forEach((e) => { e.shut = true; }); main.start = [main.start[0], main.start[1]]; }
   if (road.odd === "asleep") for (const f of Object.values(floors)) f.foes.forEach((o, i) => { if (!o.boss && !o.still && o.state === "round" && (i + stop.row) % 2 === 0 && !inTheWay(f, o)) { o.state = "asleep"; } });
+  yield;
   if (stop.type === "danger" && road.odd === "washing") sheets(main, rng);
   if (stop.type === "danger" && road.odd === "goose" && !main.animals) { const at = spotFor(main, rng, 1, 1); if (at) main.animals = [{ who: "goose", x: at[0], y: at[1], fx: at[0], fy: at[1], go: 0, dir: "d", wait: 40 }]; }
   // The tower's lit, so the Wardens have come out to see you off. One each side, three times.
@@ -405,8 +406,9 @@ export function* roomSlowly(run, road, stop) {
   }
   // Whatever the seed did, there's a way through. Anybody asleep across it
   // is woken up, and the goose stays at home.
+  yield;
   if (!through(main)) { for (const f of main.foes) if (f.state === "asleep") f.state = "round"; main.animals = main.type === "danger" ? undefined : main.animals; }
-  for (const f of Object.values(floors)) { tidy(f); bare(f); dress(f); }
+  for (const f of Object.values(floors)) { yield; tidy(f); bare(f); yield; dress(f); }
   return { stop, floors, at: "main" };
 }
 

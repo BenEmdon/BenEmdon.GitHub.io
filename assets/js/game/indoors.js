@@ -122,14 +122,24 @@ export function flight(ctx, a, b, p, x, y, C) {
   for (const [is, i] of [[l === 0, 0], [r === 0, 11]]) if (is) { box(line, i, top - 5, 5, end - top + 5); box(trim, i + 1, top - 4, 3, end - top + 3); box(rail, i + 3, top - 4, 1, end - top + 3); if (first) { box(line, i - 1, top - 9, 7, 5); box(trim, i, top - 8, 5, 3); } if (at(0, 1) !== "I") { box(line, i - 1, end - 8, 7, 9); box(trim, i, end - 7, 5, 7); } }
 }
 
+// One picture and one lot of dots, used again and again: a room's walls are big, and throwing them away makes a phone stop to clear up.
+let pad = null, dust = null;
+function scratch(w, h) {
+  if (!pad) pad = make(1, 1);
+  if (pad.width < w || pad.height < h) { pad.width = Math.max(pad.width, w); pad.height = Math.max(pad.height, h); }
+  if (!dust || dust.length < w * h * 4) dust = new Uint8ClampedArray(w * h * 4);
+  const part = new Uint8ClampedArray(dust.buffer, 0, w * h * 4); part.fill(0);
+  return new ImageData(part, w, h);
+}
+
 // What's round a room: the thick of the wall, with its stones showing near the light and gone further out.
-function beyond(ctx, [l, t, r, u], W, H, C) {
+function* beyond(ctx, [l, t, r, u], W, H, C) {
   const rgb = (k) => { const n = parseInt(k.slice(1), 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; }, [edge, face, lit] = [rgb(C[1]), rgb(C[5]), rgb(C[2])], far = 62;
   l = Math.floor(l); t = Math.floor(t); r = Math.ceil(r); u = Math.ceil(u);
   // Four strips, one each side. Anything worked out for a whole brick is worked out once for it.
   const strip = (x0, y0, x1, y1) => {
     x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1); const w = x1 - x0, h = y1 - y0; if (w < 1 || h < 1) return;
-    const c = make(w, h), k = c.getContext("2d"), img = k.createImageData(w, h), D = new Uint32Array(img.data.buffer), rough = new Float32Array((w >> 4) + 2), stone = new Float32Array(Math.ceil(w / 22) + 3);
+    const img = scratch(w, h), k = pad.getContext("2d"), D = new Uint32Array(img.data.buffer, 0, w * h), rough = new Float32Array((w >> 4) + 2), stone = new Float32Array(Math.ceil(w / 22) + 3);
     for (let y = y0, was = -1, wall = -1; y < y1; y += 1) {
       const row = Math.floor(y / 9), off = (row % 2) * 11 + Math.floor(grain(row, 1, 33) * 6), first = Math.floor((x0 + off) / 22), dy = Math.max(t - y, 0, y - u + 1);
       if (y >> 3 !== was) { was = y >> 3; for (let i = 0; i < rough.length; i += 1) rough[i] = (grain((x0 >> 4) + i, was, 31) - 0.5) * 0.3; }
@@ -140,34 +150,41 @@ function beyond(ctx, [l, t, r, u], W, H, C) {
         if (y % 9 === 8 || q === 0) { if (v * 1.5 > b) D[(y - y0) * w + x - x0] = edge; } else if (up ? v * 0.95 > b : v * stone[Math.floor(o / 22) - first] > b) D[(y - y0) * w + x - x0] = up && v > 0.45 ? lit : face;
       }
     }
-    k.putImageData(img, 0, 0); ctx.drawImage(c, x0, y0);
+    k.putImageData(img, 0, 0); ctx.drawImage(pad, 0, 0, w, h, x0, y0, w, h);
   };
-  strip(l - far, t - far, r + far, t); strip(l - far, u, r + far, u + far); strip(l - far, t, l, u); strip(r, t, r + far, u);
+  strip(l - far, t - far, r + far, t); yield; strip(l - far, u, r + far, u + far); yield;
+  for (let y = t; y < u; y += 110) { const e = Math.min(u, y + 110); strip(l - far, y, l, e); strip(r, y, r + far, e); yield; }
 }
 
-export function castle(ctx, p, C, { PX, PY, ground, dim }) {
+// A piece at a time: whoever's putting it together stops at any `yield` if the time's up, and goes on from there.
+export function* castle(ctx, p, C, { PX, PY, ground, dim }) {
   const [out, line, , , trim] = C;
   const [a, b, c, d] = [(1 + PX) * T, (2 + PY) * T, (p.w - 1 + PX) * T, (p.h - 1 + PY) * T];
   const box = (k, x, y, w, h) => { ctx.fillStyle = k; ctx.fillRect(x, y, w, h); };
   const W = (p.w + PX * 2) * T, H = (p.h + PY * 2) * T;
   box(out, 0, 0, W, b); box(out, 0, d, W, H - d); box(out, 0, 0, a, H); box(out, c, 0, W - c, H);
-  beyond(ctx, [a - BAND, b - 48, c + BAND, d + 4], W, H, C);
+  yield; yield* beyond(ctx, [a - BAND, b - 48, c + BAND, d + 4], W, H, C);
   box(line, a - BAND - 1, b - 48, c - a + BAND * 2 + 2, d - b + 52); box(trim, a - BAND - 1, b - 48, c - a + BAND * 2 + 2, 2);
   ctx.drawImage(ground, a, b, c - a, d - b, a, b, c - a, d - b);
+  yield;
   if (p.look === "halls" && p.start) inlay(ctx, p, C, [a, b, c, d], { PX, PY }, (p.start[0] + 0.5 + PX) * T);
+  yield;
   ctx.drawImage(wall(c - a, C), a, b - 44);
   box("rgba(20,10,30,.3)", a, b, c - a, 4); box("rgba(20,10,30,.3)", a, b, 2, d - b); box("rgba(20,10,30,.3)", c - 2, b, 2, d - b);
   // The walls down the sides. The windows are in those, and nowhere else.
+  yield;
   const band = side(d - b + 44, C);
   ctx.drawImage(band, a - BAND, b - 44);
   ctx.save(); ctx.translate(c + BAND, b - 44); ctx.scale(-1, 1); ctx.drawImage(band, 0, 0); ctx.restore();
   for (const y of p.panes || []) for (const right of [false, true]) {
+    yield;
     const q = (y + PY) * T - 14;
     ctx.save(); ctx.translate(right ? c + BAND : a - BAND, q); if (right) ctx.scale(-1, 1);
     ctx.drawImage(slot(C), 0, 0);
     if (!dim) { ctx.beginPath(); ctx.rect(0, b - 44 - q, c - a + BAND * 2, d - b + 44); ctx.clip(); ctx.globalAlpha = p.look === "palace" ? 0.62 : p.look === "halls" ? 0.5 : 0.42; ctx.drawImage(p.look === "halls" ? beam(C, 190) : beam(C), BAND, 6); ctx.globalAlpha = 1; }
     ctx.restore();
   }
+  yield;
   // Only one you're meant to look out of is ever in the far wall.
   const main = p.exits[0];
   for (const o of p.things) if (o.name === "window") ctx.drawImage(window(C), (o.x + PX + 0.5) * T - 9, b - 41);
@@ -179,6 +196,7 @@ export function castle(ctx, p, C, { PX, PY, ground, dim }) {
     let y0 = d; for (let y = p.h - 2; y >= (top - PY * T) / T; y -= 1) { const k = (p.t[y] || [])[s[0]]; if ("#oS~%b".includes(k)) break; y0 = (y + PY) * T; }
     if (d - y0 >= T) { box(red[1], x, y0, w, d - y0); box(red[0], x + 2, y0, w - 4, d - y0); box(red[2], x + 1, y0, 1, d - y0); box(red[2], x + w - 2, y0, 1, d - y0); ctx.fillStyle = red[1]; for (let y = y0 + 6; y < d - 3; y += 12) { const m = x + (w >> 1); ctx.fillRect(m - 1, y, 2, 1); ctx.fillRect(m - 2, y + 1, 4, 2); ctx.fillRect(m - 1, y + 3, 2, 1); } box(red[2], x + 4, y0, 1, d - y0); box(red[2], x + w - 5, y0, 1, d - y0); if (y0 > b) box(red[2], x + 1, y0, w - 2, 1); }
   }
+  yield;
   for (const e of p.exits) if (p.look === "palace") doors(ctx, (e.x + PX) * T, b, T * (e.w || 1), C); else stairs(ctx, (e.x + PX) * T, b, T * (e.w || 1), C, e.shut);
   // Doorways off to the side: a gap in the wall with the floor going on through it.
   for (const l of Object.values(p.links)) if (l.name === "gap") {

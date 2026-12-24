@@ -7,7 +7,7 @@
   somebody's looking, the wind, the tide, and the way you're going.
 */
 
-import { spare, rehearse } from "./slack.js?v=k3";
+import { spare, rehearse, bits } from "./slack.js?v=k3";
 import { closeup } from "./bust.js?v=k3";
 import { Look } from "./look.js?v=k3";
 import { LOOKS, seaAt, offshore } from "./ground.js?v=k3";
@@ -200,7 +200,7 @@ export class MapView {
   }
 
   // A room you've left: its paint can go.
-  forget(p) { keep(p, "lain", null); keep(p, "shell", null); keep(p, "built", null); keep(p, "practised", false); for (const key of ["seen", "seen2", "seenNext", "seen2Next"]) if (p[key]) { Look.forget(p[key]); keep(p, key, null); } }
+  forget(p) { keep(p, "lain", null); keep(p, "shell", null); keep(p, "raising", null); keep(p, "built", null); keep(p, "practised", false); for (const key of ["seen", "seen2", "seenNext", "seen2Next"]) if (p[key]) { Look.forget(p[key]); keep(p, key, null); } }
 
   // Somebody close up, or something, stood on a bit of the ground they're on.
   portrait(name, look, act = "stand") {
@@ -606,10 +606,13 @@ export class MapView {
   castle(p) {
     const room = this.room(p), key = `${room.stamp}|${p.exits.map((e) => (e.shut ? 1 : 0)).join("")}|${p.things.filter((o) => o.name === "window").length}|${!!p.glim}`;
     if (!p.shell || p.shell.key !== key) {
-      const c = document.createElement("canvas"); [c.width, c.height] = [room.w * T, room.h * T];
-      In.castle(c.getContext("2d"), p, CASTLE[p.look], { PX, PY, ground: Look.ground(room), dim: p.under || p.glim || p.look === "temple-wardens" });
-      spare();
-      keep(p, "shell", { key, c });
+      if (!p.raising || p.raising.key !== key) {
+        const c = document.createElement("canvas"); [c.width, c.height] = [room.w * T, room.h * T];
+        keep(p, "raising", { key, c, it: In.castle(c.getContext("2d"), p, CASTLE[p.look], { PX, PY, ground: Look.ground(room), dim: p.under || p.glim || p.look === "temple-wardens" }) });
+      }
+      const { c, it } = p.raising;
+      bits(it);
+      keep(p, "raising", null); keep(p, "shell", { key, c });
     }
     this.ctx.drawImage(p.shell.c, 0, 0);
     if (p.look === "temple-wardens") San.pulse(this.ctx, p, this.beat || 0, { PX, PY });

@@ -2,7 +2,7 @@
   The Long Road to Dawnspire: the castle garden. Clipped hedges with
   rounded ends, and three sorts of topiary, all of it out of one leaf.
 */
-import { spare } from "./slack.js?v=k3";
+import { spare, bits } from "./slack.js?v=k3";
 import { bayer } from "./places.js?v=k3";
 import { T } from "./castle.js?v=k3";
 import { chance as grain } from "./touch.js?v=k3";
@@ -13,7 +13,15 @@ const UP = 13; // how tall they're kept
 
 const kept = new Map();
 const make = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
-const once = (key, f) => { if (!kept.has(key)) { spare(); kept.set(key, f()); } return kept.get(key); };
+const half = new Map(); // begun, not finished
+const once = (key, f) => {
+  if (!kept.has(key)) {
+    spare();
+    const got = half.get(key) || f();
+    if (got.next) { half.set(key, got); kept.set(key, bits(got)); half.delete(key); } else kept.set(key, got);
+  }
+  return kept.get(key);
+};
 // Little clumps of leaf, no two in line: each one lit from the top left, with a dark crook under it.
 const leaf = (x, y, n) => {
   let best = 99, u = 0, v = 0, tone = 0;
@@ -27,19 +35,21 @@ const leaf = (x, y, n) => {
 const dots = new Map();
 const dot = (c) => { if (!dots.has(c)) { const n = parseInt(c.slice(1), 16); dots.set(c, (255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)); } return dots.get(c); };
 // Any shape at all, given its outline and how bright each dot of it is.
-function clip(w, h, n, inside, light, { flowers = 0 } = {}) {
+function* clip(w, h, n, inside, light, { flowers = 0 } = {}) {
   const c = make(w, h), x = c.getContext("2d"), D = x.createImageData(w, h), px = new Uint32Array(D.data.buffer);
   // Asked once a dot, with a dot of nothing all round, and never again.
   const W = w + 2, is = new Uint8Array(W * (h + 2)), on = new Uint8Array(W * (h + 2));
   for (let b = 0; b < h; b += 1) for (let a = 0; a < w; a += 1) is[(b + 1) * W + a + 1] = inside(a, b) ? 1 : 0;
+  yield;
   for (let b = 0; b < h; b += 1) for (let a = 0; a < w; a += 1) { const i = (b + 1) * W + a + 1; if (is[i]) on[i] = (is[i - 1] && is[i + 1] && is[i - W]) || grain(a >> 1, b >> 1, n) > 0.22 ? 1 : 0; }
-  for (let b = 0; b < h; b += 1) for (let a = 0; a < w; a += 1) {
+  yield;
+  for (let b = 0; b < h; b += 1) { if (b % 12 === 11) yield; for (let a = 0; a < w; a += 1) {
     const i = (b + 1) * W + a + 1;
     if (!on[i]) { if (on[i - 1] || on[i + 1] || on[i - W] || on[i + W]) px[b * w + a] = dot(LINE); continue; }
     const v = Math.max(0, Math.min(0.999, light(a, b) + leaf(a, b, n)));
     const k = v * (LEAF.length - 1), at = Math.floor(k) + ((k % 1) * 16 > bayer(a, b) ? 1 : 0);
     px[b * w + a] = dot(flowers && at > 1 && grain(a >> 1, b >> 1, n + 9) > 1 - flowers ? (grain(a >> 1, b >> 1, 4) > 0.5 ? "#f4f0ff" : "#f49cb0") : LEAF[at]);
-  }
+  } }
   x.putImageData(D, 0, 0);
   return c;
 }
@@ -56,10 +66,10 @@ const SHAPES = {
   // Three balls on a stem, the way a gardener shows off.
   "topiary-balls": () => clip(26, 54, 3, (a, b) => ball(a, b, 13, 39, 10) || ball(a, b, 13, 23, 7.5) || ball(a, b, 13, 10, 5.5), (a, b) => (ball(a, b, 13, 10, 5.5) ? shine(a, b, 13, 10, 6) : ball(a, b, 13, 23, 7.5) ? shine(a, b, 13, 23, 8) : shine(a, b, 13, 39, 10) - (b < 33 ? 0.2 : 0))),
   // And a knight, with his leaves on.
-  "topiary-knight": () => {
+  "topiary-knight": function* knight() {
     const parts = [[13, 11, 6.5], [13, 25, 8.5], [6, 21, 4.6], [20, 21, 4.6], [9, 38, 5], [17, 38, 5]];
     const in1 = (a, b) => parts.some(([x, y, r]) => ball(a, b, x, y, r)) || (a > 11 && a < 15 && b > 0 && b < 7) || (a > 23 && a < 27 && b > 2 && b < 45) || (a > 21 && a < 29 && b > 1 && b < 6);
-    const c = clip(31, 50, 5, in1, (a, b) => { const q = parts.find(([x, y, r]) => ball(a, b, x, y, r)); return (q ? shine(a, b, ...q) : 0.5) - (a > 8 && a < 18 && b > 9 && b < 13 ? 0.45 : 0); });
+    const c = yield* clip(31, 50, 5, in1, (a, b) => { const q = parts.find(([x, y, r]) => ball(a, b, x, y, r)); return (q ? shine(a, b, ...q) : 0.5) - (a > 8 && a < 18 && b > 9 && b < 13 ? 0.45 : 0); });
     return c;
   },
 };
