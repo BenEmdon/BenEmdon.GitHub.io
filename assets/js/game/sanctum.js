@@ -140,12 +140,45 @@ const DRESS = {
 };
 
 // Everything that lies still, laid over the floor and the walls once.
+// A thousand years of feet and weather, in patches out on the floor: what's grown or blown in, darker to lighter, and cracks in the bare stone between.
+const WORN = {
+  "temple-forest": { cols: ["#4c7c44", "#6ca04c", "#98c060"], much: 0.43, crack: "#3c6444", bit: ["#f4e8f4", "#fcd46c"] },
+  "temple-desert": { cols: ["#d8a86c", "#f4d494", "#fce8b4"], much: 0.46, crack: "#a87044", ripple: "#d09c60" },
+  "temple-seaside": { cols: ["#5c94ac", "#80b4c4", "#b4dcdc"], much: 0.41, crack: "#4c7c94", bit: ["#fcd8c0", "#f0948c"] },
+  "temple-field": { cols: ["#b48c48", "#d0a85c", "#e8cc88"], much: 0.41, crack: "#74542c", straw: ["#fcf0ac", "#c89440"] },
+  "temple-wardens": { cols: ["#2c3c58", "#34486c", "#4c6488"], much: 0.33, crack: "#1c2844", glow: "#58b4e8" },
+};
+const soft = (x, y, n, k) => { const i = Math.floor(x / n), j = Math.floor(y / n), u = x / n - i, v = y / n - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (grain(i, j, k) * (1 - a) + grain(i + 1, j, k) * a) * (1 - b) + (grain(i, j + 1, k) * (1 - a) + grain(i + 1, j + 1, k) * a) * b; };
+function worn(x, look, { a, b, c, d }, seed, dry) {
+  const W = WORN[look]; if (!W) return;
+  const dot = (k, i, j, w = 1, h = 1) => { x.fillStyle = k; x.fillRect(i, j, w, h); }, here = (i, j) => soft(i, j, 30, seed) * 0.72 + soft(i, j, 9, seed + 1) * 0.28 + W.much - 1.06;
+  // Worked out every fourth dot, and in between by eye.
+  const w = c - a, h = d - b, G = (w >> 2) + 2, V = new Float32Array(G * ((h >> 2) + 2)); for (let j = 0; j * G < V.length; j += 1) for (let i = 0; i < G; i += 1) V[j * G + i] = here(a + i * 4, b + j * 4);
+  const at = (i, j) => { const u = (i & 3) / 4, v = (j & 3) / 4, k = (j >> 2) * G + (i >> 2); return (V[k] * (1 - u) + V[k + 1] * u) * (1 - v) + (V[k + G] * (1 - u) + V[k + G + 1] * u) * v; };
+  const hex = (k) => { const n = parseInt(k.slice(1), 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; }, cols = W.cols.map(hex), wave = W.ripple && hex(W.ripple), out = make(w, h), y = out.getContext("2d"), img = y.createImageData(w, h), D = new Uint32Array(img.data.buffer);
+  for (let j = 6; j < h - 2; j += 1) for (let i = 3; i < w - 3; i += 1) {
+    const v = at(i, j); if (v < 0 || v * 160 < bayer(i, j) || !dry(a + i, b + j)) continue; // thin at the edges
+    const n = v * 6 + bayer(i, j) / 16 - 0.5 + (at(i, j - 3) < 0 ? 0.6 : 0);
+    D[j * w + i] = wave && n > 0.5 && (j + Math.round(Math.sin(i / 7 + seed) * 2)) % 6 === 0 ? wave : cols[n > 1.25 ? 2 : n > 0.45 ? 1 : 0];
+  }
+  y.putImageData(img, 0, 0); x.drawImage(out, a, b);
+  for (let j = b + 10, n = 0; j < d - 8; j += 11) for (let i = a + 8; i < c - 8; i += 17, n += 1) {
+    const X = Math.round(i + grain(i, j, seed + 5) * 12), Y = Math.round(j + grain(j, i, seed + 6) * 8), v = here(X, Y), r = grain(i, j, seed + 7); if (!dry(X, Y) || !dry(X + 14, Y)) continue;
+    if (v > 0.06 && W.bit && r < 0.3) { const k = W.bit[n % 2]; dot(k, X - 1, Y); dot(k, X + 1, Y); dot(k, X, Y - 1); dot(k, X, Y + 1); dot("#fcfcec", X, Y); }
+    if (v > -0.05 && W.straw && r < 0.5) for (let m = 0; m < 6; m += 1) { dot(W.straw[0], X + m, Y - Math.round(m * (r - 0.2) * 1.4)); dot(W.straw[1], X + m, Y + 1 - Math.round(m * (r - 0.2) * 1.4)); }
+    if (v < -0.12 && r > 0.9) { let [e, f] = [X, Y]; for (let m = 0; m < 14 + r * 8; m += 1) { dot(W.glow && m > 5 && m < 9 ? W.glow : W.crack, e, f); const g = grain(m, X + Y, seed + 8); e += g < 0.72 ? 1 : 0; f += g > 0.45 ? (r > 0.95 ? 1 : -1) : 0; if (g > 0.86) dot(W.crack, e, f + (r > 0.95 ? -1 : 1), 2, 1); } }
+  }
+}
+
 const floors = new WeakMap(); // one for each room, gone when the room is
 export function laid(p, { PX, PY }) {
   if (!floors.has(p)) floors.set(p, (() => {
     const c = make((p.w + PX * 2) * T, (p.h + PY * 2) * T), x = c.getContext("2d");
     const room = { a: (1 + PX) * T, b: (2 + PY) * T, c: (p.w - 1 + PX) * T, d: (p.h - 1 + PY) * T };
     const main = p.exits[0], s = p.start;
+    // Only on bare floor: water stays clear to its edge, and so does anything you can't walk on.
+    const bare = (q, y) => { const r = p.t[Math.floor(y / T) - PY], k = r && r[Math.floor(q / T) - PX]; return k === "." || k === ":" || k === ","; };
+    spare(); worn(x, p.look, room, p.w * 7 + p.h + (p.exits[0] ? p.exits[0].x : 0), (q, y) => bare(q, y) && bare(q - 6, y) && bare(q + 6, y) && bare(q, y - 6) && bare(q, y + 6));
     const clear = (q, by = 5) => p.exits.every((e) => q < (e.x + PX) * T - 8 - by || q > (e.x + PX + (e.w || 1)) * T + 8 + by);
     // The slabs stop at the foot of the steps and go on from the top of them.
     if (main && s) {

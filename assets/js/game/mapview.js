@@ -16,6 +16,7 @@ import * as In from "./indoors.js?v=k3";
 import { inHand } from "./loot.js?v=k3";
 import { shade } from "./shadow.js?v=k3";
 import { guard } from "./guard.js?v=k3";
+import { lines, strung, lamps } from "./strings.js?v=k3";
 import * as San from "./sanctum.js?v=k3";
 import * as Hedge from "./hedge.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
@@ -318,6 +319,13 @@ export class MapView {
       ctx.fillStyle = "#1a1430"; ctx.fillRect(x - 2, y - 2, n * 6 + 2, 8);
       for (let i = 0; i < n; i += 1) { ctx.fillStyle = (tick >> 4) % (p.order.length + 2) === o.nth ? "#ffe9a0" : "#9fb0ff"; ctx.fillRect(x + i * 6, y, 4, 4); }
     } });
+    // Over a camp: flags, and lanterns that catch one after another once the fire's lit.
+    const fire = p.type === "town" || p.camp ? p.things.find((o) => o.name === "bonfire") : null;
+    if (fire) {
+      if (!p.strings) keep(p, "strings", { all: lines(p), lit: fire.lit ? -999 : 0 });
+      if (fire.lit && !p.strings.lit) p.strings.lit = tick;
+      p.strings.all.forEach((s, i) => list.push({ y: Math.round(s.foot + PY * T) - 3, z: 1, paint: () => strung(ctx, s, PX * T, PY * T, tick, { on: p.strings.lit ? Math.floor((tick - p.strings.lit) / 9) : 0, wind: p.weather === "wind", seed: i + p.w }) }));
+    }
     for (const o of p.things) {
       if (o.off || o.name === "hedge" || o.name.startsWith("topiary")) continue;
       if (o.name === "torch-stand") { list.push({ y: Y(o.y), z: 0, paint: () => In.brazier(ctx, X(o.x), Y(o.y), !!o.lit, tick) }); continue; }
@@ -824,6 +832,7 @@ export class MapView {
       else if ((["house", "bakery", "stall"].includes(o.name) || o.name.startsWith("wagon")) && night) spot(o.x + o.w / 2 - 0.5, o.y + 1, 34);
       else if (["eye", "mirror"].includes(o.name) && p.under) spot(o.x, o.y, 16, "rgba(255,240,190,A)");
     }
+    if (p.strings && p.strings.lit) for (const s of p.strings.all) for (const [x, y] of lamps(s, Math.floor((tick - p.strings.lit) / 9))) spot(x, y, 21, "rgba(255,206,120,A)");
     if (p.sun) for (const [x, y] of [[p.sun.x, p.sun.y], ...sunbeam(p).tiles]) spot(x, y, 22, "rgba(255,240,170,A)");
     if (p.under || p.glim) {
       for (const l of Object.values(p.links)) if (!l.shut) spot(l.x, l.y, 26, "rgba(220,230,255,A)");
