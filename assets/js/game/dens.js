@@ -4,7 +4,8 @@
   Somebody big lives in each, and nobody has to go in. One doorway, her in
   the middle, and a chest on the far side of her. She stays where she is and
   turns her head. Get there and back and the chest's yours. Get seen, and
-  it's her or you.
+  it's her or you, and she's harder in here than anybody at the end of a
+  road (hard: true in play.js).
 
   Drawn as if they're off to the left of the road. Letters are as in
   rooms.js, and B is whoever lives there. o hides you and b doesn't.
