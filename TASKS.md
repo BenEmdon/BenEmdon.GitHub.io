@@ -11,7 +11,7 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 
 ## Round A: what feels broken, plus the log
 - [x] 1. Stairs, bridges, ledges and wells: nobody is drawn under or walks through them (W, A) (v0.4.0)
-- [x] 2. The torch button puts the torch away and takes it out again, and the torch goes away by itself outside in the light (W, A) (v0.5.0)
+- [x] 2. The torch button puts the torch away and takes it out again, whatever you wear, and the torch goes away by itself outside in the light (W, A) (v0.5.1)
 - [ ] 66. The red marker for the creature you've picked sits above its head and above its attack sign, never covered (F)
 - [x] 3. Hats sit right in fights, in every pose, him and her (A) (v0.4.0)
 - [x] 4. Friendly people can be tapped on the squares beside and in front of them (W) (v0.4.0)
