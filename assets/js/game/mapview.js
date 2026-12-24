@@ -7,6 +7,7 @@
   somebody's looking, the wind, the tide, and the way you're going.
 */
 
+import { spare, rehearse } from "./slack.js?v=k3";
 import { closeup } from "./bust.js?v=k3";
 import { Look } from "./look.js?v=k3";
 import { LOOKS } from "./ground.js?v=k3";
@@ -43,6 +44,7 @@ const OUTSIDE = new Set(["desert", "seaside", "forest", "field"]);
 const dapples = [];
 function dapple(n) {
   if (!dapples[n]) {
+    spare();
     const w = 112, h = 76, c = document.createElement("canvas"), holes = [...Array(26)].map((_, i) => [grain(i, n, 1) * w, grain(n, i, 2) * h, 3 + grain(i, n, 3) * 6]);
     c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "rgba(18,44,58,.26)";
     for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) { const d = Math.hypot((i - w / 2) / (w / 2), (j - h / 2) / (h / 2)) + Math.sin(i / 9 + n) * 0.08 + Math.sin(j / 6 + n * 2) * 0.08; if (d > 1) continue; let v = Math.min(1, (1 - d) * 3) * 12; for (const [a, b, q] of holes) { const e = Math.hypot(i - a, (j - b) * 1.4) / q; if (e < 1.3) v -= (1.3 - e) * 22; } if (v > bayer(i, j)) x.fillRect(i, j, 1, 1); }
@@ -174,8 +176,19 @@ export class MapView {
   // The title picture at this window's size, ready for when it's wanted.
   warm() { const c = document.createElement("canvas"); c.width = this.w; c.height = this.h; Look.title(c.getContext("2d"), 0, { w: c.width, h: c.height }); }
 
+  // Draw a room nobody's in yet, a bit at a time, so everything in it's painted by the time you are. True when it's done.
+  rehearse(g, p, ms) {
+    if (!p.seen || !p.seen._look || p.seen._look.stamp !== p.seen.stamp) return false;
+    if (p.tide && (!p.seen2 || !p.seen2._look || !p.floods || p.floods.size < LAPS.length)) return false;
+    if (["snow", "rain"].includes(p.weather) && !p.lain) return false;
+    const v = this.wings || (this.wings = new MapView(Object.assign(document.createElement("canvas"), { width: 8, height: 8 })));
+    v.canvas.width = 8; [v.w, v.h] = [p.w * T, p.h * T + 80];
+    const q = { place: p, run: g.run, stop: g.stop, tick: 400, fade: 0, still: true, sparks: [], cam: { x: 0, y: 0 }, unseenBy: () => 0, heroAt: () => [-99, -99], hero: { x: -9, y: -9, fx: -9, fy: -9, go: 0, dir: "u", off: true }, room: g.room, road: g.road };
+    return rehearse(() => v.draw(q), ms);
+  }
+
   // A room you've left: its paint can go.
-  forget(p) { keep(p, "lain", null); for (const key of ["seen", "seen2", "seenNext", "seen2Next"]) if (p[key]) { Look.forget(p[key]); keep(p, key, null); } }
+  forget(p) { keep(p, "lain", null); keep(p, "shell", null); keep(p, "built", null); keep(p, "practised", false); for (const key of ["seen", "seen2", "seenNext", "seen2Next"]) if (p[key]) { Look.forget(p[key]); keep(p, key, null); } }
 
   // Somebody close up, or something, stood on a bit of the ground they're on.
   portrait(name, look, act = "stand") {
@@ -267,6 +280,7 @@ export class MapView {
     for (const [key, [y, z, tiles]] of rows) list.push({ y: Y(y) - (z === FLAT ? T + 1 : 0), z, paint: () => {
       let c = p.built.rows.get(key);
       if (!c) {
+        spare();
         c = document.createElement("canvas");
         c.width = (p.w + 4) * T; c.height = T * 5;
         const x2 = c.getContext("2d");
@@ -470,6 +484,7 @@ export class MapView {
 
   under(g, p, tick) {
     const { ctx } = this;
+    if (p.slabs === undefined) spare();
     if (p.slabs === undefined) Object.defineProperty(p, "slabs", { value: p.t.some((r) => r.includes(";")) ? Stand.paving(p) : null, enumerable: false });
     if (p.slabs) ctx.drawImage(p.slabs, PX * T, PY * T);
     if (p.weather === "snow" || p.weather === "rain") this.lies(p, tick);
@@ -561,7 +576,18 @@ export class MapView {
     } });
   }
 
-  castle(p) { In.castle(this.ctx, p, CASTLE[p.look], { PX, PY, ground: Look.ground(this.room(p)), dim: p.under || p.glim || p.look === "temple-wardens" }); if (p.look === "temple-wardens") San.pulse(this.ctx, p, this.beat || 0, { PX, PY }); }
+  // Walls, windows, carpet and stairs, all in one picture: nothing in it moves, so it's put together once.
+  castle(p) {
+    const room = this.room(p), key = `${room.stamp}|${p.exits.map((e) => (e.shut ? 1 : 0)).join("")}|${p.things.filter((o) => o.name === "window").length}|${!!p.glim}`;
+    if (!p.shell || p.shell.key !== key) {
+      const c = document.createElement("canvas"); [c.width, c.height] = [room.w * T, room.h * T];
+      In.castle(c.getContext("2d"), p, CASTLE[p.look], { PX, PY, ground: Look.ground(room), dim: p.under || p.glim || p.look === "temple-wardens" });
+      spare();
+      keep(p, "shell", { key, c });
+    }
+    this.ctx.drawImage(p.shell.c, 0, 0);
+    if (p.look === "temple-wardens") San.pulse(this.ctx, p, this.beat || 0, { PX, PY });
+  }
 
   // Indoors stops where the walls do. There's nothing outside it.
   walls(p) {

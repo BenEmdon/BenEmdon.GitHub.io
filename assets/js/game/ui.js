@@ -267,8 +267,10 @@ export class UI {
     const packed = !!g.w.flags.bag;
     this.el.deck.hidden = !packed;
     this.el.map.hidden = !g.w.flags.map;
-    this.el.torch.hidden = !r.torch;
+    this.el.torch.hidden = !r.torch || !g.place || !g.dim();
     this.el.torch.setAttribute("aria-pressed", String(!!r.torchUp));
+    this.el.torch.classList.toggle("lf-btn--go", !!r.torchUp);
+    this.el.torch.textContent = r.torchUp ? "hide torch" : "light torch";
     this.el.torch.setAttribute("aria-label", r.torchUp ? "put the torch away" : "take the torch out");
   }
 
