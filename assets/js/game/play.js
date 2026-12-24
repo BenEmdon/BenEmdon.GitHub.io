@@ -1809,6 +1809,7 @@ export class Game {
     this.ui.toast(S.FINDS.chest[what]);
     await this.frames(36);
     await this.away(() => Fights.chest(this.run, { rare: what === "rare", name }));
+    this.busy = false;
     this.ui.refresh();
   }
 
