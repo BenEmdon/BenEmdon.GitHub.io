@@ -74,6 +74,8 @@ const PY = 9;
 export const PAD = { x: PX, y: PY };
 const DIR = { u: "up", d: "down", l: "left", r: "right" };
 const FOE = { ogre: "dune-ogre", crab: "teapot-crab", sandgolem: "sand-golem", cavewolf: "cave-wolf", woodwolf: "wood-wolf", crow: "storm-crow", boiler: "boiler-golem", longshadow: "long-shadow", nightwatch: "night-watch", lampmoths: "lamp-moths" };
+// A beach with the sea down both sides, right to the way you came in.
+const spit = (p) => p.look === "seaside" && !p.under && p.t[p.h - 2][1] === "S" && p.t[p.h - 2][p.w - 2] === "S";
 export const mapName = (id) => `map/${FOE[id] || id}`;
 const CASTLE = { halls: ["#14121e", "#35323f", "#63606f", "#7b7888", "#b9b4c4", "#4c4957", "#8f8b9d"], dawnspire: ["#0f0d20", "#241d40", "#3c3462", "#4c4478", "#a8a0d8", "#2c2448", "#544c80"] };
 CASTLE.dawnspire.push(["#3c4c98", "#2c3878", "#a8b8e8"]);
@@ -142,6 +144,8 @@ export class MapView {
     if (CASTLE[p.look]) for (const row of k) row.forEach((c, x) => { if (c === "path" || c === "hide") row[x] = "floor"; });
     const grid = [];
     for (let y = -PY; y < p.h + PY; y += 1) { const row = []; for (let x = -PX; x < p.w + PX; x += 1) row.push(p.look === "inside" ? "floor" : k[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))].replace("house", "floor")); grid.push(p.look === "seaside" ? row.map((c) => (c === "path" ? "floor" : c)) : row); }
+    // A beach with the sea on both sides goes on being one behind you.
+    if (spit(p)) for (let y = p.h - 1; y < p.h + PY; y += 1) grid[y + PY] = grid[p.h - 2 + PY].slice();
     // The way on, and the way you came, carry on out of the picture with clear ground either side.
     if (!p.under && !CASTLE[p.look] && !["inside", "cellars"].includes(p.look)) for (const [x, y, wide] of [...p.exits.map((e) => [e.x, e.y, e.w || 1]), ...(p.start && p.type !== "side" ? [[p.door ?? p.start[0], p.h - 1, p.door === undefined ? 1 : 2]] : [])]) {
       const [dx, dy] = y <= 1 ? [0, -1] : y >= p.h - 2 ? [0, 1] : x <= 1 ? [-1, 0] : x >= p.w - 2 ? [1, 0] : [0, 0];
@@ -550,9 +554,9 @@ export class MapView {
   beyond(p) {
     if (p.past) return p.past;
     const list = p.under || p.look === "inside" ? null : { desert: ["palm", "rock-pink", "bigrock", "palm"], seaside: ["tree", "bush", "bush2", "tree2"], wick: ["tree", "tree2", "tree", "bush"], forest: ["tree-deep"], field: ["tree-autumn", "bush"] }[p.look];
-    const out = [];
+    const out = [], end = spit(p) ? p.h - 1 : p.h + PY;
     const solid = (x, y) => { const c = (p.t[Math.max(0, Math.min(p.h - 1, y))] || [])[Math.max(0, Math.min(p.w - 1, x))]; return c === "#"; };
-    if (list) for (let y = -PY + 1; y < p.h + PY; y += 1) for (let x = -PX; x < p.w + PX; x += 1) {
+    if (list) for (let y = -PY + 1; y < end; y += 1) for (let x = -PX; x < p.w + PX; x += 1) {
       if (grain(x, y, 21) > 0.13 || (y < 4 && Math.abs(x - (p.w - 1) / 2) < 3)) continue; // leave the tower some sky
       if ((y < 4 && p.exits.some((e) => Math.abs(e.x - x) < 3)) || (y > p.h - 3 && p.start && Math.abs(p.start[0] - x) < 3)) continue; // and the way through clear
       let ok = true;
@@ -628,7 +632,11 @@ export class MapView {
   // Between waves the edge still comes and goes, and the wet sand shines.
   lap(p, t) {
     const { ctx } = this;
-    if (p.tide.level <= 0 && p.tide.state !== "in") ctx.drawImage(this.flood(p, LAPS[Math.round(1.5 + Math.sin(t / 900) * 1.5)]), PX * T, PY * T);
+    if (p.tide.level <= 0 && p.tide.state !== "in") {
+      const c = this.flood(p, LAPS[Math.round(1.5 + Math.sin(t / 900) * 1.5)]);
+      ctx.drawImage(c, PX * T, PY * T);
+      if (spit(p)) for (let i = 0; i < PY; i += 1) ctx.drawImage(c, 0, c.height - T, c.width, T, PX * T, (PY + p.h + i) * T, c.width, T);
+    }
     ctx.fillStyle = "rgba(255,255,246,.8)";
     for (const [k, d] of p.tide.far) if (d === 1 && grain(k % p.w, Math.floor(k / p.w), 41) < 0.6) {
       const [x, y] = [k % p.w, Math.floor(k / p.w)];
@@ -644,6 +652,7 @@ export class MapView {
     if (!p.floods.far) {
       // How far from the sea every dot is, smooth between the middles of the tiles.
       const n = Array.from({ length: p.h }, (_, y) => Array.from({ length: p.w }, (_2, x) => p.tide.far.get(y * p.w + x) ?? (p.t[y][x] === "~" ? 0 : 99)));
+      if (spit(p)) n[p.h - 1] = n[p.h - 2].slice();
       const m = n.map((r, y) => r.map((v, x) => (v < 99 ? v : Math.min(p.tide.most + 2, 1 + Math.min(...[[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => (n[y + b] || [])[x + a] ?? 99))))));
       // Once round with a soft brush, so the waterline runs in curves and not from square to square.
       for (let q = 0; q < 2; q += 1) { const was = m.map((r) => r.slice()); m.forEach((r, y) => r.forEach((v, x) => { let [sum, by] = [0, 0]; for (let j = -1; j <= 1; j += 1) for (let i = -1; i <= 1; i += 1) { const o = (was[y + j] || [])[x + i]; if (o === undefined) continue; const w = (i ? 1 : 2) * (j ? 1 : 2); sum += o * w; by += w; } r[x] = sum / by; })); }
