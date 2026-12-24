@@ -834,7 +834,7 @@ export class MapView {
       else if ((["house", "bakery", "stall"].includes(o.name) || o.name.startsWith("wagon")) && night) spot(o.x + o.w / 2 - 0.5, o.y + 1, 34);
       else if (["eye", "mirror"].includes(o.name) && p.under) spot(o.x, o.y, 16, "rgba(255,240,190,A)");
     }
-    if (p.strings && p.strings.lit) for (const s of p.strings.all) for (const [x, y] of lamps(s, Math.floor((tick - p.strings.lit) / 9))) spot(x, y, 21, "rgba(255,206,120,A)");
+    if (p.strings && p.strings.lit) for (const s of p.strings.all) for (const [x, y] of lamps(s, Math.floor((tick - p.strings.lit) / 9))) out.push({ x: Math.round((x + PX) * T + 8), y: Math.round((y + PY) * T + 4), r: 24, c: "rgba(255,190,96,A)", k: 0.12 });
     if (p.sun) for (const [x, y] of [[p.sun.x, p.sun.y], ...sunbeam(p).tiles]) spot(x, y, 22, "rgba(255,240,170,A)");
     if (p.under || p.glim) {
       for (const l of Object.values(p.links)) if (!l.shut) spot(l.x, l.y, 26, "rgba(220,230,255,A)");
