@@ -294,7 +294,6 @@ export class FightView {
     if (f.asleep && tick % 70 < 60) for (let n = 0; n < 2; n += 1) { const u = ((tick + n * 35) % 70) / 70; this.word("z", x0 + 14 + u * 16, f.top + 6 - u * 16); }
     if (f.charge > 0) for (let n = 0; n < 26; n += 1) { const u = ((tick * 1.4 + n * 17) % 64) / 64; const z = n * 2.4 + tick / 90; const r = (1 - u) * 78 + 6; const c = hue(f.type); const s = u > 0.6 ? 3 : 2; this.rect(x0 + Math.cos(z) * r, f.mid + Math.sin(z) * r * 0.8, s, s, c[n % 3 ? 1 : 0]); }
     for (let n = 0; n < (f.eaten || 0) && n < 4; n += 1) { const z = tick / 30 + n * 1.6; this.rect(x0 + Math.cos(z) * 8 - 1, f.mid + Math.sin(z) * 5, 4, 4, "gold4"); this.rect(x0 + Math.cos(z) * 8, f.mid + Math.sin(z) * 5 + 1, 2, 2, "bone4"); }
-    if (m.target === f.uid && m.many) { const y = f.top - 10 + ((tick >> 4) % 2); for (let n = 0; n < 6; n += 1) this.rect(x0 - 6 + n, y + n, 13 - n * 2, 1, "ink"); for (let n = 0; n < 4; n += 1) this.rect(x0 - 4 + n, y + 1 + n, 9 - n * 2, 1, "red3"); }
   }
 
   // The shield it's behind, if it's behind one.

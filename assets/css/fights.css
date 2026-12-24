@@ -25,7 +25,7 @@
 .lf-plan b { font: calc(var(--d) * 12)/calc(var(--d) * 12) "Dawnspire Big", monospace; } .lf-plan.k-coral { background: #ea6554; color: #fff2d2; }
 .lf-plan--none { visibility: hidden; }
 .lf-plan--charge, .lf-plan--ult { animation: lf-throb 0.5s steps(3) infinite alternate; }
-.lf-cast { position: absolute; z-index: 2; top: calc(var(--d) * -19); left: 50%; transform: translateX(-50%); height: calc(var(--d) * 17); border-width: calc(var(--d) * 3); border-image: var(--b3) 36 / calc(var(--d) * 3) stretch; gap: calc(var(--d) * 3); padding: 0 calc(var(--d) * 2); }
+.lf-cast { position: absolute; z-index: 2; top: calc((var(--d) * -19) - var(--lift, 0px)); left: 50%; transform: translateX(-50%); height: calc(var(--d) * 17); border-width: calc(var(--d) * 3); border-image: var(--b3) 36 / calc(var(--d) * 3) stretch; gap: calc(var(--d) * 3); padding: 0 calc(var(--d) * 2); }
 .lf-cast:empty { display: none; }
 .lf-cast b { font: calc(var(--d) * 12)/calc(var(--d) * 11) "Dawnspire Big", monospace; }
 .lf-cast i, .lf-cast em { font-style: normal; }
@@ -270,6 +270,10 @@
 
 /* the weather's sign, what's coming after this, the search, and which cards a bag brings */
 .lf .lf-sky { position: absolute; z-index: 4; left: calc(var(--d) * 4); top: calc(var(--d) * 4); display: flex; align-items: center; gap: calc(var(--d) * 2); height: calc(var(--d) * 15); padding: 0 calc(var(--d) * 4); font: calc(var(--d) * 10)/calc(var(--d) * 13) "Dawnspire Small", monospace; } .lf .lf-sky[hidden] { display: none; }
+/* Whoever you've picked. Over everything else on the stage. */
+.lf-here { position: absolute; z-index: 9; width: calc(var(--d) * 13); height: calc(var(--d) * 9); margin: calc(var(--d) * -9) 0 0 calc(var(--d) * -6.5); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23100c26' d='M0 0h13v1h-13z'/%3E%3Cpath fill='%23100c26' d='M0 1h1v1h-1z'/%3E%3Cpath fill='%23ffae86' d='M1 1h9v1h-9z'/%3E%3Cpath fill='%23e23b3b' d='M10 1h2v1h-2z'/%3E%3Cpath fill='%23100c26' d='M12 1h1v1h-1z'/%3E%3Cpath fill='%23100c26' d='M0 2h2v1h-2z'/%3E%3Cpath fill='%23e23b3b' d='M2 2h9v1h-9z'/%3E%3Cpath fill='%23100c26' d='M11 2h2v1h-2z'/%3E%3Cpath fill='%23100c26' d='M1 3h2v1h-2z'/%3E%3Cpath fill='%23e23b3b' d='M3 3h7v1h-7z'/%3E%3Cpath fill='%23100c26' d='M10 3h2v1h-2z'/%3E%3Cpath fill='%23100c26' d='M2 4h2v1h-2z'/%3E%3Cpath fill='%23e23b3b' d='M4 4h5v1h-5z'/%3E%3Cpath fill='%23100c26' d='M9 4h2v1h-2z'/%3E%3Cpath fill='%23100c26' d='M3 5h2v1h-2z'/%3E%3Cpath fill='%23e23b3b' d='M5 5h3v1h-3z'/%3E%3Cpath fill='%23100c26' d='M8 5h2v1h-2z'/%3E%3Cpath fill='%23100c26' d='M4 6h2v1h-2z'/%3E%3Cpath fill='%23e23b3b' d='M6 6h1v1h-1z'/%3E%3Cpath fill='%23100c26' d='M7 6h2v1h-2z'/%3E%3Cpath fill='%23100c26' d='M5 7h3v1h-3z'/%3E%3Cpath fill='%23100c26' d='M6 8h1v1h-1z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; pointer-events: none; animation: lf-here 0.7s steps(2, jump-none) infinite alternate; }
+.lf-here[hidden] { display: none; }
+@keyframes lf-here { to { transform: translateY(calc(var(--d) * -2)); } }
 .lf .lf-sky:not([hidden]) ~ .lf-works { margin-top: calc(var(--d) * 19); }
 .lf-ahead { flex: 0 0 auto; white-space: nowrap; } .lf:not(.lf--boss) .lf-ahead { flex: 0 1 auto; white-space: normal; text-align: center; } .lf-ahead .k-tag { display: inline-block; margin-left: calc(var(--d) * 1); padding: 0 calc(var(--d) * 2); font: calc(var(--d) * 10)/calc(var(--d) * 9) "Dawnspire Small", monospace; }
 .lf-seek .lf-row { align-items: flex-start; } .lf-seek .lf-card:hover, .lf-seek .lf-card:focus-visible { transform: translateY(calc(var(--d) * -3)); }
