@@ -72,14 +72,7 @@ window.__bot = async (C) => {
       const what = `${s.name}${s.way && s.map !== undefined ? ` (${s.way}${s.map}${s.flip ? " flipped" : ""})` : ""}`;
       if (!await until(idle, 3000)) { out.stuck.push(`busy for ever: ${what}`); break; }
       if (s.type === "home") {
-        const who = (id) => g.place.people.find((q) => q.who === id);
-        if (g.room.at === "house") { await go(Object.values(g.place.links)[0]); await until(() => g.room.at === "main" && idle(), 600); }
-        if (!g.w.flags.roll) await go(who("baker"), true);
-        { const q = who('smith') || g.place.things.find((o) => o.name === 'shed'); if (q && !g.w.flags.bag) { await go(q, true); await until(idle, 300); g.shed(); for (let k = 0; k < 400 && !g.w.flags.bag; k++) { await upd(4); await new Promise((r) => setTimeout(r, 60)); } await until(idle, 600); } }
-        const d = g.place.things.find((q) => q.name === "plate");
-        if (!g.w.flags.bird) { await go({ x: d.x, y: d.y + 1 }); await until(() => g.w.flags.bird, 1200); }
-        await go(who("pip"), true);
-        await until(() => g.w.flags.map, 600);
+        for (const id of ['queen', 'king']) { const q = g.place.people.find((o) => o.who === id); if (q && g.place.exits[0].shut) { await go(q, true); await until(idle, 600); } }
         await until(() => !g.place.exits[0].shut, 4000);
       }
       const did = new Set();
@@ -88,7 +81,7 @@ window.__bot = async (C) => {
         const p = g.place;
         const f = g.room.at;
         for (const t of p.things.filter((q) => q.name === "torch" && !q.off)) { for (let k = 0; k < 6 && !g.run.torch; k += 1) await go(t); await until(() => idle() && g.run.torch, 3000); if (!g.run.torch) out.stuck.push(`torch: ${what}`); }
-        if (g.run.torch) for (const t of p.things.filter((q) => q.name === "torch-stand" && !q.lit)) if (await go(t, true)) { g.use(t); await upd(40); }
+        if (g.run.torch) for (const t of p.things.filter((q) => q.name === "torch-stand" && !q.lit).sort((a, b) => (a.nth || 0) - (b.nth || 0))) if (await go(t, true)) { g.use(t); await upd(40); }
         if (p.sun && p.sun.beam && !p.opened) { for (let k = 0; k < 4 && !p.opened; k += 1) for (const m of p.things.filter((q) => q.name === "mirror")) if (!p.opened && await go(m, true)) { g.turn(m); await upd(30); } if (!p.opened) out.stuck.push(`sun: ${what}`); }
         for (const t of p.things.filter((q) => q.name === "chest" && !q.open)) if (g.place === p && await reach(t, true) && !t.open) await g.openChest(t).constructor;
         await until(idle, 300);

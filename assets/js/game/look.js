@@ -1,5 +1,6 @@
 // The Long Road to Dawnspire: everything you can see goes through here.
 // Drawings live in assets/img/game (sheets + atlas.json). A name with no drawing yet gets a plain stand-in.
+import { enough, rest } from "./slack.js?v=k3";
 import * as Places from "./places.js?v=k3";
 import { PAINT, back } from "./backs.js?v=k3";
 import { T, Px, painted, LOOKS } from "./ground.js?v=k3";
@@ -64,7 +65,7 @@ const coming = {};
 const fetchSheet = (n) => (coming[n] ||= image(new URL(n + ".png?v=" + V, BASE)).then(async (i) => {
   // Unpacked now, while nobody's moving, and not halfway through a step. What's on the map all the time is kept unpacked.
   try { await i.decode(); } catch { /* it'll unpack when it's drawn */ }
-  if (/^(people|props|beasts|builds|gear)$/.test(n)) { const c = canvas(i.width, i.height); c.getContext("2d").drawImage(i, 0, 0); sheets[n] = c; } else sheets[n] = i;
+  if (/^(people|props|beasts2?|builds|gear|camp|court|hall)$/.test(n)) { const c = canvas(i.width, i.height); c.getContext("2d").drawImage(i, 0, 0); sheets[n] = c; } else sheets[n] = i;
 }, () => {}));
 // What goes on over what: shoes, then a cape, gloves, the torch, and a hat last.
 const layer = (g) => (g === "slippers" ? 0 : /cloak|cape/.test(g) ? 1 : /gloves/.test(g) ? 2 : g === "torch" ? 3 : 4);
@@ -138,11 +139,13 @@ export const Look = {
     const { top = -1e4, end = 1e4 } = o;
     for (const [at, q, k] of L) {
       if (at < top - 24 || at > end + 120) continue; // nowhere near the screen
+      rest();
       if (k === 0) Look.draw(ctx, q.name, q.x, q.y, {});
       else if (k === 1) blades(ctx, q, g, t);
       else if (k === 2) thing(ctx, q, t);
       else if (q.paint) q.paint(ctx, q.x, q.y, t); else Look.draw(ctx, q.name, q.x, q.y - (q.up || 0), q);
     }
+    enough();
     Look.light(ctx, room, t, o.lights || []);
   },
   ground(ctx, room, t = 0, { top = -1e4, end = 1e4 } = {}) {

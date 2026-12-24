@@ -2,6 +2,7 @@
   The Long Road to Dawnspire: the castle garden. Clipped hedges with
   rounded ends, and three sorts of topiary, all of it out of one leaf.
 */
+import { spare } from "./slack.js?v=k3";
 import { bayer } from "./places.js?v=k3";
 import { T } from "./castle.js?v=k3";
 import { chance as grain } from "./touch.js?v=k3";
@@ -12,7 +13,7 @@ const UP = 13; // how tall they're kept
 
 const kept = new Map();
 const make = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
-const once = (key, f) => { if (!kept.has(key)) kept.set(key, f()); return kept.get(key); };
+const once = (key, f) => { if (!kept.has(key)) { spare(); kept.set(key, f()); } return kept.get(key); };
 // Little clumps of leaf, no two in line: each one lit from the top left, with a dark crook under it.
 const leaf = (x, y, n) => {
   let best = 99, u = 0, v = 0, tone = 0;
@@ -23,17 +24,23 @@ const leaf = (x, y, n) => {
   }
   return tone * 0.16 - (u * 0.025 + v * 0.05) - Math.max(0, best - 7) * 0.022 + 0.06;
 };
+const dots = new Map();
+const dot = (c) => { if (!dots.has(c)) { const n = parseInt(c.slice(1), 16); dots.set(c, (255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)); } return dots.get(c); };
 // Any shape at all, given its outline and how bright each dot of it is.
 function clip(w, h, n, inside, light, { flowers = 0 } = {}) {
-  const c = make(w, h), x = c.getContext("2d");
-  const rough = (a, b) => inside(a, b) && (inside(a - 1, b) && inside(a + 1, b) && inside(a, b - 1) ? true : grain(a >> 1, b >> 1, n) > 0.22);
+  const c = make(w, h), x = c.getContext("2d"), D = x.createImageData(w, h), px = new Uint32Array(D.data.buffer);
+  // Asked once a dot, with a dot of nothing all round, and never again.
+  const W = w + 2, is = new Uint8Array(W * (h + 2)), on = new Uint8Array(W * (h + 2));
+  for (let b = 0; b < h; b += 1) for (let a = 0; a < w; a += 1) is[(b + 1) * W + a + 1] = inside(a, b) ? 1 : 0;
+  for (let b = 0; b < h; b += 1) for (let a = 0; a < w; a += 1) { const i = (b + 1) * W + a + 1; if (is[i]) on[i] = (is[i - 1] && is[i + 1] && is[i - W]) || grain(a >> 1, b >> 1, n) > 0.22 ? 1 : 0; }
   for (let b = 0; b < h; b += 1) for (let a = 0; a < w; a += 1) {
-    if (!rough(a, b)) { if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => rough(a + i, b + j))) { x.fillStyle = LINE; x.fillRect(a, b, 1, 1); } continue; }
+    const i = (b + 1) * W + a + 1;
+    if (!on[i]) { if (on[i - 1] || on[i + 1] || on[i - W] || on[i + W]) px[b * w + a] = dot(LINE); continue; }
     const v = Math.max(0, Math.min(0.999, light(a, b) + leaf(a, b, n)));
     const k = v * (LEAF.length - 1), at = Math.floor(k) + ((k % 1) * 16 > bayer(a, b) ? 1 : 0);
-    x.fillStyle = flowers && at > 1 && grain(a >> 1, b >> 1, n + 9) > 1 - flowers ? (grain(a >> 1, b >> 1, 4) > 0.5 ? "#f4f0ff" : "#f49cb0") : LEAF[at];
-    x.fillRect(a, b, 1, 1);
+    px[b * w + a] = dot(flowers && at > 1 && grain(a >> 1, b >> 1, n + 9) > 1 - flowers ? (grain(a >> 1, b >> 1, 4) > 0.5 ? "#f4f0ff" : "#f49cb0") : LEAF[at]);
   }
+  x.putImageData(D, 0, 0);
   return c;
 }
 // A run of hedge, w by h squares, with a flat top and a front.

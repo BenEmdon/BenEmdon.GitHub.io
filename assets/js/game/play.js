@@ -267,6 +267,7 @@ export class Game {
     this.rings = [];
     this.prints = [];
     if ((this.place.t[h.y] || [])[h.x] !== "A") h.up = false;
+    this.handTorch();
     this.ui.hushAll();
     // Nobody's looking straight at the door when you come through it.
     for (const f of this.place.foes) {
@@ -475,6 +476,12 @@ export class Game {
     this.view.ready(o.value.floors.main);
   }
 
+  // The next room, drawn where nobody sees it, whenever you're not in a hurry.
+  practise() {
+    const p = [...Object.values(this.room.floors), ...(this.ahead ? [...this.ahead.values()].map((r) => r.floors.main) : [])].find((q) => q !== this.place && !q.practised && q.seen && q.seen._look);
+    if (p && this.view.rehearse(this, p, 3)) Object.defineProperty(p, "practised", { value: true, enumerable: false, writable: true, configurable: true });
+  }
+
   // Loud Shoes wear out once you've crept past three of them.
   past3(p) {
     const n = p.foes.filter((f) => !f.gone && !f.watcher && !f.boss && f.state !== "lurk").length;
@@ -598,9 +605,15 @@ export class Game {
     return (on("slippers") ? 1 : 0) - (on("moth-cape") || on("mothcape") ? 1 : 0) - (r.deck.some((c) => c.id === "loud") ? 1 : 0) + (this.place.weather === "fog" ? 2 : 0) + (dark && r.torch ? (r.torchUp ? -1 : 1) : 0);
   }
 
+  // Dark enough to want a torch. Out in the light it puts itself away.
+  dim(p = this.place) { return !!(p.under || p.glim || p.look === "cellars" || ["night", "deep"].includes(p.hour) || p.things.some((o) => o.name === "torch-stand" && !o.lit)); }
+
+  handTorch() { const r = this.run; if (r && r.torch) r.torchUp = this.dim() && !r.torchAway; }
+
   flipTorch() {
-    if (!this.run || !this.run.torch || this.mode !== "walk" || this.busy || this.ui.open) return;
+    if (!this.run || !this.run.torch || this.mode !== "walk" || !this.dim()) return;
     this.run.torchUp = !this.run.torchUp;
+    this.run.torchAway = !this.run.torchUp; // your choice, and it holds in the next dark place too
     this.noise(this.run.torchUp ? "wick" : "snuff");
     this.ui.refresh();
   }
@@ -1328,7 +1341,7 @@ export class Game {
     const p = this.place;
     this.idle = this.hero.go > 0 ? 0 : (this.idle || 0) + 1;
     if (this.tick - (this.looked || 0) >= 24) { this.looked = this.tick; this.lookAhead(); }
-    if (this.making) this.make();
+    if (this.making) this.make(); else if (this.tick % 3 === 0 && !this.busy && this.view.rehearse) this.practise();
     if (p.glim) p.torchAt = this.run.torchUp ? [this.hero.x, this.hero.y] : null;
     if (p.chimes && this.tick % 96 === 0) this.ring(p);
     if (p.glim && this.tick % 40 === 0) this.relight(p);
@@ -1799,7 +1812,7 @@ export class Game {
     o.off = true;
     const h = this.hero;
     this.run.torch = true;
-    this.run.torchUp = true;
+    this.run.torchUp = true; this.run.torchAway = false;
     this.band("scene", null);
     h.dir = "d";
     h.act = "cheer";
@@ -1846,7 +1859,7 @@ export class Game {
     this.save();
   }
 
-  opens() { this.place.opened = true; if (this.place.gated) this.place.exits.forEach((e) => { e.shut = false; }); this.frames(20).then(() => { this.noise("gateup"); this.noise("solved"); this.shake = 14; this.ui.toast("Something heavy slides open."); this.save(); }); }
+  opens() { this.place.opened = true; this.handTorch(); this.ui.refresh(); if (this.place.gated) this.place.exits.forEach((e) => { e.shut = false; }); this.frames(20).then(() => { this.noise("gateup"); this.noise("solved"); this.shake = 14; this.ui.toast("Something heavy slides open."); this.save(); }); }
 
   turn(o) {
     o.turn = o.turn === "/" ? "\\" : "/";
