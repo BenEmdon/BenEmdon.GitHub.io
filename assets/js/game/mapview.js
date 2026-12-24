@@ -975,7 +975,11 @@ export class MapView {
     if (!eyes || eyes.w !== w || eyes.h !== h) eyes = { w, h, at: [] };
     if (!eyes.at[n]) { // one quarter of it, and the other three are the same turned over
       const c = document.createElement("canvas"); c.width = w; c.height = h; const k = c.getContext("2d"), I = k.createImageData(w, h), d = new Uint32Array(I.data.buffer), band = 54, R = (1 - n / 16) ** 1.35 * (Math.hypot(w, h) * 0.72 + band) - band * 0.3;
-      for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) if ((Math.sqrt(i * i + j * j) - R) / band * 16 > bayer(i, j)) d[j * w + i] = 0xff140a0b;
+      for (let j = 0; j < h; j += 1) { // nothing inside the ring, everything outside it, and dot by dot only in between
+        const from = R > j ? Math.floor(Math.sqrt(R * R - j * j)) : 0, F = R + band, full = F > j ? Math.min(w, Math.ceil(Math.sqrt(F * F - j * j))) : 0;
+        for (let i = from; i < full; i += 1) if ((Math.sqrt(i * i + j * j) - R) / band * 16 > bayer(i, j)) d[j * w + i] = 0xff140a0b;
+        if (full < w) d.fill(0xff140a0b, j * w + full, (j + 1) * w);
+      }
       k.putImageData(I, 0, 0); eyes.at[n] = c;
     }
     for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { ctx.save(); ctx.translate(X, Y); ctx.scale(a, b); ctx.drawImage(eyes.at[n], 0, 0); ctx.restore(); }
