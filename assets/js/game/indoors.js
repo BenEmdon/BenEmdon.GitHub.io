@@ -64,7 +64,7 @@ function inlay(ctx, p, C, [a, b, c, d], { PX, PY }, mid) {
   const [, line, , , trim] = C, dot = (k, x, y, w = 1, h = 1) => { ctx.fillStyle = k; ctx.fillRect(x, y, w, h); }, free = (x, y) => [[0, 0], [-1, 0], [1, 0], [0, -1]].every(([i, j]) => ".:".includes((p.t[y + j] || [])[x + i] || "#")), STAR = ["....k....", "...kak...", "...kak...", ".kkaadkk.", "kaaacdddk", ".kkbddkk.", "...kdk...", "...kdk...", "....k...."];
   ctx.globalAlpha = 0.5; for (const q of [9, 12]) { dot(q === 9 ? trim : line, a + q, b + 8, 1, d - b - 8); dot(q === 9 ? trim : line, c - q - 1, b + 8, 1, d - b - 8); }
   ctx.globalAlpha = 0.62;
-  for (let y = 4; y < p.h - 2; y += 4) for (const s of [-1, 1]) for (const far of [4, 8]) { const X = Math.round((mid - a) / T + s * far + a / T - PX - 0.5), Y = y + (far === 8 ? 2 : 0); if (!free(X, Y) || p.things.some((o) => Math.abs(o.x - X) < 2 && Math.abs(o.y - Y) < 2)) continue; STAR.forEach((r, j) => [...r].forEach((k, i) => { if (k !== ".") dot({ k: line, a: "#e8dcc8", b: "#c8a868", c: "#f4cc74", d: "#8c7c94" }[k], (X + PX) * T + 4 + i, (Y + PY) * T + 4 + j); })); }
+  for (let y = 4; y < p.h - 2; y += 4) for (const s of [-1, 1]) for (const far of [4, 8, 12]) { const X = Math.round((mid - a) / T + s * far + a / T - PX - 0.5), Y = y + (far === 8 ? 2 : 0); if (!free(X, Y) || p.things.some((o) => Math.abs(o.x - X) < 2 && Math.abs(o.y - Y) < 2)) continue; STAR.forEach((r, j) => [...r].forEach((k, i) => { if (k !== ".") dot({ k: line, a: "#e8dcc8", b: "#c8a868", c: "#f4cc74", d: "#8c7c94" }[k], (X + PX) * T + 4 + i, (Y + PY) * T + 4 + j); })); }
   ctx.globalAlpha = 1;
 }
 

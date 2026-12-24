@@ -16,7 +16,7 @@ export const STAGES = {
   arches: { area: "forest", light: "leaves" }, shore: { area: "seaside", life: "bay", rim: 52 }, dunes: { area: "desert", rim: 8, sky: ["y1", "y2", "y3", "y4", "y5"], sun: [262, 104] }, barley: { area: "field", rim: 38 }, hedges: { area: "wick", rim: 36 },
   vault: { area: "cellars", inside: true }, blue: { area: "cave", inside: true, dim: true }, wall: { area: "cellars", inside: true, dim: true },
   great: { area: "halls", inside: true, window: true, light: "sides" }, spire: { area: "dawnspire", inside: true }, "temple-wardens": { area: "dawnspire", inside: true },
-  hill: { area: "field", inside: true, dim: true }, // the last fight, on the way home
+  hill: { edge: [110, 130], area: "field", inside: true, dim: true }, // the last fight, on the way home
   "temple-forest": { area: "forest", inside: true, window: true, fires: [[262, 175], [378, 175]] }, "temple-desert": { area: "desert", inside: true, fires: [[296, 175], [350, 175]] }, "temple-seaside": { area: "seaside", inside: true }, "temple-field": { area: "field", inside: true, fires: [[274, 178], [366, 178]] },
 };
 const WAY = { arches: "arches", shore: "shore", dunes: "dunes", barley: "barley", vault: "vault", cave: "blue", garden: "hedges", great: "great" };
@@ -62,14 +62,33 @@ STAGE.of = (area, sky) => {
 };
 STAGE.want = (area, sky) => want(STAGE.of(area, sky));
 STAGE.info = (name) => STAGES[name];
+// One moon's enough. Past the sides, the sky's made of the last bit of each side of the picture, there and back.
+function edges(x, im, [l, r], at, top, f) {
+  const high = Math.min(BIG.line, f - top) - 1;
+  for (const [n, from, go] of [[l, 0, -1], [r, BIG.w - r, 1]]) for (let k = 0; k * n < at; k += 1) {
+    const X = go < 0 ? at - (k + 1) * n : at + BIG.w + k * n, turned = k % 2 === 0;
+    x.save(); if (turned) { x.translate(X * 2 + n, 0); x.scale(-1, 1); } x.clearRect(X, Math.max(0, top), n, high + Math.min(0, top)); x.drawImage(im, from, 0, n, high, X, top, n, high); x.restore();
+  }
+}
+// From a step back there's more sky than the picture has. Its top row goes on up, and the picture comes out of that in dots.
+function higher(x, w, top) {
+  const deep = 34, I = x.getImageData(0, top, w, deep), d = new Uint32Array(I.data.buffer), n = new Map();
+  for (let i = 0; i < w * 2; i += 1) if (d[i] >>> 24) n.set(d[i], (n.get(d[i]) || 0) + 1);
+  if (!n.size) return; // cut out against the sky, which goes up by itself
+  const [c, many] = [...n].sort((a, b) => b[1] - a[1])[0]; if (many < w * 0.3) return;
+  x.fillStyle = `rgb(${c & 255},${(c >> 8) & 255},${(c >> 16) & 255})`; x.fillRect(0, 0, w, top);
+  for (let j = 0; j < deep; j += 1) for (let i = 0; i < w; i += 1) if (bayer(i, j) + 0.5 > (j / deep) * 16) d[j * w + i] = c;
+  x.putImageData(I, 0, top);
+}
 // The view onto a sheet: its sky first, then itself. No if the picture isn't here (backs.js has a plainer one).
 STAGE.paint = (s, name, f, now, hour) => {
   const p = pics.get(name), S = STAGES[name], { w, h } = s; if (!p || !p.ok) return false;
   if (!S.inside || S.window) STAGE.sky(s, S.inside ? 110 : f - (S.rim || 0), S.sky || "qrst", S.window ? { hour: hour || "day", weather: "" } : undefined, S.sun && [Math.round((w - BIG.w) / 2) + S.sun[0], f - BIG.line + S.sun[1]]);
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   const x = c.getContext("2d", { willReadFrequently: true }), at = Math.round((w - BIG.w) / 2), top = f - BIG.line;
-  if (at > 0) { x.save(); x.scale(-1, 1); x.drawImage(p.im, -at, top); x.drawImage(p.im, -at - BIG.w * 2, top); x.restore(); }
+  if (at > 0) { x.save(); x.scale(-1, 1); x.drawImage(p.im, -at, top); x.drawImage(p.im, -at - BIG.w * 2, top); x.restore(); if (S.edge) edges(x, p.im, S.edge, at, top, f); }
   x.drawImage(p.im, at, top);
+  if (top > 0) higher(x, w, top);
   const from = new Uint32Array(x.getImageData(0, 0, w, h).data.buffer); for (let i = 0; i < from.length; i += 1) if (from[i] >>> 24) s.px[i] = from[i];
   const night = ["night", "gloom", "deep"].includes(S.inside ? hour : now && now.hour);
   s.after = S.light && (S.inside || !now || !now.weather) ? () => LIGHT[S.light](s.px, w, h, f, night) : null;

@@ -323,8 +323,8 @@ export class MapView {
       if (o.name === "torch-stand") { list.push({ y: Y(o.y), z: 0, paint: () => In.brazier(ctx, X(o.x), Y(o.y), !!o.lit, tick) }); continue; }
       if (o.name === "statue" && San.isTemple(p.look)) { list.push({ y: Y(o.y + (o.h || 1) - 1), z: 0, paint: () => San.sat(ctx, X(o.x) + (((o.w || 1) - 1) * T >> 1), Y(o.y), p.look, Math.hypot(g.hero.x - o.x - 0.5, g.hero.y - o.y) < 4.5, tick) }); continue; }
       if (o.name === "warden") {
-        const far = g.hero.y - o.y, bow = !!o.met && Math.abs(far) < 3, dir = bow || Math.abs(far) < 3 ? o.side : far > 0 ? "d" : "u";
-        list.push({ y: Y(o.y), z: 0, paint: () => guard(ctx, X(o.x), Y(o.y), tick, { kind: o.kind, dir, bow: bow && tick - o.met > 8 }) });
+        const near = !!o.met && Math.abs(g.hero.y - o.y) < 3, n = tick - (o.met || 0);
+        list.push({ y: Y(o.y), z: 0, paint: () => guard(ctx, X(o.x), Y(o.y), tick, { kind: o.kind, side: o.side, seen: near, bow: near && n > 14 }) });
         continue;
       }
       if (indoors && o.name === "window") { const u = shine(o, o.x, o.y, true); if (u) list.push({ y: 0, z: 0, paint: () => In.glint(ctx, X(o.x), (PY + 2) * T - 41, u) }); continue; }
@@ -976,7 +976,7 @@ export class MapView {
     const { ctx, w, h } = this;
     ctx.fillStyle = "#0b0a14";
     if (n < 16) {
-      if (!dusk[n]) { const c = document.createElement("canvas"); c.width = c.height = 16; const x = c.getContext("2d"); x.fillStyle = "#0b0a14"; [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].forEach((v, i) => { if (v < n) x.fillRect((i & 3) * 4, (i >> 2) * 4, 4, 4); }); dusk[n] = c; }
+      if (!dusk[n]) { const c = document.createElement("canvas"); c.width = c.height = 4; const x = c.getContext("2d"); x.fillStyle = "#0b0a14"; [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].forEach((v, i) => { if (v < n) x.fillRect(i & 3, i >> 2, 1, 1); }); dusk[n] = c; }
       ctx.fillStyle = ctx.createPattern(dusk[n], "repeat");
     }
     ctx.fillRect(0, 0, w, h);

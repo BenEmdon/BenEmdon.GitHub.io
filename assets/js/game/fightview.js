@@ -64,6 +64,9 @@ export const enough = (w, foes, pals, z) => least(standing(foes), pals, z) <= w 
 // And tall enough, so a giant keeps his head, with his sign and the marker over it. (Nobody shrinks for the very top of a tree.)
 export const roomy = (h, foes, z, most = 160) => Math.max(...foes.map((f) => Math.min(most, body("foe", f.id).tall))) + (50 + 30) * z <= h;
 
+// On a wide screen the signs stand beside a giant's head, so it's enough that the head itself is in the picture.
+export const tops = (h, foes) => Math.max(...foes.map((f) => body("foe", f.id).tall)) + 48 <= h;
+
 export function layout(w, h, foes, boss = false, under = 54, pals = [], z = 1) {
   const wide = w / z > 340;
   foes = standing(foes);

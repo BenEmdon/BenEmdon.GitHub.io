@@ -6,6 +6,7 @@
 
 import { Look } from "./look.js?v=k3";
 import { artName } from "./figures.js?v=k3";
+import { bayer } from "./places.js?v=k3";
 
 export const [BW, BH] = [92, 76];
 // Which drawing, and where the top of the head is in it, for the ones that aren't cut to size already.
@@ -19,7 +20,7 @@ export function drawing(o) {
   return null;
 }
 // How far down to start on somebody with a house on their back.
-const LOWER = { "wee/landlord": 46 };
+const LOWER = { "wee/landlord": 46, "wee/gloam": 4 };
 const tops = new Map();
 // The first row and the middle of a figure from the fights, measured once.
 function measure(name) {
@@ -30,6 +31,12 @@ function measure(name) {
   for (let j = 0; j < s.h; j += 1) for (let i = 0; i < s.w; i += 1) if (d[(j * s.w + i) * 4 + 3] > 200) { if (top < 0) top = j; if (j < top + 60) { a = Math.min(a, i); b = Math.max(b, i); } }
   if (top < 0) return null; // still on its way
   const m = { top, mid: (a + b) / 2, ax: s.ax, ay: s.ay, tall: s.ay - top }; tops.set(name, m); return m;
+}
+// An arm or a tail that goes on past the side of the picture thins out in dots there.
+let rim = null;
+function thin(x) {
+  if (!rim) { rim = document.createElement("canvas"); [rim.width, rim.height] = [BW, BH]; const k = rim.getContext("2d"); for (let i = 0; i < 9; i += 1) for (let j = 0; j < BH; j += 1) { if (16 - i * 1.8 > bayer(i, j)) k.fillRect(i, j, 1, 1); if (16 - i * 1.8 > bayer(BW - 1 - i, j)) k.fillRect(BW - 1 - i, j, 1, 1); } }
+  x.globalCompositeOperation = "destination-out"; x.drawImage(rim, 0, 0); x.globalCompositeOperation = "source-over";
 }
 // Draws them into a canvas of BW by BH. t in ms. False if there's nothing to draw yet.
 export function paint(c, o, { talking = false, t = 0 } = {}) {
@@ -42,6 +49,7 @@ export function paint(c, o, { talking = false, t = 0 } = {}) {
   const m = measure(q.name); if (!m) return false;
   // Small ones stand on the edge of the box; tall ones are cut off by it.
   Look.draw(x, q.name, Math.round(BW / 2 + (m.mid - m.ax)), m.tall < BH - 4 ? BH + 1 : 4 + m.ay - m.top - (LOWER[q.name] || 0), { act, t, flip: true });
+  thin(x);
   return true;
 }
 export function closeup(o, more) {

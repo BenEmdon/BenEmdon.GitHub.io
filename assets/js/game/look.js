@@ -142,7 +142,8 @@ export const Look = {
     L.sort((a, b) => a[0] - b[0]);
     const { top = -1e4, end = 1e4 } = o;
     for (const [at, q, k] of L) {
-      if (at < top - 24 || at > end + 120) continue; // nowhere near the screen
+      const own = k === 3 ? q.y : at; // steps sort far under everything, and still stand where they stand
+      if (Math.max(at, own) < top - 24 || Math.min(at, own) > end + 120) continue; // nowhere near the screen
       rest();
       if (k === 0) Look.draw(ctx, q.name, q.x, q.y, {});
       else if (k === 1) blades(ctx, q, g, t);
