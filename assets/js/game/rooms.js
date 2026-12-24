@@ -434,7 +434,7 @@ export const CAVE = {
   ],
 };
 
-const TOP = { ...LAIRS2.umber, look: undefined, mood: "The room at the top. The lamp's cold, the light in the floor all runs here, and somebody's hung their hat on it." };
+const TOP = { ...LAIRS2.umber, look: undefined, mood: "The room at the top. The lamp's cold, all the light in the floor runs here, and the biggest one of them is standing in front of it." };
 export const LAIRS = {
   // Always by the sea, whichever road it's on: the tide on both sides, and his ship lying in the edge of it.
   landlord: { look: "seaside", mood: "A shipwreck on its side in the shallows with curtains in the portholes, a doormat, and a very large crab.", map: [
