@@ -57,7 +57,7 @@ export const GARDEN = {
     P("fountain", 4, 9, 5, 2),
     P("hedge", 0, 1, 4, 1), P("hedge", 9, 1, 4, 1), P("bed-red", 0, 2, 4, 2), P("bed-red", 9, 2, 4, 2),
     P("topiary-balls", 0, 7, 2, 1), P("topiary-balls", 11, 7, 2, 1),
-    P("hedge", 0, 9, 1, 2), P("hedge", 12, 9, 1, 2),
+    P("hedge", 0, 9, 1, 4), P("hedge", 12, 9, 1, 4),
     P("topiary-knight", 0, 13, 2, 1), P("topiary-knight", 11, 13, 2, 1),
     P("hedge", 0, 15, 4, 1), P("hedge", 9, 15, 4, 1), P("bed-gold", 0, 16, 4, 2), P("bed-blue", 9, 16, 4, 2),
   ],

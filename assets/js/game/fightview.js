@@ -42,7 +42,7 @@ function apart(p, q, z, badges) {
   return Math.max((BAR / 2) * z + half(near) * 0.9, badges ? half(far) * 0.9 + 12 * z : 0, badges ? half(near) + 17 * z : 0, (half(far) + half(near)) * 0.86);
 }
 const OWN = new Set(["barrel", "mossback"]); // a shut lid or a shell is all the shield they need
-const HEAVY = { firstwarden: 0.3, becalyn: 0.12, doorkeeper: 0.6, gloam: 0.2, lamplighter: 0.4 }; // some don't come over to you. Their arms do, or what they throw
+const HEAVY = { asker: 0.12, twokings: 0.5, twoking: 0.5, mill: 0.5, bookwyrm: 0.35, cellarmother: 0.3, firstwarden: 0.3, becalyn: 0.12, doorkeeper: 0.6, gloam: 0.2, lamplighter: 0.4 }; // some don't come over to you. Their arms do, or what they throw
 const lanky = (o) => o.tall > 70 && o.tall < 99;
 function side(list, z, badges) {
   const flip = badges && list.length > 0 && list.length < 4 && lanky(list[list.length - 1]); // a tall one at the edge stands at the front, or his head's behind the buttons

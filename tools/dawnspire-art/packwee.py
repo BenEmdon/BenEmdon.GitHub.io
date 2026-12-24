@@ -1,6 +1,6 @@
 # Every small fight figure, every act, into sheets: python3 packwee.py [names]. Writes assets/img/game/wee-*.png and the wee/ entries in atlas.json
 import sys,json,os; from multiprocessing import Pool
-import wee,big,small,tall,plain,boss3,newfoes,wardens,demon3; from exact import *; from clay import fall as falls
+import wee,big,small,tall,plain,boss3,newfoes,newbosses,wardens,demon3; from exact import *; from clay import fall as falls
 G='/home/claude/benemdon.github.io/assets/img/game/'
 FOE=dict(idle=4,wind=2,attack=4,hurt=2,trick=3); US=dict(idle=4,attack=4,hurt=2)
 ours=dict(hedgehog='s_bramblehog',cat='s_sphinx',imp='candle',flame='flame',gnome='s_cairnling',firefly='s_sprite',bat='s_duskwing',snowman='ice',cloud='s_whelp',squire='s_hollowsquire',gargoyle='s_gargoyle',bear='beast1'); ours['bear-1']='beast0'; ours['bear-3']='beast2'
@@ -10,8 +10,10 @@ WHERE=dict(seaside=['hermit','sailor'],desert=['eel','beetle','ball','ball-2','b
 # the tower's: ax and ay by hand, because arms go a long way out
 ROBOTS={'sweeper':(80,115),'lamplighter':(92,143),'bellringer':(56,89),'doorkeeper':(122,143)}; LAST={'firstwarden':(166,206),'gloam':(94,146),'wreck':(166,206)}; AT_={**ROBOTS,**LAST,'becalyn':(134,199)}
 bosses={'landlord':('landlord',{**FOE,'ult':4,'indoors':2}),'tangle':('tangle',{**FOE,'ult':4}),'captain':('captain',{**FOE,'ult':4}),'undertow':('undertow',{**FOE,'ult':4}),'umber':('umber',{**FOE,'ult':4,'open':4,'dark':4}),'pond-man':('pondman',FOE)}
+# the second lot of bosses, two or three to a sheet
+NEWB=dict(bossdesert=['asker','twokings','twoking'],bossfield=['strawking','mill'],bosscastle=['bookwyrm','cellarmother','egg','hatchling']); MORE={'twokings':dict(fall=4,rise=4),'twoking':dict(fall=4,rise=4),'bookwyrm':dict(ult=4),'mill':dict(idle=12),'egg':dict(idle=4),'hatchling':dict(idle=4)}
 EXTRA={'eel':dict(up=4),'sand-golem':dict(sleep=2),'boiler-golem':dict(sleep=2),'vulture':dict(up=4),'storm-crow':dict(up=4),'lamp-moths':dict(up=4),'paperwork':dict(up=4),'jelly':dict(split=3)}
-JOB=[('ours',k,v,US) for k,v in ours.items()]+[('foes',k,v,{**FOE,**EXTRA.get(k,{})}) for k,v in foes.items()]+[(g_,k,NF(k),{**FOE,**EXTRA.get(k,{})}) for g_,l_ in WHERE.items() for k in l_]+[('boss',k,*v) for k,v in bosses.items()]+[('robots',k,'w_'+k,{**FOE,'idle':6}) for k in ROBOTS]+[('last','firstwarden','w_first',{**FOE,'idle':6,'ult':4,'fall':14}),('last','gloam','w_gloam',{**FOE,'idle':6,'ult':4,'climb':3}),('last','wreck','w_wreck',dict(idle=1,back=1,front=1))]+[('her','becalyn','w_becalyn',demon3.ACTS)]+[('ours','hero-'+w,w,{a:len(p) for a,p in tall.POSES.items()}) for w in('her','him')]
+JOB=[('ours',k,v,US) for k,v in ours.items()]+[('foes',k,v,{**FOE,**EXTRA.get(k,{})}) for k,v in foes.items()]+[(g_,k,NF(k),{**FOE,**EXTRA.get(k,{})}) for g_,l_ in WHERE.items() for k in l_]+[('boss',k,*v) for k,v in bosses.items()]+[(g_,k,'b_'+k,{**FOE,'idle':6,**MORE.get(k,{})}) for g_,l_ in NEWB.items() for k in l_]+[('robots',k,'w_'+k,{**FOE,'idle':6}) for k in ROBOTS]+[('last','firstwarden','w_first',{**FOE,'idle':6,'ult':4,'fall':14}),('last','gloam','w_gloam',{**FOE,'idle':6,'ult':4,'climb':3}),('last','wreck','w_wreck',dict(idle=1,back=1,front=1))]+[('her','becalyn','w_becalyn',demon3.ACTS)]+[('ours','hero-'+w,w,{a:len(p) for a,p in tall.POSES.items()}) for w in('her','him')]
 CACHE='/tmp/weecache/'
 def one(j):
     # figures named on the command line are drawn again, the rest come from last time
@@ -31,6 +33,7 @@ def draw(j):
     if fn[:2]=='w_': return getattr(wardens,fn[2:])(ph,act).im()
     if fn=='umber' and act=='dark': return big.umber(ph,'open',coat='dark').im()
     if fn in('ogre','deadwood','landlord','captain','undertow','umber','pondman'): return big.im(fn,ph,act)
+    if fn[:2]=='b_': return newbosses.ALL[fn[2:]](ph,act).im()
     return getattr(newfoes if fn.startswith('n_') else wee,fn)(ph,act).im()
 if __name__=='__main__':
     J=[(g,n,f,A,a,i,c) for g,n,f,A in JOB for a,c in A.items() for i in range(c)]
@@ -38,7 +41,7 @@ if __name__=='__main__':
     R={}
     for j,im in zip(J,I): R.setdefault(j[1],{}).setdefault(j[4],[]).append(im)
     at=json.load(open(G+'atlas.json')); at={k:v for k,v in at.items() if not k.startswith('wee/')}
-    for g in('ours','foes',*WHERE,'boss','robots','last','her'):
+    for g in('ours','foes',*WHERE,'boss',*NEWB,'robots','last','her'):
         F=[];M=[]
         for gg,n,fn,A in JOB:
             if gg!=g: continue
@@ -47,9 +50,9 @@ if __name__=='__main__':
             if n.startswith('skeleton'): r['rise']=[*r['fall'][::-1][:4],r['hurt'][0]]
             acts={}; s0=len(F)
             size=(max(i.width for a in r.values() for i in a),max(i.height for a in r.values() for i in a))
-            for a,L in r.items(): acts[a]=[len(F)-s0,len(L)]+([10] if n=='firstwarden' and a=='fall' else [5] if n=='becalyn' and a in('idle','pull','shut') else [4] if n=='becalyn' and a=='fold' else [7] if a=='grow' else []); F+=L
+            for a,L in r.items(): acts[a]=[len(F)-s0,len(L)]+([10] if n=='firstwarden' and a=='fall' else [5] if n=='becalyn' and a in('idle','pull','shut') else [6] if n=='mill' and a=='idle' else [4] if n=='becalyn' and a=='fold' else [7] if a=='grow' else []); F+=L
             idle=np.asarray(r['idle'][0])[...,3]; ys=np.nonzero((idle==255).any(1))[0]; foot=6 if g=='boss' else 5
-            foot={'pond-man':15,'undertow':14,'dune-ogre':None,'deadwood':None}.get(n,9 if g=='boss' and n!='tangle' else 6 if n=='tangle' or fn[:2] in('s_','n_') else 5); w,h=r['idle'][0].size
+            foot={'pond-man':15,'undertow':14,'dune-ogre':None,'deadwood':None}.get(n,9 if (g=='boss' and n!='tangle') or (g in NEWB and n not in('egg','hatchling')) else 6 if n=='tangle' or fn[:2] in('s_','n_','b_') else 5); w,h=r['idle'][0].size
             ay=h-foot if foot else ys[-1]; ax=w//2 if foot else {'dune-ogre':104,'deadwood':78}[n]*w//{'dune-ogre':196,'deadwood':156}[n]
             if hero: ax,ay=w//2-1,62
             if n in AT_: ax,ay=AT_[n]

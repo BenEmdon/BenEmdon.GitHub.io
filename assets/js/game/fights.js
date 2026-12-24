@@ -1508,8 +1508,8 @@ const bulk = (o) => (o.boss ? 1.3 : Math.max(0.65, Math.min(1.1, (o.tall || 90) 
 const WAYS = { cat: ["leap"], hedgehog: ["roll"], imp: ["throw", "fire"], flame: ["throw", "fire"], snowman: ["throw", "ice"], cloud: ["throw", "lightning"], squire: ["leap"], bear: ["slam"], gnome: ["throw", "crush"], gargoyle: ["slam"], firefly: ["throw", "lightning"], bat: ["swoop"] };
 
 // Every big one has its own tune, by its own name. The robot and whoever's in it share theirs.
-const BESIDE = { firstwarden: 38, umber: 36, becalyn: 20 }; // how far out from the middle, past the side of the head
-const GIANT = (foes) => foes.some((o) => ["firstwarden", "becalyn"].includes(o.id));
+const BESIDE = { firstwarden: 38, umber: 36, becalyn: 20, mill: 56, strawking: 34, bookwyrm: 88, asker: 72, cellarmother: 82 }; // how far out from the middle, past the side of the head
+const GIANT = (foes) => foes.some((o) => ["firstwarden", "becalyn", "mill", "strawking", "bookwyrm"].includes(o.id));
 const tuneOf = (id) => ({ firstwarden: "warden", gloam: "wizard" }[id] || id);
 const TOWNS = { desert: "Nearly turns up, and it isn't late", seaside: "Low Damp is here, in boats", forest: "Underbough drops in from above", field: "Last Orders! Everybody up the stairs" };
 
