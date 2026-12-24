@@ -356,7 +356,7 @@ export function* roomSlowly(run, road, stop) {
   const rng = stream(seed, `rooms/one/${stop.id}`);
   const next = following(road, stop);
   const base = { look: stop.look || (stop.area === "homeward" ? "field" : stop.area), weather: stop.weather || "", area: stop.area, hour: stop.hour, way: stop.way, rng, id: stop.id, spooky: !!stop.spooky };
-  const bend = ["danger", "town", "quiet", "lair", "homeward", "garden"].includes(stop.type) ? stream(seed, `shape/${stop.id}`) : null;
+  const bend = ["danger", "town", "quiet", "lair", "homeward"].includes(stop.type) ? stream(seed, `shape/${stop.id}`) : null;
   const spec = {
     home: () => R.HALL, garden: () => R.GARDEN, homeward: () => R.HOMEWARD, danger: () => { if (stop.temple) return templeOf(stop); const m = R.ROOMS[stop.area][stop.way]; return plainer((stop.top !== undefined && tall(m[stop.map], m[stop.top])) || m[stop.map]); }, town: () => campOf(seed, stop, run.level), quiet: () => R.QUIET[stop.area],
     cave: () => R.CAVE, lair: () => R.LAIRS[stop.boss] || R.LAIRS.any,

@@ -19,6 +19,7 @@ import { guard } from "./guard.js?v=k3";
 import { lines, strung, lamps } from "./strings.js?v=k3";
 import * as San from "./sanctum.js?v=k3";
 import * as Hedge from "./hedge.js?v=k3";
+import { isGarden, lawn } from "./garden.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
 import * as Glow from "./glow.js?v=k3";
 import { TOUCH, nameAt, lean, pickOf, chance as grain } from "./touch.js?v=k3";
@@ -200,7 +201,7 @@ export class MapView {
   }
 
   // A room you've left: its paint can go.
-  forget(p) { keep(p, "lain", null); keep(p, "shell", null); keep(p, "raising", null); keep(p, "built", null); keep(p, "practised", false); for (const key of ["seen", "seen2", "seenNext", "seen2Next"]) if (p[key]) { Look.forget(p[key]); keep(p, key, null); } }
+  forget(p) { keep(p, "lain", null); keep(p, "shell", null); keep(p, "raising", null); keep(p, "lawn", null); keep(p, "mowing", null); keep(p, "built", null); keep(p, "practised", false); for (const key of ["seen", "seen2", "seenNext", "seen2Next"]) if (p[key]) { Look.forget(p[key]); keep(p, key, null); } }
 
   // Somebody close up, or something, stood on a bit of the ground they're on.
   portrait(name, look, act = "stand") {
@@ -308,7 +309,8 @@ export class MapView {
     if (p.lamps && !p.opened && !p.t.some((r) => r.includes("G")) && p.exits[0]) { const e = p.exits[0], on = p.things.filter((o) => o.name === "torch-stand" && o.lit).length, mx = Math.round((e.x + (e.w || 1) / 2 + PX) * T), my = Math.round((e.y + PY) * T) - 30; list.push({ y: Y(e.y) + 40, z: 0, paint: () => this.pips(mx, my, p.lamps, on) }); } else if (p.lamps && !p.opened) { const ys = p.t.findIndex((r) => r.includes("G")), xs = ys < 0 ? [] : p.t[ys].map((k, x) => (k === "G" ? x : -1)).filter((x) => x >= 0); if (xs.length) { const on = p.things.filter((o) => o.name === "torch-stand" && o.lit).length, mx = Math.round(((xs[0] + xs[xs.length - 1] + 1) / 2 + PX) * T), my = Y(ys) - 24; list.push({ y: Y(ys) + 30, z: 0, paint: () => this.pips(mx, my, p.lamps, on) }); } }
     if (p.chimes) for (const e of p.exits) put("prop/chime", X(e.x), Y(e.y) - 2, { up: 6, act: e.rings ? "swinging" : "still", t: e.rings ? t : 0, frame: e.rings ? undefined : 0, flip: e.rings && Math.floor(tick / 14) % 2 === 0 }, 8);
     for (const e of p.exits) if (e.shut) for (let i = 0; i < (e.w || 1); i += 1) thing("gate", e.x + i, e.y, 1, 1, "shut");
-    for (const o of p.things) if (o.name === "hedge" || o.name.startsWith("topiary")) list.push({ y: Y(o.y + o.h - 1), z: 0, paint: () => Hedge.draw(ctx, o, X(o.x) - (T >> 1), Y(o.y + o.h - 1) + 4, g.wob && g.wob.get(`${o.x},${o.y}`), tick) });
+    for (const o of p.things) if (Hedge.grows(o)) list.push({ y: Y(o.y + o.h - 1), z: 0, paint: () => Hedge.draw(ctx, o, X(o.x) - (T >> 1), Y(o.y + o.h - 1) + 4, g.wob && g.wob.get(`${o.x},${o.y}`), tick) });
+    if (isGarden(p)) list.push({ y: Y(2) + 6, z: 0, paint: () => Hedge.arch(ctx, (p.w / 2 + PX) * T, Y(2) + 6) }, { y: Y(p.h) + 99, z: 9, paint: () => Hedge.flutter(ctx, p.things.filter((o) => o.name.startsWith("bed-")), tick, PX * T, PY * T) });
     for (const l of Object.values(p.links)) {
       if (l.shut) thing("sandheap", l.x, l.y, 1, 1, null, {}, -14);
       else if (LINK[l.name] && !(l.name === "door" && p.type === "home" && p.look !== "inside")) thing(LINK[l.name], l.x, l.y, 1, 1, null, { shine: shine(l, l.x, l.y, l.name === "well") }, l.name === "well" ? 0 : -14);
@@ -327,7 +329,7 @@ export class MapView {
       p.strings.all.forEach((s, i) => list.push({ y: Math.round(s.foot + PY * T) - 3, z: 1, paint: () => strung(ctx, s, PX * T, PY * T, tick, { on: p.strings.lit ? Math.floor((tick - p.strings.lit) / 9) : 0, wind: p.weather === "wind", seed: i + p.w }) }));
     }
     for (const o of p.things) {
-      if (o.off || o.name === "hedge" || o.name.startsWith("topiary")) continue;
+      if (o.off || Hedge.grows(o)) continue;
       if (o.name === "torch-stand") { list.push({ y: Y(o.y), z: 0, paint: () => In.brazier(ctx, X(o.x), Y(o.y), !!o.lit, tick) }); continue; }
       if (o.name === "statue" && San.isTemple(p.look)) { list.push({ y: Y(o.y + (o.h || 1) - 1), z: 0, paint: () => San.sat(ctx, X(o.x) + (((o.w || 1) - 1) * T >> 1), Y(o.y), p.look, Math.hypot(g.hero.x - o.x - 0.5, g.hero.y - o.y) < 4.5, tick) }); continue; }
       if (o.name === "warden") {
@@ -521,9 +523,10 @@ export class MapView {
     if (p.slabs === undefined) spare();
     if (p.slabs === undefined) Object.defineProperty(p, "slabs", { value: p.t.some((r) => r.includes(";")) ? Stand.paving(p) : null, enumerable: false });
     if (p.slabs) ctx.drawImage(p.slabs, PX * T, PY * T);
+    if (isGarden(p)) { if (!p.lawn) { if (!p.mowing) keep(p, "mowing", lawn(p, { PX, PY })); keep(p, "lawn", bits(p.mowing)); keep(p, "mowing", null); } ctx.drawImage(p.lawn, 0, 0); }
     if (p.weather === "snow" || p.weather === "rain") this.lies(p, tick);
     // Leaf shade lies on the ground by day, and moves when the leaves do.
-    else if (["wick", "forest", "field"].includes(p.look) && p.weather !== "fog" && !p.spooky && !["night", "deep"].includes(p.hour) && !p.under) {
+    else if (["wick", "forest", "field"].includes(p.look) && p.weather !== "fog" && !p.spooky && !["night", "deep"].includes(p.hour) && !p.under && !isGarden(p)) {
       const sway = Math.sin(tick / 44) * (p.weather === "wind" ? 4 : 1.6), top = this.cy + PY * T;
       for (let y = 0; y * 84 < p.h * T; y += 1) for (let x = 0; x < 3; x += 1) {
         if (grain(x, y, 57) > (p.look === "forest" ? 0.75 : p.look === "field" ? 0.3 : 0.4)) continue;
@@ -580,6 +583,7 @@ export class MapView {
     const out = [], end = spit(p) ? p.h - 1 : p.h + PY;
     const solid = (x, y) => { const c = (p.t[Math.max(0, Math.min(p.h - 1, y))] || [])[Math.max(0, Math.min(p.w - 1, x))]; return c === "#"; };
     if (list) for (let y = -PY + 1; y < end; y += 1) for (let x = -PX; x < p.w + PX; x += 1) {
+      if (isGarden(p) && (y > p.h - 5 || (y > -2 && y < 4))) continue; // that's the castle, and the far hedge
       if (grain(x, y, 21) > 0.13 || (y < 4 && Math.abs(x - (p.w - 1) / 2) < 3)) continue; // leave the tower some sky
       if ((y < 4 && p.exits.some((e) => Math.abs(e.x - x) < 3)) || (y > p.h - 3 && p.start && Math.abs(p.start[0] - x) < 3)) continue; // and the way through clear
       let ok = true;

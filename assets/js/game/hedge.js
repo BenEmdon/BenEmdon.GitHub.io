@@ -35,7 +35,7 @@ const leaf = (x, y, n) => {
 const dots = new Map();
 const dot = (c) => { if (!dots.has(c)) { const n = parseInt(c.slice(1), 16); dots.set(c, (255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)); } return dots.get(c); };
 // Any shape at all, given its outline and how bright each dot of it is.
-function* clip(w, h, n, inside, light, { flowers = 0 } = {}) {
+export function* clip(w, h, n, inside, light, { flowers = 0 } = {}) {
   const c = make(w, h), x = c.getContext("2d"), D = x.createImageData(w, h), px = new Uint32Array(D.data.buffer);
   // Asked once a dot, with a dot of nothing all round, and never again.
   const W = w + 2, is = new Uint8Array(W * (h + 2)), on = new Uint8Array(W * (h + 2));
@@ -73,12 +73,59 @@ const SHAPES = {
     return c;
   },
 };
+// A flower bed: a low box edge, dark earth, and tulips in rows, leaning a dot either way.
+const TULIPS = { "bed-red": [["#a83440", "#e4564c", "#ff9c84"], ["#c8607c", "#f49cb0", "#ffd8dc"]], "bed-gold": [["#c07424", "#f4b83c", "#ffe88c"], ["#a8a8c4", "#f4f0ff", "#ffffff"]], "bed-blue": [["#2c4a9c", "#4a78d4", "#94bcf4"], ["#a8a8c4", "#f4f0ff", "#ffffff"]] };
+const bed = (name, w, h, lean) => once(`${name}${w}x${h}.${lean}`, () => {
+  const W = w * T, H = h * T + 5, c = make(W, H), x = c.getContext("2d"), box = (k, a, b, m, n) => { x.fillStyle = k; x.fillRect(a, b, m, n); };
+  const at = (k, a, b) => box(k, a, b, 1, 1);
+  box(LINE, 1, 4, W - 2, H - 4); box(LINE, 0, 6, W, H - 8);
+  for (let b = 5; b < H - 1; b += 1) for (let a = 1; a < W - 1; a += 1) {
+    if (a > 4 && a < W - 5 && b > 8 && b < H - 7) { at(grain(a, b, 5) * 16 > bayer(a, b) + 5 ? "#6c4838" : "#4c3230", a, b); continue; }
+    const front = b >= H - 5, v = front ? 1.5 - (b - H + 5) * 0.35 : 3.3 - (a > W - 5 ? 0.7 : 0), k = Math.max(0, Math.min(5, v + leaf(a, b, 7) * 6));
+    at(LEAF[Math.floor(k) + ((k % 1) * 16 > bayer(a, b) && k < 5 ? 1 : 0)], a, b);
+  }
+  const rows = Math.max(1, Math.floor((h * T - 6) / 8));
+  for (let r = 0; r < rows; r += 1) {
+    const y = 14 + r * 8, C = TULIPS[name][r % 2];
+    for (let a = 8 + (r % 2) * 4; a < W - 7; a += 8) {
+      const n = lean ? 1 : 0, up = grain(a, r, 3) > 0.5 ? 1 : 0;
+      at("#2c6844", a - 1, y); at("#68ac50", a + 1, y - 1); at("#438a4a", a, y); at("#438a4a", a, y - 1); at("#438a4a", a + (up ? n : 0), y - 2);
+      at("#2c6844", a + 2, y - 2); at("#68ac50", a - 2, y - 1);
+      // Three petals, a cup, and the light on the left of it.
+      const [i, j] = [a - 2 + n, y - 8 - up];
+      box(C[0], i, j, 5, 5); box(C[1], i, j + 1, 4, 3); at(C[2], i, j + 1); at(C[2], i, j + 2); at(C[2], i + 2, j); at(C[1], i, j); at(C[1], i + 4, j); at(C[0], i + 1, j); at(C[0], i + 3, j); at(C[0], i + 4, j + 2);
+      at("#4c3230", i, j + 4); at("#4c3230", i + 4, j + 4);
+    }
+  }
+  return c;
+});
+// The arch at the end of the garden, all over roses. You go under it.
+export function arch(ctx, cx, y) {
+  const c = once("arch", () => {
+    const m = 38, inn = (a, b) => b > 20 ? Math.abs(a - m) < 25 : ((a - m) / 25) ** 2 + ((b - 26) / 17) ** 2 < 1, out = (a, b) => (b > 24 ? Math.abs(a - m) < 36 + Math.sin(b / 4) : ((a - m) / 37) ** 2 + ((b - 26) / 26) ** 2 < 1 + Math.sin(a / 3) * 0.05) && b < 74;
+    return clip(76, 76, 9, (a, b) => out(a, b) && !inn(a, b), (a, b) => 0.64 - (a > m ? 0.1 : 0) - (b > 24 ? (b - 24) * 0.005 : 0) - (inn(a + 3, b) || inn(a - 3, b) || inn(a, b + 3) ? 0.16 : 0), { flowers: 0.13 });
+  });
+  ctx.fillStyle = "rgba(20,40,52,.34)"; ctx.fillRect(cx - 34, y - 2, 12, 4); ctx.fillRect(cx + 26, y - 2, 13, 4);
+  ctx.drawImage(c, cx - 38, y - 74);
+}
 export const plinth = () => once("plinth", () => {
   const c = make(30, 14), x = c.getContext("2d"), box = (k, a, b, m, n) => { x.fillStyle = k; x.fillRect(a, b, m, n); };
   box("#2c3048", 0, 0, 30, 14); box("#dce0ec", 1, 1, 28, 3); box("#a0a8bc", 1, 4, 28, 9); box("#8088a0", 1, 10, 28, 3); for (const a of [9, 20]) box("#646c84", a, 5, 1, 8); box("#f4d070", 13, 6, 4, 3);
   return c;
 });
 
+// Butterflies: they go from bed to bed, and never the same way twice running.
+export function flutter(ctx, beds, tick, ox, oy) {
+  [["#fff4c8", "#f0c068"], ["#ffffff", "#94bcf4"], ["#ffd8dc", "#f08c8c"]].forEach(([a, b], n) => {
+    if (!beds.length) return;
+    const leg = Math.floor((tick + n * 260) / 520), u = ((tick + n * 260) % 520) / 520, on = (k) => { const o = beds[Math.floor(grain(k, n, 3) * beds.length)]; return [(o.x + 0.5 + grain(k, n, 4) * (o.w - 1)) * T, (o.y + o.h) * T - 12 - grain(k, n, 5) * 14]; };
+    const [p, q] = [on(leg), on(leg + 1)], m = Math.max(0, Math.min(1, (u - 0.35) / 0.65)), s = m * m * (3 - 2 * m), up = Math.sin(m * Math.PI);
+    const x = Math.round(ox + p[0] + (q[0] - p[0]) * s + Math.sin(tick / 9 + n) * up * 5), y = Math.round(oy + p[1] + (q[1] - p[1]) * s - up * 22 + Math.sin(tick / 5 + n * 2) * up * 4), open = m > 0 ? Math.floor(tick / 5) % 2 : Math.floor(tick / 26 + n) % 3 > 0;
+    ctx.fillStyle = "#2c1c28"; ctx.fillRect(x, y - 1, 1, 3);
+    for (const d of [-1, 1]) { ctx.fillStyle = a; if (open) { ctx.fillRect(d > 0 ? x + 1 : x - 2, y - 2, 2, 2); ctx.fillStyle = b; ctx.fillRect(x + d, y, 1, 1); ctx.fillRect(x + d * 2, y - 2, 1, 1); } else { ctx.fillRect(x + d, y - 2, 1, 2); } }
+  });
+}
+export const grows = (o) => o.name === "hedge" || o.name.startsWith("topiary") || o.name.startsWith("bed-");
 // x, y: its left edge and the bottom of its last row.
 export function draw(ctx, o, x, y, wob, tick) {
   const lean = wob && tick - wob[0] < 30 ? Math.round(Math.sin((tick - wob[0]) / 2.4) * (1 - (tick - wob[0]) / 30) * 2) : 0;
@@ -86,6 +133,12 @@ export function draw(ctx, o, x, y, wob, tick) {
     ctx.fillStyle = "rgba(20,40,52,.34)"; ctx.fillRect(x + 3, y - 3, o.w * T, 5);
     const c = hedge(o.w, o.h, (o.x * 7 + o.y * 3) % 5);
     ctx.drawImage(c, x - 1 + lean, y - c.height + 1);
+    return;
+  }
+  if (o.name.startsWith("bed-")) {
+    ctx.fillStyle = "rgba(20,40,52,.34)"; ctx.fillRect(x + 3, y - 2, o.w * T, 4);
+    const f = bed(o.name, o.w, o.h, Math.round((Math.sin(tick / 38 + x * 0.05) + 1) * 0.5 + 0.02));
+    ctx.drawImage(f, x, y - f.height + 1);
     return;
   }
   const c = once(o.name, SHAPES[o.name]);

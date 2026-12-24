@@ -40,7 +40,7 @@ export function* footing(p, { hide = true, road = false } = {}) {
     if (e.y !== 1 || p.chimes) { e.w = 1; continue; }
     const s = [1, -1].map((d) => [d, at(e.x + d, 2) === ":" ? 2 : opens(e.x + d, 2) ? 1 : 0]).sort((a, b) => b[1] - a[1])[0][0];
     // A hall with a middle has its doors in the middle, three wide.
-    if (INSIDE.has(p.look) && W % 2 && e.x === (W - 1) >> 1 && opens(e.x - 1, 2) && opens(e.x + 1, 2)) { e.x -= 1; e.w = 3; for (let x = e.x; x < e.x + 3; x += 1) t[1][x] = "D"; continue; }
+    if ((INSIDE.has(p.look) || p.way === "garden") && W % 2 && e.x === (W - 1) >> 1 && opens(e.x - 1, 2) && opens(e.x + 1, 2)) { e.x -= 1; e.w = 3; for (let x = e.x; x < e.x + 3; x += 1) t[1][x] = "D"; continue; }
     e.w = 2;
     e.x = Math.min(e.x, e.x + s);
     for (const x of [e.x, e.x + 1]) { t[1][x] = "D"; if (at(x, 2) === "#" || at(x, 2) === "o" || at(x, 2) === "b") { t[2][x] = "."; delete p.as[2 * W + x]; } }

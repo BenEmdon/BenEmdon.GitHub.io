@@ -608,7 +608,8 @@ export class Game {
     const at = Math.round((h - low) * 0.68);
     const slack = snap ? 0 : Math.round((h - low) * 0.09);
     const want = Math.max(y - at - slack, Math.min(y - at + slack, this.cam.y));
-    return [cx, Math.max(top, Math.min(H0 - h + low, want))];
+    const past = p.way === "garden" && p.type === "garden" ? 44 : 0; // so you can see it's a castle you've come out of
+    return [cx, Math.max(top, Math.min(H0 + past - h + low, want))];
   }
 
   snapCam() { if (this.place) [this.cam.x, this.cam.y] = this.camGoal(true); }

@@ -48,34 +48,18 @@ export const HALL = {
   people: [["king", 2, 2, "d", "king"], ["queen", 9, 2, "d", "queen"]],
 };
 
-// Out of the doors and through the garden. Nobody's in it but the gardener's work.
+// Out of the doors and through the garden. Nobody's in it but the gardener's
+// work. The stone, the lawn and the tall hedge round it are in garden.js.
 export const GARDEN = {
-  look: "wick", mood: "A clipped garden in full sun: rounded hedges in rows, green knights on white plinths, flower beds, and a path that goes round a fountain.",
-  map: [
-    "......:......",
-    "......:......",
-    "......:......",
-    "......:......",
-    "......:......",
-    ".......:.....",
-    ".........:...",
-    ".........:...",
-    ".........:...",
-    ".........:...",
-    ".......:.....",
-    "......:......",
-    "......:......",
-    "......:......",
-    "......:......",
-    "......:......",
-    "......:......",
-    "......:......",
-  ],
+  look: "wick", mood: "A clipped garden in full sun: a stone walk round a fountain, tulips in boxes, green knights on white plinths, and the top of the castle behind you.",
+  map: Array(21).fill("............."),
   put: [
-    P("fountain", 4, 7, 4, 2),
-    P("hedge", 0, 1, 4, 1), P("hedge", 9, 1, 4, 1), P("hedge", 0, 6, 2, 3), P("hedge", 11, 6, 2, 3), P("hedge", 0, 14, 4, 1), P("hedge", 9, 14, 4, 1),
-    P("topiary-balls", 0, 4, 2, 1), P("topiary-balls", 11, 4, 2, 1), P("topiary-knight", 0, 12, 2, 1), P("topiary-knight", 11, 12, 2, 1),
-    ...[0, 1, 2, 3, 9, 10, 11, 12].flatMap((x, i) => [P(["flower-red", "flower-white"][i % 2], x, 2, 1, 1, flat), P(["flower-blue", "flower-gold"][i % 2], x, 15, 1, 1, flat)]),
+    P("fountain", 4, 9, 5, 2),
+    P("hedge", 0, 1, 4, 1), P("hedge", 9, 1, 4, 1), P("bed-red", 0, 2, 4, 2), P("bed-red", 9, 2, 4, 2),
+    P("topiary-balls", 0, 7, 2, 1), P("topiary-balls", 11, 7, 2, 1),
+    P("hedge", 0, 9, 1, 2), P("hedge", 12, 9, 1, 2),
+    P("topiary-knight", 0, 13, 2, 1), P("topiary-knight", 11, 13, 2, 1),
+    P("hedge", 0, 15, 4, 1), P("hedge", 9, 15, 4, 1), P("bed-gold", 0, 16, 4, 2), P("bed-blue", 9, 16, 4, 2),
   ],
 };
 
