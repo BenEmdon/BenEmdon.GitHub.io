@@ -53,11 +53,11 @@ function hand() {
   painter.postMessage({ n: j.n, room: plan(j.room) });
 }
 const tints = new Map();
-// A tinted copy of a sheet (hit = red, white = white, or a neckerchief colour), made once.
+// A tinted copy of a sheet (hit = red, white = white, glass = seen in a mirror, or a neckerchief colour), made once.
 function tinted(sheet, how) {
   const k = sheet + how; if (tints.has(k)) return tints.get(k);
   const im = sheets[sheet], c = canvas(im.width, im.height), x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0);
-  if (how === "hit" || how === "white" || how === "dark") { x.globalCompositeOperation = "source-atop"; x.globalAlpha = how === "dark" ? 0.9 : how === "hit" ? 0.86 : 1; x.fillStyle = how === "hit" ? "#d8404c" : how === "dark" ? "#1c1430" : "#fffaf0"; x.fillRect(0, 0, c.width, c.height); }
+  if (how === "hit" || how === "white" || how === "dark" || how === "glass") { x.globalCompositeOperation = "source-atop"; x.globalAlpha = how === "dark" ? 0.9 : how === "hit" ? 0.86 : how === "glass" ? 0.26 : 1; x.fillStyle = how === "hit" ? "#d8404c" : how === "dark" ? "#1c1430" : how === "glass" ? "#3c6cd8" : "#fffaf0"; x.fillRect(0, 0, c.width, c.height); }
   else { const n = parseInt(how.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, D = x.getImageData(0, 0, c.width, c.height), d = D.data; for (let i = 0; i < d.length; i += 4) { if (d[i] === 217 && d[i + 1] === 89 && d[i + 2] === 76) { d[i] = r; d[i + 1] = g; d[i + 2] = b; } else if (d[i] === 168 && d[i + 1] === 58 && d[i + 2] === 66) { d[i] = r * 0.74; d[i + 1] = g * 0.68; d[i + 2] = b * 0.78; } } x.putImageData(D, 0, 0); }
   tints.set(k, c); return c;
 }
@@ -99,7 +99,9 @@ export const Look = {
       else if (act === "sit") { cut = 5; up = -4; }
       else if (act === "hide") cut = 9;
     } else if (a.acts) {
-      const r = a.acts[act] || a.acts[act === "stand" ? "idle" : act === "idle" ? "stand" : act === "swing" || act === "cast" ? "attack" : act === "walk" ? "stand" : "idle"] || [0, a.f];
+      // The hero winds up and strikes, and gets behind their arms: both are made of the poses for casting.
+      const own = a.acts.cast && a.acts.wind && (act === "swing" ? [a.acts.wind[0], a.acts.wind[1] + a.acts.cast[1]] : act === "guard" ? a.acts.wind : null);
+      const r = own || a.acts[act] || a.acts[act === "stand" ? "idle" : act === "idle" ? "stand" : act === "swing" || act === "cast" ? "attack" : act === "walk" ? "stand" : "idle"] || [0, a.f];
       const k = Math.floor((t / 1000) * (r[2] || FPS[act] || 6)); fr = r[0] + (ONCE[act] ? Math.min(r[1] - 1, k) : k % r[1]);
     } else if (typeof o.frame === "number") fr = Math.min(a.f - 1, o.frame);
     else if (a.f > 1) fr = Math.floor((t / 1000) * 6) % a.f;

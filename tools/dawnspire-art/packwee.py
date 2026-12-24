@@ -6,10 +6,10 @@ FOE=dict(idle=4,wind=2,attack=4,hurt=2,trick=3); US=dict(idle=4,attack=4,hurt=2)
 ours=dict(hedgehog='s_bramblehog',cat='s_sphinx',imp='candle',flame='flame',gnome='s_cairnling',firefly='s_sprite',bat='s_duskwing',snowman='ice',cloud='s_whelp',squire='s_hollowsquire',gargoyle='s_gargoyle',bear='beast1'); ours['bear-1']='beast0'; ours['bear-3']='beast2'
 foes={'vulture':'s_vulture','dune-ogre':'ogre','teapot-crab':'s_crab','sand-golem':'s_sandgolem','jelly':'s_jelly','cave-wolf':'s_cavewolf','deadwood':'deadwood','toadstool':'s_toad','wood-wolf':'s_woodwolf','halberdier':'s_halberd','storm-crow':'crow','torchbearer':'goblin','paperwork':'s_paper','snuffer':'s_snuffer','boiler-golem':'s_boiler','echo':'s_echo','long-shadow':'s_shadow','night-watch':'s_nightwatch','lamp-moths':'s_moths','leftover':'s_leftover','skeleton':'skel','skeleton-club':'skelclub'}
 # the newer ones, a sheet for each part of the country, so a phone only fetches the ones it's about to meet
-WHERE=dict(seaside=['hermit'],desert=['eel'],forest=['stag'],field=['hayboar'],halls=['armour'],cellars=['barrel'])
+WHERE=dict(seaside=['hermit','sailor'],desert=['eel','beetle','ball','ball-2','ball-3'],forest=['stag','acorns'],field=['hayboar','hive','bee'],halls=['armour','mirror'],cellars=['barrel','ratking']); NF=lambda k:'n_'+{'ball':'ball1'}.get(k,k.replace('-',''))
 bosses={'landlord':('landlord',{**FOE,'ult':4,'indoors':2}),'tangle':('tangle',{**FOE,'ult':4}),'captain':('captain',{**FOE,'ult':4}),'undertow':('undertow',{**FOE,'ult':4}),'umber':('umber',{**FOE,'ult':4,'open':4,'dark':4}),'pond-man':('pondman',FOE)}
 EXTRA={'eel':dict(up=4),'sand-golem':dict(sleep=2),'boiler-golem':dict(sleep=2),'vulture':dict(up=4),'storm-crow':dict(up=4),'lamp-moths':dict(up=4),'paperwork':dict(up=4),'jelly':dict(split=3)}
-JOB=[('ours',k,v,US) for k,v in ours.items()]+[('foes',k,v,{**FOE,**EXTRA.get(k,{})}) for k,v in foes.items()]+[(g_,k,'n_'+k,{**FOE,**EXTRA.get(k,{})}) for g_,l_ in WHERE.items() for k in l_]+[('boss',k,*v) for k,v in bosses.items()]+[('ours','hero-'+w,w,{a:len(p) for a,p in tall.POSES.items()}) for w in('her','him')]
+JOB=[('ours',k,v,US) for k,v in ours.items()]+[('foes',k,v,{**FOE,**EXTRA.get(k,{})}) for k,v in foes.items()]+[(g_,k,NF(k),{**FOE,**EXTRA.get(k,{})}) for g_,l_ in WHERE.items() for k in l_]+[('boss',k,*v) for k,v in bosses.items()]+[('ours','hero-'+w,w,{a:len(p) for a,p in tall.POSES.items()}) for w in('her','him')]
 CACHE='/tmp/weecache/'
 def one(j):
     # figures named on the command line are drawn again, the rest come from last time

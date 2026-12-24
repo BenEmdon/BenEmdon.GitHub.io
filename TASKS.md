@@ -64,7 +64,7 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 - [~] 57. The Wardens, ancient robots that guard Dawnspire: the strongest ordinary creatures, with the longest sight, and sneaking past them pays best. Dark bluish grey, pulsing blue parts, red glowing eyes. Concept drawings for the owner first (A, W, F)
 - [~] 58. Lord Umber is a boss along the way, in his castle. The boss at the top of Dawnspire is a dark wizard who looks like a person in a wizard's hat, not a bug: first inside the biggest Warden, then himself (F, W, A, M)
 - [x] 65. The frog with coral on his head is redrawn, and every close-up checked for the same kind of mistake (A) (v0.5.0)
-- [~] 60. Two new creatures for every biome, each with its own way of fighting (F, A, M)
+- [x] 60. Two new creatures for every biome, each with its own way of fighting (F, A, M) (v0.5.6)
 - [x] 54. Chapters: each new set of biomes opens a chapter as you leave the camp after a boss, and the road with its dots and tower shows every time (W, A, M) (v0.5.0)
 
 ## Round D: polish

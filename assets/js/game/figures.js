@@ -151,7 +151,7 @@ export function one(ctx, o, x, y) {
   if (has(name)) {
     ctx.save();
     ctx.globalAlpha = alpha * (1 - gone);
-    Look.draw(ctx, name, Math.round(x), Math.round(y), { act, t, flash: tint ? (tint === "ink" ? "dark" : kind === "foe" ? "white" : "hit") : null, gear: o.gear, neck: o.neck, charging: o.charging, mad: o.mad, state: o.state });
+    Look.draw(ctx, name, Math.round(x), Math.round(y), { act, t, flash: tint ? (tint === "ink" ? "dark" : tint === "glass" ? "glass" : kind === "foe" ? "white" : "hit") : null, gear: o.gear, neck: o.neck, charging: o.charging, mad: o.mad, state: o.state });
     ctx.restore();
     return Look.size ? Look.size(name).h : 110;
   }

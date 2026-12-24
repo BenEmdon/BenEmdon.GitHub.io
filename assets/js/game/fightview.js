@@ -20,7 +20,7 @@ export const col = (k) => { if (!colours.has(k)) colours.set(k, hex(k)); return 
 export const hue = (t) => HUES[t || "plain"] || HUES.plain;
 
 // How many cells wide and tall the picture has to be for these ones.
-const bodies = (foes) => (foes.length ? foes : [{ id: "ogre" }]).map((f) => body("foe", f.id));
+const bodies = (foes) => (foes.length ? foes : [{ id: "ogre" }]).map((f) => body("foe", f.id === "ball" ? "ball-2" : f.id));
 export function room(foes, shape) {
   const b = bodies(foes);
   const wide = b.reduce((n, o) => n + o.l + o.r, 0);
@@ -107,8 +107,10 @@ const HOUR = { dawn: "rgba(250,176,150,.14)", sunset: "rgba(214,96,84,.2)", dusk
 
 const OVER = { dawn: "#fbe8ee", sunset: "#ffeedd", dusk: "#ffeedd", night: "#c6cef2", gloom: "#d4d9f4", deep: "#b4bae6" };
 
+// The beetle's ball: the more it's rolled over, the bigger. Hitting it knocks some back off.
+const grown = (f) => { f.first = f.first || f.max || f.hp || 1; const n = f.hp / f.first; const id = n < 1.35 ? "ball" : n < 2.1 ? "ball-2" : "ball-3"; if (f.wasBall !== id) { f.wasBall = id; f.tall = body("foe", id).tall; } return id; };
 // Half the skeletons found a sword. The others found a club.
-const drawnAs = (f) => (f.id === "skeleton" && Number(String(f.uid).slice(1)) % 2 ? "skeleton-club" : f.id);
+const drawnAs = (f) => (f.id === "skeleton" && Number(String(f.uid).slice(1)) % 2 ? "skeleton-club" : f.id === "ball" ? grown(f) : f.id);
 
 export class FightView {
   constructor(canvas) {
@@ -285,7 +287,9 @@ export class FightView {
     }
     const body$ = { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat } };
     if (f.gone) { this.crumble(f, body$, x0 + push + sway, by + lift, f.tall || TALL(f.id), f.dying ? f.type : null); return; }
-    const tall = one(ctx, body$, x0 + push + sway, by + lift);
+    const glass = f.id === "mirror"; // the frame stays put, it's you that steps out
+    const tall = one(ctx, body$, x0 + (glass && a && act === "attack" ? 0 : push + sway), by + lift);
+    if (glass) this.inside(m, x0, by, act === "attack" ? push : 0, tick);
     this.coat(f, body$, x0 + push + sway, by + lift, f.tall || tall, tick);
     if (can && !will) one(ctx, { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "ink", alpha: 0.35 }, x0 + push + sway, by + lift);
     if (a && a.act === "hurt" && a.age < 5) one(ctx, { kind: "foe", id: drawnAs(f), act, t: ms, mad: f.raging, type: f.type, tint: f.tint || "bone4" }, x0 + push + sway, by + lift);
@@ -299,6 +303,20 @@ export class FightView {
     if (f.asleep && tick % 70 < 60) for (let n = 0; n < 2; n += 1) { const u = ((tick + n * 35) % 70) / 70; this.word("z", x0 + 14 + u * 16, f.top + 6 - u * 16); }
     if (f.charge > 0) for (let n = 0; n < 26; n += 1) { const u = ((tick * 1.4 + n * 17) % 64) / 64; const z = n * 2.4 + tick / 90; const r = (1 - u) * 78 + 6; const c = hue(f.type); const s = u > 0.6 ? 3 : 2; this.rect(x0 + Math.cos(z) * r, f.mid + Math.sin(z) * r * 0.8, s, s, c[n % 3 ? 1 : 0]); }
     for (let n = 0; n < (f.eaten || 0) && n < 4; n += 1) { const z = tick / 30 + n * 1.6; this.rect(x0 + Math.cos(z) * 8 - 1, f.mid + Math.sin(z) * 5, 4, 4, "gold4"); this.rect(x0 + Math.cos(z) * 8, f.mid + Math.sin(z) * 5 + 1, 2, 2, "bone4"); }
+  }
+
+  // Whoever's looking into the mirror, the wrong way round and a bit too pleased about it.
+  inside(m, x0, by, out, tick) {
+    const { ctx } = this;
+    const [x, y] = [Math.round(x0), by - 43];
+    ctx.save();
+    if (Math.abs(out) < 6) { ctx.beginPath(); for (let j = -27; j <= 27; j += 1) { const w = Math.round(14 * Math.sqrt(1 - (j / 28) ** 2)); ctx.rect(x - w, y + j, w * 2, 1); } ctx.clip(); }
+    ctx.translate(x + Math.round(out), 0);
+    ctx.scale(-1, 1);
+    const who = { kind: "hero", id: "hero", who: m.who, gear: m.gear, neck: m.neck, act: Math.abs(out) < 6 ? "idle" : "swing", t: Math.abs(out) < 6 ? tick * 16.67 : 160, tint: "glass" };
+    one(ctx, who, 0, by - (Math.abs(out) < 6 ? 14 : 4));
+    ctx.restore();
+    if (Math.abs(out) < 6) for (const [i, j, n] of [[-8, -14, 5], [-6, -17, 7], [6, 8, 4]]) for (let k = 0; k < n; k += 1) this.rect(x + i + (k >> 1), y + j - k, 1, 1, "bone4");
   }
 
   // The shield it's behind, if it's behind one.

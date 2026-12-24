@@ -146,7 +146,130 @@ def barrel(ph,act='idle',d=-1):
             for x in(-5,3): f.add(f.ell(x,33+op*.32,7,(2.6,2.4+op*.05,2)),ramp('c88820','ffe27a','fff8c0'),12)
             f.eye(["kk","kk"],-4,33+op*.32,12); f.eye(["kk","kk"],4,33+op*.32,12)
     f.eye(["www","w.w","www",".w."],-6,15.4,18.6,w='2c1410'); return f
-SZ=dict(hermit=.94,eel=.84,stag=.88,hayboar=.98,armour=.85,barrel=.92)
+BONE=ramp('54485c','a89c94','e0d4b8','fbf4dc'); OILS=ramp('4c3410','8c6418','cc9c28','f0cc4c','fff0a0'); DEEPS=ramp('0c2430','18485c','2c7c88','58b0a4','a0dcc0'); KELP=ramp('0c241c','1c4c34','347c44','68ac50'); ANCH=ramp('181420','3c3038','6c5450','a07c68','d0ac8c'); ROPE=ramp('4c3420','8c6c40','c8a468')
+SCAR=ramp('081c30','0c4454','14807c','34c094','a0f0c0'); SCAB=ramp('100c1c','242038','443c5c','6c648c'); GOLDS=ramp('5c3010','a86c1c','e8b03c','ffe48c'); CLOD=ramp('4c2c1c','84542c','b88444','dcb06c','f4d898')
+CAPS=ramp('3c2010','6c4020','a06c34','cc9c58'); NUTS=ramp('5c3010','a4641c','dc9c38','f8cc6c','fff0b0'); LEAFS=ramp('14381c','28682c','54a038','a0d450'); SPEAR=ramp('3c2414','74502c','b08850')
+SKEP=ramp('54341c','946428','c89848','e8c878','fcecb4'); HONEY=ramp('8c3408','d86410','ff9c24','ffe08c'); FUZZ=ramp('8c5008','e8a014','ffd440','fff098'); WINGS=ramp('7ca4cc','bcdcf0','f0fcff')
+
+GILT=ramp('4c240c','985c14','dca02c','fcd860','fff8b8'); GLASS=ramp('141c4c','20387c','3058a8','4c80c8','a8dcf4'); RAT=ramp('181428','342c44','584c68','847890','b4a8b4'); RATS=ramp('241c30','4c3c50','7c6474','a88c94','d4bcb8'); RATP=ramp('7c4058','c07888','f0b4b4'); CAPE=ramp('4c0c28','8c1c34','c83c3c','f0705c'); ERM=ramp('8c8498','dcd8d8','ffffff')
+def sailor(ph,act='idle',d=-1):
+    """went down with his ship and came back up for the anchor"""
+    f=Fig(124,112,ph,act,d); L=f.limb; u=max(0,f.arm); q=f.w; wet=lambda a,k_=.8:skin(a,lambda P:k_*noise(P,.35,8))
+    for x,z in((6,4),(-7,0)): f.add(L([(x*.8,22,z),(x,8,z)],[5.2,5]),SCAB,1+z); f.add(join(1.5,f.ell(x+1.6,3,z+1,(6,3.2,4.6)),L([(x,3,z),(x,10,z)],[4.8,5.2])),BOOT if 'BOOT' in globals() else HOOF,1+z)
+    f.add(wet(join(5,f.ell(-1,30,0,(15,13,11)),f.ell(1,46,1,(13.4,11,10)))),OILS,6); f.add(L([(3,54,10),(5,38,12),(4,20,11)],[.9,.9,.9]),ramp('5c3c10','8c6418'),6)
+    for y in(47,39,31): f.add(f.ell(7.4,y,11.4,1.4),ANCH,7)
+    f.add(L([(-14+q,18,5),(-13,24,8)],[2.2,3]),KELP,7); f.add(L([(11,19,8),(12+q,12,9)],[2.6,.8]),KELP,7)
+    hy=60+q*.4
+    f.add(join(2,f.ell(5,hy,3,(9.6,8.6,8.4)),f.ell(13,hy-1.6,6,(3.4,2.6,3))),DEEPS,9)
+    for i,(x,l) in enumerate(((0,10),(4,15),(8,17),(12,13),(-3,7))): f.add(L([(x+1,hy-4,7+(i%2)*2),(x+2+q*.5,hy-4-l*.55,10),(x+q*(1+i%2),hy-4-l,9.4)],[2.9,2.4,.6]),KELP,10+i%2)
+    f.add(join(2,f.ell(3,hy+8,1,(11,6.6,9.6)),L([(-8,hy+5,1),(-15,hy+1,1)],[4,2])),OILS,13); f.add(f.ell(4,hy+7.4,2,(14.6,2,12),rz=6),OILS,14)
+    f.eyes([(6.4,hy+1.6,14),(12.6,hy+1.6,12)],["www","wky"],shut=["kkk"])
+    f.add(f.ell(-5,hy+13,5,(2,2,1.4)),BARN,15)
+    # the anchor and its rope
+    A={'wind':(-13,64,2.4),'trick':(20,44,-1.2)}.get(act,(21+q*.4,33,-1.5)); 
+    if act=='attack': A=[(6,80,1.5),(29,52,.1),(31,30,-.75),(27,31,-1.3)][int(ph*4)]
+    ax,ay,a=A; ca,sa=math.cos(a),math.sin(a); H=lambda s,h=0:(ax+s*ca-h*sa,ay+s*sa+h*ca,13)
+    f.add(L([H(-4),H(12),H(26)],[1.7,2,2.2]),ANCH,20); f.add(L([H(0,-7),H(0,7)],[1.5,1.5]),ANCH,20); f.add(L(bend(H(16,-12),H(33),H(16,12),9),[1.2,1.9,2.4,2.8,3,2.8,2.4,1.9,1.2][:9]),ANCH,20)
+    for h in(-1,1): f.add(L([H(19,h*9),H(13,h*12.6),H(17,h*15)],[.6,2.4,.6]),ANCH,20)
+    f.add(f.ell(*H(-6)[:2],13,(3,3,1.6)),ANCH,21); f.add(L([H(-6),(ax*.5-4,ay*.6+14,14),(-8,36,11),(-12,30,9)],[1,1,1,1]),ROPE,22) if act!='wind' else 0
+    for s,(sx,sz),(gx,gy) in((1,(12,6),H(-1)[:2]),(-1,(-12,4),H(5)[:2] if act in('wind','attack') else (-15+q*.5,28))):
+        ex,ey=(sx+gx)*.5+s*2.6,(50+gy)*.5-3; f.add(L([(sx,50,sz),(ex,ey,sz+4),(gx,gy,12 if s>0 else sz+6)],[5.4,4.8,4]),OILS,24+s); f.add(f.ell(gx,gy,14 if s>0 else sz+7,3.9),DEEPS,26+s)
+    return f
+def beetle(ph,act='idle',d=-1):
+    """very proud of the ball"""
+    f=Fig(74,56,ph,act,d); L=f.limb; u=max(0,f.arm); q=f.w
+    for i,(x,z) in enumerate(((-9,-6),(1,-7),(9,-5))): f.add(L([(x,10,z),(x-2+i,13,z-3),(x-3+i*3,1,z-4)],[1.6,1.5,.8]),SCAB,1)
+    f.add(f.ell(-4,14,0,(15,11,11.6),rz=10),SCAR,3); f.add(L([(-17,13,7),(-6,21,10),(5,20,9)],[.6,.6,.6]),GOLDS,3)
+    f.b.mark([f.p(-18,14,8),f.p(-9,18,11),f.p(4,15,10)],3,by=-2)
+    if act in('trick',): f.add(f.ell(-6,28+q*2,3,(12,2.4,5),rz=24),WINGS,2)
+    f.add(f.ell(9.6,14.6,1,(6.6,8,9)),SCAR,4); f.add(L([(7,22,3),(7.6,14,9.8),(7,7,7)],[.9,.9,.9]),GOLDS,4)
+    f.add(join(2,f.ell(16,14+u*2,2,(6.4,5.8,6.6)),f.ell(20.4,12+u*2,2.6,(3.4,3.4,4.6))),SCAB,5); f.add(L(bend((19,18+u*2,2),(26,24+u*3,2),(22,31+u*3,2),6),[2.4,2,1.7,1.4,1,.5]),SCAB,6)
+    for x,z in((17,8),(21,5)): f.add(f.ell(x,16.6+u*2,z,2.7),ERM,7)
+    f.eyes([(18.4,16.4+u*2,11),(22.4,16.4+u*2,8)],["kk","kk"])
+    for i,(x,z) in enumerate(((-9,7),(0,9),(8,8))): 
+        k_=u*8 if i==2 else 0; f.add(L([(x,9,z),(x-2+i+k_*.4,13+k_,z+3),(x-3+i*3+k_,1.4+k_*1.4,z+3.4)],[1.8,1.7,.9]),SCAB,9+i)
+    return f
+def ballof(n):
+    def ball(ph,act='idle',d=-1):
+        """n things it's rolled over so far"""
+        R_=(13,20.5,29)[n]; f=Fig(int(R_*2+44),int(R_*2+36),ph,act,d); L=f.limb; q=f.w; roll=(ph*6 if act=='attack' else q*.05)
+        f.add(skin(f.ell(0,R_,0,(R_,R_,R_*.94)),lambda P:1.5*noise(P,.28,4)+.6*noise(P,.8,2)),CLOD,1)
+        T=[(.5,.62,'bone'),(-.55,.5,'spoon'),(.9,-.06,'boot'),(-.2,.86,'cup'),(-.1,-.45,'stone'),(-.8,-.36,'bone'),(.25,.1,'coin')][:(2,4,7)[n]]
+        for i,(x,y,w_) in enumerate(T):
+            c,s=math.cos(roll),math.sin(roll); x,y=(x*c+y*s)*R_,(y*c-x*s)*R_+R_; z=math.sqrt(max(4,R_*R_*.92-(x*x+(y-R_)**2))); ox,oy=x/R_,(y-R_)/R_; m_=math.hypot(ox,oy) or 1; k_=(1.25,1.5,1.7)[n]; ux,uy=(ox/m_,oy/m_) if m_>.5 else (.6,.8); at=lambda t,h=0:(x+(ux*t-uy*h)*k_,y+(uy*t+ux*h)*k_,z+2+(0 if m_>.5 else 2))
+            if w_=='bone': f.add(L([at(-4),at(6)],[1.4*k_,1.2*k_]),BONE,3+i); f.add(f.ell(*at(6.6,1.4)[:2],z+2,1.8*k_),BONE,3+i); f.add(f.ell(*at(6.6,-1.4)[:2],z+2,1.8*k_),BONE,3+i)
+            if w_=='spoon': f.add(L([at(-4),at(6)],[.8*k_,.8*k_]),STEEL,3+i); f.add(f.ell(*at(8)[:2],z+2,(2.6*k_,2.6*k_,1.6*k_)),STEEL,3+i)
+            if w_=='boot': f.add(join(1,L([at(-1),at(6)],[3*k_,3.2*k_]),L([at(5),at(5,6)],[2.8*k_,2.2*k_])),ANCH,3+i)
+            if w_=='cup': f.add(L([at(0),at(5)],[2.6*k_,3.2*k_]),BLUE,3+i)
+            if w_=='stone': f.add(f.ell(x,y,z,3.4*k_),IRON2,3+i)
+            if w_=='coin': f.add(f.ell(x,y,z,(2.8*k_,2.8*k_,2*k_)),GOLDS,3+i)
+        return f
+    return ball
+ball1,ball2,ball3=ballof(0),ballof(1),ballof(2)
+def acorns(ph,act='idle',d=-1):
+    """small, but he means it"""
+    f=Fig(88,58,ph,act,d); L=f.limb; u=max(0,f.arm); q=f.w
+    for x,z in((3.4,2),(-3.4,0)): f.add(L([(x,6,z),(x+.4,1.6,z)],[1.7,1.5]),SPEAR,1); f.add(f.ell(x+1.6,1.4,z+1,(2.8,1.5,2)),SPEAR,1)
+    f.add(join(2,f.ell(0,12.6,0,(9,8.6,8)),f.ell(0,6,0,(5,3,4.6))),NUTS,2)
+    f.add(skin(up_only(f.ell(0,18,0,(11.4,8.4,10.4)),17*f.sy+f.hop),lambda P:.7*np.sin(P[:,0]*1.3+P[:,1]*1.3)*np.sin(P[:,0]*1.3-P[:,1]*1.3)),CAPS,3); f.add(L([(-1,25.6,0),(-2.6,30+q*.4,0)],[1.7,1.2]),CAPS,3); f.add(f.ell(-6.4,31+q*.5,1,(4,1.6,2.4),rz=-24),LEAFS,4)
+    f.eyes([(2.4,13,9),(7,13,6.8)],["kk","kk","kk"],shut=["kk"]); 
+    if f.open>.3: f.eye(["kk"],5.4,8.8,9)
+    a={'wind':1.2,'attack':.05}.get(act,1.36); hx,hy=11+u*5,10+u*2; dx,dy=math.cos(a),math.sin(a); f.add(L([(hx-dx*8,hy-dy*8,7),(hx+dx*15,hy+dy*15,7)],[.8,.8]),SPEAR,6); f.add(L([(hx+dx*14,hy+dy*14,7),(hx+dx*17,hy+dy*17,7),(hx+dx*21,hy+dy*21,7)],[1.2,2.2,.3]),IRON2,7); f.add(f.ell(hx,hy,8,2),NUTS,8)
+    f.add(skin(f.ell(-6+u*1.4,9.6+q*.3,8.6,(5.4,6.6,1.8),rz=-12),lambda P:.0*P[:,0]),LEAFS,9); f.b.mark([f.p(-7.4,4.6,11),f.p(-5.4,14.6,11)],9,by=2); return f
+def hive(ph,act='idle',d=-1):
+    """somebody's hive got up and left, with everybody in"""
+    f=Fig(84,82,ph,act,d); L=f.limb; u=max(0,f.arm); q=f.w
+    for x,z in((8,3),(-8,1)): f.add(L([(x,10,z),(x+.6+u*2,3,z)],[3.4,3]),SPEAR,1); f.add(f.ell(x+2+u*2,2,z+1.4,(4.6,2.2,3.6)),SPEAR,1)
+    body=[(0,11,18.4),(0,18,19.8),(0,25,19.2),(0,32,17.2),(0,38.6,14),(0,44.4,9.8),(0,49,5)]
+    for i,(x,y,r) in enumerate(body): f.add(skin(f.ell(x+(q*.5 if i>3 else 0),y,0,(r,4.6,r*.86)),lambda P:.45*np.sin(P[:,0]*1.1+P[:,1]*.9)),SKEP,3+i)
+    f.add(L([(q*.5,52,0),(1+q,57,0)],[2.2,1.6]),SPEAR,11)
+    f.add(f.ell(6,17,14,(6.4+f.open*1.6,5.6+f.open*2.4,5)),BLACK,12)
+    for x,y,l in((-9,41,12),(-3.4,45,5),(3,46,6),(12,41,3),(-15,31,7)): f.add(L([(x,y,12.4),(x-.2,y-l*.6,15),(x,y-l,15.4)],[2.4,1.9,2.3]),HONEY,13)
+    f.eyes([(2.6,31,20),(12,31,17)],["kkk","kwk","kkk","kkk"],shut=["kkkk"])
+    f.eye(["yy","yy"],4,17,18.4,y='ffcc40') if not f.shut else 0
+    for i in range(3 if act!='attack' else 5): # the ones on the outside
+        t_=(ph+i/3.)*math.tau; x,y=math.cos(t_)*(24+u*8)-u*(-10),34+math.sin(t_*2)*9+i*4; f.eye([".ww.","yyky",".yk."],x,y,16,y='ffd440',w='e4f4ff')
+    return f
+def bee(ph,act='idle',d=-1):
+    f=Fig(44,40,ph,act,d,fly=9); L=f.limb; up=[1,-.4,.6,-1][int(ph*4)%4]
+    f.add(f.ell(-3,13,-2,(2.6,5.4,1.6),rz=20-up*30),WINGS,1); f.add(L([(-7,6.4,0),(-11,5.6,0)],[1.4,.2]),SCAB,1)
+    b=f.ell(-1,7.4,0,(7.6,6.2,6)); f.add(b,FUZZ,2)
+    for x in(-5,.4): f.add(band(b,0,f.p(x,0,0)[0],1.2*f.k*1.0+.1,.3),SCAB,3)
+    f.add(f.ell(-1,14,3,(2.8,6,1.6),rz=8+up*30),WINGS,5); f.eyes([(4,8.4,6.8)],["kw","kk"],shut=["kk"]); f.eye(["p"],2,6,7,p='f08080'); f.add(L([(4,12,1),(7,15,1)],[.5,.5]),SCAB,6); return f
+def mirror(ph,act='idle',d=-1):
+    """the frame. Whoever's in the glass is put there by the game"""
+    f=Fig(86,112,ph,'idle' if act=='attack' else act,d); L=f.limb; q=0; f.sq*=.3; f.sy=1-f.sq; f.sx=1+f.sq*.8
+    if act=='attack': f.lean=[2,6,4,1][int(ph*4)]
+    for x,s in((-13,-1),(13,1)): f.add(L([(x*.8,13,0),(x*1.1,8,3),(x*1.5,4,5),(x*1.75,5.6,6)],[3,2.8,2.4,1.4]),GILT,1)
+    f.add(f.ell(0,49,0,(23,37.6,4.4)),GILT,3); g=f.ell(0,49,3.6,(18,32.4,2.2)); f.add(g,GLASS,5)
+    for i in range(22): t_=i/22*math.tau; f.add(f.ell(math.cos(t_)*22.4,49+math.sin(t_)*36.8,3,(2.6,2.6,2.4)),GILT,4)
+    f.add(join(1,f.ell(0,88,2,(6,4.4,3)),f.ell(-7,86.6,2,(5,2.6,2.4),rz=20),f.ell(7,86.6,2,(5,2.6,2.4),rz=-20)),GILT,6); f.add(f.ell(0,88.4,4.6,(2.4,2.4,1.6)),GLASS,7)
+    for x,s in((-23,-1),(23,1)): f.add(L([(x,50,2),(x+s*4,55,2),(x+s*2.4,60,2)],[2,2,1]),GILT,6)
+    f.eye(["..w","..w",".w.",".w.","w..","w.."],-9,66,8); f.eye(["..w",".w.",".w.","w.."],-5,62,8); return f
+def ratking(ph,act='idle',d=-1):
+    """one coat, one crown, and a great many rats"""
+    f=Fig(112,104,ph,act,d); L=f.limb; u=max(0,f.arm); q=f.w
+    def rat(x,y,z,k_,key,i,face=1):
+        b=q*(1 if i%2 else -1)*.5; f.add(join(1.4*k_,f.ell(x,y+b,z,(7*k_,5.4*k_,5.4*k_)),L([(x+3*k_*face,y+b,z+2),(x+9.4*k_*face,y-1.4*k_+b,z+3)],[4*k_,1.7*k_])),RATS if k_<2 else RAT,key)
+        for e in(-1,2.6): f.add(f.ell(x-e*k_*face,y+5.4*k_+b,z+2-e*.4,(2.5*k_,2.6*k_,1.4)),RATP,key+.3)
+        f.add(f.ell(x+10.4*k_*face,y-1.2*k_+b,z+4,1.3*k_),RATP,key+.4); f.eye(["yk","kk"] if k_>.8 else ["y"],x+4*k_*face,y+1.8*k_+b,z+8*k_,y='ffd050')
+    for a_,(x,y) in enumerate(((-34,3),(-30,10),(30,2))): f.add(L(bend((x*.5,8,-4),(x*.8,y+4+q*2,-4),(x*1.25,y+q*3,-3),7),[1.6,1.5,1.3,1.1,.9,.7,.4]),RATP,1)
+    f.add(skin(join(6,f.ell(-3,18,-2,(24,19,13)),f.ell(0,38,-1,(15,13,10))),lambda P:1.1*noise(P,.24,3)),CAPE,3)
+    for i,(x,y,z,k_,fc) in enumerate(((-17,6,9,.9,-1),(14,6,11,.95,1),(-3,6,15,1.,1),(-13,17,11,.8,-1),(10,18,12,.84,1))): rat(x,y,z,k_,6+i,i,fc)
+    f.add(skin(L([(-12,45,4),(-5,41.6,10),(3,41,11),(12,45,5)],[3.6,4,4,3.4]),lambda P:.7*noise(P,.8,2)),ERM,14); [f.eye(["k","k"],x,y,15) for x,y in((-8,43),(-1,41),(6,42.4))]
+    # him
+    hy=54+q*.5; hx=2+u*3; f.add(join(3,f.ell(hx,hy,3,(10,8.6,8.4)),L([(hx+5,hy-1.4,5),(hx+16,hy-4,7)],[6,2.7])),RAT,16)
+    if f.open>.2: f.add(L([(hx+6,hy-6,5),(hx+13,hy-9.4,6)],[3,1.6]),RAT,15); f.eye(["ww"],hx+13,hy-7.6,10)
+    for x,z in((-6.4,4),(3.4,0)): f.add(f.ell(hx+x,hy+8,z,(4.8,5,2)),RAT,17); f.add(f.ell(hx+x+.4,hy+8,z+1.8,(3,3.2,1)),RATP,17)
+    f.add(f.ell(hx+17.4,hy-3.8,8,2.1),RATP,18); f.eye(["ww"],hx+14.6,hy-7,11); 
+    for y in(1,-1): f.b.mark([f.p(hx+13,hy-4,11),f.p(hx+19,hy-6+y*2.4,12)],16,by=2)
+    f.eyes([(hx+4.6,hy+2.4,12),(hx+11,hy+1.6,9.4)],["yyy","ykk","ykk"])
+    cy=hy+10+abs(q)*.6+(2 if act=='trick' else 0)
+    f.add(f.ell(hx-1,cy,2,(6.6,2,6)),GOLDS,20); [f.add(L([(hx-1+x,cy,z),(hx-1+x*1.24,cy+7.4,z)],[1.8,.7]),GOLDS,20) for x,z in((-5.4,4),(0,8),(5.4,4),(-2.6,-2),(2.6,-2))]; f.add(f.ell(hx-1,cy+.4,8.4,1.6),FIN,21)
+    # paws, with a spoon for a sceptre
+    sx,sy=18+u*7,34+u*8; f.add(L([(10,40,8),(14+u*4,34+u*4,12),(sx,sy,13)],[3.4,3,2.4]),RAT,22); a=1.2-u*.9; dx,dy=math.cos(a),math.sin(a); f.add(L([(sx-dx*6,sy-dy*6,13),(sx+dx*13,sy+dy*13,13)],[1,1]),STEEL,21); f.add(f.ell(sx+dx*16,sy+dy*16,13,(3.6,3.6,1.8)),STEEL,21); f.add(f.ell(sx,sy,14.4,2.6),RATP,23)
+    return f
+SZ=dict(hermit=.94,eel=.84,stag=.88,hayboar=.98,armour=.85,barrel=.92,sailor=.86,beetle=.86,ball1=.9,ball2=.9,ball3=.94,acorns=.78,hive=.86,bee=.86,mirror=.88,ratking=.82)
 def im(n,ph,act,k=1.):
     small.SC=SZ[n]*k
     try: I=globals()[n](ph,act).im()
@@ -159,12 +282,12 @@ class Done:
     def im(s): return im(*s.a)
 for n_ in SZ: globals()['n_'+n_]=(lambda n: lambda ph,act='idle': Done(n,ph,act))(n_)
 if __name__=='__main__':
-    N=[n for n in(sys.argv[1:] or SZ)]; S=Image.new('RGBA',(1500,330*len(N)),(96,120,92,255))
+    N=[n for n in(sys.argv[1:] or SZ)]; RH=250; S=Image.new('RGBA',(1500,RH*len(N)),(96,120,92,255))
     for j,n in enumerate(N):
         x=0
         for act,ph in(('idle',0),('wind',0),('attack',.25),('attack',.5),('hurt',0),('trick',.4),('up',0)):
             if act=='up' and n!='eel': continue
-            I=im(n,ph,act); print(n,act,I.size,I.getbbox()) if act=='idle' else 0; b=I.getbbox(); I=I.crop(b); k=3 if I.height<108 else 2.6; I=I.resize((int(I.width*k),int(I.height*k)),0); 
-            if x+I.width<1500: S.alpha_composite(I,(x,330*j+max(0,325-I.height)))
+            I=im(n,ph,act); print(n,act,I.size,I.getbbox()) if act=='idle' else 0; b=I.getbbox(); I=I.crop(b); k=min(3,245//I.height*1.); I=I.resize((int(I.width*k),int(I.height*k)),0); 
+            if x+I.width<1500: S.alpha_composite(I,(x,RH*j+max(0,RH-5-I.height)))
             x+=I.width+6
-    S.convert('RGB').save('/tmp/fx.png')
+    S.convert('RGB').save('/tmp/nf_'+N[0]+'.png')
