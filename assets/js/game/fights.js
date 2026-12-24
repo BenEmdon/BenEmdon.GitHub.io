@@ -18,7 +18,7 @@ import { FOES } from "./foes.js?v=k3";
 import * as FX from "./effects.js?v=k3";
 import { found } from "./levels.js?v=k3";
 import * as Log from "./log.js?v=k3";
-import { FightView, layout, enough, hue } from "./fightview.js?v=k3";
+import { FightView, layout, enough, roomy, hue } from "./fightview.js?v=k3";
 import { loadLook, want, picture, long, portrait, somebody, load } from "./figures.js?v=k3";
 import { kit, count, kick, Lean, tips, frame, sign, PAINT } from "./kit.js?v=k3";
 
@@ -685,7 +685,7 @@ class Screen {
     const across = (n) => Math.max(120, Math.ceil(((r.width || 390) * real) / n));
     const pals = this.m.pals.filter((o) => !o.gone);
     let back = this.back || 0;
-    while (back < 2 && k - back > 2 && !enough(across(k - back), this.m.foes, pals, k / (k - back))) back += 1;
+    while (back < 2 && k - back > 2 && !(enough(across(k - back), this.m.foes, pals, k / (k - back)) && (back > 0 || roomy(((r.height || 440) * real) / k, this.m.foes, 1)))) back += 1; // one step for height, two for a crowd
     if (back !== this.back) { const was = this.back; this.back = back; if (was !== undefined) this.stepBack(k - was, k - back); }
     const z = k / (k - back);
     this.v = (k - back) / real; // one dot of the picture, in CSS pixels
@@ -1268,11 +1268,13 @@ class Screen {
         const half = (16 + String(plan.icon === "sleep" ? "zzz" : plan.short).length * 6.5) / 2 * this.k;
         const mid = parseFloat(p.style.left);
         const x = Math.min(this.view.w * this.v - half - 2 * this.k, mid);
-        const base = parseFloat(p.style.top) - (o.up ? 27 * this.v : 0);
+        // Never so high that the sign, or the marker on top of it, runs off the picture.
+        const base = Math.max(33 * this.k, parseFloat(p.style.top) - (o.up ? 27 * this.v : 0));
         let y = base;
-        for (const s of signs) if (Math.abs(s.x - x) < s.half + half + this.k && Math.abs(s.y - y) < 15 * this.k) y = s.y - 15 * this.k;
+        for (const s of signs) if (Math.abs(s.x - x) < s.half + half + this.k && Math.abs(s.y - y) < 25 * this.k) y = s.y - 25 * this.k; // room between them for the marker
         signs.push({ x, y, half });
-        p.children[0].style.setProperty("--lift", `${parseFloat(p.style.top) - y}px`);
+        p.style.setProperty("--lift", `${parseFloat(p.style.top) - y}px`);
+        p.sign = [x, y]; // where its sign is, so the marker can sit on top
         p.children[0].style.marginLeft = `${x - mid}px`;
       }
       const foot = p.children[2];
@@ -1373,6 +1375,20 @@ class Screen {
     this.note();
   }
 
+  // The red marker over whoever you've picked. It's the last thing on the stage and in front of all of it:
+  // above the creature, above what it's about to do, and above the number your card would do.
+  here() {
+    const { m } = this;
+    const e = (this.e.here ||= el("i", "lf-here"));
+    if (!e.parentNode || e.nextSibling) this.e.plates.append(e);
+    const o = m.foes.find((q) => q.uid === m.target && !q.gone && !q.dying);
+    const p = o && this.plates.get(o.uid);
+    e.hidden = !p || !p.sign;
+    if (e.hidden) return;
+    e.style.left = `${p.sign[0]}px`;
+    e.style.top = `${p.sign[1] - 20 * this.k}px`;
+  }
+
   // What the lifted card would do: the number over their head, and the piece it'd take out of their HP.
   casts() {
     const { f, m } = this;
@@ -1409,6 +1425,7 @@ class Screen {
       p.children[1].className = `lf-cast k-tag k-night ${cls}`;
       this.bite(p.children[2].children[1], o.hp, o.max, bite);
     }
+    this.here();
   }
 
   // The piece of a bar that's about to go.
