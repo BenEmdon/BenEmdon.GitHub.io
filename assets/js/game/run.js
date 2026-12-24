@@ -65,7 +65,7 @@ export function dealRun(word, modeName = "normal", level = undefined) {
     for (const id of list) if (foes.length < 3 && !foes.includes(id)) foes.push(id);
     // Who's in the temple at the end of it: somebody of the place's own, or its hardest.
     const temple = step === LAST ? [] : WALKERS.filter((id) => isDrawn(id) && FOES[id].temple && FOES[id].home.includes(area));
-    return { step, area, foes, temple: temple.length ? rng.shuffle(temple).slice(0, 2) : foes.slice(), boss: null };
+    return { step, area, foes, temple: temple.length ? [...rng.shuffle(temple).slice(0, 2), rng.pick(foes)] : foes.slice(), boss: null }; // and one from outside, so it isn't all stone
   });
   // Nobody's at the end of two areas in one run.
   const deal = (step, used) => {

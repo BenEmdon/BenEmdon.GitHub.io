@@ -4,7 +4,7 @@ G='/home/claude/benemdon.github.io/assets/img/game/'; C='/tmp/weecache/'
 B=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]]
 h=lambda s:tuple(int(s[i:i+2],16) for i in(0,2,4))+(255,)
 TONE=dict(growth='143c34 1e5a44 2f7d50 55a560',crush='3a2a30 5c4440 8a6650 b8906a',fire='4c1030 7c1c34 b83c30 e87838',ice='16285c 24489c 3c78c8 78b8ec',lightning='3c2c50 6c4a50 b08034 e8c048',dark='140f2c 281c50 443078 6c54a8',pierce='12343c 1c5458 2f7c74 58a890',light='5c3420 98582c d8903c fcd070')
-CARD=dict(hedgehog=('hedgehog','growth'),cat=('cat','light'),imp=('imp','fire'),flame=('flame','fire'),gnome=('gnome','crush'),firefly=('firefly','light'),bat=('bat','dark'),snowman=('snowman','ice'),cloud=('cloud','lightning'),squire=('squire','crush'),gargoyle=('gargoyle','crush'),bear=('bear-3','growth'))
+CARD=dict(hedgehog=('hedgehog','growth'),cat=('cat','pierce'),imp=('imp','fire'),flame=('flame','fire'),gnome=('gnome','crush'),firefly=('firefly','light'),bat=('bat','dark'),snowman=('snowman','ice'),cloud=('cloud','lightning'),squire=('squire','crush'),gargoyle=('gargoyle','crush'),bear=('bear-3','growth'))
 def pic(n):
     who,t=CARD[n]; T=[h(q) for q in TONE[t].split()]; o=Image.new('RGBA',(48,34)); f=Image.open(C+who+'_idle_0.png').convert('RGBA'); a=np.asarray(f).copy(); a[(a[...,3]<255)]=0; f=Image.fromarray(a); b=f.getbbox(); f=f.crop(b)
     for y in range(34):

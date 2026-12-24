@@ -269,7 +269,96 @@ def ratking(ph,act='idle',d=-1):
     # paws, with a spoon for a sceptre
     sx,sy=18+u*7,34+u*8; f.add(L([(10,40,8),(14+u*4,34+u*4,12),(sx,sy,13)],[3.4,3,2.4]),RAT,22); a=1.2-u*.9; dx,dy=math.cos(a),math.sin(a); f.add(L([(sx-dx*6,sy-dy*6,13),(sx+dx*13,sy+dy*13,13)],[1,1]),STEEL,21); f.add(f.ell(sx+dx*16,sy+dy*16,13,(3.6,3.6,1.8)),STEEL,21); f.add(f.ell(sx,sy,14.4,2.6),RATP,23)
     return f
-SZ=dict(hermit=.94,eel=.84,stag=.88,hayboar=.98,armour=.85,barrel=.92,sailor=.86,beetle=.86,ball1=.9,ball2=.9,ball3=.94,acorns=.78,hive=.86,bee=.86,mirror=.88,ratking=.82)
+SLATE=ramp('1c1e30','383c54','5c6480','8c96ac','c0c8d0','ecece4'); SLATW=ramp('2c2430','544a50','84787a','b4a8a0','dcd4c4','f8f4e4'); TURF=ramp('16301c','2c5a28','50882c','8cb83c','ccdc74'); OCHRE=ramp('3c2430','6c4438','a06c4c','cc9c6c','ecc898','fff0cc'); EMB=ramp('d8401c','ff9430','ffe070','fffbd8'); CAPR=ramp('6c1828','b8343c','e86450','ffb08c')
+def crag(f,x,y,z,r,sd,pal,key,rz=0,a=1.,n=7):
+    """a lump with flat faces, as if it had been knocked off something"""
+    R=np.random.RandomState(sd); c=np.array(f.p(x,y,z)); r=np.array(r)*np.array([f.sx,f.sy,1]); N=R.normal(size=(n+6,3)); N/=np.linalg.norm(N,axis=1)[:,None]; D=R.uniform(.72,1.,n+6); t=math.radians(rz*f.d); ct,st=math.cos(t),math.sin(t)
+    def g(P):
+        q=(P-c); q=np.stack([q[:,0]*ct+q[:,1]*st,-q[:,0]*st+q[:,1]*ct,q[:,2]],1)/r; e=(np.linalg.norm(q,axis=1)-1.02); 
+        return np.maximum(e,((q@N.T)-D).max(1))*r.min()*.8
+    f.add(g,pal,key)
+SCR=ramp('2c2434','54465a','86747c','b8a498','e0d0b4','fcf0d8')
+def shard(f,x,y,z,h,w,rz,sd,key,pal=None):
+    """a splinter of cliff standing on end: x, y is its foot"""
+    a=math.radians(90+rz); c,s_=math.cos(a),math.sin(a); crag(f,x+c*h*.5,y+s_*h*.5,z,(w,h*.62,w*.9),sd,pal or SCR,key,rz,1.,9)
+def scree(ph,act='idle',d=-1):
+    """the bottom of a cliff, in a bad mood"""
+    f=Fig(84,58,ph,act,d); u=max(0,f.arm); q=f.w
+    shard(f,-9,2,-3,20+q,5.4,28,3,1); shard(f,-3,4,-3,27+q*.6,6,10,5,2); shard(f,6,4,-3,24-q*.6,5,-14,8,3)
+    crag(f,0,6,1,(15,7.4,10),21,SCR,4); crag(f,-11,4,5,(6,4.6,5),6,SCR,5); crag(f,10,3.6,6,(5.4,4,5),12,SCR,6)
+    crag(f,3+u*3,13+q*.4+u*2,5,(9.4,6.4,7),17,SCR,7,-6)
+    shard(f,15+u*6,5+u*5,6,13+u*4,3.4,-52+u*40,14,8); shard(f,-15,5,4,11,3.2,58-u*30,18,9)
+    f.add(f.ell(-5,30+q*.6,-1,(2.6,1.3,2.2)),TURF,10)
+    if act=='attack':
+        for x,y,h in((22,22,6),(28,13,5),(31,24,4)): shard(f,x+u*4,y+u*2,6,h,2,int(x*9)%60-70,int(x),12)
+    f.eyes([(2+u*3,13.6+q*.4+u*2,12),(9.6+u*3,13+q*.4+u*2,10.4)],["kkk","oyk","oyk"],shut=["kkk"])
+    for e in f.b.after: e[2].update(o='ff9430') if isinstance(e[2],dict) else 0
+    return f
+def mossback(ph,act='idle',d=-1):
+    """the hill you were about to sit on"""
+    f=Fig(112,86,ph,act,d); L=f.limb; u=max(0,f.arm); q=f.w; inn=act in('wind','hurt'); st=lambda g,k_=.8,s=3:skin(g,lambda P:k_*noise(P,.3,s))
+    if not inn:
+        for x,z in((14,-7),(-15,-7)): f.add(st(L([(x,12,z),(x+1,3,z)],[5.4,5])),SLATW,1)
+    f.add(L([(-24,10,0),(-31,6+q,0)],[3.4,.8]),SLATW,1)
+    if not inn:
+        hx,hy=29+u*6,22+q*.8+u*3; f.add(st(join(3,L([(16,14,2),(23,17,3),(hx-2,hy,3)],[6.4,5.4,5.6]),f.ell(hx,hy+.6,3,(8.4,7,7)),f.ell(hx+6,hy-1.6,4,(5,4.2,5.4)))),SLATW,3)
+        f.eyes([(hx+3.4,hy+3.6,10.4)],["kkkk","wwkk","wwkk"],shut=["kkkk"]); f.b.mark([f.p(hx+1,hy-4,9),f.p(hx+6,hy-4.6,9.6),f.p(hx+11,hy-3+f.open*-2,7)],3,by=-2); f.add(f.ell(hx+1,hy+7,2,(5,1.6,4.4)),TURF,4)
+    else: f.add(f.ell(19,14.6,9,(5,4.4,6)),BLACK,9.5); f.eye(["ww.ww"],20.6,15.4,17)
+    crag(f,-1,21,0,(26,19,17),21,SLATE,5,0,1.,16); f.add(skin(up_only(f.ell(-1,21,0,(26.6,20,17.4)),25*f.sy+f.hop),lambda P:2.6*noise(P,.24,6)),TURF,6)
+    f.add(st(f.ell(-1,9,2,(24,3.6,16))),SLATW,7)
+    for x,z in((14,9),(-13,9)): f.add(st(L([(x,11,z),(x+1+u*3*(x>0),3.4+u*3*(x>0),z+1)],[5.6,5.2])),SLATW,8); f.eye(["w.w.w"],x+3+u*3*(x>0),2+u*3*(x>0),z+7)
+    # what's growing on it
+    for x,y,h,r in((-12,38,8,4.4),(-18,34,5,3)): f.add(L([(x,y,5),(x-.4,y+h,5)],[1.4,1.2]),PAPR if 'PAPR' in globals() else TOOTH,10); f.add(cut(f.ell(x-.4,y+h,5,(r,r*.8,r)),box(f.p(x,y+h-r,5),(12,r*f.sy,12),.1),.2),CAPR,11); f.eye(["w"],x-1.2,y+h+1.6,9.5)
+    for t in(-9,-3,3,9): f.add(L([(7,38,1),(7+t*.5,46+q*.3,1),(7+t*1.1+q*.6,47-abs(t)*.3,1)],[1.1,1.1,.4]),TURF,12)
+    return f
+def idol(ph,act='idle',d=-1):
+    """nobody's prayed to it for ages and it has noticed"""
+    f=Fig(84,88,ph,'idle' if act=='wind' else act,d); L=f.limb; u=max(0,f.arm); q=f.w; f.sq*=.3; f.sy=1-f.sq; f.sx=1+f.sq*.8; st=lambda g,k_=.7,s=5:skin(g,lambda P:k_*noise(P,.35,s)); lit=act in('wind','attack')
+    f.add(st(box(f.p(0,4,0),(17*f.sx,3.6,12),1.6)),OCHRE,1); f.add(band(box(f.p(0,4,0),(17*f.sx,3.6,12),1.6),1,f.p(0,4,0)[1],.7,.6),SCAB,2)
+    f.add(st(join(3,box(f.p(0,22,0),(14.6*f.sx,14*f.sy,10.4),5),f.ell(0,19,4,(12.6,10.6,9.6)))),OCHRE,3)
+    f.add(st(join(2,box(f.p(0,46,1),(16*f.sx,12.4*f.sy,11),4.6))),OCHRE,4)
+    for s_ in(1,-1):
+        f.add(st(L([(s_*15,31,2),(s_*18,22,6),(s_*7.6,17,14)],[4.6,4.4,3.6])),OCHRE,5+s_); f.add(L([(s_*4.4,8.6,9),(s_*11,8.6,10)],[3.2,3.2]),OCHRE,5+s_)
+        f.add(st(f.ell(s_*18,45,0,(3.6,6.4,4))),OCHRE,7+s_); f.add(L([(s_*18,39,2),(s_*18,34+q*.4,2)],[1.8,2.4]),TRIM,9)
+        f.add(L([(s_*8,57,0),(s_*12,64,0),(s_*9,69,0)],[4,3,.8]),OCHRE,10+s_)
+    f.add(st(L([(-13,53,10),(0,51,13),(13,53,10)],[3,3.2,3])),OCHRE,13)   # one long brow
+    f.add(L([(0,51,13),(1,43,15)],[2.6,3]),OCHRE,13)
+    for x in(-7.4,8.4):
+        f.add(f.ell(x,46.4,10.4,(4.8,4,2.6)),BLACK,14)
+        if lit: f.add(f.ell(x,46.4,12.2,(4.4,3.6,1.8)),EMB,15)
+        elif not f.shut: f.eye(["oo"],x,46,14,o='c8542c')
+    f.add(f.ell(1,36.6-f.open,12,(8.6,3.2+f.open*2.4,2.6)),BLACK if not lit else EMB,16); f.eye(["tt.tt.tt.tt"],1,38.4,15.4,t='fff0cc'); f.eye(["tt.tt.tt"],1,34.4-f.open*3,15,t='ecc898') 
+    f.add(f.ell(0,24,14.4,(3.4,3.4,1.4)),EMB if lit else TRIM,17)
+    f.add(skin(join(3,f.ell(-9,58,2,(8,2.6,9)),f.ell(-16,52,4,(3,5,5))),lambda P:1.4*noise(P,.4,2)),TURF,18); f.add(L([(-15,48,8),(-15.6+q*.4,40,9)],[1.2,.5]),TURF,18)
+    if act=='attack' and int(ph*4) in(1,2):
+        for x in(-7.4,8.4): f.add(L([(x,46.4,13),(x+13,41,17),(x+27,34,18)],[2,2.4,3]),EMB,30)
+    return f
+def menhir(ph,act='idle',d=-1):
+    """it was further away when you last looked"""
+    f=Fig(108,112,ph,'idle' if act in('wind',) else act,d); L=f.limb; u=max(0,f.arm); q=f.w; f.sq*=.15; f.sy=1-f.sq; f.sx=1+f.sq*.8
+    if act=='attack': f.lean=[-4,13,20,7][int(ph*4)]; f.hop=[2,4,0,0][int(ph*4)]; f.fwd=[0,6,9,3][int(ph*4)]
+    if act=='wind': f.lean=-7
+    if act=='hurt': f.lean=-6
+    ln=f.lean/f.H
+    def pt(P): x=f.d*P[:,0]-f.fwd; y=(P[:,1]-f.hop)/f.sy; return x-ln*y,y,P[:,2]
+    def slab(P): # wide, flat, broken off at a slant, one corner gone
+        x,y,z=pt(P); n=1.1*noise(P,.16,9)+.5*noise(P,.6,4)
+        e=[np.abs(x+.5)-(18.6-y*.045)+n, np.abs(z)-9.5+n*.5, -y, (y-80)*.86+(x-2)*.5+n, (y-74)*.6-(x+8)*.8+n, (y-62)*.45+(x-19)*.9+n, (np.abs(x+.5)+np.abs(z)-24)*.7]
+        return np.maximum.reduce(e)*.8
+    f.add(slab,SLATW,1)
+    for x,y in((-9,34),(-3,31),(4,34),(10,31),(-6,25),(1,23),(8,25)): f.b.eye(["kk","kk"],f.p(x,y,11),dict(k='84787a'),False)
+    for i in range(5): f.b.mark([f.p(16.4,10+i*7,9),f.p(11,11.4+i*7,10.4)],1,by=-2)
+    f.b.mark([f.p(-10,72,8),f.p(-12,62,10),f.p(-7,54,10),f.p(-11,44,10)],1,by=-2)
+    open_=act in('attack','wind','trick') or ph>.7
+    f.add(L([(-10,63,9.6),(-2,60.6,11),(4,60.6,11.4),(13,64,9.6)],[1.9,2.6,2.6,1.9]),SLATW,3)
+    for x in(-4.6,8.4): f.b.eye(["kkkkk","kbbbk","kkkkk"] if open_ and not f.shut else ["kkkkk"],f.p(x,57,12),dict(k=INK,b='bff0ff'),False)
+    f.add(L([(2,59,11),(2.6,49,13)],[2,3.2]),SLATW,3); f.b.eye(["kkkkkkk"] if act!='attack' else [".kkkkkkk.","kkkkkkkkk",".kkkkkkk."],f.p(2,43,12),dict(k=INK),False)
+    f.add(skin(join(3,f.ell(-3,77,0,(9,3.6,9)),f.ell(-12,68,4,(5,6,6)),f.ell(8,73,0,(7,3,8),rz=-26)),lambda P:1.4*noise(P,.4,2)),TURF,5); f.add(f.ell(-14,44,8,(3.6,5,2.4)),LICH2,6); f.add(f.ell(13,40,8.6,(3,3.4,1.8)),LICH2,6)
+    f.lean=0; f.fwd=0; f.hop=0; f.add(skin(f.ell(0,1.2,4,(21,2.8,11)),lambda P:.8*noise(P,.5,3)),TURF,7)
+    for x,h,t in((-19,9,-3),(-14,13,-2),(-8,7,1),(7,8,-1),(13,13,2),(18,8,4)): f.add(L([(x,1.4,9),(x+t+q*.5,h,9)],[1.9,.4]),TURF,8)
+    return f
+LICH2=ramp('8c7c2c','c8b43c','f0dc74')
+SZ=dict(hermit=.94,eel=.84,stag=.88,hayboar=.98,armour=.85,barrel=.92,sailor=.86,beetle=.86,ball1=.9,ball2=.9,ball3=.94,acorns=.78,hive=.86,bee=.86,mirror=.88,ratking=.82,scree=.88,mossback=.88,idol=.86,menhir=.92)
 def im(n,ph,act,k=1.):
     small.SC=SZ[n]*k
     try: I=globals()[n](ph,act).im()
