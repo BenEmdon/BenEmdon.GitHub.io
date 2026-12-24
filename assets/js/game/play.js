@@ -152,7 +152,7 @@ export class Game {
     this.run.w = { word: codeOf({ word, mode, level }), flags: { bag, map: true }, birds: 0, stats: { seen: 0, fights: 0, ticks: 0, sat: 0, lamps: 0 }, map: 0 };
     this.road = Road.plan(this.run);
     Log.begin(this.run);
-    Log.say(`road: ${this.road.legs.map((l) => `${l.area} (${FOES[l.boss] ? FOES[l.boss].name : "?"}${l.weather ? `, ${l.weather}` : ""})`).join(", ")}${this.road.odd ? `, ${this.road.odd}` : ""}`);
+    Log.say(`road: ${this.road.legs.map((l) => `${l.area} (${FOES[l.boss] ? FOES[l.boss].both || FOES[l.boss].name : "?"}${l.weather ? `, ${l.weather}` : ""})`).join(", ")}${this.road.odd ? `, ${this.road.odd}` : ""}`);
     this.busy = true;
     await this.away(() => (this.offerWith || Fights.offer)(this.run, { name: "home" }));
     // Counted once you've set off, not for looking at the bags.

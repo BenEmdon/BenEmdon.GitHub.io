@@ -585,7 +585,7 @@ export async function prizes(run, { rid = [], stuck = [], gift = "cards", foes, 
     const h = L.heal(run, run.max * MODES[run.mode].heal);
     if (h) list.push(`${pic("small:heal")}${h} HP back`);
     noise("coins", 6);
-    await purse(run, { title: `${FOES[FOES[foes[0]].then || foes[0]].name} is done`, list, go: stop >= 5 ? "Go on" : "What did it leave?" });
+    await purse(run, { title: ((d) => (d.both ? `${d.both} are done` : `${d.name} is done`))(FOES[FOES[foes[0]].then || foes[0]]), list, go: stop >= 5 ? "Go on" : "What did it leave?" });
     if (stop >= 5) return;
     // Something good, then what your whole deck's about, then something good and something for the shelf.
     if (stop === 1) { await offer(run, { name: `spoils${name}`, least: 2, title: "Take one card" }); return; }
@@ -645,7 +645,7 @@ class Screen {
     if (how === "behind") this.say("You got the jump on them.", "1 more energy and 2 more cards.");
     else if (how === "seen" && !boss) this.say("They saw you first.", "1 less energy and 1 less card.");
     else if (how === "ambush") this.say("It was hiding.", "1 less energy and 1 less card.");
-    else if (boss) { this.say(FOES[boss].name); voice(boss, "g"); }
+    else if (boss) { this.say(FOES[boss].both || FOES[boss].name); voice(boss, "g"); }
     // The weather's rule, in words, the first time you're out in it.
     const w = fight.weather && WEATHER[fight.weather];
     if (w && !(run.told || []).includes(`sky/${fight.weather}`)) { run.told = [...(run.told || []), `sky/${fight.weather}`]; this.after(150, () => this.say(w.name, w.say)); }
