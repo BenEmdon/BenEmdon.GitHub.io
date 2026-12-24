@@ -19,7 +19,7 @@ import { guard } from "./guard.js?v=k3";
 import { lines, strung, lamps } from "./strings.js?v=k3";
 import * as San from "./sanctum.js?v=k3";
 import * as Hedge from "./hedge.js?v=k3";
-import { wooded, understory, glowing } from "./understory.js?v=k3";
+import { edged, understory, glowing, lone, prickly, lamps as nooks } from "./understory.js?v=k3";
 import { isGarden, lawn } from "./garden.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
 import * as Glow from "./glow.js?v=k3";
@@ -148,11 +148,12 @@ export class MapView {
     for (const [x, y] of lone) k[y][x] = "floor";
     // A square or three of wood on their own are bushes.
     const stray = [], known = new Set(), edge = (x, y) => k[y] && k[y][x] === "edge";
-    if (["wick", "forest", "field"].includes(p.look) && !p.under) for (let y = 1; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) {
+    const most = p.look === "desert" ? 6 : 3; // rocks, in the desert
+    if (["wick", "forest", "field", "desert"].includes(p.look) && !p.under) for (let y = 1; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) {
       if (!edge(x, y) || known.has(y * p.w + x)) continue;
       const lump = [[x, y]]; known.add(y * p.w + x);
       for (const [a, b] of lump) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (edge(a + i, b + j) && !known.has((b + j) * p.w + a + i)) { known.add((b + j) * p.w + a + i); lump.push([a + i, b + j]); }
-      if (lump.length < 4 && lump.every(([a, b]) => a > 0 && b > 1 && a < p.w - 1 && b < p.h - 1)) stray.push(...lump);
+      if (lump.length <= most && lump.every(([a, b]) => a > 0 && b > 1 && a < p.w - 1 && b < p.h - 1)) stray.push(...lump);
     }
     for (const [x, y] of stray) k[y][x] = "floor";
     keep(p, "stray", stray);
@@ -188,7 +189,7 @@ export class MapView {
     const dry = Promise.all([Look.prepare(this.room(p), now), p.tide ? Look.prepare(this.room(p, true), now) : null]).then(async () => {
       const breath = () => new Promise((r) => { setTimeout(r, now ? 0 : 40); });
       // What's laid over a temple, and the leaf shade, before anybody's there to wait for them.
-      if (San.isTemple(p.look)) { await breath(); San.laid(p, { PX, PY }); } else if (["wick", "forest", "field"].includes(p.look)) for (const n of [0, 1, 2, 3]) if (!dapples[n]) { await breath(); dapple(n); }
+      if (San.isTemple(p.look)) { await breath(); San.laid(p, { PX, PY }); if (p.look === "temple-wardens") for (const f of San.cogs()) { await breath(); f(); } } else if (["wick", "forest", "field"].includes(p.look)) for (const n of [0, 1, 2, 3]) if (!dapples[n]) { await breath(); dapple(n); }
       if (!p.under && this.w) for (const f of Glow.ahead(p.hour, this.w, this.h)) { await breath(); f(); }
       return this.fallen(p, now);
     });
@@ -321,8 +322,8 @@ export class MapView {
     if (p.chimes) for (const e of p.exits) put("prop/chime", X(e.x), Y(e.y) - 2, { up: 6, act: e.rings ? "swinging" : "still", t: e.rings ? t : 0, frame: e.rings ? undefined : 0, flip: e.rings && Math.floor(tick / 14) % 2 === 0 }, 8);
     for (const e of p.exits) if (e.shut) for (let i = 0; i < (e.w || 1); i += 1) thing("gate", e.x + i, e.y, 1, 1, "shut");
     for (const o of p.things) if (Hedge.grows(o)) list.push({ y: Y(o.y + o.h - 1), z: 0, paint: () => Hedge.draw(ctx, o, X(o.x) - (T >> 1), Y(o.y + o.h - 1) + 4, g.wob && g.wob.get(`${o.x},${o.y}`), tick) });
-    for (const [x, y] of p.stray || []) thing("bush", x, y);
-    if (wooded(p) && !["day", "sunset"].includes(p.hour)) list.push(...glowing(p, { PX, PY }, tick));
+    for (const [x, y] of p.stray || []) if (p.look === "desert" && prickly(x, y)) list.push({ y: Y(y), z: 0, paint: () => lone(ctx, X(x), Y(y) + 2, x, y) }); else thing(p.look === "desert" ? "rock-pink" : "bush", x, y);
+    if (p.look === "forest" && edged(p) && !["day", "sunset"].includes(p.hour)) list.push(...glowing(p, { PX, PY }, tick));
     if (isGarden(p)) list.push({ y: Y(2) + 6, z: 0, paint: () => Hedge.arch(ctx, (p.w / 2 + PX) * T, Y(2) + 6) }, { y: Y(p.h) + 99, z: 9, paint: () => Hedge.flutter(ctx, p.things.filter((o) => o.name.startsWith("bed-")), tick, PX * T, PY * T) });
     for (const l of Object.values(p.links)) {
       if (l.shut) thing("sandheap", l.x, l.y, 1, 1, null, {}, -14);
@@ -536,7 +537,7 @@ export class MapView {
     if (p.slabs === undefined) spare();
     if (p.slabs === undefined) Object.defineProperty(p, "slabs", { value: p.t.some((r) => r.includes(";")) ? Stand.paving(p) : null, enumerable: false });
     if (p.slabs) ctx.drawImage(p.slabs, PX * T, PY * T);
-    if (wooded(p)) understory(ctx, p, { PX, PY }, this.cy + PY * T, this.cy + PY * T + this.h);
+    if (edged(p)) understory(ctx, p, { PX, PY, past: this.beyond(p) }, this.cy + PY * T, this.cy + PY * T + this.h);
     if (isGarden(p)) { if (!p.lawn) { if (!p.mowing) keep(p, "mowing", lawn(p, { PX, PY })); keep(p, "lawn", bits(p.mowing)); keep(p, "mowing", null); } ctx.drawImage(p.lawn, 0, 0); }
     if (p.weather === "snow" || p.weather === "rain") this.lies(p, tick);
     // Leaf shade lies on the ground by day, and moves when the leaves do.
@@ -633,7 +634,7 @@ export class MapView {
       keep(p, "raising", null); keep(p, "shell", { key, c });
     }
     this.ctx.drawImage(p.shell.c, 0, 0);
-    if (p.look === "temple-wardens") San.pulse(this.ctx, p, this.beat || 0, { PX, PY });
+    if (p.look === "temple-wardens") { San.pulse(this.ctx, p, this.beat || 0, { PX, PY }); San.wheels(this.ctx, p, this.beat || 0, { PX, PY, top: this.cy + PY * T, end: this.cy + PY * T + this.h }); }
   }
 
   // Indoors stops where the walls do. There's nothing outside it.
@@ -855,6 +856,7 @@ export class MapView {
       else if ((["house", "bakery", "stall"].includes(o.name) || o.name.startsWith("wagon")) && night) spot(o.x + o.w / 2 - 0.5, o.y + 1, 34);
       else if (["eye", "mirror"].includes(o.name) && p.under) spot(o.x, o.y, 16, "rgba(255,240,190,A)");
     }
+    if (p.under && edged(p)) out.push(...nooks(p, { PX, PY }, tick));
     if (p.strings && p.strings.lit) for (const s of p.strings.all) for (const [x, y] of lamps(s, Math.floor((tick - p.strings.lit) / 9))) out.push({ x: Math.round((x + PX) * T + 8), y: Math.round((y + PY) * T + 4), r: 24, c: "rgba(255,190,96,A)", k: 0.12 });
     if (p.sun) for (const [x, y] of [[p.sun.x, p.sun.y], ...sunbeam(p).tiles]) spot(x, y, 22, "rgba(255,240,170,A)");
     if (p.under || p.glim) {

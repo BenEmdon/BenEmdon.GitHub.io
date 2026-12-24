@@ -69,13 +69,15 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 
 ## Round D: polish
 - [x] 63. Dithered light, air and magic in more places: spells, smoke, campfires, torchlight, sunbeams, mist, scene changes (A, F) (v0.6.1)
-- [ ] 32. Castle start (A, everybody)
-- [ ] 33. Desert (A, everybody)
-- [ ] 34. Seaside (A, everybody)
-- [ ] 35. Forest (A, everybody)
-- [ ] 36. Big field (A, everybody)
-- [ ] 37. Camps, each area with its own layout (W, A)
-- [ ] 38. Dawnspire, the way home and the ending (A, everybody)
+- [x] 32. Castle start: the hall's light and floor, and a garden with its own layout (A, everybody) (v0.6.7)
+- [x] 33. Desert: cacti, bones, steps in the cliffs, and rocks instead of stubs of wall (A, everybody) (v0.6.8)
+- [x] 34. Seaside: a sea that gets deeper, and a shore that goes on (A, everybody) (v0.6.3)
+- [x] 35. Forest: ferns, logs, and toadstools that glow after dark (A, everybody) (v0.6.7)
+- [x] 36. Big field: barley in patches, and puddles with sky in them (A, everybody) (v0.6.2)
+- [x] 37. Camps, each area with its own layout: flags and lanterns that light with the fire (W, A) (v0.6.3)
+- [x] 38. Dawnspire, the way home and the ending: robots along the way home, the ending in moving pictures, and wheels turning behind the tower's walls (A, everybody) (v0.6.8)
+- [x] 67. Caves and cellars: crystals that light the caves, and barrels, bottles and drains in the cellars (A) (v0.6.8)
+- [x] 68. No pause you can feel on the way into a room, on a computer at normal speed (A) (v0.6.7)
 
 ## Left over from before
 - [x] 39. A chest in the third `brambles` map can't be reached on a few seeds (W) (v0.4.0)

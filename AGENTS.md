@@ -63,7 +63,7 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 - `experiment/game-world`, `-fights` and `-music` were worked on side by side. All their finished work is in `experiment/game`. Nothing half-built is waiting on them.
 - `checkpoint/lamplight-keep-1` is the first version.
 
-## Where it stands, December 24, 2026 (v0.6.7)
+## Where it stands, December 24, 2026 (v0.6.8)
 **The new road is in:** it starts in a grey brick castle with a worried king and queen, then a hedge garden, then chapters. Each area ends in its own temple with the boss, then a camp. Lord Umber has his castle on the way. After the tower there's a dark walk home and one last fight.
 
 **The new fights are in:** ten starting bags, 40 more cards, creatures with several moves each, curses as cards in the deck, weather with one rule each, and effects in dots.
@@ -80,7 +80,11 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 
 **Places, first round of polish (v0.6.2):** puddles have a shape and some sky in them, barley grows in patches, great halls have an inlaid floor and long light from the windows, and castle and temple rooms have masonry round them (`beyond()` in `indoors.js`). The Wardens on the way home are the fight's own robots with their eyes turned blue (`guard.js`). On the map the robot called the Sweeper is `map/broom-robot`, because `map/sweeper` is a goblin with a broom in the camps. Something in `Look.scene`'s list is skipped only when both where it sorts and where it stands are off the screen. In a short computer window a fight with a giant steps back until the head fits (`tops()` in `fightview.js`), and `higher()` and `edges()` in `stages.js` carry the view on past its top and sides.
 
-**Places, third round (v0.6.7):** the castle garden has a layout of its own. `garden.js` paints the stone walk, the ring round the fountain, the mown lawn, the tall hedge and the castle roofs behind you as one picture; `hedge.js` has the tulip beds (`bed-red`, `bed-gold`, `bed-blue`), the rose arch and the butterflies. `understory.js` puts ferns, logs, stones and toadstools on the wood's own squares along a forest room, never on one you can walk on, and the toadstools glow after dark. Up to three squares of wood standing alone are drawn as bushes (`lay()` in `mapview.js`).
+**Places, third round (v0.6.7):** the castle garden has a layout of its own. `garden.js` paints the stone walk, the ring round the fountain, the mown lawn, the tall hedge and the castle roofs behind you as one picture; `hedge.js` has the tulip beds (`bed-red`, `bed-gold`, `bed-blue`), the rose arch and the butterflies. Up to three squares of wood standing alone are drawn as bushes, and up to six squares of desert rock as rocks and cacti (`lay()` in `mapview.js`).
+
+**Along the edges (v0.6.7 and v0.6.8):** `understory.js` puts things on squares you can't walk on, at the foot of a wall: ferns, logs and toadstools in the forest, cacti and bones in the desert, crystals in the caves, barrels, bottles and drains in the cellars. `KITS` says what each place has and how often, `GLOW` which of them give off light. Anything tall gives way to something low (`LOW`) where somebody could walk behind it. The wheels round the tower's rooms are `wheels()` in `sanctum.js`, six frames each, painted ahead of time.
+
+**Seeing the later places:** a new player's first roads have no desert and no cellars. They come with the levels. To test them, put `{"level":20,"wokeOnce":true}` in local storage under `dawnspire-past` first.
 
 **Getting the next room ready:** anything big that's painted once is a generator that says `yield` between pieces, and `bits()` in `slack.js` runs it: all at once if somebody's waiting, or a few thousandths of a second at a go while you walk. Keep a piece under about 6 ms on a computer. `castle()` in `indoors.js`, `clip()` in `hedge.js` and `lawn()` in `garden.js` are the ones to copy.
 

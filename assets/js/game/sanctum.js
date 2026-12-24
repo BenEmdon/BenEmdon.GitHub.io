@@ -14,7 +14,7 @@ import { chance as grain } from "./touch.js?v=k3";
 
 const make = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const kept = new Map();
-const once = (key, f) => { if (!kept.has(key)) { spare(); if (kept.size > 40) kept.delete(kept.keys().next().value); kept.set(key, f()); } return kept.get(key); };
+const once = (key, f) => { if (!kept.has(key)) { spare(); if (kept.size > 64) kept.delete(kept.keys().next().value); kept.set(key, f()); } return kept.get(key); };
 export const isTemple = (look) => String(look).startsWith("temple-");
 
 // Slabs up the middle: a pale face, a lit top edge, a shade, the joint, and what's cut into some of them.
@@ -102,6 +102,42 @@ export function pulse(ctx, p, tick, { PX, PY }) {
   for (const [x, y, flat] of beats(p, tick)) { const [a, b] = [at(x, PX), at(y, PY)]; ctx.fillStyle = "#5cc4ff"; if (flat) ctx.fillRect(a - 7, b - 1, 14, 2); else ctx.fillRect(a - 1, b - 7, 2, 14); ctx.fillStyle = "#e4faff"; if (flat) ctx.fillRect(a - 3, b - 1, 6, 2); else ctx.fillRect(a - 1, b - 3, 2, 6); }
   const on = 0.35 + 0.35 * Math.sin(tick / 22);
   ctx.globalAlpha = on; ctx.fillStyle = "#9ce4ff"; for (const f of p.foes) if (f.still) { const [a, b] = [at(f.home[0], PX), at(f.home[1], PY)]; ctx.fillRect(a - 9, b - 1, 1, 3); ctx.fillRect(a + 9, b - 1, 1, 3); ctx.fillRect(a - 5, b - 6, 11, 1); ctx.fillRect(a - 5, b + 6, 11, 1); } ctx.globalAlpha = 1;
+}
+
+// Behind the walls the whole tower's going round. Wheels, one driving the next.
+const COG = ["#0a0f1c", "#1c273c", "#2c3a54", "#425672", "#62809c"];
+const cog = (r, n, k) => once(`cog${r},${n},${k}`, () => {
+  const R = r + 5, c = make(R * 2 + 1, R * 2 + 1), x = c.getContext("2d"), turn = (k / 6) * (Math.PI * 2 / n), img = x.createImageData(R * 2 + 1, R * 2 + 1), D = new Uint32Array(img.data.buffer), K = COG.concat("#2c78b4", "#9ce4ff").map((q) => { const v = parseInt(q.slice(1), 16); return ((255 << 24) | ((v & 255) << 16) | (v & 0xff00) | (v >> 16)) >>> 0; });
+  const is = (i, j) => { const d = Math.hypot(i, j); if (d > R - 0.5) return 0; const t = (Math.atan2(j, i) + turn) / (Math.PI * 2), tooth = ((t * n) % 1 + 1) % 1; if (d > r) return tooth < 0.5 ? 1 : 0; if (d > r * 0.72 || d < r * 0.3) return 1; const arm = ((t * 5) % 1 + 1) % 1; return Math.abs(arm - 0.5) * d * 1.256 < r * 0.09 + 1 ? 1 : 0; };
+  const S = R * 2 + 5, M = new Uint8Array(S * S), on = (i, j) => M[(j + R + 2) * S + i + R + 2]; for (let j = -R; j <= R; j += 1) for (let i = -R; i <= R; i += 1) M[(j + R + 2) * S + i + R + 2] = is(i, j);
+  for (let j = -R; j <= R; j += 1) for (let i = -R; i <= R; i += 1) {
+    if (!on(i, j)) continue;
+    const d = Math.hypot(i, j), edge = !on(i - 1, j) || !on(i + 1, j) || !on(i, j - 1) || !on(i, j + 1), lit = !on(i - 1, j - 1) || !on(i - 2, j - 2);
+    const v = 1.9 - (i + j) / R * 0.7 + (lit ? 0.9 : 0) - (d > r * 0.72 && d < r * 0.78 ? 1 : 0);
+    D[(j + R) * (R * 2 + 1) + i + R] = d < 2.6 ? K[6] : d < 4.4 ? K[5] : edge ? K[0] : K[Math.max(1, Math.min(4, Math.floor(v) + ((v % 1) * 16 > bayer(i + R, j + R) ? 1 : 0)))];
+  }
+  x.putImageData(img, 0, 0); return c;
+});
+// All of them, one at a time, before anybody's there (mapview.js, ready).
+export const cogs = () => [0, 1, 2, 3, 4, 5].flatMap((k) => [() => cog(38, 20, k), () => cog(22, 12, k)]);
+export function wheels(ctx, p, tick, { PX, PY, top, end }) {
+  const a = (1 + PX) * T, b = (2 + PY) * T - 48, c = (p.w - 1 + PX) * T, d = (p.h - 1 + PY) * T + 5, W = (p.w + PX * 2) * T;
+  for (const [edge, up] of [[b, true], [d, false]]) {
+    if (up ? edge < top : edge > end) continue;
+    ctx.save(); ctx.beginPath(); if (up) ctx.rect(0, 0, W, edge); else ctx.rect(0, edge, W, 400); ctx.clip();
+    // A big one, a small one, a big one: each turns the other way from the last, and as many teeth a second.
+    for (let n = -3, m = (a + c) / 2; n <= 3; n += 1) {
+      const big = n % 2 === 0, r = big ? 38 : 22, teeth = big ? 20 : 12, k = Math.floor(tick / 9 + (big ? 0 : 3)) % 6, s = cog(r, teeth, big ? k : 5 - k), y = edge + (up ? -1 : 1) * (big ? 20 : 31);
+      ctx.drawImage(s, Math.round(m + n * 62) - (s.width >> 1), y - (s.width >> 1));
+    }
+    ctx.restore();
+  }
+  // On a wide screen, down both sides as well.
+  if (PX > 8) for (const right of [false, true]) {
+    const edge = right ? c + 14 : a - 14; ctx.save(); ctx.beginPath(); ctx.rect(right ? edge : 0, b, right ? W - edge : edge, d - b); ctx.clip();
+    for (let n = 0, y = b + 46; y < d + 20; n += 1, y += 62) { if (y < top - 50 || y > end + 50) continue; const big = n % 2 === 0, k = Math.floor(tick / 9 + (big ? 0 : 3)) % 6, s = cog(big ? 38 : 22, big ? 20 : 12, big === right ? k : 5 - k); ctx.drawImage(s, edge + (right ? 1 : -1) * (big ? 24 : 34) - (s.width >> 1), Math.round(y) - (s.width >> 1)); }
+    ctx.restore();
+  }
 }
 
 const DRESS = {
