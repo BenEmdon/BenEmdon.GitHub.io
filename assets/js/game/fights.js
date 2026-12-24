@@ -542,7 +542,7 @@ export function gameOver(run = null) {
   tell("jingle", "gameover");
   const s = el("div", "lf-gameover", `<div role="alert" aria-label="Game over"></div>`);
   (host || document.body).append(s);
-  const stop = over(s, { who: run && run.who, gear: (run && run.wear) || [], neck: run && run.neck, still: still(), dot: parseFloat(getComputedStyle(s).getPropertyValue("--d")) || 2 });
+  const stop = over(s, { who: run && run.who, gear: L.inHand(run), neck: run && run.neck, still: still(), dot: parseFloat(getComputedStyle(s).getPropertyValue("--d")) || 2 });
   for (let i = 0; i < 8; i += 1) setTimeout(() => { if (s.isConnected) noise("clang"); }, still() ? 0 : FIRST + 150 + i * LAND);
   return new Promise((done) => {
     const born = performance.now();
@@ -634,7 +634,7 @@ class Screen {
     this.pause = 0;
     this.picked = -1;
     this.later = [];
-    this.m = { foes: [], pals: [], hp: run.hp, max: run.max, block: 0, me: { ...fight.me, energy: 0 }, target: fight.target, traps: [], fx: [], floats: [], beams: [], sparks: [], shake: 0, hurt: 0, white: 0, ult: null, anim: null, who: run.who, gear: run.wear, neck: run.neck, area, sky, boss: !!boss, dark: 1, water: 0 };
+    this.m = { foes: [], pals: [], hp: run.hp, max: run.max, block: 0, me: { ...fight.me, energy: 0 }, target: fight.target, traps: [], fx: [], floats: [], beams: [], sparks: [], shake: 0, hurt: 0, white: 0, ult: null, anim: null, who: run.who, gear: L.inHand(run), neck: run.neck, area, sky, boss: !!boss, dark: 1, water: 0 };
     hang(this.root);
     this.fit();
     this.see(fight.log[0] && fight.log[0].now);
@@ -1184,7 +1184,7 @@ class Screen {
       case "swallow": { const o = foe(e.uid); act(o, "trick"); noise("swallow"); for (let i = 0; i < 12; i += 1) m.sparks.push({ x: me.x, y: me.mid, vx: (o.x - me.x) / 26, vy: (o.mid - me.mid) / 26 + (i % 3) - 1, g: 0, life: 24, k: i % 2 ? "gold4" : "glow4", big: true }); this.pop(o, "Swallows 1 energy", "is-bad"); return 24; }
       case "water": m.water = e.n; if (e.n > 0) noise("water", e.n); return 12;
       case "smoked": { const o = foe(e.uid); noise("smoke"); this.spray(o.x, o.mid, 40, ["steel3", "steel2", "bone3"], { speed: 1.4, up: 1, g: -0.02, life: 50 }); this.pop(o, "Smoked out!", "is-super"); return 26; }
-      case "torch": noise("torch"); m.lit = true; this.lit = f.lit; flash(7, "gold4"); this.spray(me.x + 24, me.top + 20, 40, ["glow4", "ember4", "ember3"], { speed: 1.6, up: 1, g: -0.01, life: 40 }); this.pop(me, "Everything's lit this turn", "is-good"); return 26;
+      case "torch": noise("torch"); m.lit = true; m.gear = [...new Set([...m.gear, "torch"])]; this.lit = f.lit; flash(7, "gold4"); this.spray(me.x + 24, me.top + 20, 40, ["glow4", "ember4", "ember3"], { speed: 1.6, up: 1, g: -0.01, life: 40 }); this.pop(me, "Everything's lit this turn", "is-good"); return 26;
       case "late": noise("gather"); shake(4); for (const o of m.foes) if (!o.gone) { act(o, "hurt"); float(o, `${e.n}`, "bone4"); } if (e.first) this.say("It's getting late", "Nobody can keep this up. Everyone tires a bit more each turn."); return 20;
       case "snores": noise("snore"); return 14;
       case "wakes": { const o = foe(e.uid); noise("wake"); act(o, "trick"); voice(o.id, "a"); shake(12); this.pop(o, "It's awake", "is-bad"); return 26; }
@@ -1211,7 +1211,7 @@ class Screen {
       case "fled": noise("farsteps"); m.anim = { act: "hurt", age: 0, long: 700, keep: true }; return 26;
       case "won": noise("won"); mine("win"); m.anim.keep = true; for (let i = 0; i < 3; i += 1) this.after(i * 10 + 1, () => this.spray(me.x + i * 14, me.top, 24, ["gold4", "bone4", "ember3", "leaf4"], { speed: 1.8, up: 1.6, life: 50 })); return 54;
       case "lost": noise("out"); mine("fall"); m.anim.keep = true; m.hurt = 20; this.after(30, () => { m.dark = 1.6; }); return 80;
-      case "end": noise("theirturn"); m.lit = false; return 5;
+      case "end": noise("theirturn"); m.lit = false; m.gear = L.inHand(this.run); return 5;
       default: return 0;
     }
   }

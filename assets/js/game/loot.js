@@ -71,7 +71,9 @@ export function keeps(run, name, tier, n = 3) {
   return out;
 }
 const GEAR = { crown: "crown", hat: "hat", veil: "veil", cloak: "cloak", bramblecape: "bramble-cape", mothcape: "moth-cape", toolbox: "gloves", oddgloves: "odd-gloves", slippers: "slippers" };
-export const worn = (run) => [...run.keeps.filter((k) => GEAR[k]).map((k) => GEAR[k]), ...(run.torch ? ["torch"] : [])];
+// What's on you. The torch isn't: it's in your hand or it's put away (inHand).
+export const worn = (run) => run.keeps.filter((k) => GEAR[k]).map((k) => GEAR[k]);
+export const inHand = (run) => (run ? [...(run.wear || []).filter((g) => g !== "torch"), ...(run.torch && run.torchUp ? ["torch"] : [])] : []);
 export const swaps = (run, id) => { const { slot } = KEEPS[id]; const old = slot && run.keeps.find((k) => KEEPS[k].slot === slot); return old ? KEEPS[old].name : ""; };
 export function takeKeep(run, id) {
   // One thing on your head, one on your back, one on your hands and one on your feet.

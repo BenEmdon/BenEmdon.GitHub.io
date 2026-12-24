@@ -12,6 +12,7 @@ import { mulberry32, hash } from "./pixels.js?v=k3";
 import * as R from "./rooms.js?v=k3";
 import { tidy, bare, dress, OX, OY } from "./castle.js?v=k3";
 import { shape } from "./shape.js?v=k3";
+import { turnsOf, SIGHT } from "./wardens.js?v=k3";
 import { party, FIGHTS, TORCH_AT, LAST } from "./run.js?v=k3";
 import { FOES, lastOne } from "./foes.js?v=k3";
 import { CAMPS, PASSING, ODDITIES, EVENTS } from "./events.js?v=k3";
@@ -122,8 +123,8 @@ export function plan(run) {
       const n = FIGHTS[leg.step] - (temple ? 1 : 0);
       for (let i = 0; i < n; i += 1) rows.push([danger(i, i ? {} : { first: true })]);
       if (leg.step === TORCH_AT) rows.push([at({ type: "cave", name: "The Blue Cave", from: WAY_IN[leg.area] })]);
-      const look = OUT.has(leg.area) ? `temple-${leg.area}` : leg.area === "dawnspire" ? "spire" : "halls";
-      if (temple) { const map = r.int(temple.length); rows.push([at({ type: "danger", temple: true, way: "temple", map, flip: r() < 0.5, look, name: R.TEMPLE_NAMES[leg.area][map], weather: "", ...(FIRES[leg.step] ? { fires: FIRES[leg.step] } : {}) })]); }
+      const look = OUT.has(leg.area) ? `temple-${leg.area}` : leg.area === "dawnspire" ? "temple-wardens" : "halls";
+      if (temple) { const map = r.int(temple.length); rows.push([at({ type: "danger", temple: true, ...(n ? {} : { first: true }), way: "temple", map, flip: r() < 0.5, look, name: R.TEMPLE_NAMES[leg.area][map], weather: "", ...(FIRES[leg.step] ? { fires: FIRES[leg.step] } : {}) })]); }
       rows.push([at({ type: "lair", boss: leg.boss, look, name: FOES[leg.boss].name, weather: leg.boss === "landlord" ? leg.weather : "", ...(leg.step === LAST ? { ending: ENDING[0] } : {}) })]);
       if (leg.step < LAST && R.TOWNS[leg.area]) rows.push([at({ type: "town", name: R.TOWNS[leg.area].name })]);
       leg.ways = sorts.slice(0, n).map((o) => o.way);
@@ -160,7 +161,7 @@ export function plan(run) {
   for (const o of rows.flat()) {
     const toss = eerie() < 0.5;
     o.spooky = !o.temple && !String(o.look).startsWith("temple") && (["cave", "homeward"].includes(o.type) || o.ending === "her" || (o.type === "lair" && o.boss !== "landlord") || (o.area === "cellars" && o.type !== "town") || (o.area === "dawnspire") || (o.type === "danger" && (["brambles", "candles"].includes(o.way) || (toss && ["arches", "treetops", "barley", "lamps"].includes(o.way)))));
-    o.hour = o.type === "home" || (o.type === "danger" && ["great", "temple"].includes(o.way)) || String(o.look).startsWith("temple") ? "day" : o.area === "homeward" ? "night" : o.type === "town" ? (o.step >= 4 ? "night" : "sunset") : OUT.has(o.area) ? (o.spooky ? "night" : o.weather === "sun" ? "day" : o.step >= 3 ? "sunset" : "day") : o.hour;
+    o.hour = o.look === "temple-wardens" ? "gloom" : o.type === "home" || (o.type === "danger" && ["great", "temple"].includes(o.way)) || String(o.look).startsWith("temple") ? "day" : o.area === "homeward" ? "night" : o.type === "town" ? (o.step >= 4 ? "night" : "sunset") : OUT.has(o.area) ? (o.spooky ? "night" : o.weather === "sun" ? "day" : o.step >= 3 ? "sunset" : "day") : o.hour;
   }
   // A well by the road, in most places you're out of doors, and somewhere at the bottom of it.
   const s = stream(seed, "wells");
@@ -383,7 +384,7 @@ export function* roomSlowly(run, road, stop) {
   }
   if (stop.type === "cave") { const [a, b] = main.marks[3]; foe(main, a[0], a[1], party(rng, run.road, stop.step).slice(0, 1), "cards", { sight: 3 }).round = roundOf(main, [a, b]); }
   if (stop.type === "lair") { const [x, y] = main.marks.B[0]; foe(main, x, y, [stop.boss], "boss", { boss: true, sight: 2, all: true, ...(stop.ending === "her" ? { seems: "becalyn" } : {}) }); main.exits.forEach((e) => { e.shut = true; }); main.start = [main.start[0], main.start[1]]; }
-  if (road.odd === "asleep") for (const f of Object.values(floors)) f.foes.forEach((o, i) => { if (!o.boss && o.state === "round" && (i + stop.row) % 2 === 0 && !inTheWay(f, o)) { o.state = "asleep"; } });
+  if (road.odd === "asleep") for (const f of Object.values(floors)) f.foes.forEach((o, i) => { if (!o.boss && !o.still && o.state === "round" && (i + stop.row) % 2 === 0 && !inTheWay(f, o)) { o.state = "asleep"; } });
   if (stop.type === "danger" && road.odd === "washing") sheets(main, rng);
   if (stop.type === "danger" && road.odd === "goose" && !main.animals) { const at = spotFor(main, rng, 1, 1); if (at) main.animals = [{ who: "goose", x: at[0], y: at[1], fx: at[0], fy: at[1], go: 0, dir: "d", wait: 40 }]; }
   // Something odd, lying about. It wasn't there yesterday.
@@ -498,14 +499,16 @@ function people(p, rng, run, stop, under = false) {
     f.round = roundOf(p, spots);
     f.dir = (f.round[0] || "d").toLowerCase().replace(".", "d");
     f.face = f.dir;
+    // The Wardens stay where they stand, turn their heads, and see a very long way.
+    if (stop.look === "temple-wardens") Object.assign(f, { still: true, cone: true, sight: SIGHT, round: turnsOf(p, f), wait: 34 }, { face: turnsOf(p, f)[0].toLowerCase(), dir: turnsOf(p, f)[0].toLowerCase() });
   }
   for (const [x, y] of p.marks[9] || []) if (rng() < 0.75 && !(SIMPLE && p.foes.length >= 4)) foe(p, x, y, party(rng, run.road, stop.step).slice(0, 1), rng.pick(["anvil", "heart", "coins"]), { state: "lurk", sight: 0 });
   // Fast asleep, on top of something good.
   for (const [x, y] of p.marks.Z || []) foe(p, x, y, party(rng, run.road, stop.step).slice(0, 1), "keep", { state: "asleep", heavy: true });
   for (const [x, y] of p.marks.x || []) foe(p, x, y, ["watcher"], null, { watcher: true, sight: 3, all: true, round: "" });
-  for (const c of p.things) if (c.name === "chest") c.holds = "cards"; // always, and only the humming ones have anything rarer
+  for (const c of p.things) if (c.name === "chest" && !c.vault) c.holds = "cards"; // always, and only the humming ones have anything rarer
   // Not one in every room, or you'd be carrying half the cards there are.
-  if (!under) { const q = stream(run.seed, `chests/${stop.id}`); p.things = p.things.filter((c) => { if (c.name !== "chest" || q() < 0.5) return true; p.t[c.y][c.x] = "."; return false; }); }
+  if (!under) { const q = stream(run.seed, `chests/${stop.id}`); p.things = p.things.filter((c) => { if (c.name !== "chest" || c.vault || q() < 0.5) return true; p.t[c.y][c.x] = "."; return false; }); }
 }
 
 // Up against something at the side, where it's in nobody's way and nothing

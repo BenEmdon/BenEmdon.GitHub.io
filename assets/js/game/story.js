@@ -58,6 +58,7 @@ export const SPOOKY = ["Something giggled. It wasn't you.", "Nobody's here. They
 export const SPOOKY_TOO = { forest: ["The trees were further apart a minute ago.", "Mind the mushrooms. They mind you."], field: ["The scarecrow waved. There isn't a scarecrow."], halls: ["Forty chairs. One of them's warm."], cellars: ["Drip. Drip. \"Drip,\" says somebody."], dawnspire: ["The stairs creak before you step on them."] };
 
 export const TIPS = {
+  wardens: "Wardens. Your torch gives you away here, so put it out of sight. If they never see you, the chest is yours.",
   sight: "The red floor's where it's looking. Get seen and it starts the fight better off.", behind: "It hasn't seen you. Come at it from behind and you start better off.", grass: "Tall grass. Nobody sees you in there unless they step on you.",
   order: "Cold fires, with dots over them. One dot first, then two.",
   gust: "When the wind blows, nobody can see a thing. Go!", tide: "That's the bell. The sea's on its way back.", boats: "Step on when it comes past.", sand: "The wind digs one door out and buries the other.", watcher: "The big eye can't touch you. It just tells everybody.", dark: "You can't see much. Nor can they.", torch: "Torch up, you can see, and so can they. Put it away to creep.", mirror: "Turn the mirrors. That stone eye wants the sun.", lamps: "Cold fires. Light them all and the door opens.", fork: "Two ways on. The signs say what's what.",
@@ -67,7 +68,7 @@ export const TIPS = {
 };
 export const SURF = { coins: ["The sea's had three coins off you. It says thanks.", "Three more. It's saving up for something.", "The sea again. You're practically married."], nothing: "It went through your pockets and gave up.", bottle: ["A bottle, with a note in it: \"WRONG BOTTLE, SORRY.\" And some coins.", "A bottle, with a note in it: \"If found, please throw back harder.\"", "A bottle. The note says \"HELP\", then underneath, \"never mind.\""] };
 export const FINDS = {
-  lid: "Somebody's awake.",
+  lid: "Somebody's awake.", locked: "Locked. It only opens for people nobody saw.",
   chest: { coins: "Coins. Slightly damp.", heart: "A pie. Still warm. Best not to ask.", cards: "Something for your deck.", keep: "Somebody was keeping this.", wear: "Clothes! And they fit.", rare: "Oh, that's a good one." },
   food: ["A pie. Still warm. Best not to ask.", "Somebody's lunch. Yours now.", "An apple, and it's a good one.", "Cheese. She only likes the end bit. You don't mind."],
   hum: "It's humming. Something nearby is humming the same tune.", hummed: "It stops humming. Everybody else starts.", torch: ["You found a torch! It's on fire.", "That's the good part."],

@@ -22,6 +22,7 @@ const WAY = {
   "temple-forest": { slab: ["#b4c49c", "#a0b48c", "#d0dcb0"], shade: "#6c8468", joint: "#3c6444", cut: "#7c9870" },
   "temple-desert": { slab: ["#f4dca8", "#ecd09c", "#fff0c4"], shade: "#b88850", joint: "#9c6840", cut: "#d88c48" },
   "temple-seaside": { slab: ["#e4e8dc", "#d0dcd4", "#fcfcec"], shade: "#7ca0ac", joint: "#4c7c94", cut: "#e08c7c" },
+  "temple-wardens": { slab: ["#8492a4", "#748294", "#a4b4c4"], shade: "#4c586c", joint: "#2c3648", cut: "#58b4e8" },
   "temple-field": { slab: ["#ecd898", "#dcc484", "#fcf0b8"], shade: "#a07c3c", joint: "#74542c", cut: "#b4503c" },
 };
 // What's cut into every fourth one, 11 across.
@@ -29,6 +30,7 @@ const CUT = {
   "temple-forest": [".....c.....", "....c.c....", "...c.c.c...", "..c..c..c..", "..c.ccc.c..", "...c.c.c...", "....ccc....", ".....c....."],
   "temple-desert": [".....c.....", ".c...c...c.", "..c.ccc.c..", "...c...c...", "cc.c...c.cc", "...c...c...", "..c.ccc.c..", ".c...c...c.", ".....c....."],
   "temple-seaside": ["....ccc....", "..cc.c.cc..", ".c.c.c.c.c.", ".c.c.c.c.c.", "..c.ccc.c..", "...c.c.c...", "....ccc....", "...ccccc..."],
+  "temple-wardens": ["...ccccc...", "...c...c...", "cccc...cccc", "c....c....c", "cccc...cccc", "...c...c...", "...ccccc..."],
   "temple-field": ["c....c....c", "cc..c.c..cc", "c.cc...cc.c", "c.........c", "c.c..c..c.c", "ccccccccccc", ".ccccccccc."],
 };
 const cuts = (x, look, a, b, k) => CUT[look].forEach((r, j) => [...r].forEach((q, i) => { if (q === "c") { x.fillStyle = k; x.fillRect(a + i, b + j, 1, 1); } }));
@@ -76,6 +78,31 @@ function creep(x, room, fall, k, thick) {
 }
 
 const IVY = ["#23483a", "#3f7c48", "#84bc5c"], ROOT = ["#2c241c", "#6c5438", "#a4845c"];
+// Where a Warden stands: eight flat sides, and a ring of light in it.
+function plate(x, cx, cy) {
+  for (let j = -11; j <= 11; j += 1) for (let i = -17; i <= 17; i += 1) { const r = Math.max(Math.abs(i) / 17, Math.abs(j) / 11, (Math.abs(i) / 17 + Math.abs(j) / 11) / 1.42); if (r > 1) continue; x.fillStyle = r > 0.92 ? "#101828" : r > 0.8 ? "#7890a8" : r > 0.62 ? "#26324a" : r > 0.5 ? "#3c9cdc" : (0.6 - (i + j) / 50) * 16 > bayer(i + 20, j + 20) ? "#5c7088" : "#44566e"; x.fillRect(cx + i, cy + j, 1, 1); }
+}
+// From under each one, square across to the way up, and on to the door. In squares of the map.
+function lines(p) {
+  const main = p.exits[0], m = main.x + ((main.w || 1) - 1) / 2;
+  return p.foes.filter((f) => f.still).map((f) => { const [x, y] = f.home, q = m + (x < m ? -1.45 : 1.45); return [[x, y], [q, y], [q, 1.6]]; }).filter((L) => L[0][1] > 2);
+}
+// The light going along them, a beat at a time. Whoever draws the dark wants to know where it is.
+export function beats(p, tick) {
+  if (p.look !== "temple-wardens") return [];
+  return lines(p).map((L, n) => {
+    const long = L.slice(1).map(([x, y], i) => Math.abs(x - L[i][0]) + Math.abs(y - L[i][1])), all = long[0] + long[1], u = ((tick / 13 + n * 5) % (all + 7));
+    if (u > all) return null;
+    return u < long[0] ? [L[0][0] + Math.sign(L[1][0] - L[0][0]) * u, L[0][1], true] : [L[1][0], L[1][1] - (u - long[0]), false];
+  }).filter(Boolean);
+}
+export function pulse(ctx, p, tick, { PX, PY }) {
+  const at = (q, d) => Math.round((q + d + 0.5) * T);
+  for (const [x, y, flat] of beats(p, tick)) { const [a, b] = [at(x, PX), at(y, PY)]; ctx.fillStyle = "#5cc4ff"; if (flat) ctx.fillRect(a - 7, b - 1, 14, 2); else ctx.fillRect(a - 1, b - 7, 2, 14); ctx.fillStyle = "#e4faff"; if (flat) ctx.fillRect(a - 3, b - 1, 6, 2); else ctx.fillRect(a - 1, b - 3, 2, 6); }
+  const on = 0.35 + 0.35 * Math.sin(tick / 22);
+  ctx.globalAlpha = on; ctx.fillStyle = "#9ce4ff"; for (const f of p.foes) if (f.still) { const [a, b] = [at(f.home[0], PX), at(f.home[1], PY)]; ctx.fillRect(a - 9, b - 1, 1, 3); ctx.fillRect(a + 9, b - 1, 1, 3); ctx.fillRect(a - 5, b - 6, 11, 1); ctx.fillRect(a - 5, b + 6, 11, 1); } ctx.globalAlpha = 1;
+}
+
 const DRESS = {
   "temple-forest"(x, room, clear) {
     const { a, b, c, d } = room;
@@ -94,6 +121,14 @@ const DRESS = {
     for (let i = 0; i * 15 < c - a; i += 1) { const p = Math.round(a + 9 + i * 15); if (!clear(p)) continue; const k = i % 3; x.fillStyle = ["#fcd8c0", "#f0948c", "#fcfcec"][k]; const y = b - 34 + (i % 2) * 7; x.fillRect(p - 2, y, 5, 3); x.fillRect(p - 1, y - 1, 3, 5); x.fillStyle = "#7c5c70"; for (const q of [-1, 1]) x.fillRect(p + q, y, 1, 3); }
     for (let i = 0; i < (d - b) / 40; i += 1) for (const right of [0, 1]) { if (grain(i, right, 81) < 0.35) continue; const p = right ? c - 2 : a + 2, y = Math.round(b + 24 + i * 40 + grain(i, right, 82) * 14); if (busy(p, y)) continue; const K = i % 2 ? ["#8c3c54", "#e0706c", "#fcb094"] : ["#6c3868", "#c0689c", "#f0a8c0"]; for (let s = 0; s < 5; s += 1) { const lean = (s - 2) * 2.2 + (right ? -3 : 3), tall = 9 + grain(s, i, 83) * 8; for (let j = 0; j < tall; j += 1) { const q = Math.round(p + lean * (j / 7)); x.fillStyle = K[0]; x.fillRect(q - 1, y - j, 4, 1); x.fillStyle = K[1]; x.fillRect(q, y - j, 2, 1); } const q = Math.round(p + lean * (tall / 7)); x.fillStyle = K[0]; x.fillRect(q - 1, y - tall - 2, 4, 3); x.fillStyle = K[2]; x.fillRect(q, y - tall - 1, 2, 2); } }
   },
+  // Metal plates, rivets, and light let into the floor: from under each of them to the way up.
+  "temple-wardens"(x, room, clear, busy, p, at) {
+    const { a, b, c, d } = room;
+    creep(x, room, 0.7, "#28364c", 26);
+    for (let i = 0; i * 32 < c - a; i += 1) { const q = Math.round(a + 10 + i * 32); if (!clear(q, 10)) continue; x.fillStyle = "#1a2438"; x.fillRect(q - 9, b - 36, 19, 24); x.fillStyle = "#3c5068"; x.fillRect(q - 8, b - 35, 17, 22); x.fillStyle = "#6484a0"; x.fillRect(q - 8, b - 35, 17, 1); x.fillStyle = "#101828"; x.fillRect(q - 5, b - 31, 11, 14); x.fillStyle = "#2c78b4"; x.fillRect(q - 1, b - 30, 3, 12); x.fillStyle = "#7cd4ff"; x.fillRect(q, b - 30, 1, 12); for (const [m, n] of [[-7, -34], [6, -34], [-7, -15], [6, -15]]) { x.fillStyle = "#90acc4"; x.fillRect(q + m, b + n, 2, 1); } }
+    for (const f of p.foes) if (f.still) plate(x, at(f.home[0]), at(f.home[1], 1));
+    for (const L of lines(p)) for (let i = 0; i + 1 < L.length; i += 1) { const [[u, v], [m, n]] = [L[i], L[i + 1]].map(([q, w]) => [at(q), at(w, 1)]), w = Math.abs(m - u), h = Math.abs(n - v); x.fillStyle = "#101828"; x.fillRect(Math.min(u, m) - 2, Math.min(v, n) - 2, w + 4, h + 4); x.fillStyle = "#245c90"; x.fillRect(Math.min(u, m) - 1, Math.min(v, n) - 1, w + 2, h + 2); x.fillStyle = "#3c8cc8"; x.fillRect(Math.min(u, m) - 1, Math.min(v, n) - 1, w + 2 > 2 ? w + 2 : 1, h + 2 > 2 && w <= 2 ? h + 2 : 1); }
+  },
   "temple-field"(x, room, clear) {
     const { a, b, c, d } = room;
     creep(x, room, 0.8, "#f0d878", 28);
@@ -104,8 +139,9 @@ const DRESS = {
 };
 
 // Everything that lies still, laid over the floor and the walls once.
+const floors = new WeakMap(); // one for each room, gone when the room is
 export function laid(p, { PX, PY }) {
-  return once(`laid${p.look}${p.name}${p.w}x${p.h}${p.exits.map((e) => e.x)}`, () => {
+  if (!floors.has(p)) floors.set(p, (() => {
     const c = make((p.w + PX * 2) * T, (p.h + PY * 2) * T), x = c.getContext("2d");
     const room = { a: (1 + PX) * T, b: (2 + PY) * T, c: (p.w - 1 + PX) * T, d: (p.h - 1 + PY) * T };
     const main = p.exits[0], s = p.start;
@@ -119,9 +155,10 @@ export function laid(p, { PX, PY }) {
     }
     // Coral growing where somebody's standing looks like a hat.
     const busy = (q, y) => p.foes.some((f) => Math.abs((f.home[0] + PX + 0.5) * T - q) < 28 && Math.abs((f.home[1] + PY + 1) * T - y) < 30);
-    DRESS[p.look](x, room, clear, busy);
+    DRESS[p.look](x, room, clear, busy, p, (q, up) => Math.round((q + (up ? PY : PX) + 0.5) * T));
     return c;
-  });
+  })());
+  return floors.get(p);
 }
 
 // And over the edge of the upper floor, down its face.
@@ -138,7 +175,7 @@ export function hang(x, p, y, tiles) {
 }
 
 /* ---------- pillars, one kind for each ---------- */
-const STONE = { "temple-forest": ["#22382e", "#5c7c60", "#8cac80", "#c4d8a4"], "temple-desert": ["#5c3420", "#c08850", "#e8bc7c", "#fff0bc"], "temple-seaside": ["#20405c", "#6c98ac", "#a8ccd0", "#f0fcf4"], "temple-field": ["#4c3418", "#a88040", "#d8b464", "#fcecac"] };
+const STONE = { "temple-wardens": ["#141c2c", "#4c5a70", "#7888a0", "#b4c4d4"], "temple-forest": ["#22382e", "#5c7c60", "#8cac80", "#c4d8a4"], "temple-desert": ["#5c3420", "#c08850", "#e8bc7c", "#fff0bc"], "temple-seaside": ["#20405c", "#6c98ac", "#a8ccd0", "#f0fcf4"], "temple-field": ["#4c3418", "#a88040", "#d8b464", "#fcecac"] };
 export const pillar = (look, kind) => once(`pillar${look}${kind}`, () => {
   const c = make(30, 58), x = c.getContext("2d"), [line, low, mid, high] = STONE[look], broken = kind === 2, box = (k, a, b, w, h) => { x.fillStyle = k; x.fillRect(a, b, w, h); };
   const top = broken ? 20 : 6;
@@ -153,6 +190,7 @@ export const pillar = (look, kind) => once(`pillar${look}${kind}`, () => {
   if (look === "temple-forest") { leaves(x, 9, broken ? 26 : 8, 7, IVY, 5 + kind); root(x, 9, broken ? 28 : 10, 30, 2, ["#23483a", "#3f7c48", "#84bc5c"], 6 + kind); leaves(x, 21, 44, 6, IVY, 9 + kind); leaves(x, 8, 52, 5, IVY, 12 + kind); }
   if (look === "temple-desert") { x.fillStyle = "#f8dc9c"; for (let i = 0; i < 28; i += 1) { const h = Math.round(5 * Math.sin((i / 27) * Math.PI) + grain(i, 1, 2)); x.fillRect(1 + i, 57 - h, 1, h); } x.fillStyle = "#d88c48"; if (!broken) for (let i = 2; i < 12; i += 3) x.fillRect(8 + i, 15, 2, 2); }
   if (look === "temple-seaside") { for (let i = 0; i < 9; i += 1) { const a = 7 + Math.round(grain(i, kind, 5) * 14), b = 36 + Math.round(grain(kind, i, 5) * 12); box("#4c3c5c", a, b, 3, 3); box(i % 2 ? "#fcd8c0" : "#e88078", a, b, 2, 2); } for (let i = 1; i < 13; i += 1) if (bayer(i, 40) < 9) box("#488c74", 8 + i, 40 + (i % 3), 1, 6); }
+  if (look === "temple-wardens") { box("#101828", 13, broken ? 28 : 12, 4, broken ? 18 : 34); box("#2c78b4", 14, broken ? 29 : 13, 2, broken ? 16 : 32); box("#7cd4ff", 14, broken ? 29 : 13, 1, broken ? 16 : 32); }
   if (look === "temple-field" && !broken) { box("#a83c34", 9, 20, 12, 5); box("#dc6c4c", 9, 20, 12, 1); box("#fce8a0", 9, 25, 12, 1); }
   return c;
 });
@@ -174,7 +212,7 @@ export const idol = (look) => once(`idol${look}`, () => {
   if (look === "temple-field") { x.fillStyle = "#74542c"; x.fillRect(8, 1, 18, 5); x.fillStyle = "#fce060"; for (let i = 0; i < 16; i += 1) x.fillRect(9 + i, i % 5 === 2 ? 0 : 3, 1, i % 5 === 2 ? 5 : 2); }
   return c;
 });
-const EYES = { "temple-forest": ["#e8ffa0", "#9cf07c"], "temple-desert": ["#fff4b0", "#ffb040"], "temple-seaside": ["#e4ffff", "#6ce8f0"], "temple-field": ["#fff8c8", "#ffd04c"] };
+const EYES = { "temple-wardens": ["#ffd0c0", "#f0402c"], "temple-forest": ["#e8ffa0", "#9cf07c"], "temple-desert": ["#fff4b0", "#ffb040"], "temple-seaside": ["#e4ffff", "#6ce8f0"], "temple-field": ["#fff8c8", "#ffd04c"] };
 export function sat(ctx, x, y, look, near, tick) {
   ctx.fillStyle = "rgba(12,16,32,.35)"; ctx.fillRect(x - 15, y - 2, 31, 4);
   ctx.drawImage(idol(look), x - 17, y - 44);
