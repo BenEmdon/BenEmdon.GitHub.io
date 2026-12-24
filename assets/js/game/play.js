@@ -267,6 +267,7 @@ export class Game {
     this.rings = [];
     this.prints = [];
     if ((this.place.t[h.y] || [])[h.x] !== "A") h.up = false;
+    this.handTorch();
     this.ui.hushAll();
     // Nobody's looking straight at the door when you come through it.
     for (const f of this.place.foes) {
@@ -604,9 +605,15 @@ export class Game {
     return (on("slippers") ? 1 : 0) - (on("moth-cape") || on("mothcape") ? 1 : 0) - (r.deck.some((c) => c.id === "loud") ? 1 : 0) + (this.place.weather === "fog" ? 2 : 0) + (dark && r.torch ? (r.torchUp ? -1 : 1) : 0);
   }
 
+  // Dark enough to want a torch. Out in the light it puts itself away.
+  dim(p = this.place) { return !!(p.under || p.glim || p.look === "cellars" || ["night", "deep"].includes(p.hour) || p.things.some((o) => o.name === "torch-stand" && !o.lit)); }
+
+  handTorch() { const r = this.run; if (r && r.torch) r.torchUp = this.dim() && !r.torchAway; }
+
   flipTorch() {
-    if (!this.run || !this.run.torch || this.mode !== "walk" || this.busy || this.ui.open) return;
+    if (!this.run || !this.run.torch || this.mode !== "walk" || !this.dim()) return;
     this.run.torchUp = !this.run.torchUp;
+    this.run.torchAway = !this.run.torchUp; // your choice, and it holds in the next dark place too
     this.noise(this.run.torchUp ? "wick" : "snuff");
     this.ui.refresh();
   }
@@ -1805,7 +1812,7 @@ export class Game {
     o.off = true;
     const h = this.hero;
     this.run.torch = true;
-    this.run.torchUp = true;
+    this.run.torchUp = true; this.run.torchAway = false;
     this.band("scene", null);
     h.dir = "d";
     h.act = "cheer";
@@ -1852,7 +1859,7 @@ export class Game {
     this.save();
   }
 
-  opens() { this.place.opened = true; if (this.place.gated) this.place.exits.forEach((e) => { e.shut = false; }); this.frames(20).then(() => { this.noise("gateup"); this.noise("solved"); this.shake = 14; this.ui.toast("Something heavy slides open."); this.save(); }); }
+  opens() { this.place.opened = true; this.handTorch(); this.ui.refresh(); if (this.place.gated) this.place.exits.forEach((e) => { e.shut = false; }); this.frames(20).then(() => { this.noise("gateup"); this.noise("solved"); this.shake = 14; this.ui.toast("Something heavy slides open."); this.save(); }); }
 
   turn(o) {
     o.turn = o.turn === "/" ? "\\" : "/";

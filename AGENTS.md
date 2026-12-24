@@ -51,7 +51,7 @@ All in `assets/js/game/`, started by `assets/js/dawnspire.js`.
 | The road and its rooms | `road.js`, `rooms.js`, `rooms2.js`, `rooms3.js`, `great.js`, `camps.js`, `wells.js`, `castle.js`, `shape.js`, `footing.js`, `later.js` |
 | People, events, story | `events.js`, `effects.js`, `people.js`, `story.js`, `scenes.js`, `cuts.js` |
 | Fights and cards | `fight.js`, `fights.js`, `cards.js`, `foes.js`, `loot.js`, `levels.js`, `roof.js`, `figures.js`, `view.js`, `fx.js` |
-| Drawing | `look.js`, `mapview.js`, `ground.js`, `places.js`, `backs.js`, `indoors.js`, `stand.js`, `painter.js` |
+| Drawing | `look.js`, `mapview.js`, `ground.js`, `places.js`, `backs.js`, `indoors.js`, `sanctum.js`, `hedge.js`, `stand.js`, `stages.js` (fight places drawn by the map), `comic.js`, `bust.js`, `slack.js` (painting ahead), `painter.js` |
 | Sound | `tunes.js`, `score.js`, `sound.js`, `band-worker.js`, `sfx.js` |
 
 Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and part of the first are written in dots in `tools/` and turned into CSS by `tools/dawnspire-kit/dots.py`, so change them there. Pictures are made by the Python in `tools/dawnspire-art` (numpy and Pillow): `packwee.py` fights, `mapfoes.py` the same bodies for the map, `camp.py`, `hall.py`, `ponds.py`, `builds.py`. They write into `assets/img/game` by a full path near the top. `game.html` and the files only it uses are the first version of the game, kept for reference.
@@ -63,14 +63,18 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 - `experiment/game-world`, `-fights` and `-music` were worked on side by side. All their finished work is in `experiment/game`. Nothing half-built is waiting on them.
 - `checkpoint/lamplight-keep-1` is the first version.
 
-## Where it stands, December 23, 2026 (v0.4.0)
-**Round A of the second playthrough is in:** nobody is drawn under steps, everything you wear is drawn for every pose of a fight, the hour and the weather come into a fight, close-ups of everybody you talk to, the Landlord by the sea, one difficulty plus a small Story mode, a drawn GAME OVER, a log of the run with a Copy log button, chests with only cards, no pebbles, a plain torch cave, skeletons that are only bones.
+## Where it stands, December 24, 2026 (v0.5.0)
+**The new road is in:** it starts in a grey brick castle with a worried king and queen, then a hedge garden, then chapters. Each area ends in its own temple with the boss, then a camp. Lord Umber has his castle on the way. After the tower there's a dark walk home and one last fight.
 
-**Checked for it:** 960 rooms, 4 whole roads walked and 28 events by script, about 300 spots looked at for anybody hidden by what's built, two whole runs in a browser at phone and desktop size with no errors.
+**The new fights are in:** ten starting bags, 40 more cards, creatures with several moves each, curses as cards in the deck, weather with one rule each, and effects in dots.
+
+**Still stand-ins:** the last fight uses the Undertow in place of the demon princess, and the boss of the tower is the Captain in place of the dark wizard and his robot. Dawnspire's rooms wait for the Wardens. Only the forest fight has a backdrop in the map's style. One story picture is drawn as a comic, and it'll change to full screens.
+
+**Checked for it:** 520 rooms, 6 whole roads walked and 29 events by script, four runs in a browser at phone and desktop size with no errors, one of them all the way home. Those runs were played by a script with more health than you get.
 
 **What's left:** [TASKS.md](TASKS.md) has every open task, who has it and what's done. Keep it up to date with each upload.
 
 **Known gaps**
 - Never checked on a real iPhone.
 - Nobody building it could hear the music. It was checked as numbers and pictures of sound only.
-- Speed on a phone slowed four times, v0.4.0: 16 ms for a typical frame, 27 for 95 in 100, one pause of 138 in one of two tries. A little over the goal.
+- Speed on a phone slowed four times, v0.5.0: 16 to 18 ms for a typical frame, 28 for 95 in 100, one pause of 100 to 270 as a run starts. A little over the goal.
