@@ -86,10 +86,10 @@ export const FOES = {
   nightwatch: { name: "Night Watch", family: "shield", type: "pierce", weak: ["crush", "dark"], tough: ["pierce"], hp: 34, turns: [hit(7, { ward: 4 }), hit(14, { open: true }), hit(6, { less: 1, name: "asks for your papers" })], home: ["dawnspire"], staff: true },
   lampmoths: { name: "Lamp Moths", family: "flyer", type: "fire", weak: ["dark", "ice"], tough: ["fire"], hp: 28, turns: [up({ burn: 4, name: "go up" }), hit(3, { times: 4 }), up({ chill: 2, name: "put the lights out" }), hit(12, { name: "come down all at once" })], home: ["dawnspire"] },
   // the Wardens. Wound up: two small things, then something very big, and you can count it down.
-  lamplighter: { name: "The Lamplighter", family: "warden", type: "fire", weak: ["ice", "lightning"], tough: ["fire"], hp: 40, turns: [hit(6, { burn: 1 }), { burn: 3, name: "trims the wick" }, hit(15, { all: true, burn: 4, big: true, name: "lights every lamp" })], home: ["dawnspire"], drawn: false },
-  bellringer: { name: "The Bell Ringer", family: "warden", type: "lightning", weak: ["crush", "lightning"], tough: ["pierce"], hp: 38, turns: [hit(6), hit(4, { times: 2 }), hit(22, { over: true, less: 1, big: true, name: "midnight" })], home: ["dawnspire"], drawn: false },
-  sweeper: { name: "The Sweeper", family: "warden", type: "crush", weak: ["lightning", "growth"], tough: ["dark"], hp: 34, turns: [hit(3, { times: 2 }), { less: 1, block: 5, name: "tidies up" }, hit(7, { times: 3, big: true, name: "sweeps you out" })], home: ["dawnspire"], drawn: false },
-  doorkeeper: { name: "The Doorkeeper", family: "warden", type: "crush", weak: ["fire", "crush"], tough: ["pierce"], hp: 48, turns: [{ block: 10, ward: 4, name: "shuts" }, hit(6, { block: 6 }), hit(26, { big: true, name: "falls on you" })], home: ["dawnspire"], drawn: false },
+  lamplighter: { name: "The Lamplighter", family: "warden", type: "fire", weak: ["ice", "lightning"], tough: ["fire"], hp: 40, turns: [hit(6, { burn: 1 }), { burn: 3, name: "trims the wick" }, hit(15, { all: true, burn: 4, big: true, name: "lights every lamp" })], home: ["dawnspire"] },
+  bellringer: { name: "The Bell Ringer", family: "warden", type: "lightning", weak: ["crush", "lightning"], tough: ["pierce"], hp: 38, turns: [hit(6), hit(4, { times: 2 }), hit(22, { over: true, less: 1, big: true, name: "midnight" })], home: ["dawnspire"] },
+  sweeper: { name: "The Sweeper", family: "warden", type: "crush", weak: ["lightning", "growth"], tough: ["dark"], hp: 34, turns: [hit(3, { times: 2 }), { less: 1, block: 5, name: "tidies up" }, hit(7, { times: 3, big: true, name: "sweeps you out" })], home: ["dawnspire"] },
+  doorkeeper: { name: "The Doorkeeper", family: "warden", type: "crush", weak: ["fire", "crush"], tough: ["pierce"], hp: 48, turns: [{ block: 10, ward: 4, name: "shuts" }, hit(6, { block: 6 }), hit(26, { big: true, name: "falls on you" })], home: ["dawnspire"] },
 
   /* the big ones. HP is given whole; hits still scale. One idea each. */
   // Rent. He takes a card every other turn, and gives them back when it hurts.
@@ -106,8 +106,8 @@ export const FOES = {
   },
   // Ripples. Every card you play comes back at you.
   pondman: {
-    name: "The Pond Man", type: "ice", weak: ["growth", "fire"], tough: ["crush"], boss: true, hp: 122, ripples: true,
-    turns: [hit(3, { ripples: true, all: true, name: "sends the ripples back" }), hit(9, { chill: 1, name: "shakes off the rain" }), hit(3, { ripples: true, all: true, name: "sends the ripples back" }), { block: 12, heal: 4, name: "has a think" }],
+    name: "The Pond Man", type: "ice", weak: ["growth", "fire"], tough: ["crush"], boss: true, hp: 104, ripples: true,
+    turns: [hit(3, { ripples: true, all: true, name: "sends the ripples back" }), hit(8, { chill: 1, name: "shakes off the rain" }), hit(3, { ripples: true, all: true, name: "sends the ripples back" }), { block: 10, heal: 3, name: "has a think" }],
     rage: [hit(3, { ripples: true, all: true, name: "sends the ripples back" }), { charge: 26, name: "starts to sit down" }, hit(27, { all: true, ult: true, name: "Sits Down" }), hit(10, { chill: 2, name: "shakes off the rain" })],
   },
   // One question a turn. Right, and she's open. Wrong, and it hurts.
@@ -137,7 +137,7 @@ export const FOES = {
   },
   // The tide.
   undertow: {
-    name: "The Undertow", type: "ice", weak: ["lightning", "growth"], tough: ["ice", "fire"], boss: true, hp: 110, tide: true,
+    name: "The Undertow", type: "ice", weak: ["lightning", "growth"], tough: ["ice", "fire"], boss: true, hp: 102, tide: true,
     turns: [hit(10, { all: true }), { chill: 2, block: 8, name: "goes quiet" }, hit(14), hit(5, { times: 3 })],
     rage: [hit(10, { hex: "heavyheart" }), hit(5, { times: 3 }), { chill: 2, heal: 6, name: "goes quiet" }, hit(12)],
     flood: hit(8, { times: 2, all: true, ult: true, name: "High Tide" }),
@@ -159,23 +159,23 @@ export const FOES = {
   },
   // Clockwork. The whole round's on show. Hurt it on the turn a part's due and that part's gone.
   firstwarden: {
-    name: "The First Warden", type: "lightning", weak: ["lightning", "crush"], tough: ["pierce", "dark"], boss: true, hp: 84, clockwork: true, then: "gloam", drawn: false,
+    name: "The First Warden", type: "lightning", weak: ["lightning", "crush"], tough: ["pierce", "dark"], boss: true, hp: 76, clockwork: true, then: "gloam",
     turns: [hit(14, { part: "arm", name: "the long arm" }), hit(6, { times: 3, part: "bell", name: "the bell" }), { burn: 5, block: 10, part: "lamp", name: "the lamp" }, hit(20, { part: "press", name: "the press" })],
   },
   // Toads. Your cards, mostly. A dark wizard, and not a tall one.
   gloam: {
-    name: "Gloam", type: "dark", weak: ["pierce", "ice"], tough: ["dark", "lightning"], boss: true, hp: 92, toads: true, drawn: false,
+    name: "Gloam", type: "dark", weak: ["pierce", "ice"], tough: ["dark", "lightning"], boss: true, hp: 72, toads: true,
     turns: [hit(5, { times: 2, name: "tips his hat" }), { shock: 3, block: 8, name: "rolls up a sleeve" }, hit(15, { name: "says a word" }), hit(7, { drain: true, name: "borrows a bit of you" })],
     rage: [hit(6, { times: 3 }), { charge: 26, name: "starts a long sentence" }, hit(24, { all: true, ult: true, name: "And That Was You" }), { less: 1, power: 1, name: "hides your place" }, hit(14)],
   },
   // Three stages, each beaten by itself: the arms folded, the arms loose, and Becalyn pulling back.
   becalyn: {
-    name: "The Demon Princess", type: "dark", weak: ["fire", "growth"], tough: ["dark"], boss: true, hp: 60, princess: true, drawn: false,
+    name: "The Demon Princess", type: "dark", weak: ["fire", "growth"], tough: ["dark"], boss: true, hp: 54, princess: true,
     turns: [hit(8)],
     stages: [
-      { hp: 60, turns: [{ block: 14, name: "folds its arms" }, hit(10, { all: true, name: "reaches" }), hit(5, { times: 2, block: 8, name: "keeps you off" }), hit(13, { all: true, name: "reaches further" })] },
-      { hp: 70, turns: [hit(9, { power: 2, name: "finds another arm" }), { call: "shade", power: 1, name: "drips" }, hit(5, { times: 3, name: "hand over hand" }), hit(18, { over: true, ult: true, name: "All of Its Arms" })] },
-      { hp: 66, turns: [hit(12, { name: "looks at you" }), hit(5, { times: 3, name: "hand over hand" }), hit(9, { drain: true, name: "holds on to her" }), hit(17, { all: true, ult: true, name: "The Light Was Calling" })] },
+      { hp: 54, turns: [{ block: 14, name: "folds its arms" }, hit(10, { all: true, name: "reaches" }), hit(5, { times: 2, block: 8, name: "keeps you off" }), hit(13, { all: true, name: "reaches further" })] },
+      { hp: 60, turns: [hit(9, { power: 2, name: "finds another arm" }), { call: "shade", power: 1, name: "drips" }, hit(5, { times: 3, name: "hand over hand" }), hit(18, { over: true, ult: true, name: "All of Its Arms" })] },
+      { hp: 56, turns: [hit(12, { name: "looks at you" }), hit(5, { times: 3, name: "hand over hand" }), hit(9, { drain: true, name: "holds on to her" }), hit(17, { all: true, ult: true, name: "The Light Was Calling" })] },
     ],
   },
   shade: { name: "Leftover", family: "wolf", type: "dark", weak: ["fire", "lightning"], tough: ["dark"], hp: 12, turns: [hit(4), hit(2, { times: 2 })], home: [] },
@@ -212,7 +212,7 @@ export const lastOne = () => (isDrawn("becalyn") ? "becalyn" : "undertow");
 // come in any order. 1 to 3 are the road, 4 the castle, 5 Dawnspire, 6 the way home.
 export const POWER = {
   hp: [1, 0.86, 1.06, 1.44, 1.95, 2.35, 2.35],
-  hit: [1, 1.05, 1.28, 1.5, 1.8, 2.1, 2.2],
+  hit: [1, 1.05, 1.28, 1.48, 1.75, 1.95, 2.1],
   boss: [1, 0.9, 1.15, 1.6, 2.1, 2.1, 2.2],
 };
 

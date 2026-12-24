@@ -116,7 +116,31 @@ def garden():
     for i,x in enumerate((186,300,352,498,580,80,30)): s.put('prop/topiary' if i%3 else 'prop/topiary-knight',x,L+9)
     s.tufts(120,L+8,L+16,HG[1:],7,4)
     return s.save('hedges')
+def lasthill():
+    """the bare hill, on the way home: the tower's lit behind you, and something big enough to stand in front of the moon"""
+    s=View('barley'); S=R('070a24 101440 1e1e5c 3a2c78 6c3c84 a8506c dc7850'); s.skyed(L,S)
+    for i in range(300):
+        x,y=int(grain(i,1,5)*W),int(grain(i,2,5)**1.4*120); s.a[y,x]=(255,255,255) if i%4==0 else (150,160,232)
+        if i%23==0 and 0<x<W-1 and y: 
+            for a,b in((1,0),(-1,0),(0,1),(0,-1)): s.a[y+b,x+a]=(110,120,210)
+    mx,my=374,L-76; d=np.hypot(xx-mx,yy-my)
+    for r,c,al in((150,'c8607c',.55),(116,'e88a68',.6),(84,'fcc48c',.6)): s.light(np.clip(1-(d-46)/(r-46),0,1)*(d>46)*al,c,.5)
+    m=d<48; s.tone(m,.96-((xx-mx)*.4+(yy-my)*.7)/48*.24+(swell(xx,yy,15,4)-.5)*.16,R('f0a878 fcd098 fff0c8 fffbe8'),.8)
+    for a,b,c in((-16,-10,10),(14,6,12),(-6,20,7),(20,-20,6),(-28,8,5),(4,-30,5)): k=np.hypot(xx-mx-a,yy-my-b)<c; s.tone(k,.45-((xx-mx-a)*.4+(yy-my-b)*.7)/c*-.2,R('e09870 f0b888 fcd8a8'),.8)
+    for cy,cx,w_ in((L-110,300,90),(L-92,410,120),(L-60,250,130),(L-46,440,110)): # thin cloud across it
+        v=1-np.abs(yy-cy-np.sin(xx/26)*2)/(4-np.clip(np.abs(xx-cx)/w_,0,1)*4+.01); s.light(np.where(np.abs(xx-cx)<w_,np.clip(v,0,1)*1.3,0),'4c2c68',.8)
+    f1=lambda x:L-30-np.sin(x/58+1)*11-np.sin(x/19)*3; s.ridge(f1,R('241c4c 34285c 4c3468'),'8c5080',k=.9)
+    # Dawnspire, lit, a long way back now
+    tx,ty=246,L-44; rays=np.arctan2(yy-(ty-24),xx-tx); q=np.hypot(xx-tx,yy-ty+24); s.light(np.where((yy<L-26)&(np.cos(rays*9+.6)>.55),np.clip(1-q/120,0,1)*.65,0),'fce8a0',.5); s.light(np.clip(1-q/40,0,1)*.9*(yy<L-24),'fcd49c',.6)
+    s.flat((np.abs(xx+.5-tx)<3.4)&(yy>ty-20)&(yy<ty+16),'141030'); s.flat((np.abs(xx+.5-tx)<4.6)&(yy>=ty-27)&(yy<=ty-20),'141030'); s.flat((np.abs(xx+.5-tx)<3)&(yy>=ty-26)&(yy<ty-21),'fffbe0'); s.flat((np.abs(xx+.5-tx)<(yy-ty+38)*.5)&(yy>ty-38)&(yy<ty-26),'1c2470'); 
+    f2=lambda x:L-10-np.sin(x/46+2.4)*9-np.sin(x/15)*1.5; s.ridge(f2,R('120e30 1c1640 2a2052'),'5c3c78',k=.9)
+    for x,h in((206,26),(212,19),(438,30),(446,22),(452,16),(140,24),(560,28)): s.flat((np.abs(xx+.5-x)<(yy-(f2(x)-h))*.26)&(yy>f2(x)-h)&(yy<f2(x)+4),'120e30')
+    G=View('barley').a.astype(float); k=yy>=L+1; N_=np.clip(G*np.array([.34,.33,.62]),0,255); s.a[k]=N_[k].astype(np.uint8)
+    s.light(np.where(k,np.clip(1.1-np.hypot((xx-mx)/110,(yy-L-10)/46),0,1)*.8,0),'fc9c78',.22)
+    s.tufts(260,L+1,L+7,R('0c0a26 1c1640 3a2c60 8c5080'),7,6); s.tufts(90,L+16,H-4,R('141238 2a2458 4c3c78'),9,4)
+    s.put('prop/tree-dead',476,L+6,to='140f30',k=.72); s.put('prop/headstone',300,L+8,to='1c1640',k=.6) if 0 else None
+    return s.save('hill')
 if __name__=='__main__':
-    J=dict(arches=forest,barley=field,dunes=desert,shore=shore,hedges=garden); N=sys.argv[1].split(',') if len(sys.argv)>1 and sys.argv[1] else list(J)
+    J=dict(arches=forest,barley=field,dunes=desert,shore=shore,hedges=garden,hill=lasthill); N=sys.argv[1].split(',') if len(sys.argv)>1 and sys.argv[1] else list(J)
     for n in N: J[n]()
     sheet(N,phone=len(sys.argv)>2)

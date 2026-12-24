@@ -5,7 +5,7 @@ CL=pal('0a0e1a','1e2a40','34465f','4e6480','7388a4','a8bccf'); CD=pal('080b14','
 LF=pal('0c1c1c','1c3c34','2c5c48','44805c','78a878'); DK=pal('04050a','080a12','0e1220')
 C3=(-.05,.32,.68,.93); PH=[0.]
 def blue(k=0): # what runs in them: it swells and sinks, and it starts from the middle
-    v=.5+.5*math.cos(math.tau*(PH[0]-k)) if PH[0] is not None else -.12; A=[hx(q) for q in('0a1838','123c84','1c64c0','3494ec')]; B=[hx(q) for q in('123c84','2c88ec','74ccff','e8fcff')]; return [tuple(int(a+(b-a)*v) for a,b in zip(p,q)) for p,q in zip(A,B)]
+    v=round((.5+.5*math.cos(math.tau*(PH[0]-k)))*5)/5 if PH[0] is not None else -.12; A=[hx(q) for q in('0a1838','123c84','1c64c0','3494ec')]; B=[hx(q) for q in('123c84','2c88ec','74ccff','e8fcff')]; return [tuple(int(a+(b-a)*v) for a,b in zip(p,q)) for p,q in zip(A,B)]
 WEE=False # at the size of the map: the same pot, with the small things left off
 def lamp(c,x,y,r,on=1,side=None): # an eye: a slit under a heavy brow, and the red in it
     c.n=getattr(c,'n',0)+1; sd=side if side is not None else (-1 if c.n%2 else 1)

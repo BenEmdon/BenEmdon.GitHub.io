@@ -75,6 +75,7 @@ export async function want(who, foes = [], area = "") {
   const names = foes.map(artName);
   const ready = Promise.all([Look.want(names), area && Look.wantBack ? Look.wantBack(area) : 0]);
   try { await Promise.race([ready, new Promise((r) => { setTimeout(r, 2000); })]); } catch { /* the stand-ins will do */ }
+  if (Look.flashes) Look.flashes(names);
 }
 
 // How long each act runs, in ms, and what the old drawings make of it.

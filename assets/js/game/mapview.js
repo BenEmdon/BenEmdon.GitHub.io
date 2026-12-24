@@ -74,7 +74,7 @@ const PX = typeof screen !== "undefined" && Math.max(screen.width, window.innerW
 const PY = 9;
 export const PAD = { x: PX, y: PY };
 const DIR = { u: "up", d: "down", l: "left", r: "right" };
-const FOE = { ogre: "dune-ogre", crab: "teapot-crab", sandgolem: "sand-golem", cavewolf: "cave-wolf", woodwolf: "wood-wolf", crow: "storm-crow", boiler: "boiler-golem", longshadow: "long-shadow", nightwatch: "night-watch", lampmoths: "lamp-moths" };
+const FOE = { pondman: "pond-man", ogre: "dune-ogre", crab: "teapot-crab", sandgolem: "sand-golem", cavewolf: "cave-wolf", woodwolf: "wood-wolf", crow: "storm-crow", boiler: "boiler-golem", longshadow: "long-shadow", nightwatch: "night-watch", lampmoths: "lamp-moths" };
 // A beach with the sea down both sides, right to the way you came in.
 const spit = (p) => p.look === "seaside" && !p.under && p.t[p.h - 2][1] === "S" && p.t[p.h - 2][p.w - 2] === "S";
 export const mapName = (id) => `map/${FOE[id] || id}`;
@@ -801,6 +801,7 @@ export class MapView {
     if (up) spot(hx / T, hy / T - 0.5, 62 + ((tick >> 4) % 2)); else if (eerie) spot(hx / T, hy / T - 0.3, 58, "rgba(150,170,230,A)"); else if (p.under || p.glim) spot(hx / T, hy / T, p.glim ? 24 : 34, "rgba(120,150,220,A)");
     if (p.spooky) { if (!p.caps) keep(p, "caps", p.t.flatMap((r, y) => r.map((k, x) => (k === "b" && nameAt(p, x, y) === "glowcap" ? [x, y] : null)).filter(Boolean))); for (const [x, y] of p.caps) spot(x, y, 20 + (((tick >> 5) + x) % 2), "rgba(140,255,200,A)"); }
     if (eerie) for (const e of p.exits) spot(e.x + (e.w || 1) / 2 - 0.5, e.y, 40, "rgba(230,235,255,A)");
+    for (const f of p.foes) if (f.lead === "firstwarden" && !f.gone) spot(f.x, f.y - 1.6, 46 + ((tick >> 5) % 3), "rgba(120,200,255,A)"); // what runs in it lights the room
     if (p.look === "temple-wardens") { for (const [x, y] of San.beats(p, tick)) spot(x, y + 0.2, 22, "rgba(120,210,255,A)"); for (const f of p.foes) if (f.still) spot(f.home[0], f.home[1] - 0.2, 40 + ((tick >> 5) % 2), "rgba(110,190,255,A)"); for (const o of p.things) if (o.vault && !o.open) spot(o.x, o.y, 26, "rgba(255,214,150,A)"); }
     for (const o of p.things) {
       if (o.off) continue;

@@ -16,6 +16,7 @@ export const STAGES = {
   arches: { area: "forest", light: "leaves" }, shore: { area: "seaside", life: "bay", rim: 52 }, dunes: { area: "desert", rim: 8, sky: ["y1", "y2", "y3", "y4", "y5"], sun: [262, 104] }, barley: { area: "field", rim: 38 }, hedges: { area: "wick", rim: 36 },
   vault: { area: "cellars", inside: true }, blue: { area: "cave", inside: true, dim: true }, wall: { area: "cellars", inside: true, dim: true },
   great: { area: "halls", inside: true, window: true, light: "sides" }, spire: { area: "dawnspire", inside: true }, "temple-wardens": { area: "dawnspire", inside: true },
+  hill: { area: "field", inside: true, dim: true }, // the last fight, on the way home
   "temple-forest": { area: "forest", inside: true, window: true, fires: [[262, 175], [378, 175]] }, "temple-desert": { area: "desert", inside: true, fires: [[296, 175], [350, 175]] }, "temple-seaside": { area: "seaside", inside: true }, "temple-field": { area: "field", inside: true, fires: [[274, 178], [366, 178]] },
 };
 const WAY = { arches: "arches", shore: "shore", dunes: "dunes", barley: "barley", vault: "vault", cave: "blue", garden: "hedges", great: "great" };
@@ -97,6 +98,7 @@ const glitter = (D, t, n, x0, x1, y0, y1, c) => { for (let i = 0; i < n; i += 1)
 const wick = (D, t, x, y, i, [a, b] = ["#fcac3c", "#fffce0"]) => { const k = Math.floor(t * 7 + i * 1.7) % 4, s = [0, 1, 0, -1][k]; D.p(x - 1, y - 2, a, 3, 2); D.p(x, y - 2, b, 1, 2); D.p(x + (k === 1 ? s : 0), y - 4, a, 1, 2); };
 const MILL = [326, 123];
 const MOVES = {
+  hill(D, t) { for (let i = 0; i < 30; i += 1) { const a = Math.sin(t * 1.6 + i * 2.2), x = R(i, 3) * 640, y = R(i, 4) * 70; if (a > 0.75 && Math.hypot(x - 374, y - 114) > 100) D.p(x, y, "#ffffff"); } const k = Math.sin(t * 2.4); D.p(244, 121, k > 0 ? "#ffffff" : "#fce8a0", 4, 2); for (let i = 0; i < 26; i += 1) { const u = (t * 0.05 + R(i, 6)) % 1; D.p(200 + R(i, 7) * 260 + Math.sin(u * 14 + i) * 8, 214 - u * 150, i % 3 ? "#0a0618" : "#fc9c78", u < 0.4 ? 2 : 1); } },
   barley(D, t) { D.pic(sails()[11 - (Math.floor(t * 5) % 12)], MILL[0] - 32, MILL[1] - 32); },
   shore(D, t, day) { glitter(D, t, 60, 0, 640, 142, 184, day ? "#f4ffff" : "#a8bcf0"); },
   hedges(D, t) { for (const x of [246, 456]) { splash(D, t, x, 22, 196); for (let i = 0; i < 8; i += 1) { const u = (t * 0.9 + i / 8) % 1, q = i % 2 ? 1 : -1; D.p(x + q * u * 17, 158 - Math.sin(u * 2.6) * 7 + u * u * 34, "#e8fcff"); } } },

@@ -42,6 +42,7 @@ function apart(p, q, z, badges) {
   return Math.max((BAR / 2) * z + half(near) * 0.9, badges ? half(far) * 0.9 + 12 * z : 0, badges ? half(near) + 17 * z : 0, (half(far) + half(near)) * 0.86);
 }
 const OWN = new Set(["barrel", "mossback"]); // a shut lid or a shell is all the shield they need
+const HEAVY = { firstwarden: 0.3, becalyn: 0.12, doorkeeper: 0.6, gloam: 0.2, lamplighter: 0.4 }; // some don't come over to you. Their arms do, or what they throw
 const lanky = (o) => o.tall > 70 && o.tall < 99;
 function side(list, z, badges) {
   const flip = badges && list.length > 0 && list.length < 4 && lanky(list[list.length - 1]); // a tall one at the edge stands at the front, or his head's behind the buttons
@@ -55,7 +56,7 @@ const least = (foes, pals, z) => YOU + side(pals.map((o) => body("pal", o.id || 
 // Whether this many dots across is enough, before anybody would have to overlap.
 export const enough = (w, foes, pals, z) => least(foes, pals, z) <= w - 6;
 // And tall enough, so a giant keeps his head, with his sign and the marker over it. (Nobody shrinks for the very top of a tree.)
-export const roomy = (h, foes, z) => Math.max(...foes.map((f) => Math.min(160, body("foe", f.id).tall))) + (50 + 30) * z <= h;
+export const roomy = (h, foes, z, most = 160) => Math.max(...foes.map((f) => Math.min(most, body("foe", f.id).tall))) + (50 + 30) * z <= h;
 
 export function layout(w, h, foes, boss = false, under = 54, pals = [], z = 1) {
   const wide = w / z > 340;
@@ -111,6 +112,7 @@ const OVER = { dawn: "#fbe8ee", sunset: "#ffeedd", dusk: "#ffeedd", night: "#c6c
 // The beetle's ball: the more it's rolled over, the bigger. Hitting it knocks some back off.
 const grown = (f) => { f.first = f.first || f.max || f.hp || 1; const n = f.hp / f.first; const id = n < 1.35 ? "ball" : n < 2.1 ? "ball-2" : "ball-3"; if (f.wasBall !== id) { f.wasBall = id; f.tall = body("foe", id).tall; } return id; };
 // Half the skeletons found a sword. The others found a club.
+const wreck = (ctx, x, y, front) => one(ctx, { kind: "foe", id: "wreck", act: front ? "front" : "back" }, x, y);
 const drawnAs = (f) => (f.id === "skeleton" && Number(String(f.uid).slice(1)) % 2 ? "skeleton-club" : f.id === "ball" ? grown(f) : f.id);
 
 export class FightView {
@@ -248,7 +250,7 @@ export class FightView {
 
   foe(m, f, i, at, tick) {
     const { ctx } = this;
-    const [bx, wy] = at.foes[Math.min(i, at.foes.length - 1)];
+    const [ax, wy] = at.foes[Math.min(i, at.foes.length - 1)]; const bx = f.heap ? f.heap.x - 24 : ax; // he stands in front of what's left of it
     f.stood = f.stood === undefined ? wy : f.stood + (wy - f.stood) * 0.2;
     const by = Math.round(f.stood);
     if (f.shown === undefined) f.shown = bx;
@@ -256,10 +258,12 @@ export class FightView {
     const x0 = f.shown;
     f.x = Math.round(x0);
     f.y = by;
+    if (f.id === "becalyn" && f.dying && f.gone > 0.45) one(ctx, { kind: "foe", id: "becalyn", act: "grow", t: 60, alpha: Math.min(1, (f.gone - 0.45) * 3) }, f.x || at.foes[i][0], f.y || at.foes[i][1]); // and there she is
     if (f.gone >= 1) return;
     const a = f.anim;
     const ms = a ? a.age * 16.67 : 0;
     let act = a ? a.act : f.asleep ? "sleep" : f.up ? "up" : f.coat ? (f.coat === "lit" ? "open" : "dark") : f.guard && OWN.has(f.id) ? "wind" : "idle"; // shut tight, it's its own shield
+    if (f.id === "becalyn" && act === "idle") act = f.stage === 1 ? "fold" : f.front === "her" ? "shut" : f.stage === 3 ? "pull" : "idle"; // arms round herself, all of them loose, and somebody pulling back
     let push = 0;
     const deep = f.up && f.id === "eel"; // down in the sand, not up in the air
     let lift = deep ? 0 : f.up ? -16 - Math.sin(tick / 16 + i) * 3 : 0;
@@ -268,7 +272,7 @@ export class FightView {
       if (act === "wind") push = 5 * u;
       if (act === "attack") {
         const go = (1 - Math.max(0, (u - 0.4) / 0.6)) * (u < 0.12 ? u / 0.12 : 1);
-        push = Math.max(-70, (at.hero[0] + 14 - x0) * 0.72) * go; lift -= 5 * Math.sin(Math.min(1, u * 1.4) * Math.PI); // across the gap, at whoever's in front
+        push = Math.max(-70, (at.hero[0] + 14 - x0) * 0.72) * go * (HEAVY[f.id] ?? 1); lift -= 5 * Math.sin(Math.min(1, u * 1.4) * Math.PI); // across the gap, at whoever's in front
       }
       if (act === "hurt") push = 6 * (1 - u) + (u < 0.5 && (tick >> 1) % 2 ? 2 : 0);
       if (act === "ult") push = -10 * Math.sin(u * Math.PI);
@@ -278,7 +282,7 @@ export class FightView {
     const still = f.stun || f.solid;
     const sway = still || a ? 0 : Math.round(Math.sin(tick / 26 + i * 1.7) * 0.8);
     // With a card up: whoever it can hit has a thin edge, whoever it will hit has a thick one and hops, and the rest step back.
-    const will = !f.dying && !(f.climb < 1) && (m.pick === "all" ? !f.gentle : m.pick === "one" && m.target === f.uid);
+    const will = !f.dying && !(f.climb < 1) && !(f.id === "becalyn" && !(f.grow >= 1)) && (m.pick === "all" ? !f.gentle : m.pick === "one" && m.target === f.uid);
     const can = !f.dying && !(f.climb < 1) && m.pick === "one";
     if (will && !m.calm) lift -= Math.abs(Math.sin(tick / 10)) * 3;
     if (will || can) {
@@ -287,20 +291,39 @@ export class FightView {
       for (const [dx, dy] of will ? [[n, 0], [-n, 0], [0, n], [0, -n], [1, 1], [-1, 1], [1, -1], [-1, -1]] : [[n, 0], [-n, 0], [0, n], [0, -n]]) one(ctx, o, x0 + push + sway + dx, by + lift + dy);
     }
     const body$ = { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat } };
-    // Out of what's left of the thing he was in. Up he comes, a leg over, and the heap stays where it fell.
-    if (f.heap) this.heap(f.heap, by, tick, false);
+    // It starts out her size.
+    if (f.id === "becalyn" && !(f.grow >= 1)) {
+      const was = f.grow || 0; f.grow = m.calm || f.hp < f.max ? 1 : Math.min(1, was + 1 / 170);
+      if (f.grow < 1) {
+        const n = f.grow < 0.2 ? 0 : Math.min(11, Math.floor((f.grow - 0.2) / 0.8 * 12)); // a moment to see who it is
+        if (n > 2 && tick % 5 === 0) m.shake = Math.max(m.shake || 0, 2 + n * 0.7);
+        const tall = one(ctx, { ...body$, act: "grow", t: (n + 0.5) * (1000 / 7) }, x0, by); f.tall = f.tall || body("foe", f.id).tall || tall; f.top = by - f.tall; f.mid = by - f.tall / 2;
+        return;
+      }
+    }
+    // The biggest robot doesn't blow away in dots. It cracks, its head goes, and it falls open in a cloud of dust.
+    if (f.id === "firstwarden" && f.gone) {
+      const left = Math.max(0, 1 - (f.gone - 0.8) / 0.2); if (left < 1) { wreck(ctx, x0, by, false); wreck(ctx, x0, by, true); }
+      const page = left < 1 ? this.spare(0) : ctx; one(page, { ...body$, act: "fall", t: Math.min(1390, (f.gone / 0.8) * 1400) }, x0, by);
+      if (left < 1) { page.globalCompositeOperation = "destination-out"; fill(page, "ink", 16 - left * 16, 0, 0, this.w, this.h); page.globalCompositeOperation = "source-over"; ctx.drawImage(page.canvas, 0, 0); }
+      return;
+    }
+    // Out of what's left of it. The hat first, then a look round, then up and over the side.
     if (f.climb < 1) {
-      f.climb = Math.min(1, f.climb + (m.calm ? 1 : 1 / 76));
-      const u = f.climb; const high = f.tall || TALL(f.id);
-      const up = u < 0.2 ? 0 : u < 0.5 ? ((u - 0.2) / 0.3) * 0.55 : u < 0.64 ? 0.55 : 0.55 + ((u - 0.64) / 0.36) * 0.45; // he stops half way, to get his hat straight
-      const rim = by - Math.round(20 * (1 - Math.max(0, (u - 0.8) / 0.2)));
-      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, this.w, rim); ctx.clip();
-      one(ctx, { ...body$, act: "idle" }, x0 + Math.round(Math.sin(u * 22) * 1.5 * (1 - u)), by + Math.round((1 - up) * high));
-      ctx.restore();
-      this.heap(f.heap, by, tick, true);
+      f.climb = Math.min(1, f.climb + (m.calm ? 1 : 1 / 200));
+      const u = f.climb; const high = f.tall || TALL(f.id); const part = (a, b) => { const v = Math.max(0, Math.min(1, (u - a) / (b - a))); return v * v * (3 - 2 * v); };
+      const up = 0.24 * part(0.06, 0.14) + 0.3 * part(0.3, 0.4) + 0.2 * part(0.56, 0.64); const over = part(0.7, 0.86); const out = over > 0;
+      wreck(ctx, f.heap.x, by, false);
+      const x = f.heap.x + (x0 - f.heap.x) * over; const y = by + Math.round((out ? 0.26 * (1 - over) : 1 - up) * high - Math.sin(over * Math.PI) * 34);
+      if (out) wreck(ctx, f.heap.x, by, true);
+      ctx.save(); if (!out) { ctx.beginPath(); ctx.rect(0, 0, this.w, by - 13); ctx.clip(); }
+      const pose$ = u > 0.88 ? ["trick", ((u - 0.88) / 0.12) * 370] : ["climb", (out ? 2.5 : u > 0.44 && u < 0.7 ? 1.5 : 0.5) * (1000 / 6)];
+      one(ctx, { ...body$, act: pose$[0], t: pose$[1] }, x + (u > 0.16 && u < 0.26 ? Math.round(Math.sin(u * 160)) : 0), y);
+      ctx.restore(); if (!out) wreck(ctx, f.heap.x, by, true);
       f.tall = high; f.top = by - high; f.mid = by - high / 2;
       return;
     }
+    if (f.heap) { wreck(ctx, f.heap.x, by, false); wreck(ctx, f.heap.x, by, true); }
     if (f.gone) { this.crumble(f, body$, x0 + push + sway, by + lift, f.tall || TALL(f.id), f.dying ? f.type : null); return; }
     const glass = f.id === "mirror"; // the frame stays put, it's you that steps out
     const tall = one(ctx, body$, x0 + (glass && a && act === "attack" ? 0 : push + sway), by + lift);
@@ -438,23 +461,6 @@ export class FightView {
   }
 
   // Falling apart into dots. They go from the top, and what they were made of blows away.
-  // What's left of a big robot: stones, a bent pipe, and one blue light that hasn't noticed yet.
-  heap(q, y, tick, front) {
-    const { ctx } = this;
-    q.set ||= Array.from({ length: 30 }, (_, n) => { const a = grain(n, 3, 9) * 2 - 1; const far = Math.sign(a) * Math.abs(a) ** 0.8; return [Math.round(far * 46), grain(n, 7, 9), 4 + Math.round(grain(n, 11, 9) * 6 * (1.1 - Math.abs(far))), n]; }).sort((a, b) => b[1] - a[1]);
-    if (!front) soft(ctx, q.x, y, 56, "ink", 0.5, 0.12);
-    for (const [dx, h, r, n] of q.set) {
-      if (front !== h < 0.4) continue; // the near ones go over his boots
-      const top = (1 - Math.abs(dx) / 50) * 24 * h;
-      const [cx, cy] = [Math.round(q.x + dx), Math.round(y - top - r * 0.5 + (front ? 3 : 0))];
-      for (let j = -r; j <= r; j += 1) { const w = Math.round(Math.sqrt(Math.max(0, r * r - j * j)) * 1.25); if (w < 1) continue;
-        ctx.fillStyle = col("ink"); ctx.fillRect(cx - w - 1, cy + Math.round(j * 0.8), w * 2 + 2, 1);
-        for (let i = -w; i < w; i += 1) { const lit = (-i / w) * 0.45 - (j / r) * 0.75; ctx.fillStyle = ["#1c2536", "#2f3b52", "#4a5a76", "#6e82a2"][lit + (((cx + i) ^ (cy + j)) & 1) * 0.22 > 0.75 ? 3 : lit + (((cx + i) ^ (cy + j)) & 1) * 0.2 > 0.25 ? 2 : lit > -0.35 ? 1 : 0]; ctx.fillRect(cx + i, cy + Math.round(j * 0.8), 1, 1); }
-      }
-      if (n === 4 || n === 11) { const on = 0.5 + Math.sin(tick / 22 + n) * 0.5; ctx.fillStyle = on > 0.6 ? "#bfe9ff" : on > 0.25 ? "#4aa3e8" : "#24507e"; ctx.fillRect(cx - 2, cy - 1, 4, 3); if (on > 0.6) soft(ctx, cx, cy, 9, "ice4", 0.35); }
-    }
-  }
-
   crumble(f, o, x, y, tall, type) {
     const { ctx } = this;
     const page = this.spare(0);

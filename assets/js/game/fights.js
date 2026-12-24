@@ -669,7 +669,11 @@ class Screen {
     const box = host.getBoundingClientRect();
     const all = Math.floor((box.height || 844) / dot);
     const wideOne = Math.floor((box.width || 390) / dot) > 340;
-    const stage = Math.max(146, Math.min(wideOne ? 270 : 260, Math.round(all * 0.5)));
+    let stage = Math.max(146, Math.min(wideOne ? 270 : 260, Math.round(all * 0.5)));
+    // On a computer with a plain screen nobody can step back, so the picture grows downwards for the biggest ones.
+    this.huge = this.huge || GIANT(this.m.foes);
+    const low = this.huge && k <= 4 && wideOne;
+    if (low) stage = Math.max(stage, Math.min(255, all - 160));
     this.root.style.setProperty("--stage", `${stage * dot}px`);
     this.high = Math.max(100, Math.min(wideOne ? 112 : 126, all - stage - 60));
     this.root.style.setProperty("--high", `${this.high * dot}px`);
@@ -686,7 +690,7 @@ class Screen {
     const across = (n) => Math.max(120, Math.ceil(((r.width || 390) * real) / n));
     const pals = this.m.pals.filter((o) => !o.gone);
     let back = this.back || 0;
-    while (back < 2 && k - back > 2 && !(enough(across(k - back), this.m.foes, pals, k / (k - back)) && (back > 0 || roomy(((r.height || 440) * real) / k, this.m.foes, 1)))) back += 1; // one step for height, two for a crowd
+    while (back < 2 && k - back > 2 && !(enough(across(k - back), this.m.foes, pals, k / (k - back)) && (GIANT(this.m.foes) ? roomy(((r.height || 440) * real) / (k - back), this.m.foes, k / (k - back), 200) : back > 0 || roomy(((r.height || 440) * real) / k, this.m.foes, 1)))) back += 1; // one step for height, two for a crowd, or for the two biggest
     if (back !== this.back) { const was = this.back; this.back = back; if (was !== undefined) this.stepBack(k - was, k - back); }
     const z = k / (k - back);
     this.v = (k - back) / real; // one dot of the picture, in CSS pixels
@@ -694,7 +698,7 @@ class Screen {
     const w = across(k - back);
     const h = Math.max(100, Math.ceil(((r.height || 440) * real) / (k - back)));
     this.view.size(w, h);
-    this.m.under = Math.round(50 * z);
+    this.m.under = Math.round((low && this.back === 0 ? 46 : 50) * z);
     this.root.style.setProperty("--mine", `${(4 + (wideOne ? Math.round(Math.max(0, w / z - 420) / 2) : 0)) * dot}px`);
     this.view.canvas.style.width = `${w * this.v}px`;
     this.view.canvas.style.height = `${h * this.v}px`;
@@ -785,7 +789,7 @@ class Screen {
   // While your own cards are still landing you can already play the next one.
   // Nothing can be touched while it's their turn.
   get locked() { return !!this.f.over || !!host.querySelector(".lf-sheet") || (this.busy && !this.mine); }
-  get busy() { return this.queue.length > 0 || this.hold > 0 || !!this.f.over || !!host.querySelector(".lf-sheet"); }
+  get busy() { return this.m.foes.some((o) => o.id === "becalyn" && !o.full) || this.queue.length > 0 || this.hold > 0 || !!this.f.over || !!host.querySelector(".lf-sheet"); }
 
   key(e) {
     if (e.metaKey || e.ctrlKey || e.altKey || host.querySelector(".lf-sheet")) return;
@@ -928,7 +932,7 @@ class Screen {
     for (const k of ["shake", "hurt", "white"]) if (m[k] > 0) m[k] -= 1;
     const age = (o) => { if (o.anim && (o.anim.age += 1) * 16.67 >= o.anim.long) o.anim = o.anim.keep ? { ...o.anim, age: o.anim.age - 1 } : null; };
     age(m);
-    for (const o of [...m.foes, ...m.pals]) { age(o); if (o.dying) o.gone = Math.min(1, (o.gone || 0) + 0.035); }
+    for (const o of [...m.foes, ...m.pals]) { age(o); if (o.dying) o.gone = Math.min(1, (o.gone || 0) + (o.id === "firstwarden" ? 1 / 126 : 0.035)); }
     if (m.ult && (m.ult.age += 1) >= m.ult.for) m.ult = null;
     m.fx = m.fx.filter((e) => (e.age += 1) < e.for);
     m.floats = m.floats.filter((e) => (e.age += 1) < e.for);
@@ -936,6 +940,13 @@ class Screen {
     m.sparks = m.sparks.filter((p) => { p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= 0.97; return (p.life -= 1) > 0; });
     for (const w of this.later) { w.n -= 1; if (w.n === 0) w.fn(); }
     this.later = this.later.filter((w) => w.n > 0);
+    // The last one's still growing: nothing else happens till she's done.
+    const her = m.foes.find((o) => o.id === "becalyn");
+    if (her && !her.full) {
+      const g = her.grow || 0;
+      if (g >= 0.2 && !her.began) { her.began = true; tell("energy", 1); noise("rage"); }
+      if (g >= 1) { her.full = true; this.paint(); } else return;
+    }
     if (this.hold > 0) { this.hold -= 1; if (this.hold > 0) return; if (!this.queue.length) { this.settled(); return; } }
     while (this.queue.length) {
       const e = this.queue.shift();
@@ -1099,11 +1110,10 @@ class Screen {
       case "faster": { const o = foe(e.uid); noise("gather"); this.pop(o, "It speeds up", "is-bad"); return 16; }
       case "climbsout": {
         const o = foe(e.uid); const was = m.foes.find((q) => q.id === "firstwarden");
-        if (was) o.shown = was.x;
-        o.heap = { x: Math.round(o.shown ?? o.x ?? this.view.w * 0.7) }; o.climb = 0; tell("scene", null); noise("bigfall"); noise("crumble"); shake(26); flash(8);
-        this.spray(o.heap.x, o.mid ?? 90, 60, ["steel3", "steel2", "ice4", "bone4"], { speed: 2.6, up: 1.4 });
-        this.after(16, () => noise("boards")); this.after(38, () => noise("rustle")); this.after(50, () => { tell("scene", "wizard"); this.say(FOES[e.id].name, "He was in there the whole time."); });
-        return 96;
+        if (was) { o.shown = was.x; was.gone = 1; }
+        o.heap = { x: Math.round(o.shown ?? o.x ?? this.view.w * 0.7) }; o.climb = 0; tell("scene", null);
+        this.after(12, () => noise("boards")); this.after(62, () => noise("rustle")); this.after(114, () => noise("boards")); this.after(142, () => noise("jump")); this.after(170, () => { noise("land"); tell("scene", "wizard"); this.say(FOES[e.id].name, "He was in there the whole time."); });
+        return 240;
       }
       case "toad": noise("swallow"); this.pop(me, `${K.CARDS[e.id].name} is a toad now`, "is-bad"); return 14;
       case "untoad": noise("yes"); this.pop(me, `${K.CARDS[e.id].name} is itself again`, "is-good"); return 10;
@@ -1120,7 +1130,7 @@ class Screen {
       case "grow": { const o = pal(e.uid); o.more = (o.more || 0) + 1; if (o.id === "bear" && [3, 6].includes(o.more)) { this.pop(o, "Bigger!", "is-good"); this.crowd = -1; } noise("rustle"); this.spray(o.x, o.mid, 14, ["leaf4", "leaf3", "gold4"], { speed: 0.7, up: 1 }); float(o, `+${e.n}`, "leaf3", { small: true }); return 7; }
       case "clang": { const o = foe(e.uid); pan(o); noise("clang"); act(o, "trick"); shake(7); this.pause = still() ? 0 : 5; this.spray(o.x - 24, o.mid, 22, ["gold4", "bone4", "steel4"], { speed: 2.6 }); this.pop(o, "Its shield took that one", "is-weak"); return 18; }
       case "split": { const o = foe(e.uid); noise("split"); shake(8); this.spray(o.x, o.mid, 40, ["ice4", "ice3", "bone4"], { speed: 2.4, up: 1 }); act(o, "split", o.id); for (const x of m.foes) x.shown = o.x; this.pop(o, "Now there are two", ""); return 24; }
-      case "fall": { const o = foe(e.uid); o.dying = true; o.gone = 0.01; act(o, "fall", o.id, { keep: true }); pan(o); noise(o.boss ? "bigfall" : "fall"); voice(o.id, "f"); shake(o.boss ? 26 : 10); if (o.boss) { flash(16); for (let i = 0; i < 5; i += 1) this.after(i * 9 + 1, () => boom({ x: o.x + ((i * 37) % 60) - 30, mid: o.mid + ((i * 23) % 50) - 25 }, ["light", "fire", "light", "storm", "light"][i], { big: true })); } this.spray(o.x, o.mid, o.boss ? 110 : 46, ["purple4", "purple3", "bone4", "ember3"], { speed: o.boss ? 3 : 1.8, up: 0.6, g: -0.01, life: 46 }); return o.boss ? 64 : 24; }
+      case "fall": { const o = foe(e.uid); o.dying = true; o.gone = 0.01; act(o, "fall", o.id, { keep: true }); pan(o); noise(o.boss ? "bigfall" : "fall"); voice(o.id, "f"); shake(o.boss ? 26 : 10); if (o.boss) { flash(16); for (let i = 0; i < 5; i += 1) this.after(i * 9 + 1, () => boom({ x: o.x + ((i * 37) % 60) - 30, mid: o.mid + ((i * 23) % 50) - 25 }, ["light", "fire", "light", "storm", "light"][i], { big: true })); } this.spray(o.x, o.mid, o.boss ? 110 : 46, ["purple4", "purple3", "bone4", "ember3"], { speed: o.boss ? 3 : 1.8, up: 0.6, g: -0.01, life: 46 }); return o.id === "firstwarden" ? 156 : o.boss ? 64 : 24; }
       case "prick": { const o = foe(e.uid); act(o, "hurt"); o.tint = "leaf4"; float(o, `${e.n}`, "leaf3"); boom(o, "growth", { small: true }); noise("weak", 1); return 9; }
       case "burned": { const o = foe(e.uid); act(o, "hurt"); o.tint = "ember4"; float(o, `${e.n}`, "ember3"); boom(o, "fire", { small: e.n < 8 }); noise("ember"); return 17; }
       case "burn": case "chill": case "shock": { const o = foe(e.uid); boom(o, { burn: "fire", chill: "ice", shock: "lightning" }[e.type], { small: true }); noise({ burn: "ember", chill: "glass", shock: "zap" }[e.type]); return 8; }
@@ -1259,7 +1269,7 @@ class Screen {
         this.e.plates.append(p);
         this.plates.set(o.uid, p);
       }
-      const [x, y] = at.foes[Math.min(i, at.foes.length - 1)];
+      const [ax, y] = at.foes[Math.min(i, at.foes.length - 1)]; const x = o.heap ? o.heap.x - 24 : ax;
       const wide = (m.boss && FOES[o.id].boss ? 96 : 34) * this.k;
       const deep = o.up && o.id === "eel"; // only its back fin showing
       const tall = (deep ? 26 : o.tall || 40) * this.v;
@@ -1276,7 +1286,9 @@ class Screen {
       if (plan) {
         const half = Math.max(p.children[0].offsetWidth / 2, (16 + String(plan.icon === "sleep" ? "zzz" : plan.short).length * 6.5) / 2 * this.k);
         const mid = parseFloat(p.style.left);
-        const x = Math.min(this.view.w * this.v - half - 2 * this.k, mid);
+        // Somebody whose head's nearly out of the picture has it beside his head and not over his eyes.
+        const beside = BESIDE[o.id] && parseFloat(p.style.top) < 36 * this.k;
+        const x = beside ? Math.max(half + 2 * this.k, mid - BESIDE[o.id] * this.v - half) : Math.min(this.view.w * this.v - half - 2 * this.k, mid);
         // Never so high that the sign, or the marker on top of it, runs off the picture or in behind the buttons.
         const base = Math.max((x + half > this.view.w * this.v - 72 * this.k ? 46 : 33) * this.k, parseFloat(p.style.top) - (o.up && !deep ? 27 * this.v : 0));
         let y = base;
@@ -1392,9 +1404,9 @@ class Screen {
     if (!e.parentNode || e.nextSibling) this.e.plates.append(e);
     const o = m.foes.find((q) => q.uid === m.target && !q.gone && !q.dying);
     // Nobody's got a name or a sign till he's all the way out.
-    for (const q of m.foes) if (q.heap) { const b = this.plates.get(q.uid); if (b) b.style.visibility = q.climb < 1 ? "hidden" : ""; }
+    for (const q of m.foes) if (q.heap || q.id === "becalyn") { const b = this.plates.get(q.uid); if (b) b.style.visibility = q.climb < 1 || (q.id === "becalyn" && !(q.grow >= 1)) ? "hidden" : ""; }
     const p = o && this.plates.get(o.uid);
-    e.hidden = !p || !p.sign || o.climb < 1;
+    e.hidden = !p || !p.sign || o.climb < 1 || (o.id === "becalyn" && !(o.grow >= 1));
     if (e.hidden) return;
     e.style.left = `${p.sign[0]}px`;
     e.style.top = `${p.sign[1] - 20 * this.k}px`;
@@ -1491,6 +1503,8 @@ const bulk = (o) => (o.boss ? 1.3 : Math.max(0.65, Math.min(1.1, (o.tall || 90) 
 const WAYS = { cat: ["leap"], hedgehog: ["roll"], imp: ["throw", "fire"], flame: ["throw", "fire"], snowman: ["throw", "ice"], cloud: ["throw", "lightning"], squire: ["leap"], bear: ["slam"], gnome: ["throw", "crush"], gargoyle: ["slam"], firefly: ["throw", "lightning"], bat: ["swoop"] };
 
 // Every big one has its own tune, by its own name. The robot and whoever's in it share theirs.
+const BESIDE = { firstwarden: 38, umber: 36, becalyn: 20 }; // how far out from the middle, past the side of the head
+const GIANT = (foes) => foes.some((o) => ["firstwarden", "becalyn"].includes(o.id));
 const tuneOf = (id) => ({ firstwarden: "warden", gloam: "wizard" }[id] || id);
 const TOWNS = { desert: "Nearly turns up, and it isn't late", seaside: "Low Damp is here, in boats", forest: "Underbough drops in from above", field: "Last Orders! Everybody up the stairs" };
 
@@ -1510,9 +1524,9 @@ export async function start(a, b) {
   if (big) tell("scene", tuneOf(list[0])); else tell("heat", 1);
   tell("energy", 1);
   tell("danger", 0);
-  await want(run.who, [...new Set(list.flatMap((id) => [id, FOES[id].twin, FOES[id].then, ...(FOES[id].boss ? ["shade", "halberdier"] : []), ...(id === "hive" ? ["bee"] : id === "cellarmother" ? ["egg", "hatchling"] : id === "strawking" ? ["crow"] : [])]).filter(Boolean))], where);
+  await want(run.who, [...new Set(list.flatMap((id) => [id, FOES[id].twin, FOES[id].then, ...(FOES[id].boss ? ["shade", "halberdier"] : []), ...(id === "firstwarden" ? ["wreck"] : []), ...(id === "hive" ? ["bee"] : id === "cellarmother" ? ["egg", "hatchling"] : id === "strawking" ? ["crow"] : [])]).filter(Boolean))], where);
   // The Landlord's always down by the sea, whatever room you met him in.
-  const outside = sky && FOES[list[0]].place ? { ...sky, under: false, look: undefined } : sky;
+  const outside = last ? { hour: "night", weather: "", under: true, look: "hill" } : sky && FOES[list[0]].place ? { ...sky, under: false, look: undefined } : sky;
   await STAGE.want(where, outside);
   // Ours has its own words for these.
   const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk", seen: big ? "seen" : "lurk" }[how] || "seen", { hard, last, sky: outside });

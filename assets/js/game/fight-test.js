@@ -6,7 +6,7 @@
 import * as Fights from "./fights.js?v=k3";
 import { beginRun, party, FIGHTS, TORCH_AT, MODES, LAST, needs } from "./run.js?v=k3";
 import * as L from "./loot.js?v=k3";
-import { AREAS } from "./foes.js?v=k3";
+import { AREAS, FOES } from "./foes.js?v=k3";
 import { Sound } from "./sound.js?v=k3";
 import { Sfx } from "./sfx.js?v=k3";
 
@@ -36,6 +36,7 @@ async function main() {
   const run = beginRun({ seed, mode, bag, who: q.get("who") || "her" });
   window.run = run;
   const at = Number(q.get("at") || 1);
+  if (q.has("weak")) for (const id of q.get("fight").split(",")) for (const d of [FOES[id], ...(FOES[id].stages || [])]) d.hp = Number(q.get("weak")) || 1; // to see how they go down
   if (q.get("fight")) { run.step = at; run.torch = at > 1; await Fights.start({ run, foes: q.get("fight").split(","), how: q.get("how") || "seen", name: "one", area: q.get("area"), sky: q.get("hour") || q.get("weather") || q.get("look") ? { look: q.get("look") || undefined, under: q.has("under"), dark: q.has("dark"), hour: q.get("hour") || "day", weather: q.get("weather") || "", under: false } : null }); location.reload(); return; }
   if (q.get("roof")) { run.step = 5; run.torch = true; run.lamps = ["desert", "field"]; const r = await Fights.roof({ run }); await note(r.ending === "home" ? "He's home" : r.result === "won" ? "He's gone" : "He carries you down", "", "Again"); location.reload(); return; }
   if (at === 1) await Fights.offer(run, { name: "home", title: "Something for the road" });
