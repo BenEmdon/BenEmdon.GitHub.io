@@ -63,7 +63,7 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 - `experiment/game-world`, `-fights` and `-music` were worked on side by side. All their finished work is in `experiment/game`. Nothing half-built is waiting on them.
 - `checkpoint/lamplight-keep-1` is the first version.
 
-## Where it stands, December 24, 2026 (v0.6.3)
+## Where it stands, December 24, 2026 (v0.6.4)
 **The new road is in:** it starts in a grey brick castle with a worried king and queen, then a hedge garden, then chapters. Each area ends in its own temple with the boss, then a camp. Lord Umber has his castle on the way. After the tower there's a dark walk home and one last fight.
 
 **The new fights are in:** ten starting bags, 40 more cards, creatures with several moves each, curses as cards in the deck, weather with one rule each, and effects in dots.
@@ -79,6 +79,8 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 **Places, second round (v0.6.3):** `strings.js` hangs flags and paper lanterns between the wagons of a camp, and the lanterns light one after another once somebody's lit the fire. `worn()` in `sanctum.js` lays moss, drifted sand, straw, damp and cracks on temple floors, only on bare floor and never by the water. The sea's colour goes by how many tiles out it is (`seaAt()` and `offshore()` in `ground.js`, used by the ground and by the tide in `mapview.js`, so they always meet).
 
 **Places, first round of polish (v0.6.2):** puddles have a shape and some sky in them, barley grows in patches, great halls have an inlaid floor and long light from the windows, and castle and temple rooms have masonry round them (`beyond()` in `indoors.js`). The Wardens on the way home are the fight's own robots with their eyes turned blue (`guard.js`). On the map the robot called the Sweeper is `map/broom-robot`, because `map/sweeper` is a goblin with a broom in the camps. Something in `Look.scene`'s list is skipped only when both where it sorts and where it stands are off the screen. In a short computer window a fight with a giant steps back until the head fits (`tops()` in `fightview.js`), and `higher()` and `edges()` in `stages.js` carry the view on past its top and sides.
+
+**Story scenes (v0.6.4):** the opening (4) and lighting the tower (5) are drawn as moving pictures. The rescue, the change, the cure and coming home still get plain ones from `cuts.js`. A picture is 480x440 dots in layers. `tools/dawnspire-art/full` paints them: `o1` to `o4` for the opening, then `opening.py` cuts the sheets (`python3 opening.py 2` for only the second) and `js.py` puts the notes into `comic.js`. How each one moves is a line in `PLAY` there. A phone shows the middle 195 dots, so whatever matters stays between x 142 and 337. `dawnspire.html?moment=opening` goes straight to one. Words sit on a dark foot that grows with the lines (`foot()`).
 
 **Fight views:** Every fight has a view of its own behind it: `tools/dawnspire-art/vista` paints sixteen of them (`python3 all.py`), with the sky left clear so `stages.js` can put the hour and the weather in, and `MOVES` in `stages.js` draws what moves. No doorway, gap or path in the middle of any of them. The plain ground they stand on is `plain-*.png`, out of the map's own painter (`tools/dawnspire-play/stages.mjs`). Lighting the tower is told in five moving pictures that fill the screen (`comic.js`, painted by `tools/dawnspire-art/full`; see it at `dawnspire.html?moment=tower`). The other five story moments still have plain pictures.
 
