@@ -482,9 +482,19 @@ export class MapView {
       }
     } else for (let y = 2; y < p.h - 2; y += 1) for (let i = 1; i < p.w - 2; i += 1) {
       if (grain(i, y, 61) < 0.965 || !".:".includes(p.t[y][i]) || !".:".includes(p.t[y][i + 1])) continue;
-      const cx = (i + PX + 1) * T, cy = (y + PY) * T + 9, rx = 13 + grain(i, y, 3) * 10, ry = 4 + grain(y, i, 4) * 3;
-      pools.push([cx, cy, rx, ry]);
-      for (let b = -Math.ceil(ry) - 1; b <= ry + 1; b += 1) for (let a = -Math.ceil(rx) - 1; a <= rx + 1; a += 1) { const q = (a / rx) ** 2 + (b / ry) ** 2 + (grain((a >> 1) + 40, (b >> 1) + 40, i) - 0.5) * 0.3; if (q > 1.12) continue; if (q > 0.86 && bayer(Math.round(cx + a), Math.round(cy + b)) > 6) continue; x.fillStyle = b < -ry * 0.3 ? "#5c7c9c" : (0.5 - b / ry / 2) * 16 > bayer(Math.round(cx + a), Math.round(cy + b)) ? "#7c9cbc" : "#a8c4dc"; x.fillRect(Math.round(cx + a), Math.round(cy + b), 1, 1); }
+      const cx = (i + PX + 1) * T, cy = (y + PY) * T + 9, rx = 13 + grain(i, y, 3) * 9, ry = 4 + grain(y, i, 4) * 3;
+      pools.push([cx, cy, rx * 0.8, ry * 0.8]);
+      if (!now && pools.length % 3 === 0) await new Promise((r) => { setTimeout(r, 12); });
+      // A few that have run together, the way they do, with mud round them and the sky in the middle.
+      const lobes = [[0, 0, rx * 0.8, ry * 0.9], ...[0, 1, 2].map((n) => [(grain(i, n, 5) - 0.5) * rx * 1.9, (grain(n, y, 6) - 0.5) * ry * 2.1, rx * (0.34 + grain(i, y, 7 + n) * 0.3), ry * (0.42 + grain(y, i, 7 + n) * 0.34)])];
+      for (let b = -Math.ceil(ry * 2) - 2; b <= ry * 2 + 2; b += 1) for (let a = -Math.ceil(rx * 1.6) - 2; a <= rx * 1.6 + 2; a += 1) {
+        const v = lobes.reduce((m, [u, w, R, S]) => m + Math.exp(-(((a - u) / R) ** 2 + ((b - w) / S) ** 2) * 1.5), 0) + (swell(cx + a, (cy + b) * 2, 5, 8) - 0.5) * 0.16; if (v < 0.2) continue;
+        const X = Math.round(cx + a), Y = Math.round(cy + b), d = bayer(X, Y) / 16;
+        if (v < 0.3) { if ((v - 0.18) * 7 < d) continue; x.fillStyle = "rgba(44,40,64,.34)"; } else if (v < 0.35) x.fillStyle = b < 0 ? "#48607c" : "#c4dcec"; else {
+          const q = (swell(cx + a * 0.8, (cy + b) * 3.4, 15, 9) - 0.42) * 2.3 + b / ry * 0.32 + 0.34; x.fillStyle = q > 1.02 + d * 0.3 ? "#e4f0f8" : q > 0.62 + d * 0.3 ? "#b4d0e4" : q > 0.24 + d * 0.3 ? "#88a8c8" : "#6484a8";
+        }
+        x.fillRect(X, Y, 1, 1);
+      }
     }
     keep(p, "laying", null);
     if (p.seen) keep(p, "lain", { c, pools });

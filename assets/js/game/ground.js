@@ -147,7 +147,7 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
   const bloom = []; // loose pebbles used to go here, but nobody could tell what they were
   // ---- hiding grass: blades you stand behind, one row of blades a strip so people sort between them
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(hide, x, y) > 0.5 && !inS(x, y)) p.set(x, y, tone(x, y, 0.5, [look.hide[1], look.hide[0]], 0.8));
-  const blades = []; for (let gy = 0; gy < room.h; gy++) for (let gx = 0; gx < room.w; gx++) if (kind(gx, gy) === 'hide') for (let r = 0; r < 3; r++) for (let q = 0; q < 2; q++) { const v = hash(gx * 2 + q, gy * 3 + r, S), bx = gx * T + q * 8 + 4 + (r % 2) * 4 + Math.round((v - 0.5) * 3), by = gy * T + 8 + r * 5; if (at(hide, bx, by - 3) > 0.52 + v * 0.1) blades.push([bx, by, Math.floor(v * 3)]); }
+  const blades = []; for (let gy = 0; gy < room.h; gy++) for (let gx = 0; gx < room.w; gx++) if (kind(gx, gy) === 'hide') for (let r = 0; r < 3; r++) for (let q = 0; q < 2; q++) { const v = hash(gx * 2 + q, gy * 3 + r, S), bx = gx * T + q * 8 + 4 + (r % 2) * 4 + Math.round((v - 0.5) * 3), by = gy * T + 8 + r * 5; if (at(hide, bx, gy * T + 6 + r * 2) > 0.44 + v * 0.08) blades.push([bx, by, Math.floor(v * 3)]); }
   return { px: p, water: wmask, bloom, blades, look, S, W, H };
 }
 
