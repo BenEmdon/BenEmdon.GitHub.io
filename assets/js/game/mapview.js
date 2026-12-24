@@ -10,7 +10,7 @@
 import { spare, rehearse } from "./slack.js?v=k3";
 import { closeup } from "./bust.js?v=k3";
 import { Look } from "./look.js?v=k3";
-import { LOOKS } from "./ground.js?v=k3";
+import { LOOKS, seaAt, offshore } from "./ground.js?v=k3";
 import { Sheet, bayer, swell, stone, roof, slot } from "./places.js?v=k3";
 import * as In from "./indoors.js?v=k3";
 import { inHand } from "./loot.js?v=k3";
@@ -148,7 +148,7 @@ export class MapView {
     const grid = [];
     for (let y = -PY; y < p.h + PY; y += 1) { const row = []; for (let x = -PX; x < p.w + PX; x += 1) row.push(p.look === "inside" ? "floor" : k[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))].replace("house", "floor")); grid.push(p.look === "seaside" ? row.map((c) => (c === "path" ? "floor" : c)) : row); }
     // A beach with the sea on both sides goes on being one behind you.
-    if (spit(p)) for (let y = p.h - 1; y < p.h + PY; y += 1) grid[y + PY] = grid[p.h - 2 + PY].slice();
+    if (spit(p)) { grid[p.h - 1 + PY] = grid[p.h - 2 + PY].slice(); for (let y = p.h; y < p.h + PY; y += 1) grid[y + PY] = grid[p.h * 2 - 1 - y + PY].map((c) => (["water", "wet"].includes(c) ? c : "floor")); }
     // The way on, and the way you came, carry on out of the picture with clear ground either side.
     if (!p.under && !CASTLE[p.look] && !["inside", "cellars"].includes(p.look)) for (const [x, y, wide] of [...p.exits.map((e) => [e.x, e.y, e.w || 1]), ...(p.start && p.type !== "side" ? [[p.door ?? p.start[0], p.h - 1, p.door === undefined ? 1 : 2]] : [])]) {
       const [dx, dy] = y <= 1 ? [0, -1] : y >= p.h - 2 ? [0, 1] : x <= 1 ? [-1, 0] : x >= p.w - 2 ? [1, 0] : [0, 0];
@@ -658,7 +658,7 @@ export class MapView {
     if (p.tide.level <= 0 && p.tide.state !== "in") {
       const c = this.flood(p, LAPS[Math.round(1.5 + Math.sin(t / 900) * 1.5)]);
       ctx.drawImage(c, PX * T, PY * T);
-      if (spit(p)) for (let i = 0; i < PY; i += 1) ctx.drawImage(c, 0, c.height - T, c.width, T, PX * T, (PY + p.h + i) * T, c.width, T);
+      if (spit(p)) { ctx.save(); ctx.translate(PX * T, (PY + p.h * 2) * T); ctx.scale(1, -1); ctx.drawImage(c, 0, c.height - PY * T, c.width, PY * T, 0, p.h * T - PY * T, c.width, PY * T); ctx.restore(); } // the same shore again, the other way up
     }
     ctx.fillStyle = "rgba(255,255,246,.8)";
     for (const [k, d] of p.tide.far) if (d === 1 && grain(k % p.w, Math.floor(k / p.w), 41) < 0.6) {
@@ -676,6 +676,7 @@ export class MapView {
       // How far from the sea every dot is, smooth between the middles of the tiles.
       const n = Array.from({ length: p.h }, (_, y) => Array.from({ length: p.w }, (_2, x) => p.tide.far.get(y * p.w + x) ?? (p.t[y][x] === "~" ? 0 : 99)));
       if (spit(p)) n[p.h - 1] = n[p.h - 2].slice();
+      const deepness = offshore(p.w, p.h, (x, y) => n[y][x] === 0); n.forEach((r, y) => r.forEach((v, x) => { if (v === 0) r[x] = 1 - deepness[y][x]; })); // and how far out, below nothing
       const m = n.map((r, y) => r.map((v, x) => (v < 99 ? v : Math.min(p.tide.most + 2, 1 + Math.min(...[[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => (n[y + b] || [])[x + a] ?? 99))))));
       // Once round with a soft brush, so the waterline runs in curves and not from square to square.
       for (let q = 0; q < 2; q += 1) { const was = m.map((r) => r.slice()); m.forEach((r, y) => r.forEach((v, x) => { let [sum, by] = [0, 0]; for (let j = -1; j <= 1; j += 1) for (let i = -1; i <= 1; i += 1) { const o = (was[y + j] || [])[x + i]; if (o === undefined) continue; const w = (i ? 1 : 2) * (j ? 1 : 2); sum += o * w; by += w; } r[x] = sum / by; })); }
@@ -707,18 +708,19 @@ export class MapView {
     const { far, deep, low } = p.floods;
     const line = at / 3 + 0.5;
     const ink = (r, g, b) => (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
-    const [WET, WETTER, FOAM, SHALLOW, SEA] = [ink(216, 176, 124), ink(204, 160, 112), ink(244, 252, 250), ink(150, 214, 228), ink(36, 112, 180)];
+    const [WET, WETTER, FOAM, SHALLOW] = [ink(216, 176, 124), ink(204, 160, 112), ink(244, 252, 250), ink(150, 214, 228)], inks = new Map(), sea = (h) => { if (!inks.has(h)) inks.set(h, ink(...h)); return inks.get(h); }, beach = p.look === "seaside", open = spit(p);
     for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
       const k = y * W + x;
       const d = line - far[k];
-      if (d < -1.4 || p.t[y >> 4][x >> 4] === "#") continue;
+      if (d < -1.4 || (p.t[y >> 4][x >> 4] === "#" && !(open && y >> 4 === p.h - 1))) continue;
       const o = k * 4;
       if (d < 0) {
         // Any corner of the sea that pokes out past the curve is wet sand instead.
         if (low && low[o + 2] > low[o] - 24) out[k] = (x + y) % 2 ? WET : WETTER;
       } else if (d < 0.1 || (d > 0.24 && d < 0.3 && (x + (y >> 1)) % 11 < 7)) out[k] = FOAM;
       else if (d < 0.24 && (x + y) % 2) out[k] = SHALLOW;
-      else out[k] = deep[o] > deep[o + 2] - 30 ? SEA : ink(deep[o], deep[o + 1], deep[o + 2]);
+      else if (beach) { if (d < 1.3) out[k] = sea(seaAt(d < 0.5 ? d : 0.5 + (d - 0.5) * 1.7, x + PX * T, y + PY * T)); } // out there the ground's own sea shows, with what glints on it
+      else out[k] = deep[o] > deep[o + 2] - 30 ? ink(36, 112, 180) : ink(deep[o], deep[o + 1], deep[o + 2]);
     }
     x2.putImageData(img, 0, 0);
     p.floods.set(at, c);

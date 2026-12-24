@@ -42,6 +42,18 @@ const dith = (x, y) => (BAYER[((y & 3) << 2) | (x & 3)] - 7.5) / 16;
 // The small shapes that repeat: 1 is the dark one, 2 the light one.
 const MARKS = { lawn: [['...2...2...', '2...2..2..2', '.2.22.22.2.', '..2322322..', '.133323331.', '..1133311..', '...11111...'], ['..2..2..', '2..2.2.2', '.23222..', '.133331.', '..1111..'], ['....2..2....', '.2..2.2...2.', '..2.2222.2..', '2.23223222.2', '.1332332331.', '..11333311..', '...111111...']], sand: [['....2222...', '.222.......', '.....1111..', '.1111......'], ['...222..', '222.....', '...1111.', '111.....'], ['.....111', '..111...', '11......']], rock: [['.11..', '1..1.', '....1'], ['11', '.1'], ['.22', '2..']], flags: [['1.1', '.1.']], boards: [] };
 // room: { w, h, area, seed, grid: [[kind,...],...], things: [{name,x,y}] }
+// The sea by how far out it is, in tiles: pale over the sand, then deeper in bands that thin into each other. x and y from the room's own corner.
+const SEA = ['68c0dc', '3490cc', '2470b4', '1c5c9e'].map(hex);
+export function seaAt(d, x, y) {
+  const u = d + Math.sin(x / 19 + y / 27) * 0.26 + Math.sin(y / 11 - x / 31) * 0.2, v = u < 0.5 ? 0 : u < 1.3 ? (u - 0.5) / 0.8 : u < 2 ? 1 : u < 3.2 ? 1 + (u - 2) / 1.2 : u < 4 ? 2 : Math.min(2.6, 2 + (u - 4) / 2.4), n = Math.floor(v);
+  return SEA[Math.min(3, n + (v - n > dith(x, y) + 0.5 ? 1 : 0))];
+}
+// How many tiles out from the nearest bit of land each tile of sea is. sea(x, y): is it.
+export function offshore(w, h, sea) {
+  const D = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_2, x) => (sea(x, y) ? 9 : 0)));
+  for (let n = 1; n < 7; n++) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (D[y][x] === 9) { let near = 0; for (let j = -1; j <= 1 && !near; j++) for (let i = -1; i <= 1; i++) if ((D[y + j] || [])[x + i] === n - 1) { near = 1; break; } if (near) D[y][x] = n; }
+  return D.map((r) => r.map((v) => (v === 9 ? 7 : v)));
+}
 export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
   const W = room.w * T, H = room.h * T, p = new Px(W, H), R = rnd((room.seed || 'x') + room.area), S = Math.floor(R() * 9999);
   const kind = (x, y) => room.grid[Math.max(0, Math.min(room.h - 1, y))][Math.max(0, Math.min(room.w - 1, x))];
@@ -79,7 +91,8 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
   if (laid === 'lawn') for (let k = 0; k < (W * H) / 1900; k++) { const x0 = R() * W, y0 = R() * H, e = Math.max(at(path, x0, y0), at(solid, x0, y0), at(water, x0, y0), at(solid, x0, y0 - 10)); if (e < 0.05 && R() < 0.7) continue; for (let q = 0; q < 1 + R() * 3; q++) { const m = MARKS.lawn[Math.floor(R() * 3)], x = Math.floor(x0 + (R() - 0.5) * 26), y = Math.floor(y0 + (R() - 0.5) * 14); if (free(x, y) && free(x + m[0].length, y + 4) && free(x + 4, y + 7)) stamp(m, x, y, mk, ml); } }
   const set = laid === 'lawn' ? [] : MARKS[laid]; if (set.length) { const gx = laid === 'sand' ? 40 : 34, gy = laid === 'sand' ? 24 : 26; for (let j = 0; j * gy < H; j++) for (let i = 0; i * gx < W; i++) if (R() < (laid === 'flags' ? 0.12 : 0.62)) { const m = set[Math.floor(R() * set.length)], x = Math.floor((i + 0.1 + R() * 0.7) * gx), y = Math.floor((j + 0.1 + R() * 0.7) * gy); if (free(x, y) && free(x + m[0].length, y + 2)) stamp(m, x, y, mk, ml); } }
   // ---- wet sand, path, water
-  const wmask = new Uint8Array(W * H);
+  const wmask = new Uint8Array(W * H), gw = Math.ceil(W / T), gh = Math.ceil(H / T), out = look.shore && offshore(gw, gh, (x, y) => kind(x, y) === 'water');
+  const depth = (x, y) => { const a = Math.max(0, (x + 0.5) / T - 0.5), b = Math.max(0, (y + 0.5) / T - 0.5), i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, i1 = Math.min(gw - 1, i + 1), j1 = Math.min(gh - 1, j + 1); return (out[j][i] * (1 - u) + out[j][i1] * u) * (1 - v) + (out[j1][i] * (1 - u) + out[j1][i1] * u) * v; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const we = at(wet, x, y); if (we > 0.3 && dith(x, y) + 0.5 < (we - 0.3) * 5) p.set(x, y, look.damp ? tone(x, y, (we - 0.3) * 1.3, look.damp, 0.9) : laid === 'sand' ? P[0] : F[2]);
     if (at(path, x, y) > 0.5 && !pier(x, y)) {
@@ -93,7 +106,7 @@ export function paintGround(room, look = LOOKS[room.area] || LOOKS.wick) {
     let bank = 0; for (let k = 1; k <= 6; k++) if (at(water, x, y - k) <= 0.5) { bank = k; break; }
     const foam = at(water, x, y + 1) <= 0.5 || at(water, x - 1, y) <= 0.5 || at(water, x + 1, y) <= 0.5;
     if (look.shore) { // the sea: a white edge that comes and goes, a line of it further out, then deeper and deeper
-      const e = v + (noise(x / 9, y / 5, S + 12) - 0.5) * 0.1, sd = tone(x, y, Math.min(0.99, 1.7 - v * 1.7), [Q[0], Q[1], Q[2]], 1); p.set(x, y, e < 0.56 ? Q[3] : e < 0.62 ? Q[2] : e < 0.655 && noise(x / 14, 2, S) > 0.36 ? Q[3] : e < 0.74 ? (dith(x, y) > (e - 0.68) * 8 ? Q[2] : Q[1]) : sd); continue;
+      const e = v + (noise(x / 9, y / 5, S + 12) - 0.5) * 0.1, sd = seaAt(depth(x, y), x, y); p.set(x, y, e < 0.56 ? Q[3] : e < 0.62 ? Q[2] : e < 0.655 && noise(x / 14, 2, S) > 0.36 ? Q[3] : sd); continue;
     }
     p.set(x, y, bank && bank < 4 ? (bank === 1 ? P[3] : Q[4]) : foam ? Q[3] : bank && dith(x, y) > (bank - 5) * 0.4 ? Q[0] : tone(x, y, Math.min(0.99, 1.62 - v * 1.6), [Q[0], Q[1], Q[2]], 1));
   }
