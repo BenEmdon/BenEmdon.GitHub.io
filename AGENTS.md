@@ -51,7 +51,7 @@ All in `assets/js/game/`, started by `assets/js/dawnspire.js`.
 | The road and its rooms | `road.js`, `rooms.js`, `rooms2.js`, `rooms3.js`, `great.js`, `camps.js`, `wells.js`, `castle.js`, `shape.js`, `footing.js`, `later.js` |
 | People, events, story | `events.js`, `effects.js`, `people.js`, `story.js`, `scenes.js`, `cuts.js` |
 | Fights and cards | `fight.js`, `fights.js`, `cards.js`, `foes.js`, `loot.js`, `levels.js`, `roof.js`, `figures.js`, `view.js`, `fx.js` |
-| Drawing | `look.js`, `mapview.js`, `ground.js`, `places.js`, `backs.js`, `indoors.js`, `sanctum.js`, `hedge.js`, `stand.js`, `stages.js` (fight places drawn by the map), `comic.js`, `bust.js`, `slack.js` (painting ahead), `painter.js` |
+| Drawing | `look.js`, `mapview.js`, `ground.js`, `places.js`, `backs.js`, `indoors.js`, `sanctum.js`, `hedge.js`, `stand.js`, `stages.js` (the views behind fights), `glow.js` (cloud shadows, sun, smoke, dark edges), `comic.js`, `bust.js`, `slack.js` (painting ahead), `painter.js` |
 | Sound | `tunes.js`, `score.js`, `sound.js`, `band-worker.js`, `sfx.js` |
 
 Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and part of the first are written in dots in `tools/` and turned into CSS by `tools/dawnspire-kit/dots.py`, so change them there. Pictures are made by the Python in `tools/dawnspire-art` (numpy and Pillow): `packwee.py` fights, `mapfoes.py` the same bodies for the map, `camp.py`, `hall.py`, `ponds.py`, `builds.py`. They write into `assets/img/game` by a full path near the top. `game.html` and the files only it uses are the first version of the game, kept for reference.
@@ -63,16 +63,16 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 - `experiment/game-world`, `-fights` and `-music` were worked on side by side. All their finished work is in `experiment/game`. Nothing half-built is waiting on them.
 - `checkpoint/lamplight-keep-1` is the first version.
 
-## Where it stands, December 24, 2026 (v0.5.8)
+## Where it stands, December 24, 2026 (v0.5.9)
 **The new road is in:** it starts in a grey brick castle with a worried king and queen, then a hedge garden, then chapters. Each area ends in its own temple with the boss, then a camp. Lord Umber has his castle on the way. After the tower there's a dark walk home and one last fight.
 
 **The new fights are in:** ten starting bags, 40 more cards, creatures with several moves each, curses as cards in the deck, weather with one rule each, and effects in dots.
 
 **New creatures:** two for each area are in. Temples have living stone (Scree, Mossback, Old Idol, Standing Stone) with one creature from outside. Still to draw: the Wardens. The Mirror's reflection is the hero, drawn at run time (`inside()` in `fightview.js`), and the beetle's ball has three sizes by its HP (`grown()`). To draw another: a function in `tools/dawnspire-art/newfoes.py`, its size in `SZ`, its area in `WHERE` in `packwee.py`, its height in `HI` in `mapfoes.py`, run both, then take `drawn: false` off its line in `foes.js`.
 
-**Still stand-ins:** the last fight uses the Undertow in place of the demon princess, and the boss of the tower is the Captain in place of the dark wizard and his robot. Dawnspire's rooms wait for the Wardens. Every fight happens in a piece of the map (`stages.js`; the pictures are painted beforehand by `tools/dawnspire-play/stages.mjs` and `squeeze.py`, so run both after changing a place, the map's painter or its colours). Lighting the tower is told in five moving pictures that fill the screen (`comic.js`, painted by `tools/dawnspire-art/full`; see it at `dawnspire.html?moment=tower`). The other five story moments still have plain pictures.
+**Still stand-ins:** the last fight uses the Undertow in place of the demon princess, and the boss of the tower is the Captain in place of the dark wizard and his robot. Dawnspire's rooms wait for the Wardens. Every fight has a view of its own behind it: `tools/dawnspire-art/vista` paints fifteen of them (`python3 all.py`), with the sky left clear so `stages.js` can put the hour and the weather in, and `MOVES` in `stages.js` draws what moves. No doorway, gap or path in the middle of any of them. The plain ground they stand on is `plain-*.png`, out of the map's own painter (`tools/dawnspire-play/stages.mjs`). Lighting the tower is told in five moving pictures that fill the screen (`comic.js`, painted by `tools/dawnspire-art/full`; see it at `dawnspire.html?moment=tower`). The other five story moments still have plain pictures.
 
-**Checked for it:** 520 rooms, 6 whole roads walked and 29 events by script, four runs in a browser at phone and desktop size with no errors, one of them all the way home. Those runs were played by a script with more health than you get.
+**Checked for it:** 104 rooms by script, and four runs in a browser at phone and desktop size with no errors, three of them all the way home (the fourth ran out of time at a boss). Those runs were played by a script with more health than you get. By simulation about 1 run in 5 is won by somebody who sneaks and picks well, 1 in 9 without sneaking.
 
 **What's left:** [TASKS.md](TASKS.md) has every open task, who has it and what's done. Keep it up to date with each upload.
 
