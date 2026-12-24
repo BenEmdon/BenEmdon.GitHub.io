@@ -204,7 +204,7 @@
 
 /* ---------- tall screens ---------- */
 .kit .lf-tools { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; right: calc(var(--d) * 3); top: calc(var(--d) * 3); bottom: auto; max-width: 74%; }
-.kit .lf.is-wide .lf-me { width: calc(var(--d) * 330); max-width: 100%; margin: 0 auto; } .lf.is-wide .lf-works { left: var(--mine, calc(var(--d) * 4)); }
+.kit .lf.is-wide .lf-me { width: calc(var(--d) * 330); max-width: 100%; margin: calc(var(--d) * 5) auto 0; } .lf.is-wide .lf-works { left: var(--mine, calc(var(--d) * 4)); }
 .kit.is-tall .lf-pick--keep .lf-row, .kit.is-tall .lf-start:not(.lf-bags) .lf-row { flex-direction: column; align-items: center; }
 .kit.is-tall .lf-pick--keep .lf-keep, .kit.is-tall .lf-start:not(.lf-bags) .lf-choice { width: calc(var(--d) * 190); }
 .kit.is-tall .lf-sheet__in { padding-left: calc(var(--d) * 3); padding-right: calc(var(--d) * 3); }

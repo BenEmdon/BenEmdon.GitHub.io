@@ -117,7 +117,7 @@ function face(c, { q, cost = null, badge = "", foot = "", warn = "", word = "", 
   return `<span class="lf-card__cost">${shown}</span><span class="lf-card__name">${esc(hand ? K.shortOf(c) : K.nameOf(c))}</span>
     <span class="lf-card__art">${pic(`card:${c.id}`)}</span>
     ${fx.length && (words || !hand) ? `<span class="lf-strip">${fx.map((e) => cell(e, fx.length > 1 && !big)).join("")}</span>` : ""}
-    <span class="lf-card__text ${gold ? "is-gold" : ""} ${ready ? "is-ready" : ""} ${big && words.length < 22 && !warn && !word ? "k-big" : ""}">${words ? `<span>${esc(words)}</span>` : `<span class="lf-sums lf-sums--${fx.length}">${fx.map((e) => cell(e, fx.length > 2)).join("")}</span>${all ? "<em>hits them all</em>" : ""}`}${warn ? `<span class="is-warn">${esc(warn)}</span>` : word ? `<span class="is-word">${esc(word)}</span>` : ""}${mates.length && !warn && !word ? `<span class="is-mates">${mates.map((o) => `<span class="k-tag k-mint">+ ${esc(K.shortOf(o))}</span>`).join("")}</span>` : ""}</span>
+    <span class="lf-card__text ${gold ? "is-gold" : ""} ${ready ? "is-ready" : ""} ${big && words.length < 22 && !warn && !word ? "k-big" : ""}">${words ? `<span>${esc(words)}</span>` : `<span class="lf-sums lf-sums--${fx.length}">${fx.map((e) => cell(e, fx.length > 2)).join("")}</span>${all ? "<em>hits all</em>" : ""}`}${warn ? `<span class="is-warn">${esc(warn)}</span>` : word ? `<span class="is-word">${esc(word)}</span>` : ""}${mates.length && !warn && !word ? `<span class="is-mates">${mates.map((o) => `<span class="k-tag k-mint">+ ${esc(K.shortOf(o))}</span>`).join("")}</span>` : ""}</span>
     <span class="lf-card__foot">${d.type && !bad && !(hand && sort[0].length > 5) ? pic(`small:${d.type}`) : ""}${hand && ((d.type && !bad) || (sort[0].length > 5 && d.type)) ? "" : line}<span>${esc(big || !hand ? sort.slice(0, `${sort[0]}${sort[1] || ""}`.length < (d.type ? 9 : 11) ? 2 : 1).join(" ") : sort[0])}</span></span>
     ${gold ? `<span class="lf-card__star">${pic("kit:star")}</span>` : ""}${badge}${foot}`;
 }
@@ -647,7 +647,7 @@ class Screen {
     else if (boss) { this.say(FOES[boss].name); voice(boss, "g"); }
     // The weather's rule, in words, the first time you're out in it.
     const w = fight.weather && WEATHER[fight.weather];
-    if (w && !(run.told || []).includes(`sky/${fight.weather}`)) { run.told = [...(run.told || []), `sky/${fight.weather}`]; this.after(150, () => this.say(w.name, w.text.replace(/^[^:]+: /, "").replace(/^./, (x) => x.toUpperCase()))); }
+    if (w && !(run.told || []).includes(`sky/${fight.weather}`)) { run.told = [...(run.told || []), `sky/${fight.weather}`]; this.after(150, () => this.say(w.name, w.say)); }
     let last = performance.now();
     let owed = 0;
     const loop = (now) => {
@@ -830,7 +830,7 @@ class Screen {
       if (this.sure) { this.f.flee(); this.drain(); return; }
       this.sure = true;
       this.e.flee.textContent = "Sure?";
-      this.say("Run for it?", "Everybody gets one swing at you, and there's no prize.");
+      this.say("Run for it?", "They all get one swing, and there's no prize.");
       setTimeout(() => { this.sure = false; if (!this.gone) this.e.flee.textContent = "Run"; }, 3200);
     }
   }
@@ -1081,7 +1081,7 @@ class Screen {
         return news ? 34 : 11;
       }
       case "ripple": { const o = foe(e.uid); noise("water", Math.min(5, e.n)); m.fx.push({ x: o.x, y: (o.y ?? o.mid) - 4, type: "ice", small: true, age: 0, for: 16, seed: e.n, k: 0.6 }); return 2; }
-      case "weather": { const w = WEATHER[e.what]; m.sky = { ...(m.sky || {}), weather: e.what, under: false }; noise({ rain: "water", snow: "glass", sun: "torch" }[e.what] || "cast", 2); flash(8, { rain: "ice4", snow: "bone4", sun: "gold4" }[e.what]); this.say(w.name, w.text.replace(/^[^:]+: /, "").replace(/^./, (x) => x.toUpperCase())); return 34; }
+      case "weather": { const w = WEATHER[e.what]; m.sky = { ...(m.sky || {}), weather: e.what, under: false }; noise({ rain: "water", snow: "glass", sun: "torch" }[e.what] || "cast", 2); flash(8, { rain: "ice4", snow: "bone4", sun: "gold4" }[e.what]); this.say(w.name, w.say); return 34; }
       case "fetch": noise("take", K.CARDS[e.card.id].rare); this.pop(me, `Found ${K.CARDS[e.card.id].name}`, "is-good"); return 6;
       case "nofind": noise("no"); this.pop(me, "Nothing there to find", "is-weak"); return 12;
       case "rid": if (e.id === "toad") return 0; noise("cleanse"); this.spray(me.x, me.mid, 30, ["purple4", "bone4", "glow4"], { speed: 1.4, up: 1, g: -0.02, life: 40 }); this.pop(me, `${K.CARDS[e.id].name} is gone for good`, "is-good"); return 14;
@@ -1151,7 +1151,7 @@ class Screen {
         const o = foe(e.uid);
         const p = e.plan;
         if (!p) return 0;
-        if (p.name && !p.ult) this.pop(o, p.name, "is-plan");
+        if (p.name && !p.ult) this.pop(o, /^(?!its )(\w+s|isn't|go|put|come)( |$)/.test(p.name) ? `${o.name || FOES[o.id].name} ${p.name}` : p.name.replace(/^./, (x) => x.toUpperCase()), "is-plan");
         if (p.hit) { act(o, "wind", o.id, { keep: true }); if (!p.ult) voice(o.id, "a"); return p.ult ? 4 : 11; }
         act(o, "trick");
         voice(o.id, "g");
@@ -1185,7 +1185,7 @@ class Screen {
       case "water": m.water = e.n; if (e.n > 0) noise("water", e.n); return 12;
       case "smoked": { const o = foe(e.uid); noise("smoke"); this.spray(o.x, o.mid, 40, ["steel3", "steel2", "bone3"], { speed: 1.4, up: 1, g: -0.02, life: 50 }); this.pop(o, "Smoked out!", "is-super"); return 26; }
       case "torch": noise("torch"); m.lit = true; m.gear = [...new Set([...m.gear, "torch"])]; this.lit = f.lit; flash(7, "gold4"); this.spray(me.x + 24, me.top + 20, 40, ["glow4", "ember4", "ember3"], { speed: 1.6, up: 1, g: -0.01, life: 40 }); this.pop(me, "Everything's lit this turn", "is-good"); return 26;
-      case "late": noise("gather"); shake(4); for (const o of m.foes) if (!o.gone) { act(o, "hurt"); float(o, `${e.n}`, "bone4"); } if (e.first) this.say("It's getting late", "Nobody can keep this up. Everyone tires a bit more each turn."); return 20;
+      case "late": noise("gather"); shake(4); for (const o of m.foes) if (!o.gone) { act(o, "hurt"); float(o, `${e.n}`, "bone4"); } if (e.first) this.say("It's getting late", "Everybody tires a bit more each turn."); return 20;
       case "snores": noise("snore"); return 14;
       case "wakes": { const o = foe(e.uid); noise("wake"); act(o, "trick"); voice(o.id, "a"); shake(12); this.pop(o, "It's awake", "is-bad"); return 26; }
       case "grows": { const o = foe(e.uid); noise("grows"); this.spray(o.x, o.y ?? o.mid, 16, ["leaf4", "leaf3", "bark3"], { speed: 0.8, up: 1.4 }); this.pop(o, "Grows", ""); return 14; }
@@ -1333,7 +1333,7 @@ class Screen {
     this.e.pay.hidden = !f.rent; this.e.pay.disabled = !calm;
     this.e.torch.hidden = !this.run.torch || !m.foes.some((o) => !o.gone && FOES[o.id].type === "dark");
     this.e.torch.disabled = !calm || !f.canRaise;
-    this.e.flee.hidden = !f.canFlee && !f.over;
+    if (!f.over) this.e.flee.hidden = !f.canFlee;
     this.e.end.disabled = !calm && !(this.mine && !f.over);
     this.threat();
     if (calm) { this.hand(); this.e.end.classList.toggle("is-ready", !f.hand.some((c) => f.canPlay(c))); }
@@ -1458,7 +1458,7 @@ class Screen {
     if (c) {
       if (warn) this.raise(warn);
     } else if (warn) html = `<span class="is-warn">${esc(warn)}</span>`;
-    else if (!f.over && this.coming && this.coming.last) html = '<span class="is-warn">As it stands, this turn finishes you.</span>';
+    else if (!f.over && !this.queue.length && this.coming && this.coming.last) html = '<span class="is-warn">As it stands, this turn finishes you.</span>';
     else if (!f.over && f.alive().some((o) => o.ask)) { const o = f.alive().find((q) => q.ask); const ok = f.right(o); html = `<span class="${ok ? "is-right" : ""}"><b>"${esc(o.ask.text)}"</b></span>`; }
     else if (!f.over && f.aim && ["charge", "ult"].includes(f.planOf(f.aim).icon)) html = `<span>${esc(f.planOf(f.aim).text)}</span>`;
     // Anything being said comes first. A warning about to matter waits its turn.

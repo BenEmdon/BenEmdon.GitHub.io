@@ -19,10 +19,10 @@ export const RENT = 60;
 export const RAISE = 3; // turns before the torch can go up again
 // One rule each, and the same for everybody in the fight.
 export const WEATHER = {
-  rain: { name: "Rain", type: "lightning", text: "Rain: Lightning does double, and nothing shrugs it off. Theirs too." },
-  sun: { name: "Blazing sun", type: "fire", text: "Blazing sun: Fire does double, and nothing shrugs it off. Theirs too." },
-  snow: { name: "Snow", type: "ice", text: "Snow: Ice does double, and nothing shrugs it off. Theirs too." },
-  wind: { name: "Wind", type: null, text: "Wind: if somebody's burning, whoever's next to them catches it too." },
+  rain: { name: "Rain", type: "lightning", say: "Lightning does double, for them too.", text: "Rain: Lightning does double, and nothing shrugs it off. Theirs too." },
+  sun: { name: "Blazing sun", type: "fire", say: "Fire does double, for them too.", text: "Blazing sun: Fire does double, and nothing shrugs it off. Theirs too." },
+  snow: { name: "Snow", type: "ice", say: "Ice does double, for them too.", text: "Snow: Ice does double, and nothing shrugs it off. Theirs too." },
+  wind: { name: "Wind", type: null, say: "Burning jumps to whoever's next to them.", text: "Wind: if somebody's burning, whoever's next to them catches it too." },
 };
 
 // A whole copy, to try things on. Its luck is always the first thing in the bag.
