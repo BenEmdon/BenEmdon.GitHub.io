@@ -51,6 +51,8 @@ const YOU = 26; // room for you, at the left
 const least = (foes, pals, z) => YOU + side(pals.map((o) => body("pal", o.id || o, null, o.more)), z).need + side(bodies(foes), z, true).need + 16;
 // Whether this many dots across is enough, before anybody would have to overlap.
 export const enough = (w, foes, pals, z) => least(foes, pals, z) <= w - 6;
+// And tall enough, so a giant keeps his head, with his sign and the marker over it. (Nobody shrinks for the very top of a tree.)
+export const roomy = (h, foes, z) => Math.max(...foes.map((f) => Math.min(160, body("foe", f.id).tall))) + (50 + 30) * z <= h;
 
 export function layout(w, h, foes, boss = false, under = 54, pals = [], z = 1) {
   const wide = w / z > 340;
