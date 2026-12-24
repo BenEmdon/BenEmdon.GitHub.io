@@ -12,19 +12,20 @@ You can run from anybody but a boss. Everybody gets one swing, and there's no pr
 **One difficulty.** Story mode is for looking around: they have half the HP, and if you fall it says Game over, you get up, and say "Never mind!"
 
 ## Win rates
-Whole runs by made-up players on the game's own rules. Normal difficulty, Dec 23. Share of runs past each boss:
+Whole runs, really walked on the map, by made-up players. Normal difficulty, Dec 24. Share of runs past each boss:
 
 | Player | 1 | 2 | 3 | 4 | 5 | Wins |
 |---|---|---|---|---|---|---|
-| Knows the game, sneaks up 4 times in 10 | 93% | 77% | 56% | 35% | 23% | **19%** |
-| Plays sensibly on the real map, never sneaks | 93% | 60% | 30% | 18% | 10% | **10%** |
+| Knows the game, sneaks up 4 times in 10 | 90% | 73% | 53% | 34% | 23% | **19%** |
+| The same player, never sneaking | 86% | 70% | 40% | 23% | 14% | **11%** |
+| Plays well, but takes cards and offers blind | 82% | 34% | 8% | 0% | 0% | **0%** |
 
 - **On the starting deck alone,** with no card picked up, a sensible player gets past the first boss 7 times in 10. Weakest are the wriggling and humming bags, at 4 or 5 in 10.
-- **Every run can be won:** all 100 roads tried, most by the second go, the worst by the thirteenth.
+- **Every run can be won:** all 100 roads tried on a first morning, most by the second or third go, the worst by the seventieth.
 - **By deck,** wins run from 13% (Somebody else's) to about 28% (wriggling).
 - **A full run** is about 17 fights, 7 minutes of walking, 25 cards and 6 keepsakes.
 - **They aren't people.** The real numbers come from friends playing.
-- **Changing a card or a creature?** `node tools/dawnspire-sim/run.mjs knowing normal 200`, then `stretch.mjs sensible normal 10` for the real map, then `winnable.mjs 25`.
+- **Changing a card or a creature?** `node tools/dawnspire-sim/run.mjs knowing normal 200`, then `SNEAK=0.4 LEVEL=1 stretch.mjs knowing normal 75` for the real map, which is a few wins in 100 harder than the simulator (LEVEL=1 is a first morning, 20 is everything unlocked), then `winnable.mjs 25`.
 
 ## Starting decks
 Three hang on the wall, dealt by the seed. Yours brings its own family of cards: nearly half of what you're offered on the road is from it, and most of the rest from two other families the road has picked.

@@ -29,7 +29,8 @@ export const WEATHER = {
 const PLAIN = { pick: (l) => l[0], int: () => 0, chance: () => false, shuffle: (l) => l };
 function twin(o, done = new Map(), key = "") {
   if (key === "rng") return Object.assign(() => 0.5, PLAIN);
-  if (o === null || typeof o !== "object" || ["def", "mode", "road"].includes(key)) return o;
+  if (o === null || typeof o !== "object" || ["mode", "road"].includes(key)) return o;
+  if (key === "def") return { ...o }; // a summon that grows would've grown for real each time somebody looked ahead
   if (done.has(o)) return done.get(o);
   if (o instanceof Set) return new Set(o);
   if (o instanceof Map) return new Map(o);

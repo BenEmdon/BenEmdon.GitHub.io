@@ -12,12 +12,16 @@ const E = await import(`${G}/events.js?v=k3`);
 // What goes together, and which keepsakes suit it.
 const NAMES = Object.keys(K.FAMILIES);
 const KEEPS = { matchbox: "ember", thimble: "iron", cloak: "iron", treats: "friends", crown: "friends", bell: "friends", drum: "storm", bells: "storm", thistle: "briar", tray: "frost", toolbox: "snares", bramblecape: "briar", oddgloves: "edge", mothcape: "storm", mapkit: "snares", rod: "storm", veil: "shadow", halo: "shadow", ledger: "edge", hat: "ember", settings: "storm" };
+// SNEAK sets how often they get behind somebody, whoever they are.
+const often = (n) => Number(process.env.SNEAK ?? n);
 const PLAYER = {
-  careless: { play: careless, sneaks: 0.1, thinks: 0 },
-  learning: { play: learning, sneaks: 0.2, thinks: 0.35 },
-  sensible: { play: sensible, sneaks: 0.3, thinks: 0.6 },
-  knowing: { play: knowing, sneaks: Number(process.env.SNEAK ?? 0.4), thinks: 0.8 },
-  strong: { play: strong, sneaks: 0.45, thinks: 1 },
+  careless: { play: careless, sneaks: often(0.1), thinks: 0 },
+  learning: { play: learning, sneaks: often(0.2), thinks: 0.35 },
+  // Plays its cards well and picks them blind: whatever's offered, any bag, no shop. What a test that taps does.
+  tapping: { play: sensible, sneaks: often(0), thinks: 0 },
+  sensible: { play: sensible, sneaks: often(0.3), thinks: 0.6 },
+  knowing: { play: knowing, sneaks: often(0.4), thinks: 0.8 },
+  strong: { play: strong, sneaks: often(0.45), thinks: 1 },
 };
 export const BAGS = Object.keys(K.BAGS);
 

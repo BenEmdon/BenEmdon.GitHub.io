@@ -278,8 +278,8 @@ export class FightView {
     const still = f.stun || f.solid;
     const sway = still || a ? 0 : Math.round(Math.sin(tick / 26 + i * 1.7) * 0.8);
     // With a card up: whoever it can hit has a thin edge, whoever it will hit has a thick one and hops, and the rest step back.
-    const will = !f.dying && (m.pick === "all" ? !f.gentle : m.pick === "one" && m.target === f.uid);
-    const can = !f.dying && m.pick === "one";
+    const will = !f.dying && !(f.climb < 1) && (m.pick === "all" ? !f.gentle : m.pick === "one" && m.target === f.uid);
+    const can = !f.dying && !(f.climb < 1) && m.pick === "one";
     if (will && !m.calm) lift -= Math.abs(Math.sin(tick / 10)) * 3;
     if (will || can) {
       const n = will ? 2 : 1;
@@ -287,6 +287,20 @@ export class FightView {
       for (const [dx, dy] of will ? [[n, 0], [-n, 0], [0, n], [0, -n], [1, 1], [-1, 1], [1, -1], [-1, -1]] : [[n, 0], [-n, 0], [0, n], [0, -n]]) one(ctx, o, x0 + push + sway + dx, by + lift + dy);
     }
     const body$ = { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat } };
+    // Out of what's left of the thing he was in. Up he comes, a leg over, and the heap stays where it fell.
+    if (f.heap) this.heap(f.heap, by, tick, false);
+    if (f.climb < 1) {
+      f.climb = Math.min(1, f.climb + (m.calm ? 1 : 1 / 76));
+      const u = f.climb; const high = f.tall || TALL(f.id);
+      const up = u < 0.2 ? 0 : u < 0.5 ? ((u - 0.2) / 0.3) * 0.55 : u < 0.64 ? 0.55 : 0.55 + ((u - 0.64) / 0.36) * 0.45; // he stops half way, to get his hat straight
+      const rim = by - Math.round(20 * (1 - Math.max(0, (u - 0.8) / 0.2)));
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, this.w, rim); ctx.clip();
+      one(ctx, { ...body$, act: "idle" }, x0 + Math.round(Math.sin(u * 22) * 1.5 * (1 - u)), by + Math.round((1 - up) * high));
+      ctx.restore();
+      this.heap(f.heap, by, tick, true);
+      f.tall = high; f.top = by - high; f.mid = by - high / 2;
+      return;
+    }
     if (f.gone) { this.crumble(f, body$, x0 + push + sway, by + lift, f.tall || TALL(f.id), f.dying ? f.type : null); return; }
     const glass = f.id === "mirror"; // the frame stays put, it's you that steps out
     const tall = one(ctx, body$, x0 + (glass && a && act === "attack" ? 0 : push + sway), by + lift);
@@ -424,6 +438,23 @@ export class FightView {
   }
 
   // Falling apart into dots. They go from the top, and what they were made of blows away.
+  // What's left of a big robot: stones, a bent pipe, and one blue light that hasn't noticed yet.
+  heap(q, y, tick, front) {
+    const { ctx } = this;
+    q.set ||= Array.from({ length: 30 }, (_, n) => { const a = grain(n, 3, 9) * 2 - 1; const far = Math.sign(a) * Math.abs(a) ** 0.8; return [Math.round(far * 46), grain(n, 7, 9), 4 + Math.round(grain(n, 11, 9) * 6 * (1.1 - Math.abs(far))), n]; }).sort((a, b) => b[1] - a[1]);
+    if (!front) soft(ctx, q.x, y, 56, "ink", 0.5, 0.12);
+    for (const [dx, h, r, n] of q.set) {
+      if (front !== h < 0.4) continue; // the near ones go over his boots
+      const top = (1 - Math.abs(dx) / 50) * 24 * h;
+      const [cx, cy] = [Math.round(q.x + dx), Math.round(y - top - r * 0.5 + (front ? 3 : 0))];
+      for (let j = -r; j <= r; j += 1) { const w = Math.round(Math.sqrt(Math.max(0, r * r - j * j)) * 1.25); if (w < 1) continue;
+        ctx.fillStyle = col("ink"); ctx.fillRect(cx - w - 1, cy + Math.round(j * 0.8), w * 2 + 2, 1);
+        for (let i = -w; i < w; i += 1) { const lit = (-i / w) * 0.45 - (j / r) * 0.75; ctx.fillStyle = ["#1c2536", "#2f3b52", "#4a5a76", "#6e82a2"][lit + (((cx + i) ^ (cy + j)) & 1) * 0.22 > 0.75 ? 3 : lit + (((cx + i) ^ (cy + j)) & 1) * 0.2 > 0.25 ? 2 : lit > -0.35 ? 1 : 0]; ctx.fillRect(cx + i, cy + Math.round(j * 0.8), 1, 1); }
+      }
+      if (n === 4 || n === 11) { const on = 0.5 + Math.sin(tick / 22 + n) * 0.5; ctx.fillStyle = on > 0.6 ? "#bfe9ff" : on > 0.25 ? "#4aa3e8" : "#24507e"; ctx.fillRect(cx - 2, cy - 1, 4, 3); if (on > 0.6) soft(ctx, cx, cy, 9, "ice4", 0.35); }
+    }
+  }
+
   crumble(f, o, x, y, tall, type) {
     const { ctx } = this;
     const page = this.spare(0);

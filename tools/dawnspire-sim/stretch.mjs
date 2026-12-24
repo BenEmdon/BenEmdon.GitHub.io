@@ -8,12 +8,15 @@
     SNEAK=0.4   how often it gets behind somebody after all
     TRIES=21    can every seed be beaten? Go at each until it's won
     OUT=file    every fight of every run
+    LEVEL=1     somebody's first run. 20 is everything unlocked
 */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+process.env.SNEAK ??= "0"; // the walked player and the simulated one sneak as often as each other
+process.env.LEVEL ??= "20";
 const root = new URL("../../", import.meta.url);
 const G = new URL("assets/js/game/", root).href;
 const V = fs.readFileSync(new URL("assets/js/game/play.js", root), "utf8").match(/\?v=(\w+)/)[1];
@@ -32,19 +35,20 @@ const { hands, journey, meets } = await import("./journey.mjs");
 const L = await import(`${G}loot.js?v=${V}`);
 
 const [bot = "knowing", mode = "normal", runs = "40", first = "0"] = process.argv.slice(2);
-const SNEAK = Number(process.env.SNEAK || 0);
+const SNEAK = Number(process.env.SNEAK);
 globalThis.hard = mode;
 let now = null;
 let salt = 0; // what you do differently about the same seed
 
 globalThis.ours = (g, out) => {
   now = { fights: [], chests: 0, met: 0, won: false };
+  g.past.level = Number(process.env.LEVEL); // 1 is somebody's first morning, 20 has everything
   let [run, me, rng, st, all] = [];
   const got = (k) => { run.got = { ...run.got, [k]: ((run.got || {})[k] || 0) + 1 }; };
   const cards = (name, n = 3, bonus = 0, least = 1) => me.take(L.cards(run, name, n, bonus, least));
   g.bagWith = (seed) => { now.seed = seed; now.bag = R.bagsFor(seed)[(hash(`${seed}/bag`) + salt) % 3]; return now.bag; };
   g.offerWith = (r) => {
-    run = r; now.run = run;
+    run = r; now.run = run; now.level = r.level;
     rng = mulberry32(hash(`${run.seed}/choices/map${salt || ""}`));
     st = (name) => L.stream(run, name);
     me = hands({ run, mode, bot, rng, st, put: (c) => L.put(run, c), wild: salt > 2 ? 2 : 0 });
@@ -57,9 +61,10 @@ globalThis.ours = (g, out) => {
     const h0 = run.hp;
     const last = area === "homeward";
     const way = { behind: "ambush", ambush: "lurk", seen: boss ? "seen" : "lurk" }[how] || "seen";
-    const won = me.fight(foes, !boss && rng() < SNEAK ? "ambush" : way, `fight${name}`, { hard, sky, last });
+    const began = !boss && rng() < SNEAK ? "ambush" : way;
+    const won = me.fight(foes, began, `fight${name}`, { hard, sky, last });
     const rare = run.deck.reduce((n, c) => n + K.CARDS[c.id].rare, 0) / run.deck.length;
-    now.fights.push({ stop: last ? 6 : run.step, foes, how, boss: !!boss, lost: h0 - run.hp, won, was: h0 / run.max, deck: run.deck.length, rare, ups: run.deck.reduce((n, c) => n + (c.up || 0), 0), keeps: run.keeps.length, coins: run.coins });
+    now.fights.push({ stop: last ? 6 : run.step, foes, how, began, room: g.stop && g.stop.name, boss: !!boss, lost: h0 - run.hp, won, was: h0 / run.max, deck: run.deck.length, rare, ups: run.deck.reduce((n, c) => n + (c.up || 0), 0), keeps: run.keeps.length, coins: run.coins });
     if (!won) { now.by = foes.join("+"); run.hp = 0; return { result: "lost" }; }
     if (last) { now.won = true; return { result: "won" }; }
     const n = foes.length;
