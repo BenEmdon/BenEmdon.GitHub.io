@@ -13,6 +13,7 @@ export const NAMES = {
   baker: "Baker", queen: "The Queen", king: "The King", guard: "Gate guard", smith: "The smith", pip: "Pip", osk: "Prince Osk", owl: "The post", "sand-merchant": "Sand merchant", "hat-seller": "Hat seller", sweeper: "Sweeper",
   harbourmaster: "Harbourmaster", fisher: "Fisher", "bait-seller": "Bait seller", "net-mender": "Net mender", witch: "A witch, on holiday", peddler: "Peddler", "old-knight": "Old knight", beekeeper: "Beekeeper", cat: "Cat", goose: "Goose", landlord: "The Landlord", gloam: "Gloam", lampsister: "A lamp sister", captain: "The Captain", undertow: "The Undertow", tangle: "The Tangle",
   carpenter: "Carpenter", "moth-seller": "Moth stall", maid: "Maid", innkeeper: "Innkeeper", gardener: "Gardener", "old-lord": "An old lord", cook: "Cook", umber: "Lord Umber", becalyn: "Becalyn",
+  pondman: "The Pond Man", firstwarden: "The First Warden", asker: "The Asker", twokings: "The Two Kings", strawking: "The Straw King", mill: "The Mill", bookwyrm: "The Bookwyrm", cellarmother: "The Cellar Mother",
 };
 
 /* ---------- home ---------- */
