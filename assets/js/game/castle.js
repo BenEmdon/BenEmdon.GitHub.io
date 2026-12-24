@@ -11,7 +11,7 @@ export const T = 16;
 export const OX = 1; // where a map starts inside its border
 export const OY = 2;
 // Looks that are one big room with a back wall, drawn by indoors.js.
-export const INSIDE = new Set(["halls", "dawnspire", "spire", "palace", "temple-forest", "temple-desert", "temple-seaside", "temple-field"]);
+export const INSIDE = new Set(["halls", "dawnspire", "spire", "palace", "temple-forest", "temple-desert", "temple-seaside", "temple-field", "temple-wardens"]);
 export const FACE = { u: [0, -1], r: [1, 0], d: [0, 1], l: [-1, 0] };
 export const TURN = { u: "l", l: "d", d: "r", r: "u" };
 
@@ -96,6 +96,16 @@ export function seenBy(p, f, less = 0) {
     return out;
   }
   const [dx, dy] = FACE[f.face];
+  // Wider the further it goes, and nothing tall lets it by.
+  if (f.cone) {
+    const far = Math.max(2, f.sight - less);
+    for (let d = 1; d <= far; d += 1) for (let s = -Math.min(3, Math.ceil(d / 2)); s <= Math.min(3, Math.ceil(d / 2)); s += 1) {
+      const [x, y] = [f.x + dx * d + dy * s, f.y + dy * d + dx * s], k = tileAt(p, x, y);
+      if (k === undefined || BLIND.has(k) || SOLID.has(k) || (k === "," && d > 1) || !clear(p, f.x, f.y, x, y)) continue;
+      out.push([x, y]);
+    }
+    return out;
+  }
   const reach = wind ? 1 : Math.max(1, f.sight - less);
   const lanes = f.wide ? [[0, 0], [dy, dx], [-dy, -dx]] : [[0, 0]];
   for (const [sx, sy] of lanes) {
@@ -258,6 +268,8 @@ export function noise(p, x, y, far = 7) {
     if (f.gone || f.boss || f.watcher || f.state === "alert" || f.state === "hunt") continue;
     if (Math.abs(f.x - x) + Math.abs(f.y - y) > (f.state === "lurk" ? 2 : far)) continue;
     if (f.state === "lurk") f.sight = 3;
+    // One that doesn't walk looks round instead, for a good while.
+    if (f.still) { f.face = f.dir = Math.abs(x - f.x) > Math.abs(y - f.y) ? (x > f.x ? "r" : "l") : y > f.y ? "d" : "u"; f.wait = LOOK * 4; f.pricked = 30; n += 1; continue; }
     f.state = "heard";
     f.path = (route(p, [f.x, f.y], [x, y], { foes: false }) || route(p, [f.x, f.y], [x, y], { foes: false, near: true }) || []).slice(0, 4);
     f.looks = 3;
