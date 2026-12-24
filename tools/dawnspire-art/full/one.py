@@ -1,6 +1,7 @@
 from kit import *
 LX,LY=240,186 # the middle of the lens
 TX,TY=205,224 # the torch's flame stands here
+TORCH=1
 def sky():
     s=pane(); xx,yy=s.xx,s.yy; s.tone(yy<H,np.clip(yy/300,0,1),['070824','0c1036','121a4a','1a2660','263678','3a4c94'],1.); s.stars(260,280,seed=8)
     R=random.Random(4)
@@ -64,7 +65,7 @@ def lamp():
     s.a[g&(fr<.14)&~bull]=(*hx('050716'),255); s.a[g&bull&(fr<.17)]=(*hx('060a1c'),255); s.a[g&(np.abs(hd-36)<1.2)]=(*hx('3c5494'),255)
     # moon in it on one side, and the torch in every ring on the other
     k=g&(np.exp(-((u+.56+.10*v*v)/.055)**2)*(.35+.65*(1-fr))>s.B*1.0); s.mixdots(k,'c4d8ff',.62)
-    k=g&(np.exp(-((u+.02+.36*v)/.13)**2)*np.clip(1.15-np.abs(v-.42)*1.6,0,1)*(1-fr)*1.35>s.B); s.mixdots(k,'f08c40',.8); k=g&(np.exp(-((u+.02+.36*v)/.05)**2)*np.clip(1.1-np.abs(v-.42)*2,0,1)*(fr<.6)*1.1>s.B); s.mixdots(k,'ffe08c',.95)
+    k=g&bool(TORCH)&(np.exp(-((u+.02+.36*v)/.13)**2)*np.clip(1.15-np.abs(v-.42)*1.6,0,1)*(1-fr)*1.35>s.B); s.mixdots(k,'f08c40',.8); k=g&bool(TORCH)&(np.exp(-((u+.02+.36*v)/.05)**2)*np.clip(1.1-np.abs(v-.42)*2,0,1)*(fr<.6)*1.1>s.B); s.mixdots(k,'ffe08c',.95)
     e=g&~ero(g,iterations=2); s.a[e]=(*hx('04050f'),255)
     # cage
     for q in(-1.,-.62,.62,1.):

@@ -25,5 +25,5 @@ def stick(s,x0,y0,x1,y1,r=2.4):
     s.limb([(x0,y0),(x1,y1)],[r,r*1.25],pal('2c1820','6c4030','a87040','e0a860')); dx,dy=x1-x0,y1-y0; l=math.hypot(dx,dy); u=(dx/l,dy/l)
     s.limb([(x1-u[0]*r*2.6,y1-u[1]*r*2.6),(x1,y1)],[r*1.5,r*1.8],pal('2c1820','543044','7c4c54','a87068'))
 def look(layers,box=None,k=1,to='/tmp/full.png'):
-    I=Image.new('RGBA',(W,H),(0,0,0,255)); [I.alpha_composite(l.im() if hasattr(l,'im') else l) for l in layers]
+    I=Image.new('RGBA',(W,H),(0,0,0,255)); [I.alpha_composite(l if isinstance(l,Image.Image) else l.im()) for l in layers]
     phone=I.crop((142,9,337,431)); desk=I.crop((0,110,480,381)); S=Image.new('RGB',(195*3+480*2+10,422*3)); S.paste(phone.resize((585,1266),0).convert('RGB'),(0,0)); S.paste(desk.resize((960,542),0).convert('RGB'),(595,0)); S.paste(I.resize((720,660),0).convert('RGB'),(595,560)); S.save(to)

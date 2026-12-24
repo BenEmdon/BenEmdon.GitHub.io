@@ -12,3 +12,10 @@ def sheet(name,layers):
     S,q=trimpack(fr,960); S=few(S); f=f'{G}moment-{name}.png'; savep(S,f); import os; print(name,S.size,os.path.getsize(f)//1024,'KB'); return {k:[q[i] for i in v] for k,v in ix.items()}
 def stars(s,n=60,ymax=230):
     a=s.a.astype(int); b=a[...,:3].sum(2); P=[(x,y) for y in range(4,ymax) for x in range(2,W-2) if b[y,x]>680 and b[y,x+1]<560 and b[y,x-1]<560 and b[y+1,x]<560]; random.Random(1).shuffle(P); return P[:n]
+def run(id,G):
+    """python3 <moment>.py for all of its pictures, or python3 <moment>.py 2 for one"""
+    from concurrent.futures import ProcessPoolExecutor
+    F=f'/home/claude/work/map/full/{id}.json'; w=[int(v)-1 for v in sys.argv[1:]] or range(len(G)); R=json.load(open(F)) if len(sys.argv)>1 else [0]*len(G)
+    with ProcessPoolExecutor(4) as E:
+        for i,f in [(i,E.submit(G[i])) for i in w]: R[i]=f.result()
+    json.dump(R,open(F,'w'),default=float)
