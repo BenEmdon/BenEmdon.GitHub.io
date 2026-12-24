@@ -1267,7 +1267,7 @@ class Screen {
       this.put(p.children[0], plan ? `${pic(icon === "attack" ? "kit:attack" : `small:${icon}`)}<b>${esc(plan.icon === "sleep" ? "zzz" : plan.short)}</b>` : "");
       p.children[0].className = `lf-plan k-tag ${plan && ["charge", "ult"].includes(plan.icon) ? "k-coral" : "k-cream"} lf-plan--${plan ? plan.icon : "none"}`;
       if (plan) {
-        const half = (16 + String(plan.icon === "sleep" ? "zzz" : plan.short).length * 6.5) / 2 * this.k;
+        const half = Math.max(p.children[0].offsetWidth / 2, (16 + String(plan.icon === "sleep" ? "zzz" : plan.short).length * 6.5) / 2 * this.k);
         const mid = parseFloat(p.style.left);
         const x = Math.min(this.view.w * this.v - half - 2 * this.k, mid);
         // Never so high that the sign, or the marker on top of it, runs off the picture or in behind the buttons.

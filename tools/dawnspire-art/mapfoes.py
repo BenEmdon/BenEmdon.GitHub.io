@@ -3,8 +3,8 @@
 import sys,json,os; from multiprocessing import Pool
 import small,wee,big,boss3,crew1,newfoes; from exact import *; import packwee as pw
 G=pw.G; CACHE='/tmp/mapcache/'
-HI={'vulture':24,'dune-ogre':33,'teapot-crab':19,'sand-golem':32,'jelly':17,'cave-wolf':22,'deadwood':30,'toadstool':18,'wood-wolf':22,'halberdier':31,'storm-crow':17,'torchbearer':25,'paperwork':19,'snuffer':25,'boiler-golem':32,'echo':24,'long-shadow':29,'night-watch':31,'lamp-moths':21,'skeleton':28,'skeleton-club':28,'hermit':20,'eel':27,'stag':33,'hayboar':21,'armour':32,'barrel':18,'sailor':31,'beetle':17,'acorns':19,'hive':26,'mirror':32,'ratking':30,'landlord':50,'tangle':50,'captain':49,'undertow':52,'umber':46}
-FN={**pw.foes,**{k:pw.NF(k) for l_ in pw.WHERE.values() for k in l_},**{k:v[0] for k,v in pw.bosses.items()}}
+HI={'vulture':24,'dune-ogre':33,'teapot-crab':19,'sand-golem':32,'jelly':17,'cave-wolf':22,'deadwood':30,'toadstool':18,'wood-wolf':22,'halberdier':31,'storm-crow':17,'torchbearer':25,'paperwork':19,'snuffer':25,'boiler-golem':32,'echo':24,'long-shadow':29,'night-watch':31,'lamp-moths':21,'skeleton':28,'skeleton-club':28,'hermit':20,'eel':27,'stag':33,'hayboar':21,'armour':32,'barrel':18,'sailor':31,'beetle':17,'acorns':19,'hive':26,'mirror':32,'ratking':30,'scree':18,'mossback':24,'idol':27,'menhir':34,'cat':18,'landlord':50,'tangle':50,'captain':49,'undertow':52,'umber':46}
+FN={'cat':'s_sphinx',**pw.foes,**{k:pw.NF(k) for l_ in pw.WHERE.values() for k in l_},**{k:v[0] for k,v in pw.bosses.items()}}
 FR=[('idle',0,0,0),('idle',.5,0,0),('idle',.0,0,0),('idle',.25,1,1),('idle',.5,0,0),('idle',.75,1,-1),('wind',.0,0,0),('sleep',.0,0,0)]
 def fig(name,act,ph,k):
     fn=FN[name]
@@ -19,7 +19,7 @@ def fig(name,act,ph,k):
         try: return (getattr(big,fn) if hasattr(big,fn) else getattr(wee,fn))(ph,act).im()
         finally: small.SC=1.
     n=fn[2:]; small.SC=wee.SIZE[n]*k
-    try: return getattr(small,n)(ph,act).im()
+    try: return getattr(small,n)(ph,act,**(dict(d=-1) if n=='sphinx' else {})).im()
     finally: small.SC=1.
 def ink(im): a=np.asarray(im)[...,3]==255; ys=np.nonzero(a.any(1))[0]; xs=np.nonzero(a.any(0))[0]; return xs[0],ys[0],xs[-1]+1,ys[-1]+1
 def one(j):

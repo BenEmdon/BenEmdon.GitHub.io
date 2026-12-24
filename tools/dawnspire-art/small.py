@@ -425,17 +425,28 @@ def bramblehog(ph,act='idle',d=1):
     f.add(f.ell(15.2,6.8,3,1.6),COAL,8); f.eyes([(8,8.4,6.4)],EYS+["kk"][:0]); f.eye(["pp"],6.4,5.4,7,p='f09a88'); return f
 BARKV=ramp('241418','4c2c28','7c4c38','ac7850','d8ac78'); SAND=ramp('3c2430','7c5444','b88c60','e0bc84','f8e4b4'); PLUM=ramp('3c4460','7884a4','b4c0d4','e8eef4')
 def sphinx(ph,act='idle',d=1):
-    f=Fig(66,52,ph,act,d,k=.8); L=f.limb; hp=max(0,f.arm)*4; q=f.w; wu=max(0,f.arm)*30+q*4
-    for z,o in((-4,1),(4,-3)): 
-        w=f.ell(-6+o,17+wu*.06,z,(8.4,5,1.7),rz=-(28+wu)); w=cut(w,f.ell(-11+o,11.4,z,(3.6,3.4,4)),.4); f.add(w,PLUM,1+z)
-    f.add(L(bend((-7,3,-2),(-16,4,-1),(-15,15+q*1.4,0),7),[1.5]*7),SAND,20); f.add(f.ell(-15,16.6+q*1.4,0,(2.6,3,2.4)),BARKV,20)
-    f.add(join(3,f.ell(-3,7,0,(8,7,6.8)),f.ell(2.4,11.4,0,(5.8,7,5.6))),SAND,2); f.add(f.ell(-5,4.4,5,(5.4,4.4,3)),SAND,3); f.add(f.ell(-1.6,1.2,6,(3.2,1.5,2.2)),SAND,3)
-    for x,z,u in((6,3,hp),(3.4,5,0)): f.add(L([(x-1,9,z),(x+u*.7,1.6+u*1.6,z+.6)],[2.3,2]),SAND,4+z+30); f.add(f.ell(x+.8+u*.8,1.4+u*1.7,z+1,(2.6,1.7,2.2)),SAND,4+z+30)
-    f.add(L([(-2.4,14.6,4),(3,12.8,6),(7.6,14.6,3)],[1.5,1.7,1.4]),TAB,9); f.add(f.ell(4,11.4,7,1.5),BRS,9)
-    f.add(f.ell(5,20.6,1,(8.4,7,7.2)),SAND,10)
-    for x,z in((-.4,2.4),(9.6,.4)): f.add(L([(x+(.6 if x<5 else -.6),24.6,z),(x-(1.6 if x<5 else -2),32,z)],[3.1,.5]),SAND,10)
-    f.add(f.ell(9.4,18,5.4,(3.4,2.4,2.8)),PET,10); f.eye(["r"],11,19.6,8,r='8c3c48')
-    f.eyes([(2.4,21.4,8),(9.6,21.4,7.4)],["kkk","gkg"]) ; [e[2].update(g='8ce0a0') for e in f.b.after]; f.eye(["b.b","b.b"],5.4,26.4,6,b='7c5444'); return f
+    """a cat first, and a sphinx when it feels like it"""
+    f=Fig(74,60,ph,act,d,k=.8); L=f.limb; hp=max(0,f.arm); q=f.w; TBY=ramp('5c3420','a0602c','d89040','f4bc68','ffe4a4'); STR=BARKV; PNK=BERRY
+    # the tail, up behind it like a question mark
+    T=[(-10,4,-3),(-17,6,-3),(-20,13+q,-3),(-16,20+q*1.6,-3),(-17.6,26+q*2,-3),(-22,27+q*2.4,-3)]; f.add(L(T,[2.2,2.4,2.3,2.2,2.1,1.7]),TBY,1); f.add(L([T[4],T[5]],[2.2,1.8]),STR,2); f.add(f.ell(-20,12.6+q,-3,(2.5,1.1,2.4)),STR,2); f.add(f.ell(-17,18+q*1.4,-3,(2.4,1.1,2.4)),STR,2)
+    # small wings, folded till it matters
+    wu=hp*62
+    for z,o in((-5,1.6),(3.6,0)): f.add(join(.8,*[f.ell(-9+o-e*1.2,15.4+e*3+wu*.05,z,(6.6-e*.6,2.2,1.6),rz=-(26+e*13+wu)) for e in range(3)]),PLUM,3 if z<0 else 12)
+    f.add(join(4,f.ell(-5,7.4,0,(8.2,7.4,7)),f.ell(2.4,11,0,(5.6,7,5.6))),TBY,5); f.add(f.ell(4.6,10,3.6,(3.4,5.6,3.2)),PET,6)
+    f.add(f.ell(-6.4,5,5,(5.4,4.8,3)),TBY,7); f.add(f.ell(-2,1.4,6.4,(3.8,1.7,2.4)),PET,7)
+    for x,y in((-9.6,11.6),(-5.8,13.4),(-2.2,14.2)): f.add(L([(x,y,4.6),(x-1,y-4,7)],[.9,.4]),STR,8)
+    for x,z,u in((3,4.6,0),(7,2.6,hp)): f.add(L([(x-1,9,z),(x+u*4,2+u*8,z+.6)],[2.3,1.9]),TBY,9+x); f.add(f.ell(x+.8+u*5,1.5+u*8.4,z+1.2,(2.7,1.7,2.3)),PET,9+x)
+    f.add(L([(-1.6,15,4.6),(3.4,13.6,7),(8.6,15,3.6)],[1.4,1.6,1.3]),TAB,20); f.add(f.ell(5,12.2,8,1.6),BRS,21)
+    # a wide flat cat's face, big ears, cheeks
+    hy=22+q*.3; f.add(join(2,f.ell(5,hy,1,(10.6,7.6,8)),f.ell(-1,hy-2.6,4,(4.4,3.6,3.6)),f.ell(11,hy-2.6,3,(4.4,3.6,3.6))),TBY,22)
+    for x,s_,z in((-1.6,-1,2),(11.4,1,.6)):
+        f.add(join(.6,L([(x-1.6*s_,hy+4.4,z),(x+1.8*s_,hy+13.4,z)],[3.7,.5]),L([(x+2.2*s_,hy+3,z),(x+1.8*s_,hy+12,z)],[3,.5])),TBY,23+s_); f.add(L([(x-.4*s_,hy+5.4,z+2.9),(x+1.4*s_,hy+10,z+1.4)],[2,.5]),PNK,26+s_)
+    for x,w_ in((2.4,0),(5,1),(7.6,0)): f.add(L([(x,hy+7.4,5),(x,hy+5.4-w_*1.4,7.4)],[.7,.4]),STR,30)
+    for x,z in((3.6,8.4),(7.2,8)): f.add(f.ell(x,hy-3.6,z,(2.8,2.2,2)),PET,32)
+    f.b.eye(["p","k"],f.p(5.8,hy-2.2,11.4),dict(p='e04858',k='7c4c38'),f.d>0)
+    for x_,z_ in((.8,10),(10.4,9)): f.b.eye(["kkk"] if f.shut else [".kk","gkg","gkg"] if not f.cross else ["kkk","gkg"],f.p(x_,hy+.8,z_),dict(k=INK,g='b4f47c'),x_>5)
+    for x,s_ in((-5,-1),(15,1)): f.eye(["www"],x,hy-2.4,9,w='fff8e4'); f.eye(["ww"],x+s_*.6,hy-4.8,9,w='fff8e4')
+    return f
 ROCK=ramp('20222e','3e4250','626876','8c9298','b8bcb8','e0e0d4'); LICH=ramp('4c5430','848c44','b8bc6c','e4e4a4')
 def cairnling(ph,act='idle',d=1):
     f=Fig(60,54,ph,act,d); L=f.limb; u=max(0,f.arm); q=f.w; th=u*7

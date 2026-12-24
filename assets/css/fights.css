@@ -212,7 +212,7 @@
 .kit.is-tall .lf-row { gap: calc(var(--d) * 5); } .kit.is-tall .lf-row--wrap { gap: calc(var(--d) * 13) calc(var(--d) * 5); }
 .lf.is-low .lf-foe__name { display: none; } .lf--boss .lf-foe__name { display: block; height: calc(var(--d) * 9); line-height: calc(var(--d) * 9); white-space: nowrap; }
 
-@keyframes lf-throb { to { transform: scale(1.12) rotate(-3deg); } }
+@keyframes lf-throb { to { scale: 1.08; rotate: -2deg; } }
 @keyframes lf-ready { to { transform: scale(1.05); } }
 @keyframes lf-sway { from { translate: 0 0; rotate: -0.5deg; } to { translate: 0 calc(var(--d) * -1); rotate: 0.5deg; } }
 @keyframes lf-pop { 0% { transform: translate(-50%, calc(var(--d) * 8)) scale(0.3) rotate(-10deg); opacity: 0; } 18% { transform: translate(-50%, calc(var(--d) * -5)) scale(1.15) rotate(3deg); opacity: 1; } 30% { transform: translate(-50%, calc(var(--d) * -6)) rotate(0); } 78% { transform: translate(-50%, calc(var(--d) * -8)); opacity: 1; } 100% { transform: translate(-50%, calc(var(--d) * -14)); opacity: 0; } }
