@@ -2,8 +2,9 @@
   The cobalt theme, Dec 2026. Cream type on a solid cobalt plate, after
   the cobalt-on-cream engraved prints Ben liked, built around the pixel
   art: the block wordmark up top and the meadow at the bottom stay as
-  they are. The meadow keeps its own colours and bleeds off the bottom
-  of the page, its sky dithered up into the cobalt.
+  they are. The meadow sits above the footer as a framed closing vista
+  in its own colours, the way it did before the cobalt pass; the
+  full-bleed print treatment was reverted on Ben's call, 2026-12-24.
 
   Light is cream on cobalt. Dark is cream on a deep ink navy.
   Loaded after components.css, so these remaps win without touching
@@ -42,31 +43,6 @@
 ::selection {
   background: var(--accent-color);
   color: var(--inverted-color);
-}
-
-/* The page ends on the print: no bottom padding under it. */
-body {
-  padding-block-end: 0;
-}
-
-/* The meadow, full-bleed under the footer. Its color is the ink and its
-   background the paper; meadow.js reads both back resolved. */
-.meadow {
-  border: 0;
-  margin-block-start: var(--step-2);
-  margin-inline: calc(-1 * var(--page-gutter));
-  color: var(--art-ink);
-  background: var(--page-background);
-  line-height: 0;
-}
-
-.meadow__canvas {
-  display: block;
-  width: 100%;
-  height: clamp(200px, 32vw, 520px);
-  image-rendering: pixelated;
-  /* Not drawn: meadow.js reads the resolved gold from it. */
-  outline: 0 none var(--meadow-accent);
 }
 
 /* The staging badge, the same as blog.css's. */
