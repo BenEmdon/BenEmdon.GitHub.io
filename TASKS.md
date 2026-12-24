@@ -20,10 +20,10 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 - [x] 8. Fights show the weather and light of the room they start in (F, A) (v0.4.0)
 - [x] 9. The Landlord is met and fought by the sea (A, W) (v0.4.0)
 - [x] 10. Everybody you talk to shows their detailed picture (W, A) (v0.4.0)
-- [x] 11. Every event is logged, with a Copy log button in the menu and on the end screen (F, W) (v0.4.0)
+- [x] 11. Every event is logged on the device, with Copy log in the menu and on the end screen, and Add a note to mark a moment (F, W, M) (v0.4.0)
 - [x] 49. The torch cave: no mini game, just pick the torch up. Being caught first is a normal fight. The torch opens the way out, by lighting the braziers in the room (W, A) (v0.4.0)
 - [x] 52. Pebbles are gone from the whole game: button, bags, gifts, tips, drawings and words (W, F, A) (v0.4.0)
-- [ ] 53. No two tunes ever play on top of each other, tested over whole runs (M, W, F)
+- [x] 53. No two tunes ever play on top of each other, tested over whole runs (M, W, F) (v0.4.0)
 - [x] 59. Skeletons look like skeletons: bare bones, a clear skull, a rusty sword or a club (A) (v0.4.0)
 
 ## Round B: fights, cards and boss tunes
@@ -37,9 +37,9 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 - [ ] 19. A rare holy person who can bless you and lift every curse (F, W, A)
 - [ ] 20. Each boss has its own signature attacks and effects (F, A)
 - [ ] 21. More bosses, so runs differ (F, A)
-- [~] 48. The Sphinx reads clearly as a cat, on the map and in fights (A)
 - [ ] 22. Keep: cards are never removed as a prize for winning (F)
 - [ ] 23. Win rates measured again, with events and bonfires counted. Aim: about 1 win in 5 for a player who knows the game (F)
+- [~] 48. The Sphinx reads clearly as a cat, on the map and in fights (A)
 - [x] 47. The game has one difficulty and it's challenging, so Easy is gone. Beside it, a small Story mode for getting through everything: creatures have half health, and when you die it says "Game over", then the hero gets back up, says "Never mind!" and carries on (F, W, A) (v0.4.0)
 - [x] 46. Dying is part of the fun: a big "Game over" with its own short tune, then what beat you and what's new, and another start a tap or two away. A different deck or road calls for a different plan (F, W, A, M) (v0.4.0)
 - [ ] 24. Every boss has its own tune (M)
@@ -49,7 +49,8 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 - [ ] 55. More exciting music for the big moments: bosses, temples, lighting the tower, the final fight. Walking and camps stay calm (M)
 
 ## Round C: the journey and the story
-- [~] 25. Start inside a regal castle: choices up front, a few lines, one way out (W, A)
+- [~] 25. Start inside a regal castle: grey brick and blue, colourful carpets, knight statues, sunbeams from side windows, no fireplaces. The worried king and queen give the quest. One way out (W, A)
+- [~] 64. A beautiful hedge garden as you leave the castle (W, A)
 - [ ] 26. Each main area ends in its own temple with harder creatures and the boss, then a caravan camp (W, A)
 - [~] 27. A forest temple, and magical rock creatures (W, A, F)
 - [ ] 28. The Pond Man is a forest boss, no longer the ending (W, F)
@@ -60,12 +61,13 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 - [ ] 50. Torch puzzles in a few other rooms and temples: light something, or several things, to open the way (W, A)
 - [~] 56. The demon princess is super scary: she grows huge as the final fight begins, then has to be beaten in stages (A, F, W, M)
 - [~] 57. The Wardens, ancient robots that guard Dawnspire: the strongest ordinary creatures, with the longest sight, and sneaking past them pays best. Concept drawings for the owner first (A, W, F)
-- [ ] 58. Lord Umber is a boss along the way, in his castle. The boss at the top of Dawnspire is a dark wizard: first inside the biggest Warden, then himself (F, W, A, M)
+- [~] 58. Lord Umber is a boss along the way, in his castle. The boss at the top of Dawnspire is a dark wizard: first inside the biggest Warden, then himself (F, W, A, M)
+- [~] 65. The frog with coral on his head is redrawn, and every close-up checked for the same kind of mistake (A)
 - [ ] 60. Two new creatures for every biome, each with its own way of fighting (F, A, M)
 - [ ] 54. Chapters: each new set of biomes opens a chapter as you leave the camp after a boss, and the road with its dots and tower shows every time (W, A, M)
-- [ ] 63. Dithered light, air and magic in more places: spells, smoke, campfires, torchlight, sunbeams, mist, scene changes (A, F)
 
 ## Round D: polish
+- [~] 63. Dithered light, air and magic in more places: spells, smoke, campfires, torchlight, sunbeams, mist, scene changes (A, F)
 - [ ] 32. Castle start (A, everybody)
 - [ ] 33. Desert (A, everybody)
 - [ ] 34. Seaside (A, everybody)
