@@ -27,6 +27,8 @@ import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds } from "./ca
 // can tell to the square where it stops. Red for a look, violet for an eye.
 const SIGHT = { look: ["#e8303c", "#fff0c0", "#7c1024"], eye: ["#8c3cdc", "#ecd8ff", "#3c1470"], hunt: ["#ff2c1c", "#ffffff", "#8c0c10"] };
 const hatches = new Map();
+let soon = null;
+function soonTile() { if (!soon) { soon = document.createElement("canvas"); soon.width = soon.height = T; const x = soon.getContext("2d"); x.fillStyle = "#ff9c94"; for (let j = 0; j < T; j += 4) for (let i = 0; i < T; i += 4) x.fillRect(i + ((j >> 2) & 1) * 2, j, 1, 1); } return soon; }
 function hatch(how, step) {
   const key = how + step;
   if (hatches.has(key)) return hatches.get(key);
@@ -530,7 +532,7 @@ export class MapView {
     const u = o.go > 0 ? o.go / o.pace : 0;
     const [x, y] = [X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u)];
     const how = Math.max(0, Math.min(1, ((o.how || 0) - 0.12) / 0.46));
-    list.push({ y: y - 120, z: -1, paint: () => shade(ctx, x, y - 2, tick, how, { eye: Math.max(0, Math.min(1, ((o.how || 0) - 0.62) * 9)) }) });
+    list.push({ y: y - 120, z: -1, paint: () => shade(ctx, x, y - 2, tick, how) });
     put("map/becalyn", x, y - (tick - o.said < 14 ? Math.round(Math.sin((tick - o.said) / 4.5) * 3) : 0), { act: o.go > 0 ? "walk" : "stand", dir: DIR[o.dir], t: (tick * 1000) / 60 });
   }
 
@@ -695,6 +697,8 @@ export class MapView {
     // Where it stands is part of the shape when it sees all round itself, or there'd be a hole under it.
     for (const f of p.foes) if (!f.gone && [[0, -1], [0, 1], [-1, 0], [1, 0]].every(([i, j]) => on.has((f.y + j) * p.w + f.x + i))) add(f.x, f.y, on.get((f.y + 1) * p.w + f.x));
     for (const b of p.animals || []) if (b.key && !b.off) for (const [x, y] of seenBy(p, { ...b, face: b.dir, sight: 4, wide: true, state: "round" })) add(x, y, "look");
+    // A Warden's about to turn: where it'll look next comes up in dots first.
+    for (const f of p.foes) if (f.still && !f.gone && f.state === "round" && f.wait < 30) { const c = f.round[f.at % f.round.length]; if (c >= "A" && c <= "Z" && c.toLowerCase() !== f.face) for (const [x, y] of seenBy(p, { ...f, face: c.toLowerCase() }, less)) if (!on.has(y * p.w + x)) ctx.drawImage(soonTile(), (x + PX) * T, (y + PY) * T); }
     const step = 7 - ((tick >> 3) % 8), at = (x, y) => x >= 0 && x < p.w && on.has(y * p.w + x);
     for (const [k, how] of on) {
       const x = k % p.w, y = Math.floor(k / p.w), a = (x + PX) * T, b = (y + PY) * T;

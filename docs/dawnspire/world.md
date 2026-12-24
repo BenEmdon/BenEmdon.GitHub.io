@@ -6,12 +6,15 @@ The world, the people and the story. **The code is newer than this in four place
 1. **Home.** You start inside the castle. `HALL`: grey brick, windows only in the side walls, knights between them, a blue carpet, no fireplaces. The King and Queen are worried about Becalyn and ask you to go. Then the hedge garden (`GARDEN`, `hedge.js`).
 2. **Every area:** its road, its temple (`TEMPLES`, dressed by `sanctum.js`), whoever's in the innermost room, a camp of wagons (`camps.js`, each laid out its own way). Leaving the camp starts a new chapter, with the road and its marks: tall for a boss, middling for a temple, red for a camp.
 3. **Order:** four areas, Lord Umber's castle, Dawnspire. At the top the wizard, then the lamp is lit (a comic page).
-4. **Home again, on foot.** She walks two steps behind you. Her shadow falls ahead of both of you, grows, and has horns. It gets darker. On the bare hill she's the last fight. Cured, she comes home to breakfast.
+4. **Home again, on foot.** She walks two steps behind you. Her shadow falls ahead of both of you, grows, and has too many arms. It gets darker. On the bare hill she's the last fight. Cured, she comes home to breakfast.
 - **Weather** comes from the seed and the place: `SKIES` in `road.js`. Rain, fog, snow, sun and wind each change a fight and the look of the ground. None indoors.
 - **Fires:** once you've got the torch (area 3 on), a temple may be dark until its fires are lit, and Lord Umber's chapel wants them in the order of the dots. Never two such rooms running.
 - **The lamp sister** turns up on about a third of roads: a blessing (heals, takes status cards off you) or a good card.
 - **Dithered light** is how anything soft is drawn on the map: beams, leaf shade, mist, snow, lamp glow, her shadow. Baked once, then only moved.
-- **Pages:** words in `PAGES` (`story.js`), pictures in `comic.js`. A page with no picture yet has a plain one in `cuts.js`.
+- **The Wardens** (`wardens.js`, look `temple-wardens`): Dawnspire's temple. They stand on their plates and turn their heads. Their sight is six squares long, seven wide at the end, two longer with your torch out. Dots show where one looks next. Never seen, the chest opens. Seen once, it locks and the next one looks your way. `sneak.mjs` checks every room can be done unseen.
+- **The torch** comes out in the dark and goes away in the light by itself. Draw the hero with `inHand(run)`, never `run.wear`.
+- **The story** is full screens, a tap for the next, dissolving in dots. Words in `PAGES` (`story.js`), pictures in `SCREENS` (`comic.js`), a plain one from `cuts.js` until there's a drawing.
+- **Her shadow** is `shadow.js`: too tall, then arms, then more of them.
 - **Checks:** `node tools/dawnspire-rooms/check.mjs 90`, `walk.mjs 12`, `events.mjs`. Slowed four times, a walk through 13 rooms had no pause over 60 ms.
 
 ## The idea

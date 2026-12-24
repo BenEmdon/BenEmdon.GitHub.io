@@ -18,9 +18,9 @@ export function shade(ctx, x, y, tick, how, { size = 1, color = "#0e1024", solid
   const [hx, hy] = [Math.round(x + sway(1)), Math.round(y - tall - head * 0.7)];
   for (let j = -head; j <= head; j += 1) for (let i = -head; i <= head; i += 1) if (Math.hypot(i / 0.86, j) <= head && dot(hx + i, hy + j, 1)) ctx.fillRect(hx + i, hy + j, 1, 1);
   // Arms. Two to begin with.
-  const n = how < 0.3 ? 0 : Math.min(12, 2 + Math.floor((how - 0.3) * 15));
+  const n = how < 0.36 ? 0 : Math.min(12, 2 + Math.floor((how - 0.36) * 16));
   for (let k = 0; k < n; k += 1) {
-    const side = k % 2 ? 1 : -1, v = 0.84 - (k >> 1) * 0.085, grown = Math.min(1, (how - 0.3) * 15 - k + 2.5), long = (26 + grain(k, 3, 9) * 26) * size * grown * (0.5 + how * 0.5), slow = 31 + grain(k, 5, 9) * 34, off = grain(k, 7, 9) * 6;
+    const side = k % 2 ? 1 : -1, v = 0.84 - (k >> 1) * 0.085, grown = Math.min(1, (how - 0.36) * 16 - k + 2.5), long = (26 + grain(k, 3, 9) * 26) * size * grown * (0.5 + how * 0.5), slow = 31 + grain(k, 5, 9) * 34, off = grain(k, 7, 9) * 6;
     let a = x + sway(v) + side * wide * 0.6, b = y - tall * v, turn = side > 0 ? -0.5 : Math.PI + 0.5;
     for (let s = 0; s < long; s += 1) {
       const u = s / long;
