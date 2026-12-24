@@ -474,7 +474,7 @@ export class Fight {
     for (const f of this.alive().slice()) {
       if (this.over) return;
       if (f.hp <= 0) continue;
-      if (f.stage !== 1) f.block = 0; // her wings stay folded
+      if (f.stage !== 1) f.block = 0; // its arms stay folded
       f.indoors = false;
       if (f.burn > 0) {
         f.hp = Math.max(0, f.hp - f.burn);
@@ -844,7 +844,7 @@ export class Fight {
     this.say("answered", { uid: f.uid, ok });
   }
 
-  // Third stage: it's Becalyn in front. Block, healing and light get through to her.
+  // Third stage: the eye's shut, and that's Becalyn holding it. Block, healing and light get through to her.
   reached(f) {
     if (f.front !== "her") return;
     const n = (this.shielded || 0) + (this.mended || 0) * 2 + (this.lit === this.turn && this.lit ? 12 : 0);

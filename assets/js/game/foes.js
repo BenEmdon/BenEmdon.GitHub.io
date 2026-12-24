@@ -165,17 +165,17 @@ export const FOES = {
   // Toads. Your cards, mostly. A dark wizard, and not a tall one.
   gloam: {
     name: "Gloam", type: "dark", weak: ["pierce", "ice"], tough: ["dark", "lightning"], boss: true, hp: 92, toads: true, drawn: false,
-    turns: [hit(5, { times: 2 }), { shock: 3, block: 8, name: "rolls up a sleeve" }, hit(15, { name: "says a word" }), hit(7, { drain: true, name: "borrows a bit of you" })],
+    turns: [hit(5, { times: 2, name: "tips his hat" }), { shock: 3, block: 8, name: "rolls up a sleeve" }, hit(15, { name: "says a word" }), hit(7, { drain: true, name: "borrows a bit of you" })],
     rage: [hit(6, { times: 3 }), { charge: 26, name: "starts a long sentence" }, hit(24, { all: true, ult: true, name: "And That Was You" }), { less: 1, power: 1, name: "hides your place" }, hit(14)],
   },
-  // Three stages, each beaten by itself: the wings, the horns, and what's in her.
+  // Three stages, each beaten by itself: the arms folded, the arms loose, and Becalyn pulling back.
   becalyn: {
     name: "The Demon Princess", type: "dark", weak: ["fire", "growth"], tough: ["dark"], boss: true, hp: 60, princess: true, drawn: false,
     turns: [hit(8)],
     stages: [
-      { hp: 60, turns: [{ block: 14, name: "folds her wings" }, hit(10, { all: true, name: "a wing" }), hit(5, { times: 2, block: 8 }), hit(13, { all: true, name: "both wings" })] },
-      { hp: 70, turns: [hit(9, { power: 2 }), { call: "shade", power: 1, name: "calls the dark" }, hit(5, { times: 3 }), hit(18, { over: true, ult: true, name: "Horns" })] },
-      { hp: 66, turns: [hit(12), hit(5, { times: 3, name: "all its hands" }), hit(9, { drain: true, name: "feeds on her" }), hit(17, { all: true, ult: true, name: "The Light Was Calling" })] },
+      { hp: 60, turns: [{ block: 14, name: "folds its arms" }, hit(10, { all: true, name: "reaches" }), hit(5, { times: 2, block: 8, name: "keeps you off" }), hit(13, { all: true, name: "reaches further" })] },
+      { hp: 70, turns: [hit(9, { power: 2, name: "finds another arm" }), { call: "shade", power: 1, name: "drips" }, hit(5, { times: 3, name: "hand over hand" }), hit(18, { over: true, ult: true, name: "All of Its Arms" })] },
+      { hp: 66, turns: [hit(12, { name: "looks at you" }), hit(5, { times: 3, name: "hand over hand" }), hit(9, { drain: true, name: "holds on to her" }), hit(17, { all: true, ult: true, name: "The Light Was Calling" })] },
     ],
   },
   shade: { name: "Leftover", family: "wolf", type: "dark", weak: ["fire", "lightning"], tough: ["dark"], hp: 12, turns: [hit(4), hit(2, { times: 2 })], home: [] },

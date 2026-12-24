@@ -107,7 +107,7 @@ It counts for both sides, and nothing resists it. Rain: Lightning does double. S
 | **Lord Umber** | Puts the lights out and eats your energy | The torch |
 | **The First Warden** | Shows its whole round, and speeds up | Break off the move you like least |
 | **Gloam** | Turns your cards into toads | Pay 1 to get one back |
-| **The Demon Princess** | Three stages: wings, horns, torn loose | Break the wall, hurry, then hit it and not her |
+| **The Demon Princess** | One eye, and more arms every time. Three stages: arms folded, arms loose, somebody pulling back | Break the wall, hurry, then hit it only while the eye's open |
 
 The Captain, the Bookwyrm and the Cellar Mother work too, but Lord Umber always has the castle, so they've no place on the road for now. A boss or creature isn't dealt until it's drawn. New creatures are listed in `foes.js`.
 

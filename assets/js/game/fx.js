@@ -224,31 +224,45 @@ export const ULTS = {
     if (t > 0.46 && t < 0.86) { const [x, y] = [m.hx || 20, m.hy || h - 30]; const q = Math.min(1, (t - 0.46) * 6); puff(buf, x, y - 18, 26 * q, "purple3", 0.9); buf.oval(Math.round(x), Math.round(y - 30), 7 * q, 8 * q, "ink"); for (let j = 0; j < 24 * q; j += 1) { const half = 5 + j * 0.28; for (let i = -half; i <= half; i += 1) if (bayer(Math.round(x + i), j) > j * 0.5 - 3) buf.set(Math.round(x + i), Math.round(y - 24 + j), "ink"); } }
     void tick;
   },
-  // Horns. Up through the bottom of the picture, both of them.
-  horns({ buf }, t, tick) {
+  // All of Its Arms. In from every side of the picture, and the hands close.
+  arms({ buf }, t, tick, m) {
     const { w, h } = buf;
-    const up = t < 0.36 ? (t / 0.36) ** 2 * 0.3 : t < 0.5 ? 0.3 + ((t - 0.36) / 0.14) * 0.75 : t < 0.78 ? 1.05 : 1.05 - ((t - 0.78) / 0.22) * 1.2;
-    wash(buf, "red0", Math.min(7, t * 22) * Math.min(1, (1 - t) * 5));
-    for (const side of [-1, 1]) for (let j = 0; j < h * 1.05 * up; j += 1) {
-      const v = j / (h * 1.05); const y = Math.round(h - 1 - (h * 1.05 * up - (h * 1.05 * up - j)));
-      const tip = Math.max(0, 1 - j / (h * 1.05 * up)); const half = Math.max(1, 17 * tip ** 0.75);
-      const x = w / 2 + side * (w * 0.2 + Math.sin(v * Math.PI * 0.9) * w * 0.2 - v * w * 0.1);
-      const rib = Math.floor((j + h * 1.05 * (1.05 - up)) / 7) % 2;
-      for (let i = -half - 1; i <= half + 1; i += 1) { const d = i / (half + 0.1); const X = Math.round(x + i); const s = (d * side + 1) / 2 + (bayer(X, y) - 7.5) / 30 + (rib ? 0.12 : 0); buf.set(X, y, Math.abs(i) > half ? "ink" : s < 0.24 ? "wine3" : s < 0.5 ? "wine2" : s < 0.8 ? "wine1" : "wine0"); }
+    const go = t < 0.42 ? (t / 0.42) ** 2 * 0.62 : t < 0.52 ? 0.62 + ((t - 0.42) / 0.1) * 0.38 : t < 0.8 ? 1 : 1 - ((t - 0.8) / 0.2) ** 2;
+    const [tx, ty] = [m.hx || w * 0.2, (m.hy || h - 40) - 18];
+    // the dark comes in first, and stays longest at the edges
+    for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const d = Math.max(Math.abs(x / w - 0.5), Math.abs(y / h - 0.5)) * 2; if ((d * 0.9 + 0.1) * Math.min(1, t * 3) * Math.min(1, (1 - t) * 6) * 13 > bayer(x, y) + 1) buf.px[y * w + x] = IDX.shade0; }
+    for (let n = 0; n < 13; n += 1) {
+      const a = (n / 13) * TAU + r(n, 3) * 0.4;
+      const [x0, y0] = [w / 2 + Math.cos(a) * w * 0.78, h / 2 + Math.sin(a) * h * 0.8];
+      const [x1, y1] = [tx + Math.cos(a) * 15, ty + Math.sin(a) * 19]; // a ring of hands, round you
+      const long = 130; const reach = Math.max(0, go * 1.12 - r(n, 4) * 0.12);
+      let last = null;
+      for (let i = 0; i <= long * reach; i += 1) {
+        const u = i / long; const sway = Math.sin(u * 7 + tick / 7 + n * 2) * 17 * u * (1 - u) * 2.4;
+        const x = x0 + (x1 - x0) * u - Math.sin(a) * sway; const y = y0 + (y1 - y0) * u + Math.cos(a) * sway; const half = 7 * (1 - u) + 2;
+        if (i % 3 === 0) puff(buf, x, y, half + 5, "ink", 0.55, 1); buf.oval(Math.round(x), Math.round(y), half, half, "ink");
+        if (i % 4 && half > 2.5) buf.set(Math.round(x + Math.sin(a) * half * 0.8), Math.round(y - Math.cos(a) * half * 0.8), "shade3");
+        last = [x, y];
+      }
+      if (last && reach > 0.5) for (let f = -1; f <= 1; f += 1) { const b = a + Math.PI + f * (t > 0.5 ? 0.35 : 0.8); buf.line(Math.round(last[0]), Math.round(last[1]), Math.round(last[0] + Math.cos(b) * 7), Math.round(last[1] + Math.sin(b) * 7), "ink", 2); }
     }
-    if (t > 0.44 && t < 0.66) for (let i = 0; i < 12; i += 1) puff(buf, w * r(i, 5), h - 4 - (t - 0.44) * 90 * r(i, 6), 10 + r(i, 7) * 9, i % 2 ? "ember1" : "stone1", (0.66 - t) * 5);
-    void tick;
+    if (t > 0.5 && t < 0.6) wash(buf, "red2", (0.6 - t) * 130);
   },
-  // The Light Was Calling. Everything bright goes to her, and comes back.
+  // The Light Was Calling. Everything bright goes into the eye, and comes back.
   becalyn(view, t, tick, m) {
     const { buf } = view; const { w, h } = buf;
     const f = m.foes.find((o) => o.id === "becalyn") || { x: w * 0.7, mid: h * 0.4 };
-    const heart = [f.x, f.mid - 6];
+    const heart = [f.x, f.top !== undefined ? f.top + (f.mid - f.top) * 0.32 : f.mid - 30]; // its eye
     const inn = Math.min(1, t / 0.5);
     if (t < 0.56) {
       for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const d = Math.hypot(x - heart[0], y - heart[1]) / w; const v = inn * 1.25 - (1 - Math.min(1, d * 2.2)) * 0.9 * (1 - inn * 0.4); if (v > (bayer(x, y) + 0.5) / 16) buf.px[y * w + x] = IDX.shade0; }
       for (let i = 0; i < 90; i += 1) { const u = Math.min(1, Math.max(0, inn * 1.7 - r(i, 1) * 0.7)); if (u >= 1) continue; const x = w * r(i, 2) + (heart[0] - w * r(i, 2)) * u ** 2; const y = h * r(i, 3) + (heart[1] - h * r(i, 3)) * u ** 2 - Math.sin(u * Math.PI) * 16; buf.rect(Math.round(x), Math.round(y), 2, 2, i % 3 ? "gold4" : "ember3"); }
-      const R = 4 + inn * 15 + Math.sin(tick / 2) * inn * 2; puff(buf, heart[0], heart[1], R * 2, "ember2", 0.7 * inn); puff(buf, heart[0], heart[1], R * 1.3, "gold4", inn); buf.oval(Math.round(heart[0]), Math.round(heart[1]), R * 0.5, R * 0.5, "bone4");
+      // and in the last of the dark, the eye, open as wide as it goes
+      const R = 5 + inn * 14; const lid = Math.min(1, 0.25 + inn * 0.9 + (t > 0.47 ? 0.25 : 0));
+      puff(buf, heart[0], heart[1], R * 2.1, "red1", 0.75 * inn); puff(buf, heart[0], heart[1], R * 1.6, "gold4", inn * 0.8);
+      const [ex, ey] = [Math.round(heart[0]), Math.round(heart[1])]; const look = Math.round(Math.max(-1, Math.min(1, ((m.hx || 0) - ex) / 60)) * R * 0.35);
+      buf.oval(ex, ey, R + 2, R * 0.72 * lid + 2, "ink"); buf.oval(ex, ey, R, R * 0.72 * lid, "bone4");
+      buf.oval(ex + look, ey + 1, R * 0.44, R * 0.44 * lid, "red2"); buf.oval(ex + look, ey + 1, R * 0.34, R * 0.34 * lid, "red3"); buf.oval(ex + look, ey + 1, R * 0.18, R * 0.26 * lid, "ink"); buf.set(ex + look - 2, ey - 2, "bone4");
       return;
     }
     const u = (t - 0.56) / 0.44;
