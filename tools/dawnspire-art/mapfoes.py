@@ -1,13 +1,14 @@
 # Everybody you meet on the map, from the very same bodies they have in a fight, only smaller: python3 mapfoes.py [names]
 # eight frames each: stand 2, walk 4, spot 1, sleep 1. Writes beasts2.png and the map/ entries in atlas.json
 import sys,json,os; from multiprocessing import Pool
-import small,wee,big,boss3,crew1; from exact import *; import packwee as pw
+import small,wee,big,boss3,crew1,newfoes; from exact import *; import packwee as pw
 G=pw.G; CACHE='/tmp/mapcache/'
-HI={'vulture':24,'dune-ogre':33,'teapot-crab':19,'sand-golem':32,'jelly':17,'cave-wolf':22,'deadwood':30,'toadstool':18,'wood-wolf':22,'halberdier':31,'storm-crow':17,'torchbearer':25,'paperwork':19,'snuffer':25,'boiler-golem':32,'echo':24,'long-shadow':29,'night-watch':31,'lamp-moths':21,'skeleton':28,'skeleton-club':28,'landlord':50,'tangle':50,'captain':49,'undertow':52,'umber':46}
-FN={**pw.foes,**{k:v[0] for k,v in pw.bosses.items()}}
+HI={'vulture':24,'dune-ogre':33,'teapot-crab':19,'sand-golem':32,'jelly':17,'cave-wolf':22,'deadwood':30,'toadstool':18,'wood-wolf':22,'halberdier':31,'storm-crow':17,'torchbearer':25,'paperwork':19,'snuffer':25,'boiler-golem':32,'echo':24,'long-shadow':29,'night-watch':31,'lamp-moths':21,'skeleton':28,'skeleton-club':28,'hermit':20,'eel':27,'stag':33,'hayboar':21,'armour':32,'barrel':18,'landlord':50,'tangle':50,'captain':49,'undertow':52,'umber':46}
+FN={**pw.foes,**{k:'n_'+k for l_ in pw.WHERE.values() for k in l_},**{k:v[0] for k,v in pw.bosses.items()}}
 FR=[('idle',0,0,0),('idle',.5,0,0),('idle',.0,0,0),('idle',.25,1,1),('idle',.5,0,0),('idle',.75,1,-1),('wind',.0,0,0),('sleep',.0,0,0)]
 def fig(name,act,ph,k):
     fn=FN[name]
+    if fn.startswith('n_'): return newfoes.im(fn[2:],ph,act,k)
     if fn=='undertow': return boss3.undertow(ph,act if act!='sleep' else 'idle',-1,k).im()
     if fn in('ogre','deadwood'):
         key,base=('KO',.40) if fn=='ogre' else ('KS',.46); v=getattr(crew1,key); setattr(crew1,key,base*k)

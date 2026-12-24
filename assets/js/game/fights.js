@@ -1254,7 +1254,8 @@ class Screen {
       }
       const [x, y] = at.foes[Math.min(i, at.foes.length - 1)];
       const wide = (m.boss && FOES[o.id].boss ? 96 : 34) * this.k;
-      const tall = (o.tall || 40) * this.v;
+      const deep = o.up && o.id === "eel"; // only its back fin showing
+      const tall = (deep ? 26 : o.tall || 40) * this.v;
       p.style.width = `${wide}px`;
       p.style.left = `${Math.min(this.view.w * this.v - wide / 2 - this.k * (wide > 50 * this.k ? 14 : 1), x * this.v)}px`;
       p.style.top = `${(y + 3) * this.v - Math.max(tall, 20 * this.k)}px`;
@@ -1269,8 +1270,8 @@ class Screen {
         const half = (16 + String(plan.icon === "sleep" ? "zzz" : plan.short).length * 6.5) / 2 * this.k;
         const mid = parseFloat(p.style.left);
         const x = Math.min(this.view.w * this.v - half - 2 * this.k, mid);
-        // Never so high that the sign, or the marker on top of it, runs off the picture.
-        const base = Math.max(33 * this.k, parseFloat(p.style.top) - (o.up ? 27 * this.v : 0));
+        // Never so high that the sign, or the marker on top of it, runs off the picture or in behind the buttons.
+        const base = Math.max((x + half > this.view.w * this.v - 72 * this.k ? 46 : 33) * this.k, parseFloat(p.style.top) - (o.up && !deep ? 27 * this.v : 0));
         let y = base;
         for (const s of signs) if (Math.abs(s.x - x) < s.half + half + this.k && Math.abs(s.y - y) < 25 * this.k) y = s.y - 25 * this.k; // room between them for the marker
         signs.push({ x, y, half });
