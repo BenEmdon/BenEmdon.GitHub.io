@@ -11,6 +11,8 @@
   door opens (stop.fires in road.js). Otherwise they aren't there.
 */
 
+import { WARDENS, WARDEN_NAMES } from "./wardens.js?v=k3";
+
 const P = (name, x, y, w = 1, h = 1, more = {}) => ({ name, x, y, w, h, ...more });
 const flat = { flat: true };
 
@@ -83,6 +85,7 @@ const I5 = "KKKKKIIIIIKKKKK";
 const I2 = "KIIIKKKKKKKIIIK";
 
 export const TEMPLES = {
+  dawnspire: WARDENS.map((m) => ({ ...m, wardens: true })),
   forest: [
     { mood: "Green stone with the roof off, roots down the walls like curtains, and wide steps worn hollow in the middle.", map: [
       ".......:.......",
@@ -304,6 +307,7 @@ export const TEMPLES = {
 };
 
 export const TEMPLE_NAMES = {
+  dawnspire: WARDEN_NAMES,
   forest: ["The Green Temple", "The Root Court"], desert: ["The Buried Temple", "The Leaning Court"], seaside: ["The Drowned Temple", "The Shell Court"],
   field: ["Under the Hill", "The Barrow of Kings"], halls: ["The Lamp Chapel"], cellars: ["The Chapel Underneath"],
 };

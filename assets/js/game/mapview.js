@@ -75,6 +75,7 @@ CASTLE.dawnspire.push(["#3c4c98", "#2c3878", "#a8b8e8"]);
 // Grey brick, whoever's castle it is. The carpet's what's different: blue at home, red at Lord Umber's.
 CASTLE.halls.push(["#a8344a", "#8c2840", "#e8b860"], ["#dce8f8", "#8ca4d0", "#4c5c94", "#c4d0ec"]);
 CASTLE.palace = ["#1c2030", "#4c5268", "#8088a0", "#a0a8bc", "#dce0ec", "#646c84", "#b4bccc", ["#3c62b8", "#2c4a98", "#f4d070"], ["#fffdf0", "#cfe4f4", "#8cb0d8", "#fff4c8"]];
+CASTLE["temple-wardens"] = ["#0a0e18", "#1c2434", "#485468", "#647488", "#a4b4c4", "#343e50", "#78889c", ["#2c4c8c", "#203a70", "#6cc8f8"], ["#c8f4ff", "#5cb8f0", "#2860a8", "#9cdcff"]];
 CASTLE["temple-forest"] = ["#0c1c1c", "#28463c", "#567a62", "#7ca47c", "#a8c490", "#34584a", "#86a878", ["#5e9454", "#4a7a48", "#a8cc78"], ["#f0fcc0", "#a4d488", "#4c8c64", "#dcfcb8"]];
 CASTLE["temple-desert"] = ["#2c1620", "#7c4838", "#cc9860", "#e8bc80", "#fce0a4", "#a06848", "#f0c074", ["#b04c38", "#8c382c", "#f4cc70"], ["#fff4c0", "#f8c464", "#b87040", "#fff0b0"]];
 CASTLE["temple-seaside"] = ["#0c1c34", "#2c4c6c", "#648ca4", "#94bcc8", "#f4ccb8", "#44687c", "#e8a498", ["#d88478", "#b8645c", "#fcd8c0"], ["#d8fff8", "#74ccd4", "#30809c", "#c8fcf4"]];
@@ -560,7 +561,7 @@ export class MapView {
     } });
   }
 
-  castle(p) { In.castle(this.ctx, p, CASTLE[p.look], { PX, PY, ground: Look.ground(this.room(p)), dim: p.under || p.glim }); }
+  castle(p) { In.castle(this.ctx, p, CASTLE[p.look], { PX, PY, ground: Look.ground(this.room(p)), dim: p.under || p.glim || p.look === "temple-wardens" }); if (p.look === "temple-wardens") San.pulse(this.ctx, p, this.beat || 0, { PX, PY }); }
 
   // Indoors stops where the walls do. There's nothing outside it.
   walls(p) {
@@ -749,7 +750,8 @@ export class MapView {
 
   // How far you can see in the dark: lamps, sun, and whatever's in your hand.
   lights(g, p, tick) {
-    const night = ["night", "deep", "dawn"].includes(p.hour) && p.look !== "inside";
+    this.beat = tick;
+    const night = ["night", "deep", "dawn", "gloom"].includes(p.hour) && p.look !== "inside";
     const eerie = p.spooky && !p.under && !p.glim && !CASTLE[p.look];
     if (!p.under && !night && !p.glim) return [];
     const out = [];
@@ -759,6 +761,7 @@ export class MapView {
     if (up) spot(hx / T, hy / T - 0.5, 62 + ((tick >> 4) % 2)); else if (eerie) spot(hx / T, hy / T - 0.3, 58, "rgba(150,170,230,A)"); else if (p.under || p.glim) spot(hx / T, hy / T, p.glim ? 24 : 34, "rgba(120,150,220,A)");
     if (p.spooky) { if (!p.caps) keep(p, "caps", p.t.flatMap((r, y) => r.map((k, x) => (k === "b" && nameAt(p, x, y) === "glowcap" ? [x, y] : null)).filter(Boolean))); for (const [x, y] of p.caps) spot(x, y, 20 + (((tick >> 5) + x) % 2), "rgba(140,255,200,A)"); }
     if (eerie) for (const e of p.exits) spot(e.x + (e.w || 1) / 2 - 0.5, e.y, 40, "rgba(230,235,255,A)");
+    if (p.look === "temple-wardens") { for (const [x, y] of San.beats(p, tick)) spot(x, y + 0.2, 22, "rgba(120,210,255,A)"); for (const f of p.foes) if (f.still) spot(f.home[0], f.home[1] - 0.2, 40 + ((tick >> 5) % 2), "rgba(110,190,255,A)"); for (const o of p.things) if (o.vault && !o.open) spot(o.x, o.y, 26, "rgba(255,214,150,A)"); }
     for (const o of p.things) {
       if (o.off) continue;
       if (o.name === "torch") spot(o.x, o.y, 48);
