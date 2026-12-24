@@ -201,7 +201,7 @@ export class UI {
     this.game.noise("talk", VOICES[o.who || o.lead] || (text.length % 5));
   }
 
-  called(o) { return o.called || S.NAMES[o.who] || S.NAMES[o.lead] || (o.cargo || o.state ? S.NAMES["sand-merchant"] : ""); }
+  called(o) { return o.called || S.NAMES[o.who] || S.NAMES[o.lead] || (o.cargo ? S.NAMES["sand-merchant"] : ""); }
 
   // Called every frame.
   step() {
