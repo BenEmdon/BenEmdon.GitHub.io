@@ -125,7 +125,7 @@ export function plan(run) {
       if (leg.step === TORCH_AT) rows.push([at({ type: "cave", name: "The Blue Cave", from: WAY_IN[leg.area] })]);
       const look = OUT.has(leg.area) ? `temple-${leg.area}` : leg.area === "dawnspire" ? "temple-wardens" : "halls";
       if (temple) { const map = r.int(temple.length); rows.push([at({ type: "danger", temple: true, ...(n ? {} : { first: true }), way: "temple", map, flip: r() < 0.5, look, name: R.TEMPLE_NAMES[leg.area][map], weather: "", ...(FIRES[leg.step] ? { fires: FIRES[leg.step] } : {}) })]); }
-      rows.push([at({ type: "lair", boss: leg.boss, look, name: FOES[leg.boss].name, weather: leg.boss === "landlord" ? leg.weather : "", ...(leg.step === LAST ? { ending: ENDING[0] } : {}) })]);
+      rows.push([at({ type: "lair", boss: leg.boss, look, name: FOES[leg.boss].both || FOES[leg.boss].name, weather: leg.boss === "landlord" ? leg.weather : "", ...(leg.step === LAST ? { ending: ENDING[0] } : {}) })]);
       if (leg.step < LAST && R.TOWNS[leg.area]) rows.push([at({ type: "town", name: R.TOWNS[leg.area].name })]);
       leg.ways = sorts.slice(0, n).map((o) => o.way);
     });
@@ -152,7 +152,7 @@ export function plan(run) {
     if (FIGHTS[leg.step] >= 3 && !long) rows.push([room(3)]);
     if (R.QUIET[leg.area]) rows.push([at({ type: "quiet", name: QUIET_NAME[leg.area] })]);
     if (leg.step === TORCH_AT) rows.push([at({ type: "cave", name: "The Blue Cave", from: WAY_IN[leg.area] })]);
-    rows.push([at({ type: "lair", boss: leg.boss, name: FOES[leg.boss].name })]);
+    rows.push([at({ type: "lair", boss: leg.boss, name: FOES[leg.boss].both || FOES[leg.boss].name })]);
   });
   rows.forEach((row, y) => row.forEach((s, i) => { s.row = y; s.id = `${y}.${i}`; }));
   // Sunny or spooky, and nothing in between. Spooky places have mist, crooked
