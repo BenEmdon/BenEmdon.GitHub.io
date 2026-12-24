@@ -12,6 +12,7 @@ import { Look } from "./look.js?v=k3";
 import { LOOKS } from "./ground.js?v=k3";
 import { Sheet, bayer, swell, stone, roof, slot } from "./places.js?v=k3";
 import * as In from "./indoors.js?v=k3";
+import { inHand } from "./loot.js?v=k3";
 import * as San from "./sanctum.js?v=k3";
 import * as Hedge from "./hedge.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
@@ -333,8 +334,7 @@ export class MapView {
     if (!hero.off) {
       const [hx, hy] = g.heroAt();
       const act = hero.act || (hero.go > 0 ? "walk" : tileAt(p, hero.x, hero.y) === "," ? "hide" : "stand");
-      const gear = [...((run && run.wear) || [])];
-      if (run && run.torch && run.torchUp) gear.push("torch");
+      const gear = inHand(run);
       const x = Math.round(hx + PX * T + T / 2);
       const y = Math.round(hy + (PY + 1) * T - 3);
       put(`map/hero-${run && run.who === "her" ? "her" : "him"}`, x, y, { act, dir: DIR[hero.dir], up: hero.up ? 12 : ["treetops", "arches"].includes(p.way) && tileAt(p, hero.x, hero.y) === "I" ? 6 : 0, t: hero.since ? t - hero.since : t, gear, neck: run ? run.neck : undefined, flash: hero.flash > 0 ? "hit" : null }, hero.up ? 9 : 1);
@@ -388,8 +388,7 @@ export class MapView {
       const { run, hero, tick } = g;
       const t = (tick * 1000) / 60;
       x.globalCompositeOperation = "destination-out";
-      const gear = [...((run && run.wear) || [])];
-      if (run && run.torch && run.torchUp) gear.push("torch");
+      const gear = inHand(run);
       Look.draw(x, `map/hero-${run && run.who === "her" ? "her" : "him"}`, hx + T / 2 - cx, hy + T - 3 - cy, { act: hero.go > 0 ? "walk" : "stand", dir: DIR[hero.dir], t: hero.since ? t - hero.since : t, gear, neck: run ? run.neck : undefined });
     }
     // What was over the way out gives way to the new ground a dot at a time, and

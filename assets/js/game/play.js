@@ -257,6 +257,8 @@ export class Game {
 
   // Everything that has to be put straight when the floor changes.
   settle() {
+    this.torchTill = 0;
+    this.handTorch();
     const h = this.hero;
     Object.assign(h, { go: 0, fx: h.x, fy: h.y, act: null, held: null, since: 0 });
     this.halt();
@@ -598,9 +600,19 @@ export class Game {
     return (on("slippers") ? 1 : 0) - (on("moth-cape") || on("mothcape") ? 1 : 0) - (r.deck.some((c) => c.id === "loud") ? 1 : 0) + (this.place.weather === "fog" ? 2 : 0) + (dark && r.torch ? (r.torchUp ? -1 : 1) : 0);
   }
 
+  // Out in the dark, put away in the light. Put it away in the dark and it
+  // stays away there until you take it out again.
+  handTorch() {
+    const { run, place: p } = this;
+    if (!run || !run.torch || !p) return;
+    const up = C.dim(p) && !run.snuffed;
+    if (up !== !!run.torchUp) { run.torchUp = up; this.ui.refresh(); }
+  }
   flipTorch() {
-    if (!this.run || !this.run.torch || this.mode !== "walk" || this.busy || this.ui.open) return;
+    if (!this.run || !this.run.torch || this.mode !== "walk" || (this.busy && !this.slide) || this.ui.open) return;
     this.run.torchUp = !this.run.torchUp;
+    this.torchTill = 0;
+    if (C.dim(this.place)) this.run.snuffed = !this.run.torchUp;
     this.noise(this.run.torchUp ? "wick" : "snuff");
     this.ui.refresh();
   }
@@ -1329,6 +1341,7 @@ export class Game {
     this.idle = this.hero.go > 0 ? 0 : (this.idle || 0) + 1;
     if (this.tick - (this.looked || 0) >= 24) { this.looked = this.tick; this.lookAhead(); }
     if (this.making) this.make();
+    if (this.torchTill && this.tick > this.torchTill) { this.torchTill = 0; this.handTorch(); }
     if (p.glim) p.torchAt = this.run.torchUp ? [this.hero.x, this.hero.y] : null;
     if (p.chimes && this.tick % 96 === 0) this.ring(p);
     if (p.glim && this.tick % 40 === 0) this.relight(p);
@@ -1826,7 +1839,9 @@ export class Game {
     if (o.lit) return;
     if (!this.run.torch) { this.ui.toast("Cold. You'd need a flame."); return; }
     o.lit = true;
-    this.run.torchUp = true;
+    this.run.torchUp = true; // out to light it, and away again after if that's how you had it
+    this.torchTill = this.tick + 80;
+    this.ui.refresh();
     this.noise("wick");
     this.puff(o.x, o.y - 1, "#ffb04a", 14);
     // Down in the cellars, somebody was asleep behind that.

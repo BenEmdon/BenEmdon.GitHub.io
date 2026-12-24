@@ -269,7 +269,6 @@ export class UI {
     this.el.map.hidden = !g.w.flags.map;
     this.el.torch.hidden = !r.torch;
     this.el.torch.setAttribute("aria-pressed", String(!!r.torchUp));
-    this.el.torch.textContent = r.torchUp ? "torch off" : "torch on";
     this.el.torch.setAttribute("aria-label", r.torchUp ? "put the torch away" : "take the torch out");
   }
 

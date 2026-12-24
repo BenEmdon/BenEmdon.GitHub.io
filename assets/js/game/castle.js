@@ -12,6 +12,8 @@ export const OX = 1; // where a map starts inside its border
 export const OY = 2;
 // Looks that are one big room with a back wall, drawn by indoors.js.
 export const INSIDE = new Set(["halls", "dawnspire", "spire", "palace", "temple-forest", "temple-desert", "temple-seaside", "temple-field"]);
+// Dark enough to want a torch: under the ground, a room with its candles out, or outside at night.
+export const dim = (p) => !!(p.under || p.glim || (["night", "deep", "dawn"].includes(p.hour) && p.look !== "inside"));
 export const FACE = { u: [0, -1], r: [1, 0], d: [0, 1], l: [-1, 0] };
 export const TURN = { u: "l", l: "d", d: "r", r: "u" };
 
