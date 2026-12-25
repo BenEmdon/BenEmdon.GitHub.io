@@ -62,7 +62,7 @@
     <link rel="stylesheet" href="assets/css/base.css?v=20261122h" />
     <link rel="stylesheet" href="assets/css/layout.css?v=20261216-pixel2" />
     <link rel="stylesheet" href="assets/css/components.css?v=20261216-pixel2" />
-    <link rel="stylesheet" href="assets/css/cobalt.css?v=mcolor3" />
+    <link rel="stylesheet" href="assets/css/cobalt.css?v=20261224-footer" />
 
     <!-- Visit counting: GoatCounter; the config lives in chrome.js. -->
     <script
@@ -325,26 +325,27 @@
       <pre class="divider" aria-hidden="true">░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
 
 
+      <!-- Experiment: a quiet pixel meadow, drawn in code by meadow.js.
+           Not a section, so the numbered key jumps do not move. It sits
+           above the footer as a closing vista; without JS the canvas
+           simply stays blank and the page loses nothing. -->
+      <figure
+        class="meadow"
+        data-meadow
+        role="img"
+        aria-label="A pixel-art meadow: one tree on a grass field under a big sky, with a hazy far ridge and a tiny distant tower whose light glows after dark, nearer hills, clouds, and a fence."
+      >
+        <canvas class="meadow__canvas" data-meadow-canvas width="144" height="60" aria-hidden="true"></canvas>
+      </figure>
+
       <script>window.SiteChrome && SiteChrome.nav("bottom")</script>
       <script>window.SiteChrome && SiteChrome.footer()</script>
     </main>
 
-    <!-- The meadow in its own colours, full-bleed under the footer so it
-         runs off the bottom of the cobalt page. -->
-    <figure
-      class="meadow"
-      data-meadow
-      data-meadow-color
-      role="img"
-      aria-label="A pixel-art meadow: one tree on a grass field under a big sky, with a hazy far ridge and a tiny distant tower whose light glows after dark, nearer hills, clouds, and a fence."
-    >
-      <canvas class="meadow__canvas" data-meadow-canvas width="144" height="60" aria-hidden="true"></canvas>
-    </figure>
-
     <script>window.SiteChrome && SiteChrome.keys([["1","whoami"],["2","about"],["3","notes"],["4","music"],["5","work"],["6","elsewhere"]])</script>
 
     <script type="module" src="assets/js/main.js?v=20261216-boot"></script>
-    <script type="module" src="assets/js/meadow.js?v=mcolor3"></script>
+    <script type="module" src="assets/js/meadow.js?v=20261224-footer"></script>
     <script type="module" src="assets/js/keycaps.js?v=mcolor3"></script>
     <script type="module" src="assets/js/music-demo.js?v=20261222-engine"></script>
   </body>
