@@ -11,10 +11,9 @@ A small game in the browser: a deck-building adventure on a tile map, played on 
 4. **Everything you see either does something or is plainly scenery.** What does something shines, and only in the light.
 5. **Tap to walk,** one square at a time, mostly up the screen. Paths are at least two squares wide.
 6. **One size of dot,** hard edges, dithered places. No smoothing, and no drawing scaled by itself.
-7. **Everybody's grown up, elegant and covered.** No humans.
-8. **Runs well in a phone browser.** At 390 x 780 slowed four times: a typical frame under 16 ms, 95 in 100 under 25, no pause over 100, never a black frame. Measure before every upload.
-9. **Dying is part of the fun.** Losing should make you want to try another approach: fair, clear about why, quick to start again.
-10. **This repo and staging are public.** No email address, nothing private about anybody, no secrets.
+7. **Runs well in a phone browser.** At 390 x 780 slowed four times: a typical frame under 16 ms, 95 in 100 under 25, no pause over 100, never a black frame. Measure before every upload.
+8. **Dying is part of the fun.** Losing should make you want to try another approach: fair, clear about why, quick to start again.
+9. **This repo and staging are public.** No email address, nothing private about anybody, no secrets.
 
 ## Run it
 ```
