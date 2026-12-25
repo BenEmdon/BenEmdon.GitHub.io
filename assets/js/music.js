@@ -1591,7 +1591,7 @@ function markSongButton(key) {
 // music facts), so the text here is the listing itself.
 function notesText(song) {
   const lines = songToText(song).split("\n");
-  const first = lines.findIndex((l) => /^\s*[A-H](\s|$)/.test(l));
+  const first = lines.findIndex((l) => /^\s*[A-L](\s|$)/.test(l));
   return lines.slice(first < 0 ? lines.length : first).join("\n");
 }
 
@@ -1842,7 +1842,7 @@ for (const btn of document.querySelectorAll("[data-tempo]")) {
     const lines = textEl.value.split("\n");
     let done = false;
     for (let i = 0; i < lines.length && !done; i++) {
-      if (!/^\s*[A-H]\s/.test(lines[i])) continue;
+      if (!/^\s*[A-L]\s/.test(lines[i])) continue;
       const [body, ...comment] = lines[i].split(";");
       if (/\bt\d+\b/.test(body)) {
         lines[i] = [body.replace(/\bt\d+\b/, `t${target}`), ...comment].join(";");
@@ -1851,7 +1851,7 @@ for (const btn of document.querySelectorAll("[data-tempo]")) {
     }
     if (!done) {
       for (let i = 0; i < lines.length; i++) {
-        const m = lines[i].match(/^(\s*[A-H]\s+)/);
+        const m = lines[i].match(/^(\s*[A-L]\s+)/);
         if (m) {
           lines[i] = m[1] + `t${target} ` + lines[i].slice(m[1].length);
           break;
