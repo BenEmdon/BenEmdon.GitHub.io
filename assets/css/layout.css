@@ -605,6 +605,12 @@
   .footer__button {
     min-width: calc(var(--step) * 2);
     min-height: calc(var(--step) * 2);
+    /* The tall box is a touch target, not layout: the same negative
+       margins the scene button wears above keep the layout footprint
+       at one step, so the button's text stays centred on the footer's
+       text band instead of dragging the controls half a step below
+       the Ottawa line. */
+    margin-block: calc(var(--step) * -0.5);
   }
 
   .section__title {
