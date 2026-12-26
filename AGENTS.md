@@ -64,7 +64,7 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 - `experiment/game-world`, `-fights` and `-music` were worked on side by side. All their finished work is in `experiment/game`. Nothing half-built is waiting on them.
 - `checkpoint/lamplight-keep-1` is the first version.
 
-## Where it stands, December 26, 2026 (v0.6.11)
+## Where it stands, December 26, 2026 (v0.6.12)
 **The new road is in:** it starts in a grey brick castle with a worried king and queen, then a hedge garden, then chapters. Each area ends in its own temple with the boss, then a camp. Lord Umber has his castle on the way. After the tower there's a dark walk home and one last fight.
 
 **The new fights are in:** ten starting bags, 40 more cards, creatures with several moves each, curses as cards in the deck, weather with one rule each, and effects in dots.
@@ -95,7 +95,7 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 
 **Fight views:** Every fight has a view of its own behind it: `tools/dawnspire-art/vista` paints sixteen of them (`python3 all.py`), with the sky left clear so `stages.js` can put the hour and the weather in, and `MOVES` in `stages.js` draws what moves. No doorway, gap or path in the middle of any of them. The plain ground they stand on is `plain-*.png`, out of the map's own painter (`tools/dawnspire-play/stages.mjs`). Lighting the tower is told in five moving pictures that fill the screen (`comic.js`, painted by `tools/dawnspire-art/full`; see it at `dawnspire.html?moment=tower`). The other five story moments still have plain pictures.
 
-**Checked for it:** 104 rooms by script, and four whole runs in a browser at phone and desktop size, all the way home with no errors. Those runs were played by a script with more health than you get. On 240 walked roads about 1 run in 6 is won by somebody who sneaks 4 times in 10 and picks well (`tools/dawnspire-sim/stretch.mjs`).
+**Checked for it:** 104 rooms by script, and four whole runs in a browser at phone and desktop size, all the way home with no errors. Those runs were played by a script with more health than you get. On 400 walked roads somebody who sneaks 4 times in 10 and picks well wins 21 in 100 on a first run and 25 with everything unlocked (v0.6.12, `tools/dawnspire-sim/stretch.mjs`). `duel.mjs asker,mill` puts the same runs against one boss after another.
 
 **What's left:** [TASKS.md](TASKS.md) has every open task, who has it and what's done. Keep it up to date with each upload.
 
