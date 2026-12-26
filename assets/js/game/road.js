@@ -13,8 +13,9 @@ import * as R from "./rooms.js?v=k3";
 import { tidy, bare, dress, reachable, OX, OY } from "./castle.js?v=k3";
 import { shape } from "./shape.js?v=k3";
 import { turnsOf, SIGHT } from "./wardens.js?v=k3";
+import { DENS, LIVES } from "./dens.js?v=k3";
 import { party, FIGHTS, TORCH_AT, LAST } from "./run.js?v=k3";
-import { FOES, lastOne } from "./foes.js?v=k3";
+import { FOES, isDrawn, lastOne } from "./foes.js?v=k3";
 import { CAMPS, PASSING, ODDITIES, EVENTS } from "./events.js?v=k3";
 import { only } from "./later.js?v=k3";
 import { footing, settle } from "./footing.js?v=k3";
@@ -181,6 +182,16 @@ export function plan(run) {
     const at = b.shuffle(rows.flat().filter((o) => o.area === leg.area && o.type === "danger" && !o.temple && !o.well && !NO_BYWAY.has(o.way)))[0];
     if (at) { at.byway = kinds[i % kinds.length]; at.side = b() < 0.5 ? "l" : "r"; }
   });
+  // On two roads in three somebody big has a room in the castle, and that's where the way round goes.
+  const den = stream(seed, "den");
+  for (const leg of legs) {
+    const who = LIVES[leg.area];
+    if (!SIMPLE || !who || !FOES[who] || !isDrawn(who) || den() > DEN) continue;
+    const rooms = rows.flat().filter((o) => o.area === leg.area && o.type === "danger" && !o.temple);
+    for (const o of rooms) delete o.byway;
+    const o = den.pick(rooms);
+    if (o) Object.assign(o, { byway: 0, den: who, plan: den.int(DENS[who].maps.length), side: den() < 0.5 ? "l" : "r" });
+  }
   // And something odd by the road: one in each place, now and then two.
   const o = stream(seed, "odd/where");
   const deal = o.shuffle(ODDITIES.slice());
@@ -193,6 +204,8 @@ export function plan(run) {
 
 // Once you've got the torch, some temples want their fires lit before the door opens. One idea each.
 const FIRES = { 3: "dark", 4: "order" };
+
+const DEN = 0.67;
 
 // Where going round the side would skip the whole point.
 const NO_WELL = new Set(["brambles", "chimes", "river", "water", "treetops"]);
@@ -436,12 +449,9 @@ function reach(p) {
   return { seen, ok: p.exits.every((e) => e.wrong || seen.has(`${e.x},${e.y}`)) };
 }
 
-// A gap in the side of the road, and another one further up that it comes
-// back out of.
-function* goRound(floors, stop, rng, run, base) {
-  const p = floors.main;
-  const right = stop.side === "r";
-  const [x, inner] = right ? [p.w - 1, p.w - 2] : [0, 1];
+// Where there's room in the side of the road for a gap two squares high, and what's to be dug out for it.
+function gapsIn(p, right) {
+  const inner = right ? p.w - 2 : 1;
   const { seen } = reach(p);
   const good = [];
   const digs = new Map();
@@ -453,14 +463,25 @@ function* goRound(floors, stop, rng, run, base) {
     if ([".", ":", ",", ";"].includes(p.t[y][x2]) && seen.has(`${x2},${y}`) && !p.foes.some((f) => onRound(f, x2, y)) && !p.things.some((o) => o.y === y && x2 >= o.x && x2 < o.x + o.w)) { good.push(y); digs.set(y, dig); }
   }
   // Two squares high, like every other way.
-  const two = good.filter((y) => good.includes(y + 1));
+  return { two: good.filter((y) => good.includes(y + 1)), digs };
+}
+
+// A gap in the side of the road, and another one further up that it comes
+// back out of. A den's only got the one: in and out the same way.
+function* goRound(floors, stop, rng, run, base) {
+  const p = floors.main;
+  let right = stop.side === "r";
+  let { two, digs } = gapsIn(p, right);
+  if (stop.den && !two.length) { right = !right; ({ two, digs } = gapsIn(p, right)); }
+  const x = right ? p.w - 1 : 0;
   const low = two.filter((y) => y > p.h * 0.5);
   const high = two.filter((y) => low.length && y < p.h * 0.5 && y < low[0] - 4);
-  if (!low.length || !high.length) { delete stop.byway; return; }
-  const f = yield* floor(R.BYWAYS[stop.byway], { ...base, flip: right });
-  Object.assign(f, { type: "side", name: R.BYWAYS[stop.byway].name });
+  if (stop.den ? !two.length : !low.length || !high.length) { delete stop.byway; delete stop.den; return; }
+  const spec = stop.den ? { ...DENS[stop.den].maps[stop.plan], name: DENS[stop.den].name } : R.BYWAYS[stop.byway];
+  const f = yield* floor(spec, { ...base, flip: right, ...(stop.den ? { way: "den", hour: "day", spooky: false } : {}) });
+  Object.assign(f, { type: "side", name: spec.name, den: stop.den });
   floors.side = f;
-  for (const [k, y] of [["m", rng.pick(low)], ["n", rng.pick(high)]]) {
+  for (const [k, y] of stop.den ? [["m", rng.pick(two)]] : [["m", rng.pick(low)], ["n", rng.pick(high)]]) {
     const l = f.links[k];
     f.t[l.y][l.x] = ".";
     Object.assign(l, { x: right ? 0 : f.w - 1, name: "gap", to: "main" });
@@ -477,7 +498,12 @@ function* goRound(floors, stop, rng, run, base) {
   }
   f.start = [f.links.m.x + (right ? 1 : -1), f.links.m.y];
   people(f, rng, run, stop, true);
-  if (R.BYWAYS[stop.byway].nap) for (const o of f.foes) if (o.state === "round") o.state = "asleep";
+  if (stop.den) {
+    const [x, y] = f.marks.B[0];
+    foe(f, x, y, [stop.den], "boss", { boss: true, den: true, still: true, cone: true, sight: 6, round: rng() < 0.5 ? "D..L..U..R.." : "D..R..U..L..", wait: 34 });
+    return;
+  }
+  if (spec.nap) for (const o of f.foes) if (o.state === "round") o.state = "asleep";
   for (const o of f.people) o.dir = "d";
   for (const c of f.things) if (c.name === "chest") c.holds = "cards";
 }

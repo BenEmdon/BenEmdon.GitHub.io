@@ -171,6 +171,15 @@ export function journey(word, { mode = "normal", bot = "knowing", bag = null, sa
       if (o.gift === "anvil") better();
       if (o.gift === "heart") { run.max += PAY.heartMax; heal(PAY.heart(o.list.length)); }
       if (o.gift === "coins") L.earn(run, PAY.coins(stop));
+      // The side room in the castle. DEN=sneak takes the chest, seen and ambush have it out with them first. Off unless asked.
+      const den = i === 1 && process.env.DEN && { halls: "bookwyrm", cellars: "cellarmother" }[s.area];
+      if (den && run.hp >= run.max * Number(process.env.DEN_AT || 0)) {
+        if (process.env.DEN !== "sneak") {
+          if (!fight([den], process.env.DEN, `den${stop}`, { hard: true })) return done(false, den);
+          L.earn(run, PAY.boss(stop)); heal(run.max * M.heal); offer(`denspoils${stop}`, 3, 0.32, 2); keep(st(`denkeep${stop}`), 2, 3);
+        }
+        if (st(`denchest${stop}`)() < L.CHEST.keep) keep(st(`denchestkeep${stop}`), 1, 3); else offer(`denchest${stop}`, 3, L.CHEST.rare);
+      }
     }
     if (stop === R.TORCH_AT) run.torch = true;
     if (process.env.HP) heal(Number(process.env.HP) * run.max);

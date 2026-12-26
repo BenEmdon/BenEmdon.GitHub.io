@@ -131,7 +131,7 @@ export const FOES = {
   },
   // Torn pages, in your deck. They're in the way, and you can throw them back.
   bookwyrm: {
-    name: "The Bookwyrm", type: "dark", weak: ["fire", "ice"], tough: ["dark", "pierce"], boss: true, hp: 128, drawn: false,
+    name: "The Bookwyrm", type: "dark", weak: ["fire", "ice"], tough: ["dark", "pierce"], boss: true, hp: 128,
     turns: [{ pages: 2, block: 6, name: "sheds" }, hit(9), hit(4, { reads: true, name: "reads you aloud" }), { pages: 2, name: "sheds" }, hit(4, { times: 3, name: "paper cuts" })],
     rage: [{ pages: 3, name: "sheds" }, { charge: 26, name: "takes a very deep breath" }, hit(25, { all: true, ult: true, name: "The Last Chapter" }), hit(5, { reads: true, name: "reads you aloud" }), hit(4, { times: 3, name: "paper cuts" })],
   },
@@ -144,12 +144,12 @@ export const FOES = {
   },
   // Eggs. Two turns, and then they aren't eggs.
   cellarmother: {
-    name: "The Cellar Mother", type: "dark", weak: ["fire", "crush"], tough: ["dark", "growth"], boss: true, hp: 118, drawn: false,
+    name: "The Cellar Mother", type: "dark", weak: ["fire", "crush"], tough: ["dark", "growth"], boss: true, hp: 118,
     turns: [{ eggs: 2, block: 6, name: "tucks them in" }, hit(9), hit(4, { times: 3, name: "counts your fingers" }), hit(8, { less: 1, name: "wraps you up warm" })],
     rage: [{ eggs: 2, power: 1, name: "tucks them in" }, hit(7, { drain: true, name: "has a little sip" }), hit(4, { times: 4, name: "counts your fingers" }), hit(13)],
   },
-  egg: { name: "Egg", family: "egg", type: "dark", weak: ["fire", "crush"], tough: [], hp: 11, hatches: "hatchling", turns: [{}], home: [], drawn: false },
-  hatchling: { name: "Hatchling", family: "gang", type: "dark", weak: ["fire", "crush"], tough: ["dark"], hp: 14, turns: [hit(5), hit(3, { times: 2 })], home: [], drawn: false },
+  egg: { name: "Egg", family: "egg", type: "dark", weak: ["fire", "crush"], tough: [], hp: 11, hatches: "hatchling", turns: [{}], home: [] },
+  hatchling: { name: "Hatchling", family: "gang", type: "dark", weak: ["fire", "crush"], tough: ["dark"], hp: 14, turns: [hit(5), hit(3, { times: 2 })], home: [] },
   // Lights out. His own castle.
   umber: {
     name: "Lord Umber", type: "dark", weak: ["lightning", "growth"], tough: ["dark"], boss: true, hp: 146, eats: true, dims: true,

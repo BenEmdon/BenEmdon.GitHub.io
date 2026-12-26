@@ -11,10 +11,9 @@ A small game in the browser: a deck-building adventure on a tile map, played on 
 4. **Everything you see either does something or is plainly scenery.** What does something shines, and only in the light.
 5. **Tap to walk,** one square at a time, mostly up the screen. Paths are at least two squares wide.
 6. **One size of dot,** hard edges, dithered places. No smoothing, and no drawing scaled by itself.
-7. **Everybody's grown up, elegant and covered.** No humans.
-8. **Runs well in a phone browser.** At 390 x 780 slowed four times: a typical frame under 16 ms, 95 in 100 under 25, no pause over 100, never a black frame. Measure before every upload.
-9. **Dying is part of the fun.** Losing should make you want to try another approach: fair, clear about why, quick to start again.
-10. **This repo and staging are public.** No email address, nothing private about anybody, no secrets.
+7. **Runs well in a phone browser.** At 390 x 780 slowed four times: a typical frame under 16 ms, 95 in 100 under 25, no pause over 100, never a black frame. Measure before every upload.
+8. **Dying is part of the fun.** Losing should make you want to try another approach: fair, clear about why, quick to start again.
+9. **This repo and staging are public.** No email address, nothing private about anybody, no secrets.
 
 ## Run it
 ```
@@ -63,14 +62,14 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 - `experiment/game-world`, `-fights` and `-music` were worked on side by side. All their finished work is in `experiment/game`. Nothing half-built is waiting on them.
 - `checkpoint/lamplight-keep-1` is the first version.
 
-## Where it stands, December 24, 2026 (v0.6.8)
+## Where it stands, December 24, 2026 (v0.6.10)
 **The new road is in:** it starts in a grey brick castle with a worried king and queen, then a hedge garden, then chapters. Each area ends in its own temple with the boss, then a camp. Lord Umber has his castle on the way. After the tower there's a dark walk home and one last fight.
 
 **The new fights are in:** ten starting bags, 40 more cards, creatures with several moves each, curses as cards in the deck, weather with one rule each, and effects in dots.
 
 **New creatures:** two for each area are in. Temples have living stone (Scree, Mossback, Old Idol, Standing Stone) with one creature from outside. The Mirror's reflection is the hero, drawn at run time (`inside()` in `fightview.js`), and the beetle's ball has three sizes by its HP (`grown()`). To draw another: a function in `tools/dawnspire-art/newfoes.py`, its size in `SZ`, its area in `WHERE` in `packwee.py`, its height in `HI` in `mapfoes.py`, run both, then take `drawn: false` off its line in `foes.js`.
 
-**The second lot of bosses:** the Asker, the Two Kings, the Straw King, the Mill, the Bookwyrm, the Cellar Mother, her eggs and what's in them are drawn (`tools/dawnspire-art/newbosses.py`), with a figure on the map each, but still say `drawn: false` in `foes.js` until the owner's side has seen them. Taking that off deals the first four at the end of the desert and the big field. The last two have no place on the road yet. The kings have a `fall` and a `rise` of their own, because one gets up again. Run `packwee.py` from a folder that has `signs7.png`, or the type signs just stay as they are.
+**The second lot of bosses (v0.6.9):** the Asker and the Two Kings can end the desert, the Straw King and the Mill the big field. The Bookwyrm and the Cellar Mother (with her eggs) each have a side room in the castle on about two roads in three (`dens.js`, v0.6.10). Nobody has to go in: there's one doorway, a chest on the far side, and a harder fight if you're seen. `tools/dawnspire-rooms/dens.mjs` walks each against the clock. All of them are in `tools/dawnspire-art/newbosses.py`; `packwee.py` and `mapfoes.py` pack them. The kings have a `fall` and a `rise` of their own, because one gets up again while the other stands. Run `packwee.py` from a folder that has `signs7.png`, or the type signs just stay as they are.
 
 **The end of the road:** the four Wardens (`tools/dawnspire-art/wardens.py`) keep Dawnspire, in fights and on the map. The First Warden is the boss of the tower. It breaks open when it's beaten (`fall`, then `wreck`), Gloam climbs out (`f.climb` in `fightview.js`) and fights on. Nothing before that may say or show that somebody's inside. The last fight is the Demon Princess (`demon3.py`): she stands there as Becalyn, grows (`grow`), and the picture steps back to fit her. Her arms are folded in stage one (`fold`), loose in two, and in three somebody inside pulls back: eye shut (`shut`), eye open (`pull`). When she's beaten Becalyn is left standing. To see any of it: `fight-test.html?fight=firstwarden&area=dawnspire&look=spire&under=1&weak=5`, or `fight=becalyn&area=homeward&weak=4`; `weak` is how much HP they get.
 
