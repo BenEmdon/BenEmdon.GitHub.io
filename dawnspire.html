@@ -41,6 +41,8 @@
       <p class="sr-only" data-live aria-live="polite"></p>
     </main>
     <noscript><p style="color:#fff;font:16px sans-serif;padding:2em">This one needs JavaScript. Sorry. It's a game.</p></noscript>
+    <script>/* Saved games go in a drawer of their own: the real game on staging is never touched. */
+      for (const f of ["getItem", "setItem", "removeItem"]) { const was = Storage.prototype[f]; Storage.prototype[f] = function (k, ...v) { return was.call(this, "sheet-test." + k, ...v); }; }</script>
     <script>
       // One whole version at a time. A browser may hold on to this page for ten minutes, so on the
       // title it asks which version is the newest, and fetches the page afresh if it isn't this one.

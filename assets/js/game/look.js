@@ -78,6 +78,11 @@ export const Look = {
   load() {
     return (ready ||= (async () => {
       atlas = await (await fetch(new URL("atlas.json?v=" + V, BASE))).json();
+      // The sheet test: the elf from the owner's picture stands in for the heroine (elf.png, made by tools/dawnspire-art/sheet).
+      const elf = await (await fetch(new URL("elf.json?v=" + V, BASE))).json();
+      for (const k of Object.keys(atlas)) if (k.startsWith("wee-gear/hero-her-")) delete atlas[k]; // hats and capes are cut to the old figure
+      Object.assign(atlas, elf);
+      if (new URLSearchParams(location.search).has("tall")) atlas["map/hero-her"] = atlas["map/elf-tall"];
       const names = [...new Set(Object.values(atlas).filter((a) => a.k !== "b").map((a) => a.s))];
       await Promise.all(names.map(fetchSheet));
     })());
