@@ -1,0 +1,32 @@
+/*
+  What's new (changes.html): every version as a stop on a road, in the
+  game's own dots and boxes (kit.css). The sky at the top is drawn by
+  assets/js/game/changes.js.
+*/
+html { background: #14102a; overflow-x: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.ch { position: relative; overflow-x: clip; margin: 0; min-height: 100vh; color: var(--cream); }
+.ch-sky { position: absolute; left: 0; top: 0; }
+.ch main { position: relative; max-width: calc(var(--d) * 250); margin: 0 auto; padding: calc((var(--d) * 8) + env(safe-area-inset-top)) calc(var(--d) * 8) calc((var(--d) * 16) + env(safe-area-inset-bottom)); }
+.ch h1, .ch h2, .ch h3, .ch p, .ch ul, .ch ol { margin: 0; padding: 0; list-style: none; }
+.ch a.lf-btn { text-decoration: none; }
+.ch h1 { margin-top: calc(var(--d) * 22); font: calc(var(--d) * 24)/calc(var(--d) * 24) "Dawnspire Big", monospace; color: #ffd98a; text-shadow: 0 calc(var(--d) * 2) var(--ink); }
+.ch h1 + p { color: var(--cream); }
+.ch h1 small { display: block; font: calc(var(--d) * 12)/calc(var(--d) * 14) "Dawnspire Big", monospace; color: var(--cream); }
+.ch p { margin-top: calc(var(--d) * 4); color: #cfd6ff; text-wrap: pretty; }
+.ch section { margin-top: calc(var(--d) * 22); }
+.kit.ch h2 { font: calc(var(--d) * 24)/calc(var(--d) * 22) "Dawnspire Big", monospace; color: #9fb0ff; }
+
+/* The road: one dot wide each way, with a stop for every version. */
+.ch section > ol { position: relative; margin-top: calc(var(--d) * 10); }
+.ch section > ol::before { content: ""; position: absolute; left: calc(var(--d) * 3); top: calc(var(--d) * 4); bottom: 0; width: calc(var(--d) * 2); background: repeating-linear-gradient(#4a53a8 0 calc(var(--d) * 2), transparent 0 calc(var(--d) * 4)); }
+.ch section > ol > li { position: relative; padding: 0 0 calc(var(--d) * 12) calc(var(--d) * 16); scroll-margin-top: calc(var(--d) * 8); }
+.ch section > ol > li::before { content: ""; position: absolute; left: calc(var(--d) * 1); top: calc(var(--d) * 3); width: calc(var(--d) * 6); height: calc(var(--d) * 6); background: #c98a26; box-shadow: 0 0 0 calc(var(--d) * 1) #14102a; }
+.ch section > ol > li.is-big::before { left: 0; top: calc(var(--d) * 2); width: calc(var(--d) * 8); height: calc(var(--d) * 8); background: #ffd98a; }
+.ch h3 { display: inline; font: calc(var(--d) * 12)/calc(var(--d) * 13) "Dawnspire Big", monospace; color: #ffd98a; }
+.ch time { margin-left: calc(var(--d) * 4); color: #a9a2cf; white-space: nowrap; }
+.ch li ul { margin-top: calc(var(--d) * 3); }
+.ch li li { position: relative; padding-left: calc(var(--d) * 7); line-height: calc(var(--d) * 11); text-wrap: pretty; }
+.ch li li + li { margin-top: calc(var(--d) * 3); }
+.ch li li::before { content: ""; position: absolute; left: 0; top: calc(var(--d) * 5); width: calc(var(--d) * 2); height: calc(var(--d) * 2); background: #9fb0ff; }
+.ch li a { color: #ffd98a; }
+.ch-you { margin-left: calc(var(--d) * 4); vertical-align: middle; }

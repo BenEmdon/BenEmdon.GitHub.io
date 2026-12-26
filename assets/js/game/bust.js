@@ -19,8 +19,9 @@ export function drawing(o) {
   if (wee) return { name: wee, x: 46, top: null, flip: true, talk: "trick" };
   return null;
 }
-// How far down to start on somebody with a house on their back.
-const LOWER = { "wee/landlord": 46, "wee/gloam": 4 };
+// How far down to start on somebody with a house on their back, and how far along when the face isn't in the middle.
+const LOWER = { "wee/landlord": 46, "wee/gloam": 4, "wee/mill": 78, "wee/bookwyrm": 10 };
+const ALONG = { "wee/bookwyrm": 41, "wee/cellarmother": 14 };
 const tops = new Map();
 // The first row and the middle of a figure from the fights, measured once.
 function measure(name) {
@@ -48,7 +49,7 @@ export function paint(c, o, { talking = false, t = 0 } = {}) {
   if (q.top !== null) { Look.draw(x, q.name, q.flip ? BW - q.x : q.x, s.ay, { act, t, flip: q.flip }); return true; }
   const m = measure(q.name); if (!m) return false;
   // Small ones stand on the edge of the box; tall ones are cut off by it.
-  Look.draw(x, q.name, Math.round(BW / 2 + (m.mid - m.ax)), m.tall < BH - 4 ? BH + 1 : 4 + m.ay - m.top - (LOWER[q.name] || 0), { act, t, flip: true });
+  Look.draw(x, q.name, Math.round(BW / 2 + (m.mid - m.ax)) - (ALONG[q.name] || 0), m.tall < BH - 4 ? BH + 1 : 4 + m.ay - m.top - (LOWER[q.name] || 0), { act, t, flip: true });
   thin(x);
   return true;
 }

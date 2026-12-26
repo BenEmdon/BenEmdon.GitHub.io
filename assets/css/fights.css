@@ -150,7 +150,7 @@
 .k-ring3 .lf-card__art::after, .k-ring4 .lf-card__art::after, .k-ring5 .lf-card__art::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--d) * -12); width: calc(var(--d) * 6); background: var(--k-ray) 0 0 / calc(var(--d) * 4) calc(var(--d) * 4); transform: skewX(-20deg); animation: lf-glint 3.4s steps(24) infinite; }
 
 /* ---------- sheets ---------- */
-.lf-sheet { position: absolute; inset: 0; z-index: 20; display: flex; overflow: auto; background: #141040 var(--k-veil) 0 0 / calc(var(--d) * 2) calc(var(--d) * 2); image-rendering: pixelated; animation: lf-in 0.16s both; }
+.lf-sheet { position: absolute; inset: 0; z-index: 20; display: flex; overflow: hidden auto; background: #141040 var(--k-veil) 0 0 / calc(var(--d) * 2) calc(var(--d) * 2); image-rendering: pixelated; animation: lf-in 0.16s both; }
 .lf-gameover { position: absolute; inset: 0; z-index: 50; overflow: hidden; } .lf-gameover canvas { display: block; image-rendering: pixelated; }
 .lf-gameover.is-going { opacity: 0; transition: opacity 0.18s; }
 @keyframes lf-land { from { transform: translateY(calc(var(--d) * -60)); opacity: 0; } 1% { opacity: 1; } to { transform: none; opacity: 1; } }

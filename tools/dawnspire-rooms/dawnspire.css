@@ -140,6 +140,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 @media (max-height: 460px) { .dw-bar { height: calc(25d + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion: reduce) { .dw *, .dw *::before, .dw *::after { animation: none !important; transition: none !important; } }
 
-/* Which version this is: small and quiet, in the corner of the title only. */
-.dw-version { display: none; position: absolute; z-index: 11; right: 5d; bottom: calc(4d + env(safe-area-inset-bottom, 0px)); margin: 0; font: 10d/10d "Dawnspire Small", monospace; color: var(--cream); pointer-events: none; }
+/* Which version this is: small and quiet, in the corner of the title only. It opens the list of what's new. */
+.dw-version { display: none; position: absolute; z-index: 11; right: 0; bottom: env(safe-area-inset-bottom, 0px); margin: 0; padding: 12d 5d 4d 12d; font: 10d/10d "Dawnspire Small", monospace; color: var(--cream); text-decoration: none; touch-action: manipulation; }
+.dw-version:hover, .dw-version:focus-visible { color: #ffd98a; }
 .dw:has(.is-title:not([hidden])) .dw-version { display: block; }
