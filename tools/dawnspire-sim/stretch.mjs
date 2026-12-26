@@ -111,13 +111,14 @@ globalThis.ours = (g, out) => {
 if (process.env.TRIES) {
   const took = [];
   const never = [];
+  const ends = {}; // who stopped it, for the roads nobody's won
   for (let i = Number(first); i < Number(first) + Number(runs); i += 1) {
     let won = false;
-    for (salt = 0; salt < Number(process.env.TRIES) && !won; salt += 1) { await walk(`w${i}`); won = now.won; }
+    for (salt = 0; salt < Number(process.env.TRIES) && !won; salt += 1) { await walk(`w${i}`); won = now.won; if (!won) { const o = (ends[`w${i}`] ||= {}); const k = `${now.fights.at(-1)?.stop} ${now.by || "?"}`; o[k] = (o[k] || 0) + 1; } }
     if (won) took.push(salt); else never.push(`w${i}`);
   }
   took.sort((a, b) => a - b);
-  console.log(JSON.stringify({ beaten: took.length, first: took.filter((k) => k === 1).length, middle: took[took.length >> 1], most: took.at(-1), never }));
+  console.log(JSON.stringify({ beaten: took.length, first: took.filter((k) => k === 1).length, middle: took[took.length >> 1], most: took.at(-1), never, ends: Object.fromEntries(never.map((w) => [w, Object.entries(ends[w]).sort((a, b) => b[1] - a[1]).slice(0, 6)])) }));
   process.exit(0);
 }
 

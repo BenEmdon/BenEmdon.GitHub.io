@@ -112,15 +112,15 @@ export const FOES = {
   },
   // One question a turn. Right, and she's open. Wrong, and it hurts.
   asker: {
-    name: "The Asker", type: "crush", weak: ["growth", "crush"], tough: ["fire", "pierce"], boss: true, hp: 150, asker: true,
-    turns: [hit(17, { name: "isn't pleased" }), hit(7, { times: 3, name: "taps her claws" }), hit(16, { less: 1, name: "breathes sand" })],
-    rage: [hit(20, { name: "isn't pleased" }), hit(8, { times: 3, name: "taps her claws" }), hit(18, { hex: "doubt", name: "asks why you came" })],
+    name: "The Asker", type: "crush", weak: ["growth", "crush"], tough: ["fire", "pierce"], boss: true, hp: 158, asker: true,
+    turns: [hit(20, { name: "isn't pleased" }), hit(8, { times: 3, name: "taps her claws" }), hit(18, { less: 1, name: "breathes sand" })],
+    rage: [hit(22, { name: "isn't pleased" }), hit(8, { times: 3, name: "taps her claws" }), hit(18, { hex: "doubt", name: "asks why you came" })],
   },
   // Both or neither. One's up again in two turns if the other's still standing.
   twokings: { name: "The Gold King", both: "The Two Kings", type: "crush", weak: ["crush", "dark"], tough: ["fire"], boss: true, hp: 60, pair: true, twin: "twoking", turns: [hit(8), { ward: 6, name: "stands in front of his brother" }, hit(4, { times: 3 }), hit(10)] },
   twoking: { name: "The Blue King", type: "ice", weak: ["growth", "lightning"], tough: ["ice"], boss: true, hp: 60, pair: true, turns: [{ chill: 2, name: "says something cold" }, hit(10), { rally: 1, name: "counts to two" }, hit(13)] },
   // Copycat. Whatever you do last, he does next.
-  strawking: { name: "The Straw King", type: "growth", weak: ["fire", "pierce"], tough: ["growth", "dark"], boss: true, hp: 124, copies: true, turns: [hit(8)] },
+  strawking: { name: "The Straw King", type: "growth", weak: ["fire", "pierce"], tough: ["growth", "dark"], boss: true, hp: 130, copies: true, turns: [hit(8)] },
   // Faster and faster, till you jam it.
   mill: { name: "The Mill", type: "crush", weak: ["fire", "lightning"], tough: ["pierce", "crush"], boss: true, hp: 124, jams: true, turns: [hit(5, { times: 2 })] },
   // Never the same trick twice.
@@ -212,7 +212,7 @@ export const lastOne = () => (isDrawn("becalyn") ? "becalyn" : "undertow");
 // come in any order. 1 to 3 are the road, 4 the castle, 5 Dawnspire, 6 the way home.
 export const POWER = {
   hp: [1, 0.86, 1.06, 1.44, 1.95, 2.35, 2.35],
-  hit: [1, 1.05, 1.28, 1.48, 1.75, 1.95, 2.1],
+  hit: [1, 1.05, 1.28, 1.5, 1.8, 2.1, 2.2],
   boss: [1, 0.9, 1.15, 1.6, 2.1, 2.1, 2.2],
 };
 
