@@ -574,7 +574,7 @@ function purse(run, bits) {
   return choice(s, "shut").then(() => close(s));
 }
 
-export async function prizes(run, { rid = [], stuck = [], gift = "cards", foes, boss = false, name }) {
+export async function prizes(run, { rid = [], stuck = [], gift = "cards", foes, boss = false, den = false, name }) {
   const n = foes.length;
   const stop = run.step;
   const list = [];
@@ -582,7 +582,7 @@ export async function prizes(run, { rid = [], stuck = [], gift = "cards", foes, 
   for (const id of new Set(stuck)) { const k = stuck.filter((x) => x === id).length; list.push(`${pic("small:curse")}${esc(K.CARDS[id].name)}${k > 1 ? ` ×${k}` : ""} stays in your deck`); }
   if (boss) {
     list.push(`${pic("mini:coin")}${L.earn(run, L.PAY.boss(stop))} coins`);
-    const h = L.heal(run, run.max * MODES[run.mode].heal);
+    const h = L.heal(run, run.max * MODES[run.mode].heal * (den ? L.PAY.denHeal : 1)); // off the road, with the real one still to come
     if (h) list.push(`${pic("small:heal")}${h} HP back`);
     noise("coins", 6);
     await purse(run, { title: ((d) => (d.both ? `${d.both} are done` : `${d.name} is done`))(FOES[FOES[foes[0]].then || foes[0]]), list, go: stop >= 5 ? "Go on" : "What did it leave?" });
@@ -672,7 +672,7 @@ class Screen {
     let stage = Math.max(146, Math.min(wideOne ? 270 : 260, Math.round(all * 0.5)));
     if (wideOne) stage = Math.max(130, Math.min(stage, all - 160)); // a short window still has room for the button under the cards
     // On a computer with a plain screen nobody likes to step back, so the picture grows downwards for the biggest ones.
-    this.huge = this.huge || GIANT(this.m.foes);
+    this.huge = this.huge || GIANT(this.m.foes) || this.m.foes.some((o) => o.id === "twokings");
     const low = this.huge && k <= 4 && wideOne;
     if (low) stage = Math.max(stage, Math.min(255, all - 160));
     this.root.style.setProperty("--stage", `${stage * dot}px`);
@@ -691,7 +691,7 @@ class Screen {
     const across = (n) => Math.max(120, Math.ceil(((r.width || 390) * real) / n));
     const pals = this.m.pals.filter((o) => !o.gone);
     let back = this.back || 0;
-    while (back < 2 && k - back > (!GIANT(this.m.foes) || (wideOne && tops((r.height || 440) * real / k, this.m.foes)) ? 2 : 1) && !(enough(across(k - back), this.m.foes, pals, k / (k - back)) && (GIANT(this.m.foes) ? roomy(((r.height || 440) * real) / (k - back), this.m.foes, k / (k - back), 200) : back > 0 || roomy(((r.height || 440) * real) / k, this.m.foes, 1)))) back += 1; // one step for height, two for a crowd, or for the two biggest
+    while (back < 2 && k - back > ((wideOne ? !GIANT(this.m.foes) || tops((r.height || 440) * real / k, this.m.foes) : !GIANT(this.m.foes) && enough(across(k), this.m.foes, pals, 1)) ? 2 : 1) && !(enough(across(k - back), this.m.foes, pals, k / (k - back)) && (GIANT(this.m.foes) ? roomy(((r.height || 440) * real) / (k - back), this.m.foes, k / (k - back), 200) : back > 0 || roomy(((r.height || 440) * real) / k, this.m.foes, 1)))) back += 1; // one step for height, two for a crowd, or for the two biggest
     if (back !== this.back) { const was = this.back; this.back = back; if (was !== undefined) this.stepBack(k - was, k - back); }
     const z = k / (k - back);
     this.v = (k - back) / real; // one dot of the picture, in CSS pixels
@@ -1275,7 +1275,7 @@ class Screen {
         this.plates.set(o.uid, p);
       }
       const [ax, y] = at.foes[Math.min(i, at.foes.length - 1)]; const x = o.heap ? o.heap.x - 24 : ax;
-      const wide = (m.boss && FOES[o.id].boss ? 96 : 34) * this.k;
+      const wide = (m.boss && FOES[o.id].boss ? (FOES[o.id].pair ? 50 : 96) : 34) * this.k; // two of them have to share
       const deep = o.up && o.id === "eel"; // only its back fin showing
       const tall = (deep ? 26 : o.tall || 40) * this.v;
       p.style.width = `${wide}px`;
@@ -1304,7 +1304,7 @@ class Screen {
         p.children[0].style.marginLeft = `${x - mid}px`;
       }
       const foot = p.children[2];
-      foot.children[0].textContent = FOES[o.id].boss ? o.name : ""; // the small ones round a boss go without, there isn't room
+      foot.children[0].textContent = FOES[o.id].boss ? FOES[o.id].plate || o.name : ""; // the small ones round a boss go without, there isn't room
       p.children[0].dataset.tip = plan ? plan.text : "";
       const def = FOES[o.id];
       const found = K.known(this.run, o.id);
@@ -1508,7 +1508,7 @@ const bulk = (o) => (o.boss ? 1.3 : Math.max(0.65, Math.min(1.1, (o.tall || 90) 
 const WAYS = { cat: ["leap"], hedgehog: ["roll"], imp: ["throw", "fire"], flame: ["throw", "fire"], snowman: ["throw", "ice"], cloud: ["throw", "lightning"], squire: ["leap"], bear: ["slam"], gnome: ["throw", "crush"], gargoyle: ["slam"], firefly: ["throw", "lightning"], bat: ["swoop"] };
 
 // Every big one has its own tune, by its own name. The robot and whoever's in it share theirs.
-const BESIDE = { firstwarden: 38, umber: 36, becalyn: 20, mill: 56, strawking: 34, bookwyrm: 88, asker: 72, cellarmother: 82 }; // how far out from the middle, past the side of the head
+const BESIDE = { twokings: 26, twoking: 26, firstwarden: 38, umber: 36, becalyn: 20, mill: 56, strawking: 34, bookwyrm: 88, asker: 72, cellarmother: 82 }; // how far out from the middle, past the side of the head
 const GIANT = (foes) => foes.some((o) => ["firstwarden", "becalyn", "mill", "strawking", "bookwyrm"].includes(o.id));
 const tuneOf = (id) => ({ firstwarden: "warden", gloam: "wizard" }[id] || id);
 const TOWNS = { desert: "Nearly turns up, and it isn't late", seaside: "Low Damp is here, in boats", forest: "Underbough drops in from above", field: "Last Orders! Everybody up the stairs" };
@@ -1548,7 +1548,7 @@ export async function start(a, b) {
     tell("jingle", "cheer");
     if (run.keeps.includes("mug")) L.heal(run, 5);
     // An ordinary fight's worth cards and coins. Keepsakes are for bosses and the hard ones.
-    if (prize && !last) await prizes(run, { rid, stuck, gift: hard ? "keep" : gift === "keep" ? "cards" : gift, foes: list, boss: big, name });
+    if (prize && !last) await prizes(run, { rid, stuck, gift: hard ? "keep" : gift === "keep" ? "cards" : gift, foes: list, boss: big, den: big && hard, name });
     const owed = FX.count(run, f.foes.map((o) => o.id));
     if (owed) { await note("That's the promise kept", FX.says(owed, run), "Collect"); await does(run, owed, { name: `bounty${name}` }); }
   }

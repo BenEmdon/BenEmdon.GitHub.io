@@ -15,6 +15,7 @@ export const stream = (run, name) => mulberry32(hash(`${run.seed}/loot/${name}`)
 export const PAY = {
   room: (step, n) => 11 + step * 3 + n * 5,
   boss: (step) => 40 + step * 5,
+  denHeal: 0.4, // how much of a boss's rest you get for one you went looking for
   coins: (step) => 28 + step * 5,
   heart: (n) => 14 + n * 4,
   heartMax: 2,

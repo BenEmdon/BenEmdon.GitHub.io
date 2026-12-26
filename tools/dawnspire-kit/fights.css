@@ -36,7 +36,7 @@
 /* What you've found out about them, and a place for what you haven't. */
 .lf-foe:has(.lf-cast:not(:empty)) .lf-plan { visibility: hidden; }
 .lf-foe { min-width: 27d; min-height: 27d; }
-.lf-foe.is-aim .lf-foe__name { display: none; } .lf--boss .lf-foe__name { display: block; width: max-content; margin: 0 0 1d; padding: 0 3d; height: 10d; line-height: 9d; white-space: nowrap; background: #1c1636; }
+.lf-foe.is-aim .lf-foe__name { display: none; } .lf.lf--boss .lf-foe .lf-foe__name { display: block; width: max-content; margin: 0 0 1d; padding: 0 3d; height: 10d; line-height: 9d; white-space: nowrap; background: #1c1636; }
 .lf.is-choosing .lf-foe.is-aim .lf-feet { box-shadow: 0 0 0 1d #fff2d2; }
 .lf-foe__name { display: none; } .lf--boss .lf-foe__name { display: block; height: 9d; line-height: 9d; white-space: nowrap; }
 .lf-foe__types { display: flex; flex: 0 0 100%; justify-content: center; align-items: center; gap: 1d; height: 11d; margin-top: 1d; }

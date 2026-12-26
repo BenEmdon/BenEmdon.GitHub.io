@@ -36,7 +36,7 @@
 /* What you've found out about them, and a place for what you haven't. */
 .lf-foe:has(.lf-cast:not(:empty)) .lf-plan { visibility: hidden; }
 .lf-foe { min-width: calc(var(--d) * 27); min-height: calc(var(--d) * 27); }
-.lf-foe.is-aim .lf-foe__name { display: none; } .lf--boss .lf-foe__name { display: block; width: max-content; margin: 0 0 calc(var(--d) * 1); padding: 0 calc(var(--d) * 3); height: calc(var(--d) * 10); line-height: calc(var(--d) * 9); white-space: nowrap; background: #1c1636; }
+.lf-foe.is-aim .lf-foe__name { display: none; } .lf.lf--boss .lf-foe .lf-foe__name { display: block; width: max-content; margin: 0 0 calc(var(--d) * 1); padding: 0 calc(var(--d) * 3); height: calc(var(--d) * 10); line-height: calc(var(--d) * 9); white-space: nowrap; background: #1c1636; }
 .lf.is-choosing .lf-foe.is-aim .lf-feet { box-shadow: 0 0 0 calc(var(--d) * 1) #fff2d2; }
 .lf-foe__name { display: none; } .lf--boss .lf-foe__name { display: block; height: calc(var(--d) * 9); line-height: calc(var(--d) * 9); white-space: nowrap; }
 .lf-foe__types { display: flex; flex: 0 0 100%; justify-content: center; align-items: center; gap: calc(var(--d) * 1); height: calc(var(--d) * 11); margin-top: calc(var(--d) * 1); }

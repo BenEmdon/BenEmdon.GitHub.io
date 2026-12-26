@@ -117,8 +117,8 @@ export const FOES = {
     rage: [hit(22, { name: "isn't pleased" }), hit(8, { times: 3, name: "taps her claws" }), hit(18, { hex: "doubt", name: "asks why you came" })],
   },
   // Both or neither. One's up again in two turns if the other's still standing.
-  twokings: { name: "The Gold King", both: "The Two Kings", type: "crush", weak: ["crush", "dark"], tough: ["fire"], boss: true, hp: 60, pair: true, twin: "twoking", turns: [hit(8), { ward: 6, name: "stands in front of his brother" }, hit(4, { times: 3 }), hit(10)] },
-  twoking: { name: "The Blue King", type: "ice", weak: ["growth", "lightning"], tough: ["ice"], boss: true, hp: 60, pair: true, turns: [{ chill: 2, name: "says something cold" }, hit(10), { rally: 1, name: "counts to two" }, hit(13)] },
+  twokings: { name: "The Gold King", both: "The Two Kings", plate: "Gold King", type: "crush", weak: ["crush", "dark"], tough: ["fire"], boss: true, hp: 60, pair: true, twin: "twoking", turns: [hit(8), { ward: 6, name: "stands in front of his brother" }, hit(4, { times: 3 }), hit(10)] },
+  twoking: { name: "The Blue King", plate: "Blue King", type: "ice", weak: ["growth", "lightning"], tough: ["ice"], boss: true, hp: 60, pair: true, turns: [{ chill: 2, name: "says something cold" }, hit(10), { rally: 1, name: "counts to two" }, hit(13)] },
   // Copycat. Whatever you do last, he does next.
   strawking: { name: "The Straw King", type: "growth", weak: ["fire", "pierce"], tough: ["growth", "dark"], boss: true, hp: 130, copies: true, turns: [hit(8)] },
   // Faster and faster, till you jam it.
@@ -144,12 +144,12 @@ export const FOES = {
   },
   // Eggs. Two turns, and then they aren't eggs.
   cellarmother: {
-    name: "The Cellar Mother", type: "dark", weak: ["fire", "crush"], tough: ["dark", "growth"], boss: true, hp: 118,
-    turns: [{ eggs: 2, block: 6, name: "tucks them in" }, hit(9), hit(4, { times: 3, name: "counts your fingers" }), hit(8, { less: 1, name: "wraps you up warm" })],
+    name: "The Cellar Mother", type: "dark", weak: ["fire", "crush"], tough: ["dark", "growth"], boss: true, hp: 96,
+    turns: [{ eggs: 2, block: 6, name: "tucks them in" }, hit(9), hit(3, { times: 3, name: "counts your fingers" }), hit(8, { less: 1, name: "wraps you up warm" })],
     rage: [{ eggs: 2, power: 1, name: "tucks them in" }, hit(7, { drain: true, name: "has a little sip" }), hit(4, { times: 4, name: "counts your fingers" }), hit(13)],
   },
   egg: { name: "Egg", family: "egg", type: "dark", weak: ["fire", "crush"], tough: [], hp: 11, hatches: "hatchling", turns: [{}], home: [] },
-  hatchling: { name: "Hatchling", family: "gang", type: "dark", weak: ["fire", "crush"], tough: ["dark"], hp: 14, turns: [hit(5), hit(3, { times: 2 })], home: [] },
+  hatchling: { name: "Hatchling", family: "gang", type: "dark", weak: ["fire", "crush"], tough: ["dark"], hp: 13, turns: [hit(4), hit(2, { times: 2 })], home: [] },
   // Lights out. His own castle.
   umber: {
     name: "Lord Umber", type: "dark", weak: ["lightning", "growth"], tough: ["dark"], boss: true, hp: 146, eats: true, dims: true,

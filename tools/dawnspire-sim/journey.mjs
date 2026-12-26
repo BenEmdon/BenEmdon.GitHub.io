@@ -176,7 +176,7 @@ export function journey(word, { mode = "normal", bot = "knowing", bag = null, sa
       if (den && run.hp >= run.max * Number(process.env.DEN_AT || 0)) {
         if (process.env.DEN !== "sneak") {
           if (!fight([den], process.env.DEN, `den${stop}`, { hard: true })) return done(false, den);
-          L.earn(run, PAY.boss(stop)); heal(run.max * M.heal); offer(`denspoils${stop}`, 3, 0.32, 2); keep(st(`denkeep${stop}`), 2, 3);
+          L.earn(run, PAY.boss(stop)); heal(run.max * M.heal * PAY.denHeal); offer(`denspoils${stop}`, 3, 0.32, 2); keep(st(`denkeep${stop}`), 2, 3);
         }
         if (st(`denchest${stop}`)() < L.CHEST.keep) keep(st(`denchestkeep${stop}`), 1, 3); else offer(`denchest${stop}`, 3, L.CHEST.rare);
       }
