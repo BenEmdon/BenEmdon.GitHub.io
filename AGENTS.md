@@ -41,6 +41,8 @@ Staging is the repo `BenEmdon/staging`, folder `game/`: https://benemdon.github.
 
 The number in the corner of the title comes from `assets/js/game/version.js` and nowhere else. `stage.sh` raises its last part with every upload and commits that, so push the branch after staging.
 
+**Every version has an entry in `changes.html`**, newest first, with the number as its id. The version number on the title opens that page. Say what somebody playing would notice, in a line or two each, and don't give the ending away. `stage.sh` stops if the entry isn't there. The page marks the version you last played, going by the log on that device (`assets/js/game/changes.js`).
+
 ## Which file does what
 All in `assets/js/game/`, started by `assets/js/dawnspire.js`.
 
@@ -62,7 +64,7 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 - `experiment/game-world`, `-fights` and `-music` were worked on side by side. All their finished work is in `experiment/game`. Nothing half-built is waiting on them.
 - `checkpoint/lamplight-keep-1` is the first version.
 
-## Where it stands, December 24, 2026 (v0.6.10)
+## Where it stands, December 26, 2026 (v0.6.11)
 **The new road is in:** it starts in a grey brick castle with a worried king and queen, then a hedge garden, then chapters. Each area ends in its own temple with the boss, then a camp. Lord Umber has his castle on the way. After the tower there's a dark walk home and one last fight.
 
 **The new fights are in:** ten starting bags, 40 more cards, creatures with several moves each, curses as cards in the deck, weather with one rule each, and effects in dots.

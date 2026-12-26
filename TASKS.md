@@ -91,5 +91,6 @@ What's being worked on, and what's done. New here? Read [AGENTS.md](AGENTS.md) f
 - Is the tower lit before the final boss? Building it that way until he says.
 
 ## Done
+- [x] A page of what's new in every version, opened from the version number on the title: `changes.html` (A) (v0.6.11)
 - [x] Version number on the title screen (v0.3.0)
 - [x] First playthrough fixes: see "Where it stands" in AGENTS.md (v0.3.0)
