@@ -3,7 +3,7 @@ import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file_
 import charsys as C
 from charsys import cie, hue
 from lift import *
-DOT = {'01': 5.33, '07': 8.96, '09': 4.68, '10': 5.33, '12': 5.23, '14': 3.65 * 1.44, '15': 5.29, '16': 5.29, '17': 5.25, '18': 5.33, '19': 5.33, '20': 5.33, '21': 4.75, '22': 5.3, '23': 5.3, '24': 5.3, '51': 4.0}
+DOT = {'01': 5.33, '07': 8.96, '09': 4.68, '10': 5.33, '12': 5.23, '14': 3.65 * 1.44, '15': 5.29, '16': 5.29, '17': 5.25, '18': 5.33, '19': 5.33, '20': 5.33, '21': 4.75, '22': 5.3, '23': 5.3, '24': 5.3, '51': 4.0, '91': 5.25, '93': 7.17, '99': 3.65, '100': 5.12, '108': 3.68, '109': 5.3, '110': 5.33, '111': 8.0}
 MORE = {'purple witch': ('14', (384, 571, 738, 1263), 70, 178, 680), 'dark witch': ('15', (460, 447, 760, 1201), 140, 245, 750), 'green witch': ('16', (161, 423, 560, 1194), 85, 200, 765), 'innkeeper': ('19', (320, 370, 620, 1045), 12, 178, 672), 'old knight': ('12', (932, 319, 1226, 1045), 55, 200, 710),
     'guard sword': ('21', (619, 560, 880, 1073), 40, 125, 508), 'guard halberd': ('22', (706, 503, 961, 993), 100, 215, 490), 'guard torch': ('24', (888, 489, 1074, 1040), 165, 275, 545)}
 def facts(o):
@@ -28,6 +28,6 @@ if __name__ == '__main__':
     D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../assets/img/game/'); J = json.load(open(D + 'n-foes.json')); S = np.array(Image.open(D + 'n-foes.png').convert('RGBA'))
     for k in ('hayboar', 'cave-wolf', 'sand-golem', 'vulture'): q = J['wee/' + k]['q'][0]; o = S[q[1]:q[1] + q[3], q[0]:q[0] + q[2]]; rows.append((f'monster {k}', '-', '-', facts(o), tones(o)))
     for kind, sc in (('side', 1.), ('fight', 1.), ('side', C.NEAR)):
-        for who in C.WHO: o, *_ = C.final(kind, who, sc); rows.append((f'ours {kind if sc == 1 else "near"} {who}', round(C.TALL[who] / C.HEAD[who], 1), round(C.HEAD[who] * sc), facts(o), tones(o)))
+        for who in C.WHO: o, *_ = C.final(kind, who, sc, fx=False); rows.append((f'ours {kind if sc == 1 else "near"} {who}', round(C.TALL[who] / C.HEAD[who], 1), round(C.HEAD[who] * sc), facts(o), tones(o)))
     out = ['| Who | Heads tall | Head, dots | Line, lightness | Line dark, % | Line, dots wide | Lit side lighter by | Edges per 100 | Colours | Tones in the three biggest materials |', '|---|---|---|---|---|---|---|---|---|---|'] + [f"| {n} | {r} | {h} | {f['line']} | {f['dark_ring']} | {f['wide']} | {f['light']} | {f['busy']} | {f['colours']} | {', '.join(map(str, t))} |" for n, r, h, f, t in rows]
     print('\n'.join(out)); open('/home/claude/work/chars/measures.md', 'w').write('\n'.join(out))

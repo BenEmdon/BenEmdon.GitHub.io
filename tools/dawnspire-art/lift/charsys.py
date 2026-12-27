@@ -9,21 +9,23 @@ def cie(a): a = np.asarray(a, float); return rgb2lab(np.clip(a.reshape(-1, 1, 3)
 
 #            sheet, box, crown, chin, sole, middle of the head (all in the box's own pixels), turned over
 SRC = {
-    ('side', 'her'): ('01', (150, 45, 400, 560), 20, 122, 498, 140, 0), ('side', 'him'): ('07', (70, 80, 480, 970), 38, 205, 868, 195, 0),
-    ('side', 'becalyn'): ('10', (700, 60, 960, 600), 15, 118, 522, 120, 0), ('side', 'smith'): ('12', (0, 335, 365, 1055), 20, 172, 700, 215, 0),
-    ('side', 'bard'): ('12', (465, 315, 790, 1055), 88, 232, 720, 155, 0), ('side', 'cook'): ('17', (375, 430, 730, 1190), 65, 180, 735, 220, 0),
+    ('side', 'her'): ('110', (1360, 260, 1792, 1260), 12, 190, 978, 172, 0), ('side', 'him'): ('109', (1040, 60, 1470, 980), 28, 213, 893, 212, 0),
+    ('side', 'becalyn'): ('111', (1340, 150, 1792, 1180), 15, 197, 1012, 213, 0), ('side', 'knight'): ('93', (1120, 390, 1680, 1305), 18, 200, 893, 185, 0),
+    ('side', 'queen'): ('91', (980, 390, 1600, 1330), 65, 228, 915, 235, 0), ('side', 'pip'): ('99', (1170, 455, 1660, 1330), 15, 268, 860, 182, 0), ('side', 'smith'): ('12', (0, 335, 365, 1055), 20, 172, 700, 215, 0),
+    ('side', 'bard'): ('12', (465, 315, 790, 1055), 88, 232, 720, 155, 0), ('side', 'cook'): ('108', (810, 460, 1480, 1590), 88, 264, 1115, 303, 0),
     ('side', 'lamp'): ('20', (15, 415, 380, 1060), 15, 157, 630, 160, 0), ('side', 'baker'): ('18', (10, 470, 370, 1320), 38, 210, 830, 215, 0),
-    ('side', 'wizard'): ('51', (705, 250, 1050, 860), 75, 205, 590, 145, 0), ('side', 'maid'): ('19', (320, 360, 690, 1050), 22, 188, 680, 140, 0),
-    ('fight', 'her'): ('01', (30, 525, 640, 960), 10, 112, 423, 372, 1), ('fight', 'him'): ('08', (660, 45, 980, 630), 35, 150, 565, 180, 1),
-    ('fight', 'becalyn'): ('10', (345, 60, 660, 600), 15, 113, 520, 155, 1), ('fight', 'smith'): ('12', (0, 335, 365, 1055), 20, 172, 700, 215, 0),
+    ('side', 'wizard'): ('51', (705, 250, 1050, 860), 75, 205, 590, 145, 0), ('side', 'maid'): ('100', (780, 540, 1440, 1515), 18, 232, 952, 335, 0),
+    ('fight', 'her'): ('113', (240, 380, 700, 1100), 38, 160, 626, 195, 1), ('fight', 'him'): ('109', (40, 380, 520, 1040), 15, 176, 634, 245, 1),
+    ('fight', 'becalyn'): ('111', (1000, 390, 1420, 1160), 10, 168, 746, 178, 1), ('fight', 'knight'): ('93', (450, 520, 960, 1290), 18, 192, 742, 215, 1),
+    ('fight', 'queen'): ('91', (200, 450, 620, 1220), 66, 206, 750, 155, 1), ('fight', 'pip'): ('99', (530, 640, 990, 1320), 18, 205, 648, 190, 1), ('fight', 'smith'): ('12', (0, 335, 365, 1055), 20, 172, 700, 215, 0),
     ('fight', 'bard'): ('12', (465, 315, 790, 1055), 88, 232, 720, 155, 0), ('fight', 'cook'): ('17', (695, 430, 1160, 1190), 65, 178, 735, 195, 0),
     ('fight', 'lamp'): ('20', (360, 425, 790, 1060), 15, 155, 620, 265, 1), ('fight', 'baker'): ('18', (430, 485, 880, 1320), 35, 205, 825, 210, 0),
-    ('fight', 'wizard'): ('51', (25, 310, 740, 860), 70, 200, 525, 275, 1), ('fight', 'maid'): ('19', (720, 360, 1010, 1050), 22, 180, 665, 140, 0)}
-WHO = ['her', 'him', 'becalyn', 'smith', 'bard', 'cook', 'lamp', 'baker', 'wizard', 'maid']
-TALL = {'her': 90, 'him': 95, 'becalyn': 91, 'smith': 102, 'bard': 94, 'cook': 92, 'lamp': 89, 'baker': 86, 'wizard': 98, 'maid': 87}   # crown to sole, hats on top
-HEAD = {'her': 18, 'him': 18.6, 'becalyn': 18, 'smith': 19, 'bard': 18.6, 'cook': 18, 'lamp': 18.4, 'baker': 18.4, 'wizard': 19, 'maid': 18.4}   # crown to chin
+    ('fight', 'wizard'): ('51', (25, 310, 740, 860), 70, 200, 525, 275, 1), ('fight', 'maid'): ('100', (80, 670, 700, 1500), 18, 190, 806, 320, 1)}
+WHO = ['her', 'him', 'becalyn', 'smith', 'bard', 'cook', 'lamp', 'knight', 'queen', 'maid', 'wizard', 'pip']; MORE = ['baker']   # the row, and who's drawn but not in it
+TALL = {'her': 90, 'him': 95, 'becalyn': 91, 'smith': 102, 'bard': 94, 'cook': 92, 'lamp': 89, 'baker': 86, 'wizard': 98, 'maid': 87, 'knight': 96, 'queen': 91, 'pip': 64}   # crown to sole, hats on top
+HEAD = {'her': 17.6, 'him': 19, 'becalyn': 17.6, 'smith': 19, 'bard': 18.6, 'cook': 17.4, 'lamp': 18.4, 'baker': 18.4, 'wizard': 19, 'maid': 18.8, 'knight': 19.4, 'queen': 17.6, 'pip': 19}   # crown to chin
 NEAR = 1.3; FAR = .4
-BENT = {('fight', 'wizard'): 1.18, ('fight', 'her'): 1.24}   # how much taller they'd be standing up straight
+BENT = {('fight', 'wizard'): 1.18, ('fight', 'her'): 1.14, ('fight', 'him'): 1.08, ('fight', 'pip'): 1.05, ('fight', 'knight'): 1.05}   # how much taller they'd be standing up straight
 N = 5
 def source(kind, who, edits=True):
     """The person at the sheet's full size: colours, and what's empty."""
@@ -33,11 +35,16 @@ def source(kind, who, edits=True):
         m &= ~((dh < 16) & (c > 45)); d = nd.distance_transform_edt(m); bad = m & (d < 9) & (dh < 48) & (c > 9)      # background bled into the edge
         ok = m & ~bad; i = nd.distance_transform_edt(~ok, return_indices=True)[1]; f = a[i[0], i[1]]; k = np.clip(L[..., 0] / np.maximum(cie(f)[..., 0], 1), .25, 1.)[..., None]; a = np.where(bad[..., None], f * k, a)
     else:                                                                                                          # grey sheet: the painted shadow isn't theirs
-        l0 = cie(bg[None])[0]; e = np.sqrt(((L - l0) ** 2).sum(-1)); m &= ~nd.binary_opening(e < 6, iterations=2); y = np.arange(a.shape[0])[:, None]
-        m &= ~(nd.binary_opening((c < 11) & (L[..., 0] > 9) & (L[..., 0] < 30) & (y > SRC[kind, who][4] - (34 if kind == 'side' else 38)), iterations=1)); m = nd.binary_opening(m, iterations=4) | (m & (y < SRC[kind, who][4] - 40))
+        l0 = cie(bg[None])[0]; e = np.sqrt(((L - l0) ** 2).sum(-1)); m &= ~nd.binary_opening(e < (6 if n not in ('93',) else 3), iterations=2 if n != '93' else 5); y = np.arange(a.shape[0])[:, None]
+        m &= (n in ('93', '109', '113', '111', '91', '100', '108')) | ~(nd.binary_opening((c < 11) & (L[..., 0] > 9) & (L[..., 0] < 30) & (y > SRC[kind, who][4] - (34 if kind == 'side' else 38)), iterations=1)); m = nd.binary_opening(m, iterations=4) | (m & (y < SRC[kind, who][4] - (40 if n != '93' else -99)))
     m = nd.binary_opening(m, iterations=1); l_, k_ = nd.label(nd.binary_dilation(m, iterations=2)); s = nd.sum(m, l_, range(1, k_ + 1)); m &= np.isin(l_, [j + 1 for j in range(k_) if s[j] > 800 or (s[j] > 420 and who == 'cook')])
     if not edits: return a, m
-    a, m = edit(kind, who, a, m); return (a, m) if who == 'maid' else pad(a, m)
+    a, m = edit(kind, who, a, m); return pad(a, m)
+def source_of(n, b):
+    SRC['piece', n] = (n, b, 0, 0, b[3] - b[1], 0, 0); return source('piece', n, False)
+def plain(a, m, h, L, gap):
+    """No straps over the stocking tops: thin dark things between hem and stocking become the skin beside them."""
+    skin = (h > 28) & (h < 80) & (L[..., 0] > 60); g = m & gap & ~skin & nd.binary_dilation(skin & gap, iterations=9) & ~nd.binary_erosion(nd.binary_opening(m & gap & ~skin, iterations=9), iterations=1); f = nd.distance_transform_edt(~(m & gap & skin & (L[..., 0] > 70)), return_indices=True)[1]; a = a.copy(); a[g] = a[f[0], f[1]][g]; return a
 def area(shape, *pts): i = Image.new('1', (shape[1], shape[0])); ImageDraw.Draw(i).polygon(list(pts), fill=1); return np.array(i)
 def box(shape, x0, y0, x1, y1): b = np.zeros(shape[:2], bool); b[max(0, y0):y1, max(0, x0):x1] = True; return b
 def ramped(a, q, to, spread=(4, 96)):
@@ -54,7 +61,6 @@ def turned(a, k, deg, at, to):
     """A piece turned round a joint: returns a drawing the same size."""
     import math; h, w = k.shape; Y, X = np.mgrid[:h, :w]; r = math.radians(deg); dy, dx = Y - to[1], X - to[0]; sx = at[0] + dx * math.cos(r) + dy * math.sin(r); sy = at[1] - dx * math.sin(r) + dy * math.cos(r); ix, iy = np.round(sx).astype(int), np.round(sy).astype(int)
     ok = (ix >= 0) & (ix < w) & (iy >= 0) & (iy < h); q = ok & k[iy.clip(0, h - 1), ix.clip(0, w - 1)]; return a[iy.clip(0, h - 1), ix.clip(0, w - 1)], q
-BLUEHAIR = '0e1226 1c2444 2e3c6c 44588e 6078ac 8098c4'; BLUE = '101a34 1e3258 305084 4a74aa 78a0cc'; APRON = '7a7a88 b0aaa8 e0d4bc f8e6c4 fff0d4'
 PAD = 50
 def pad(a, m): return np.pad(a, ((PAD, PAD), (PAD, PAD), (0, 0))), np.pad(m, PAD)
 def edit(kind, who, a, m):
@@ -62,18 +68,36 @@ def edit(kind, who, a, m):
     s = m.shape; k = (kind, who); a = a.copy(); m = m.copy(); L = cie(a); h = hue(L); c = np.hypot(L[..., 1], L[..., 2])
     if who in ('smith',): m &= ~box(s, 303, 0, 400, 235)
     if who == 'bard': m &= ~area(s, (262, 0), (325, 0), (325, 235), (290, 235), (285, 205), (262, 150))
-    if k == ('side', 'her'): m &= ~box(s, 190, 480, 260, 530)
-    if k == ('side', 'cook'): m &= ~(box(s, 262, 95, 330, 168) & (np.arange(s[1])[None] > 268)) & ~box(s, 0, 200, 62, 340) & ~box(s, 338, 380, 400, 600)
-    if k == ('side', 'maid') or k == ('fight', 'maid'): m &= ~box(s, 0, 625, 70, 700) & ~box(s, 262, 625, 400, 700)
     if k == ('fight', 'wizard'): m &= ~box(s, 672, 0, 720, 110)
     if k == ('fight', 'baker'): m &= ~box(s, 385, 540, 460, 850)
     if k == ('fight', 'cook'): m &= ~box(s, 385, 440, 470, 700) & ~area(s, (296, 262), (332, 236), (350, 215), (465, 215), (465, 445), (330, 445), (296, 400))
-    if who == 'cook':
+    if k == ('fight', 'cook'):
+        a = plain(a, m, h, L, area(s, (166, 398), (200, 388), (236, 400), (282, 418), (290, 448), (262, 448), (236, 436), (200, 432), (172, 440)))
         y, x = np.mgrid[:s[0], :s[1]]; lace_ = m & ((h < 12) & (h > -60)) & (c > 12); fx = (x > 282) & (y < 175) | (x > 300) & (y < 295) if kind == 'fight' else x < 0; a = ramped(a, lace_ & ~fx, '1c0a12 481824 7c2838 a84452 cc6c70')
-        fire = m & (area(s, (285, 78), (412, 78), (412, 163), (385, 163), (345, 176), (330, 197), (285, 197)) | box(s, 332, 222, 440, 292)) & (L[..., 0] > 40) if kind == 'fight' else 0 * m > 0; a = ramped(a, fire, 'b8641c e8a02c ffd45c fff4b8')
-    if k == ('fight', 'her'):
-        b, bm = source('side', 'her', False); m &= ~box(s, 0, 0, 640, 22) | box(s, 300, 0, 440, 30); m &= ~box(s, 0, 374, 272, 440) & ~box(s, 0, 384, 330, 440) & ~box(s, 530, 280, 640, 440); m &= ~area(s, (100, 40), (180, 50), (150, 80), (124, 128), (160, 165), (175, 160), (262, 290), (90, 290))
-        put(a, m, b, bm & box(bm.shape, 104, 452, 152, 510), 163, -75)
+        m &= ~area(s, (285, 78), (420, 78), (420, 163), (388, 166), (350, 178), (334, 197), (285, 197)) ; fire = m & (area(s, (285, 78), (412, 78), (412, 163), (385, 163), (345, 176), (330, 197), (285, 197)) | box(s, 332, 222, 440, 292)) & (L[..., 0] > 40) if kind == 'fight' else 0 * m > 0; a = ramped(a, fire, 'b8641c e8a02c ffd45c fff4b8')
+    if who == 'pip': y = np.arange(s[0])[:, None]; m &= ~(box(s, 0, 0, 40, 130) if kind == 'side' else box(s, 0, 0, 1, 1)); m &= ~((L[..., 0] < 13) & (c < 9) & (y > SRC[k][4] - 30))      # a neighbour, and the painted shadow
+    if who == 'her' and kind == 'side': m &= ~((L[..., 0] < 19) & (c < 6) & (np.arange(s[0])[:, None] > 925))
+    if who == 'him': sole = m & (c < 11) & (L[..., 0] > 12) & (L[..., 0] < 55) & (np.arange(s[0])[:, None] > SRC[k][4] - (150 if kind == 'side' else 110)) & (h < 0) ; a = ramped(a, sole, '1c100c 3a2216 5a3a24')
+    if k == ('fight', 'knight'): ft = area(s, (356, 640), (430, 640), (432, 690), (412, 744), (328, 744), (328, 715), (366, 690)); m |= nd.binary_fill_holes(nd.binary_closing(m & ft, iterations=9)) & ft
+    if k == ('fight', 'him'): m &= ~((np.arange(s[0])[:, None] > 520) & ~nd.binary_opening(m, iterations=5)); l_ = nd.binary_opening(m, iterations=3); m &= l_ | ~(box(s, 40, 380, 200, 530))
+    if k == ('side', 'cook'):                                 # garters off, plain stockings, and only the book and the heart in the air
+        l_, k_ = nd.label(nd.binary_dilation(m, iterations=1)); n = nd.sum(m, l_, range(1, k_ + 1)); m &= np.isin(l_, [j + 1 for j in range(k_) if n[j] > 1500])
+        a = plain(a, m, h, L, area(s, (212, 640), (224, 632), (262, 624), (300, 622), (356, 636), (372, 640), (372, 690), (330, 678), (238, 676), (212, 668)))
+    if k == ('fight', 'her'):                                 # her leap from the waist up, on two firm feet
+        b, bm = source_of('113', (1500, 380, 1792, 1050)); leg = bm & area(bm.shape, (106, 414), (182, 414), (178, 490), (196, 496), (196, 520), (186, 535), (180, 585), (192, 610), (190, 656), (100, 656), (98, 638), (140, 610), (146, 585), (138, 532), (124, 530), (124, 500), (108, 490)); knee = leg & (np.arange(bm.shape[0])[:, None] < 531)
+        r, rm = source_of('110', (1090, 590, 1310, 860)); back = rm & area(rm.shape, (104, 130), (150, 126), (168, 165), (206, 203), (206, 228), (188, 224), (177, 215), (179, 257), (137, 257), (137, 245), (149, 235), (149, 205), (118, 170))
+        m &= area(s, (30, 150), (120, 20), (270, 20), (300, 88), (345, 100), (350, 133), (420, 133), (420, 262), (412, 330), (345, 384), (328, 392), (262, 402), (232, 408), (160, 392), (150, 330), (130, 260), (108, 296), (50, 296), (40, 270))
+        body, bmask = a.copy(), m.copy(); a, m = a * 0, m & False
+        big = lambda v: np.pad(v, ((0, 60), (0, 200)) + ((0, 0),) * (v.ndim - 2)); far_ = np.array([.86, .74, .68])
+        def on(lay_, q, dim): hh, w = min(s[0], q.shape[0]), min(s[1], q.shape[1]); q = q[:hh, :w]; a[:hh, :w][q] = lay_[:hh, :w][q] * dim; m[:hh, :w] |= q
+        put(a, m, r * far_, back, 372 - 126, 494 - 131); on(*turned(big(b), big(knee), -25, (146, 414), (318, 384)), far_); on(*turned(big(b), big(leg), 7, (146, 414), (262, 386)), 1.)
+        a[bmask] = body[bmask]; m |= bmask
+    if k == ('fight', 'becalyn'):                             # her near arm lifted from the shoulder, the wide sleeve hanging from it
+        m &= ~box(s, 368, 0, 500, 800) & ~box(s, 0, 0, 78, 800); arm = m & area(s, (194, 232), (248, 232), (242, 300), (250, 370), (276, 445), (268, 466), (226, 452), (216, 476), (190, 474), (172, 450), (176, 428), (156, 422), (168, 398), (184, 330), (188, 280)); Y_, X_ = np.mgrid[:s[0], :s[1]]
+        up_, q = turned(a, arm, 60, (214, 250), (214, 250)); wide = nd.binary_dilation(arm, iterations=5) & m & (Y_ > 258); clear = m & ~wide & (L[..., 0] > 27) & nd.binary_erosion(m, iterations=4); hairy = X_ > 232 + (Y_ - 260) * .06
+        for part, src in ((wide & hairy, clear & (h < 75) & (h > 20) & (X_ > 225)), (wide & ~hairy, 0)):
+            f = nd.distance_transform_edt(~src, return_indices=True)[1] if part is not src and not np.isscalar(src) else (np.clip(Y_ + 205 - (Y_ - 258) // 3, 0, s[0] - 1), np.clip(X_ + 14, 0, s[1] - 1)); a[part] = a[f[0], f[1]][part]
+        a[q] = up_[q]; m |= q
     if k == ('fight', 'lamp'):
         y, x = np.mgrid[:s[0], :s[1]]; glow = (x < 150) & (y < 330); keep = area(s, (68, 78), (125, 78), (152, 100), (152, 185), (136, 185), (134, 140), (106, 112), (108, 126), (100, 133), (106, 140), (121, 150), (121, 160), (117, 166), (117, 208), (121, 214), (110, 220), (119, 228), (116, 236), (60, 236), (57, 228), (66, 220), (56, 214), (60, 208), (60, 166), (55, 160), (55, 150), (72, 140), (76, 130), (68, 112)); m &= ~glow | keep; m &= ~(box(s, 122, 140, 160, 330) & (h > 120) & (h < 230) & (x < 138))
     if k == ('fight', 'smith'):
@@ -86,25 +110,6 @@ def edit(kind, who, a, m):
         cuff = area(s, (36, 268), (122, 284), (120, 322), (70, 318), (36, 306)); a[cuff & source('side', 'smith', False)[1]] = e[cuff & source('side', 'smith', False)[1]]
     if k == ('fight', 'bard'):
         y, x = np.mgrid[:s[0], :s[1]]; t = np.clip((y - 440) / 280, 0, 1) ** 1.1; right = x > 157; sx = x - np.where(right, 34, -22) * t + np.clip((440 - y) / 440, 0, 1) * -26; ix = np.round(sx).astype(int); cross = (ix > 157) != right; ok = (ix >= 0) & (ix < s[1]) & ~((y > 455) & cross); ix = ix.clip(0, s[1] - 1); a, m = a[y, ix], m[y, ix] & ok
-    if who == 'maid':
-        hk = ('fight', 'baker') if kind == 'side' else ('side', 'baker'); b, bm = source(*hk, False); chin, cx = SRC[k][3], SRC[k][5]; bc, bx = SRC[hk][3], SRC[hk][5]
-        side = kind == 'side'; y, x = np.mgrid[:s[0], :s[1]]
-        A = lambda *p: area(s, *p) & m
-        white = A((118, 222), (215, 218), (222, 262), (170, 270), (128, 264)) | A((122, 322), (205, 322), (244, 360), (236, 405), (190, 424), (140, 410), (120, 385)) | A((58, 408), (62, 430), (100, 438), (160, 433), (200, 443), (240, 428), (258, 395), (285, 388), (285, 422), (230, 462), (190, 472), (125, 463), (80, 456), (16, 430), (16, 412)) | box(s, 86, 572, 192, 625) & m if side else A((92, 222), (190, 222), (186, 266), (95, 266)) | A((96, 318), (160, 318), (190, 345), (184, 395), (140, 424), (90, 415), (60, 375), (72, 345)) | A((20, 388), (45, 392), (60, 418), (100, 438), (160, 432), (200, 438), (240, 422), (268, 388), (290, 384), (290, 418), (240, 460), (170, 460), (100, 470), (40, 445)) | ((box(s, 198, 284, 224, 304) | box(s, 230, 322, 264, 360)) & m) | box(s, 122, 560, 234, 625) & m
-        white &= (h > 66) & (c < 48) & ~((L[..., 0] < 40) & (h > 95)); sleeve = (A((58, 188), (118, 192), (118, 262), (104, 290), (44, 290), (48, 225)) | A((188, 192), (232, 220), (234, 268), (212, 250), (196, 214)) if side else A((74, 156), (118, 160), (150, 188), (104, 226), (58, 218), (62, 200)) | A((198, 186), (262, 196), (290, 246), (244, 272), (208, 246))) & (h > 74) & (h < 112) | 0 * m > 0
-        dress = m & ~white & ~sleeve & (h > 88) & (c > 11) & (y > 190); lace = A((118, 262), (204, 262), (206, 318), (118, 318)) if side else A((92, 262), (192, 262), (192, 322), (92, 322)); lace &= ~((L[..., 0] > 60) & (h < 85)); trim_ = m & ~white & (y > 385) & (y < 470) & (h > 60) & (h < 88) & (c > 36) & (x > 58 if side else x > 30)
-        a = ramped(a, dress & ~lace, BLUE); a = ramped(a, sleeve, '1e3258 305084 4a74aa 78a0cc'); a = ramped(a, lace, '0c1428 1a2a4c 28426e 4a74aa'); a = ramped(a, trim_, '8c96b0 c4c8d4 e8e4dc'); a = ramped(a, white, APRON)
-        if kind == 'side': beer = box(s, 246, 125, 322, 214) & m; a = ramped(a, beer & ~((h > 40) & (h < 80) & (y > 196) & (L[..., 0] < 45)), '3a4a70 7088b8 a8bcd8 e4e6e4 fffaf0')
-        top = chin + 14; old = m & (y < top) & (~box(s, 224, 0, 400, 260) | (kind == 'fight')); 
-        if kind == 'side': old |= m & (x < 66) & (y < 240)
-        else:
-            old |= m & (((x > 226) & (y < 190)) | ((x > 256) & (y < 214))); hand = area(s, (18, 150), (70, 78), (112, 58), (140, 62), (138, 80), (124, 88), (104, 112), (72, 150), (92, 162), (92, 200), (20, 200)); old &= ~hand; ha, hm = a.copy(), m & hand & (L[..., 0] > 0) & (((h > 30) & (h < 85) & (L[..., 0] > 40)) | (nd.distance_transform_edt(hand) < 9))
-        m &= ~old; nk = bc + 16; by, bxx = np.mgrid[:bm.shape[0], :bm.shape[1]]; face = bm & (by < nk) & ~((by > bc - 4) & (np.abs(bxx - bx) > 44) & (by > (bc - 4 if hk[0] == 'side' else bc - 10)))
-        if hk[0] == 'fight': face &= bxx < 325
-        Lb = cie(b); hb, cb = hue(Lb), np.hypot(Lb[..., 1], Lb[..., 2]); red = face & (hb < 48) & (cb > 12) & (bxx < bx - 55); band = face & (Lb[..., 0] > 58) & (hb > 66) & (by < bc - 85); skin = face & (Lb[..., 0] > 73) & (by > bc - 115) | face & (Lb[..., 0] > 48) & (by > bc - 42) & (hb < 80) & (np.abs(bxx - (bx + 2)) < 44) | face & (np.hypot((bxx - bx + 58) / 15., (by - bc + 55) / 24.) < 1); hair = face & ~red & ~band & ~skin
-        mid = (by > bc - 76) & (by < bc) & (np.abs(bxx - (bx + 12)) < 48); hair &= ~mid | ((hb > 48) & (hb < 68) & (cb > 34) & (Lb[..., 0] < 72) & ~(np.hypot((bxx - bx - 38) / 17., (by - bc + 52) / 15.) < 1) & ~(np.hypot((bxx - bx + (-20 if hk[0] == 'side' else 10)) / 1., 1) < 0) & ((np.abs(bxx - bx - 8) > 38) | (by < bc - 66)))
-        b = ramped(b, hair, BLUEHAIR, (3, 97)); b = ramped(b, red, '1a2c58 2c4c8c 4a78bc 80a8dc'); (a, m), (b, face) = pad(a, m), (b, face); put(a, m, b, face, cx - bx + PAD, chin - bc + PAD)
-        if kind == 'fight': ha, hm = pad(ha, hm); a[hm] = ha[hm]; m |= hm
     return a, m
 def fit(kind, who, scale=1.):
     """Where every dot looks on the sheet: head and body each at its own size, joined softly at the neck."""
@@ -123,13 +128,13 @@ def dots(kind, who, scale=1., k=46, art=None, shift=(0, 0), soft=.42, dark=1.14)
     V /= g.sum() ** 2; V[..., :K] *= np.where(L < 34, dark, 1.); empty = V[..., K]; pick = V[..., :K].argmax(-1); o = np.zeros((h, w, 4), np.uint8); s = empty < .5; o[s, :3] = np.round(cols[pick[s]]); o[s, 3] = 255
     return tidy(o), up, half
 # ---- one hand: colour, light and line
-CHEEK = {'her': (79, 17, 46), 'him': (80, 18, 37), 'becalyn': (90, 5, 27), 'smith': (82, 14, 45), 'bard': (88, 6, 34), 'cook': (82, 17, 28), 'lamp': (90, 5, 21), 'baker': (88, 7, 29), 'wizard': (85, 16, 24), 'maid': (86, 10, 31)}   # how the sheet has them
+CHEEK = {('fight', 'her'): (82, 15, 44), 'her': (85, 14, 26), 'him': (85, 10, 45), 'becalyn': (89, 6, 29), 'smith': (82, 14, 45), 'bard': (88, 6, 34), 'cook': (84, 14, 31), 'lamp': (90, 5, 21), 'baker': (88, 7, 29), 'wizard': (85, 16, 24), 'maid': (87, 9, 30), 'knight': (84, 13, 31), 'queen': (85, 13, 29), 'pip': (85, 9, 40)}   # how the sheet has them; most of the way to the shared skin, not all of it
 SKIN = {'fair': (88, 8, 25), 'warm': (84, 14, 32), 'tan': (79, 17, 35)}
-WEARS = {'her': 'warm', 'him': 'warm', 'becalyn': 'fair', 'smith': 'tan', 'bard': 'fair', 'cook': 'warm', 'lamp': 'fair', 'baker': 'fair', 'wizard': 'fair', 'maid': 'fair'}
+WEARS = {'her': 'warm', 'him': 'warm', 'becalyn': 'fair', 'smith': 'tan', 'bard': 'fair', 'cook': 'warm', 'lamp': 'fair', 'baker': 'fair', 'wizard': 'fair', 'maid': 'fair', 'knight': 'warm', 'queen': 'fair', 'pip': 'warm'}
 def smooth(v, a, b): t = np.clip((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
-def grade(o, who):
+def grade(o, who, kind='side'):
     """Every sheet was painted under its own lamp: warm tones slide until the skin is one of the three."""
-    L = cie(o[..., :3]); h = hue(L); d = np.array(SKIN[WEARS[who]], float) - np.array(CHEEK[who], float); w = smooth(L[..., 0], 25, 70) * smooth(h, 10, 30) * (1 - smooth(h, 92, 108)); L += d[None, None] * w[..., None]; cr = smooth(L[..., 0], 66, 82) * smooth(h, 76, 86) * (np.hypot(L[..., 1], L[..., 2]) < 46); L[..., 2] *= 1 - .3 * cr      # white cloth is white
+    L = cie(o[..., :3]); h = hue(L); d = np.array(SKIN[WEARS[who]], float) - np.array(CHEEK.get((kind, who)) or CHEEK[who], float); w = smooth(L[..., 0], 25, 70) * smooth(h, 10, 30) * (1 - smooth(h, 92, 108)); L += .6 * d[None, None] * w[..., None]; cr = smooth(L[..., 0], 66, 82) * smooth(h, 76, 86) * (np.hypot(L[..., 1], L[..., 2]) < 46); L[..., 2] *= 1 - .3 * cr      # white cloth is white
     if who == 'wizard': q = (h < -40) & (L[..., 0] < 60); L[q] *= (1, .5, .8); L[..., 0][q] = L[..., 0][q] * 1.12 + 2          # his blue was the loudest thing in the row
     o = o.copy(); o[..., :3] = np.round(unlab(L)); return o
 def form(m, R):
@@ -152,28 +157,74 @@ def line(o, lit=25., dark=13., over=30.):
     b = nd.gaussian_filter(m.astype(float), 2.2); gy, gx = np.gradient(b); side = (gx * .62 + gy * .5) > .035; tone = np.where(side, lit, dark); q = dk | add; new = np.stack([tone, src[..., 1] / c * cc, src[..., 2] / c * cc], -1); o[..., :3][q] = np.round(unlab(new))[q]; o[..., 3][q] = 255; return o, q
 # ---- faces: one build for each size, set by hand for each person
 TONES = {'fair': 'fff0dc f8d8b8 e8b08c c47c60 f0a48c c8544c', 'warm': 'ffe4c0 f4c498 dc9868 b0643c e88c6c b84840', 'tan': 'fcd4a0 e8b080 c88050 984c30 d87854 9c3c34'}  # light, middle, shade, deep, cheek, lip
-EYES = {'her': '241410 7c4014 dc9c40', 'him': '241410 7c4014 dc9c40', 'becalyn': '20140e 2e5a38 6ca058', 'smith': '1c0e12 40301c 86683c', 'bard': '24140e 1c5c58 40a898', 'cook': '2c0e12 6c3014 bc7030', 'lamp': '24202e 1c6060 5cb4a8', 'baker': '2a160e 643414 b06c30', 'wizard': '0e0e16 7c1c14 dc4c2c', 'maid': '101428 28488c 5c90d4'}
+EYES = {'her': '241410 7c4014 dc9c40', 'him': '241410 7c4014 dc9c40', 'becalyn': '20140e 2e5a38 6ca058', 'smith': '1c0e12 40301c 86683c', 'bard': '24140e 1c5c58 40a898', 'cook': '2c0e12 6c3014 bc7030', 'lamp': '24202e 1c6060 5cb4a8', 'baker': '2a160e 643414 b06c30', 'wizard': '0e0e16 7c1c14 dc4c2c', 'maid': '24140e 6c3414 b87838', 'knight': '1c1412 3c3028 7c6c58', 'queen': '1c1418 443c44 8c8488', 'pip': '20120e 6c3414 c07c34'}
 #        90 dots:  left eye (x, wide), right eye, row of the lash, skin from and to, nose, mouth (x, wide, row, what kind), brow (rows above the lash) ; x from the middle of the head, rows up from the chin
-FACE = {('side', 'her'): ((-4, 3), (1, 3), -8, (-4, 3), (0, -5), (-1, 2, -3, 'smile'), 0), ('side', 'him'): ((-2, 3), (3, 3), -8, (-3, 6), (3, -5), (1, 3, -3, 'smile'), 2),
-        ('side', 'becalyn'): ((-4, 3), (2, 3), -7, (-3, 4), (1, -4), (0, 2, -2, 'smile'), 0), ('side', 'smith'): ((-1, 3), (4, 2), -7, (-3, 4), (4, -4), (1, 3, -2, 'flat'), 2),
-        ('side', 'bard'): ((-4, 2), (0, 3), -9, (-4, 4), (-2, -6), (-2, 3, -4, 'laugh'), 2), ('side', 'cook'): ((-3, 3), (2, 2), -8, (-4, 3), (2, -5), (0, 2, -3, 'lips'), 2),
+FACE = {
+        ('side', 'smith'): ((-1, 3), (4, 2), -7, (-3, 4), (4, -4), (1, 3, -2, 'flat'), 2),
+        ('side', 'bard'): ((-4, 2), (0, 3), -9, (-4, 4), (-2, -6), (-2, 3, -4, 'laugh'), 2), 
         ('side', 'lamp'): ((-4, 3), (2, 3), -7, (-4, 4), (1, -4), (0, 2, -2, 'smile'), 0), ('side', 'baker'): ((-2, 3), (3, 2), -7, (-3, 4), (2, -4), (0, 3, -2, 'laugh'), 0),
-        ('side', 'wizard'): ((-1, 3), (4, 2), -7, (-3, 5), (4, -4), (1, 3, -2, 'smirk'), 2), ('side', 'maid'): ((0, 3), (5, 2), -7, (-1, 6), (4, -4), (2, 2, -2, 'smile'), 0),
-        ('fight', 'her'): ((-2, 3), (3, 3), -7, (-2, 5), (2, -4), (1, 2, -2, 'flat'), 0), ('fight', 'him'): ((-5, 3), (0, 3), -8, (-5, 3), (-1, -5), (-2, 3, -3, 'smile'), 2),
-        ('fight', 'becalyn'): ((-6, 3), (-1, 3), -7, (-6, 1), (-2, -4), (-3, 2, -2, 'smile'), 0), ('fight', 'smith'): ((-1, 3), (4, 2), -7, (-3, 4), (4, -4), (1, 3, -2, 'flat'), 2),
+        ('side', 'wizard'): ((-1, 3), (4, 2), -7, (-3, 5), (4, -4), (1, 3, -2, 'smirk'), 2), 
+        
+        ('fight', 'smith'): ((-1, 3), (4, 2), -7, (-3, 4), (4, -4), (1, 3, -2, 'flat'), 2),
         ('fight', 'bard'): ((-2, 2), (2, 3), -9, (-2, 6), (0, -6), (0, 3, -4, 'laugh'), 2), ('fight', 'cook'): ((1, 3), (6, 2), -8, (0, 7), (6, -5), (4, 2, -3, 'lips'), 2),
         ('fight', 'lamp'): ((-5, 3), (1, 3), -7, (-5, 3), (-1, -4), (-2, 2, -2, 'smile'), 0), ('fight', 'baker'): ((1, 3), (6, 2), -7, (0, 7), (5, -4), (3, 3, -2, 'laugh'), 0),
-        ('fight', 'wizard'): ((-2, 3), (2, 1), -7, (-4, 2), (2, -4), (-1, 3, -2, 'smirk'), 2), ('fight', 'maid'): ((-1, 3), (4, 2), -7, (-2, 5), (3, -4), (0, 3, -2, 'laugh'), 0),
-        ('near', 'her'): ((-5, 4), (2, 4), -11, (-5, 6), (0, -7), (-1, 3, -5, 'smile'), 0), ('near', 'him'): ((-3, 4), (4, 4), -11, (-4, 8), (3, -6), (1, 4, -4, 'smile'), 3),
-        ('near', 'becalyn'): ((-5, 4), (3, 4), -10, (-5, 6), (1, -5), (0, 3, -3, 'smile'), 0), ('near', 'smith'): ((-2, 4), (4, 3), -10, (-4, 6), (5, -6), (1, 4, -4, 'flat'), 2),
-        ('near', 'bard'): ((-5, 3), (0, 4), -12, (-5, 6), (-2, -8), (-3, 4, -5, 'laugh'), 2), ('near', 'cook'): ((-6, 4), (2, 3), -10, (-6, 4), (3, -6), (1, 2, -4, 'lips'), 3),
+        ('fight', 'wizard'): ((-2, 3), (2, 1), -7, (-4, 2), (2, -4), (-1, 3, -2, 'smirk'), 2), 
+        
+        ('near', 'smith'): ((-2, 4), (4, 3), -10, (-4, 6), (5, -6), (1, 4, -4, 'flat'), 2),
+        ('near', 'bard'): ((-5, 3), (0, 4), -12, (-5, 6), (-2, -8), (-3, 4, -5, 'laugh'), 2), 
         ('near', 'lamp'): ((-4, 4), (4, 4), -9, (-4, 7), (2, -5), (1, 3, -3, 'smile'), 0), ('near', 'baker'): ((-1, 4), (6, 3), -9, (-2, 8), (4, -6), (2, 3, -4, 'laugh'), 0),
-        ('near', 'wizard'): ((-2, 4), (4, 3), -10, (-3, 7), (5, -6), (1, 4, -4, 'smirk'), 2), ('near', 'maid'): ((0, 4), (7, 3), -9, (-1, 10), (6, -5), (3, 4, -3, 'smile'), 0)}
-WOMEN = ('her', 'becalyn', 'cook', 'lamp', 'baker', 'maid')
+        ('near', 'wizard'): ((-2, 4), (4, 3), -10, (-3, 7), (5, -6), (1, 4, -4, 'smirk'), 2), }
+# faces set dot by dot: first column (from the middle of the head), first row (up from the chin), then the rows. K D I the eye, W its white, m t d skin from light to deep, c cheek, r L lips, b brow, g v n greys
+PATCH = {
+('side', 'her'): (-4, -7, '.KKmmmmKKm KDDmmmmDDK .IImmmmIIm .cmmmtmmcm ..mmmmmmm. ...mrrmm..'),
+('side', 'him'): (-5, -9, '....mmbbb. KKKmmmKKKm WDDmmmDDWm mttmmmttmm mmmmtmmmmm cmmmmmmmcm mmmmmmmdm. .mmmdddmm.'),
+('side', 'becalyn'): (-5, -7, '..KKmmmKK.. .KDDmmmDDK. mWIImmmIIWm mcmmmtmmmcm .mmmmmmdmm. ..mmmrrmm..'),
+('side', 'cook'): (-4, -9, '..bb....b .KKKmmmKK .WDDmmmDW .mIImmmIm .mmmmmtm. .cmmmmmm. ..mmmmLLm ...mmmLLm'),
+('side', 'knight'): (-4, -8, 'gggmmgggm mKKmmmKKm mtDmmmDtm mcmmtmmcm .vvvgvvv. vvvqqqvvv'),
+('side', 'queen'): (-4, -9, 'mmmmmmmmm mmmmmmmmm mKKmmmKKm KDDmmmDDK mttmmmttm mmmtmmmmm cmmmmmmc. ..mLLmmm.'),
+('side', 'maid'): (-4, -8, '....mKKm KKmmmDDK DDmmmIIm IImtmmmm mcmmmmmc mmmmmdm. .mrrrmm.'),
+('side', 'pip'): (-4, -10, '.....bbb. bbbmmmmm. .KKmmKKmm .DWmmDWmm .DDmmDDmm .IImmIIcm cmmtmmmcm mmdmmmdmm .mmdddmm.'),
+('side', 'bard'): (-5, -11, '.bb..bbb.. .......... .KKmmKKKm. WDDmmDDWm. mIImmIImm. mmmtmmmmm. cmmmmmmmc. .mdWWWdmm. .mmrrrmmm. ..mmmmmm..'),
+('fight', 'bard'): (-3, -11, '.bb..bbb.. .......... .KKmmKKKm. WDDmmDDWm. mIImmIImm. mmmtmmmmm. cmmmmmmmc. .mdWWWdmm. .mmrrrmmm. ..mmmmmm..'),
+('near', 'bard'): (-6, -14, '..bbb..bbb... ............. ..KKKmmKKK... ..WDDmmDDW... ..mDDmmDDm... ..mIImmIIm... .mmmmmmmmmm.. .mmmmtmmmmm.. .ccmmmmmmcc.. ..mdWWWWdmm.. ..mmrrrrmmm.. ...mmmmmmm...'),
+('side', 'lamp'): (-4, -7, '.KKmmmKKm. KDDmmmDDKm .IImmmIIm. .cmmmtmmcm ..mmmmmdm. ..mmrrmm..'),
+('fight', 'lamp'): (-5, -7, '.KKmmmKKm. KDDmmmDDKm .IImmmIIm. .cmmmtmmcm ..mmmmmdm. ..mmrrmm..'),
+('fight', 'cook'): (0, -8, '.KKKmmKKm KWDDmmDWm .mIImmIm. .mmmmmm.. .cmmmmt.. ..mmmLLm. ...mmLL..'),
+('fight', 'her'): (3, -9, 'tMMMMt MbbbMt MKKKMM KWDDMM MWDDMM tMIIMM cMMMMM tcMMdd'),
+('fight', 'him'): (0, -10, 'mbbbb mmmmm mKKKm mWDDm mmIIm mmmmm cmmmm mmmdd'),
+('fight', 'becalyn'): (1, -8, 'mKKKKmm mWDDmmm mmDDmmm mmIImmm cmmmmmm mmmmmrr mmmmmm.'),
+('fight', 'knight'): (-3, -8, 'mgggg mmKKm mttDm mmmmm'),
+('fight', 'queen'): (3, -11, 'mnnnm mmmmm KKKmm WDDmm mDDmm mmmmm cmmmm mmmLL mmmmm'),
+('fight', 'maid'): (0, -8, 'mKKKm mWDDm mmDDm mmIIm cmmmm mmmrr mmmmm'),
+('fight', 'pip'): (3, -9, 'mbbbmm mKKKmm mDWDmm mDDDmm mmIImm cmmmmm mmmmmd mmmddm'),
+('near', 'her'): (-5, -10, '.........mmmm. ..KKtmmmmtKKm. .KWDWmmmmWDWK. .WDImmmmmmDIW. ..IImmmmmmII.. .mmmmmmmmmmmm. ..cmmmmtmmmcm. ..ccmmmmmmcc.. ...mmmrrrmm...'),
+('near', 'him'): (-6, -12, '......bbbb... bbbbmmmmmmmmm mKKKmmmmKKKKm KWDDmmmmDDWKm mWDDmmmmDDWmm mmIImmmmIImmm mmmmmmmmmmmmm ccmmmtmmmmccm mmmmmttmmmmmm mmmmmmmmmdmm. .mmmddddmmmm.'),
+('near', 'becalyn'): (-6, -9, '..KKtmmmtKK.. .KWDWmmmWDWK. mWDImmmmmDIWm mmIImmmmmIImm mmmmmmmmmmmmm mccmmmtmmmccm .mmmmmmmmdmm. ..mmmmrrrmm..'),
+('near', 'cook'): (-4, -12, '.bbb....bb .......... .KKKKmmmKK .KWDDmmmDW ..mIImmmIm ..tttmmmtm ...mmmmtm. .ccmmmmtm. ..mmmmmLL. ..mmmmLLL. ...mmmmLL.'),
+('near', 'knight'): (-5, -10, 'gggmmmmgggg. .KKKmmmKKK.. .tWDmmmDWt.. .mttmmmttm.. mmmmttmmmmm. .cmmcctmmcm. .vvvvvvvvvv. vvvgqqqgvvv.'),
+('near', 'queen'): (-6, -11, '..ggg..ggg.. mmmmmmmmmmmm mmKKtmmtKKmm mKWDWmmWDWKm mmDImmmmDImm mmttmmmmttmm mmmmmtmmmmmm .ccmmmmmmcc. ..mmmmmmmmm. ...mdLLdmm..'),
+('near', 'maid'): (-5, -10, '......mmmm mKKtmmtKKm KWDWmmWDWK WDImmmmDIW mIImmmmIIm mmmmtmmmmm cmmmmmmmcc mmmmmmdmm. .mmrrrmmm.'),
+('near', 'pip'): (-6, -12, '.......bbbb.. ............. .KKKmmmKKK... KDWDmmmDWDK.. WDDDmmmDDDWm. mIIImmmIIImm. mmmmmmmmmmmmm mmmmmtmmmmmmm cmmmmmmmmmcc. mmmdmmmmmdmm. ..mmdddddmmm.')}
+FAREYES = {'her': ((-3, 2), (3, 2)), 'him': ((-4, 2), (1, 2)), 'becalyn': ((-3, 2), (2, 2)), 'cook': ((-3, 3), (3, 1)), 'knight': ((-3, 2), (2, 2)), 'queen': ((-3, 2), (1, 2)), 'maid': ((-4, 2), (1, 2)), 'pip': ((-4, 3), (1, 3))}
+BROW = {'bard': '9c4c1c', 'her': 'b06c20', 'him': '9c5418', 'becalyn': '8c4c30', 'cook': '8c2c1c', 'maid': '7c4424', 'pip': '6c3418'}
+def patch(o, kind, who, up, half): x0, y0, rows = PATCH[kind, who]; return write(o, rows, half + x0, up + y0, who)
+def write(o, rows, X0, Y0, who):
+    o = o.copy(); up, y0, half, x0 = Y0, 0, X0, 0; T = [hexc(c)[:3] for c in TONES[WEARS[who]].split()]; K, D, I = [hexc(c)[:3] for c in EYES[who].split()]
+    C_ = dict(M=T[1], K=K, D=D, I=I, W=(255, 248, 238), m=T[1], t=T[2], d=T[3], c=T[4], r=T[5], L=hexc('a82c38')[:3], b=hexc(BROW.get(who, '5c4a44'))[:3], g=hexc('8c8480')[:3], v=hexc('c8bcb0')[:3], n=hexc('5c545c')[:3], q=hexc('4c4040')[:3])
+    for j, r in enumerate(rows.split()):
+        for i, ch in enumerate(r):
+            if ch == 'm':                                    # the artist's own shading stays where it's clean skin
+                l = cie(o[up + y0 + j, half + x0 + i][None, :3])[0]; h = np.degrees(np.arctan2(l[2], l[1]))
+                if o[up + y0 + j, half + x0 + i, 3] and l[0] > 71 and 40 < h < 90 and np.hypot(l[1], l[2]) < 44: continue
+            if ch != '.': o[up + y0 + j, half + x0 + i, :3] = C_[ch]; o[up + y0 + j, half + x0 + i, 3] = 255
+    return o
+WOMEN = ('her', 'becalyn', 'cook', 'lamp', 'baker', 'maid', 'queen')
 def features(o, kind, who, up, half, scale=1.):
-    big = scale > 1.2; f = FACE.get(('near' if big else kind, who)) if scale >= 1 else None
+    big = scale > 1.2; k = ('near' if big else kind, who)
+    if scale >= 1 and k in PATCH: return patch(o, *k, up, half)
+    f = FACE.get(('near' if big else kind, who)) if scale >= 1 else None
     if scale < .6:                                          # far off a face is skin and two dark dots
-        (lx, lw), (rx, rw) = FACE['side', who][:2]; c = np.array(hexc(EYES[who].split()[0])[:3]); a = int(round((lx + lw / 2) * scale - .2)); b = max(a + 2, int(round((rx + rw / 2) * scale - .3)))
+        (lx, lw), (rx, rw) = FAREYES.get(who) or FACE['side', who][:2]; c = np.array(hexc(EYES[who].split()[0])[:3]); a = int(round((lx + lw / 2) * scale - .2)); b = max(a + 2, int(round((rx + rw / 2) * scale - .3)))
         o = o.copy(); T = [np.array(hexc(q)[:3]) for q in TONES[WEARS[who]].split()]
         for y in (up - 4, up - 3, up - 2): o[y, half + a:half + b + 1, :3] = T[1]
         o[up - 3, half + a, :3] = c; o[up - 3, half + b, :3] = c; return o
@@ -216,14 +267,29 @@ def features(o, kind, who, up, half, scale=1.):
         for x in range(mx, mx + mw): dot(x, my, np.array(hexc('a82c38')[:3])); big and dot(x, my + 1, T[4])
     else:
         for x in range(mx, mx + mw): dot(x, my, T[3])
-        if how == 'smirk': dot(mx + mw, my - 1, T[3])
+        if how == 'smirk': dot(mx + mw, my - 1, T[3]); big and [dot(mx - 1, my, T[3]), dot(mx + mw + 1, my - 2, T[3])]
         if how == 'smile': dot(mx + mw, my - 1, T[2] if not big else T[3]); big and dot(mx - 1, my - 1, T[3])
     if how not in ('flat', 'smirk'): [dot(x, e + 4 + big, T[4]) for x in ((lx, lx + 1, rx + rw - 1, rx + rw - 2) if big else (lx, rx + rw - 1))]
     if brow:
         for x in range(lx, lx + lw): dot(x, e - brow + (1 if who == 'wizard' and x > lx + 1 else 0), K if who in ('smith', 'wizard') else D)
         for x in range(rx, rx + rw): dot(x, e - brow - 0, K if who in ('smith', 'wizard') else D)
     return o
-def full(kind, who, scale=1.): o, up, half, q = base(kind, who, scale); return features(o, kind, who, up, half, scale), up, half, q
+def helmet(o, q, up, half, sc):
+    """The old knight's helmet: a polished dome and a raised visor with slots, or it's taken for his hair."""
+    o = o.copy(); H, W = o.shape[:2]; Y, X = np.mgrid[:H, :W]; x, y = (X - half) / sc, (Y - up) / sc; L = cie(o[..., :3]); m = (o[..., 3] > 0) & ~q & (y < -9.4) & (x > -8) & (x < 9.5) & (np.hypot(L[..., 1], L[..., 2]) < 16)
+    v = .56 + .5 * (-(x - 1.5) * .62 - (y + 11) * .55) / 9.5; r = np.array([hexc(c)[:3] for c in '3c3a44 65616a 8f8a90 b6afb2 dcd4d0 f8f0e8'.split()]); o[..., :3][m] = r[np.clip((v * 6).astype(int), 0, 5)][m]
+    def bar(x0, x1, y0, y1, c): k = m & (X >= half + int(round(x0 * sc))) & (X <= half + int(round(x1 * sc))) & (Y >= up + int(round(y0 * sc))) & (Y <= up + int(round(y1 * sc))); o[..., :3][k] = hexc(c)[:3]
+    bar(-6, 5, -14, -14, '3c3a44'); bar(-6, 5, -10, -10, 'dcd4d0') ; 
+    for a in (-4, -2, 0, 2): bar(a, a, -12.6, -11, '24222c')
+    return o
+GOLD = ['..a..', '.bab.', 'aabaa', '.aba.', 'b...b']; HEART = ['.kk.kk.', 'kabkaak', 'kaaaaak', '.kaaak.', '..kak..', '...k...']
+def full(kind, who, scale=1.):
+    o, up, half, q = base(kind, who, scale)
+    if (kind, who) == ('side', 'knight') and scale >= 1: o = helmet(o, q, up, half, scale)
+    if who == 'cook' and scale == 1:
+        stamp(o, GOLD, half - (11 if kind == 'side' else 8), up - (17 if kind == 'side' else 16), dict(a='ffd45c', b='c8801c'))
+        if kind == 'side': o[up - 12:up - 3, half + 7:half + 18] = 0; stamp(o, HEART, half + 8, up - 11, dict(k='6c1430', a='e8587c', b='ffc0cc'))
+    return features(o, kind, who, up, half, scale), up, half, q
 PAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'charsys-colours.json')
 def snap(o, cols, q=None):
     L = cie(o[..., :3]); m = (o[..., 3] > 0) & (True if q is None else q); P = cie(np.array(cols, float)); d = ((L[m][:, None] - P[None]) ** 2 * np.array([1., 1.25, 1.25])).sum(-1); o = o.copy(); o[..., :3][m] = np.array(cols)[d.argmin(1)]; return o
@@ -238,13 +304,14 @@ def magic(o, who, up):
     o = np.pad(o, ((0, 0), (0, 16), (0, 0))); m = o[..., 3] > 0; xs = np.where(m.any(0))[0]; r = xs.max(); top = lambda x0, x1: int(np.where(m[:, x0:x1].any(1))[0].min()); G = dict(a='e8a02c', b='ffd45c', c='fffaf0')
     if who == 'becalyn': t = top(r - 9, r - 1); stamp(o, STAR, r - 9, t - 12, G); stamp(o, PLUS, r - 14, t - 6, dict(a='ffd45c', b='fffaf0')); stamp(o, PLUS, r + 1, t - 14, dict(a='ffd45c', b='fffaf0'))
     if who == 'bard': t = top(r - 8, r); stamp(o, NOTE, r - 5, t - 12, dict(k='4c2410', a='ffd45c')); stamp(o, NOTE, r + 4, t - 4, dict(k='4c2410', a='ffd45c'))
-    if who == 'cook': stamp(o, BOOK, r - 14, up + 9, dict(k='1c0a12', w='f0d8a8', v='5c2440', a='e8a02c', b='ffd45c', c='fffaf0'))
+    if who == 'cook': stamp(o, HEART, r - 7, up - 11, dict(k='6c1430', a='e8587c', b='ffc0cc')); stamp(o, PLUS, r + 1, up - 15, dict(a='e8587c', b='ffc0cc')); stamp(o, PLUS, r - 11, up - 8, dict(a='e8587c', b='ffc0cc')); stamp(o, BOOK, r - 14, up + 9, dict(k='0c0e1c', w='f0d8a8', v='28346a', a='e8a02c', b='ffd45c', c='fffaf0'))
     if who == 'lamp': t = top(r - 8, r); [stamp(o, PLUS, r + dx, t + dy, dict(a='9ce0d4', b='fffaf0')) for dx, dy in ((3, -4), (5, 9), (1, 21))]
     return o
-def learn(k=84):
-    """The colours everybody shares: gathered from all ten in every size, once, and kept."""
+ALL = WHO + MORE
+def learn(k=100):
+    """The colours everybody shares: gathered from all of them in every size, once, and kept."""
     import json; from concurrent.futures import ProcessPoolExecutor as E
-    with E(4) as ex: r = list(ex.map(full, ['side'] * 20 + ['fight'] * 10, WHO * 3, [1.] * 10 + [NEAR] * 10 + [1.] * 10))
+    with E(4) as ex: r = list(ex.map(full, ['side'] * 2 * len(ALL) + ['fight'] * len(ALL), ALL * 3, [1.] * len(ALL) + [NEAR] * len(ALL) + [1.] * len(ALL)))
     P = np.concatenate([o[o[..., 3] > 0][:, :3] for o, *_ in r]); u, n = np.unique(P, axis=0, return_counts=True); L = cie(u); w = n ** .55; rng = np.random.default_rng(5); i = [int(n.argmax())]
     while len(i) < k: d = np.sqrt(((L[:, None] - L[i][None]) ** 2).sum(-1).min(1)) * w; i.append(int(d.argmax()))
     c = L[i]
@@ -270,8 +337,9 @@ def final(kind, who, scale=1., fx=True):
     import json; o, up, half, q = full(kind, who, scale); cols = json.load(open(PAL)); f = np.zeros(o.shape[:2], bool); h = int(HEAD[who] * scale); f[up - int(h * .6):up, half - h // 2:half + h // 2] = True; o = specks(snap(o, cols), f | q); return (magic(o, who, up) if fx and kind == 'fight' and scale == 1 else o), up, half, q
 def base(kind, who, scale=1., lit=True):
     o, up, half = dots(kind, who, scale, k=56)
-    if who == 'maid': z = [int(v * scale) for v in (-12, -1, -8, -1)]; q = np.zeros(o.shape[:2], bool); q[up + z[0]:up + z[1], half + z[2]:half + z[3] + 1] = True; L = cie(o[..., :3]); h = hue(L); q &= (h > 38) & (h < 66) & (np.hypot(L[..., 1], L[..., 2]) > 22) & (L[..., 0] < 66); r = ramped(o[..., :3], q, '0e1226 1c2444 2e3c6c 44588e 6078ac'); o[..., :3] = np.round(r)
-    o = grade(o, who); R = max(6, 9 * scale); a = o
+    o = grade(o, who, kind); R = max(6, 9 * scale); a = o
+    if who == 'him':                                        # leather soles, not the jeans' blue
+        L = cie(o[..., :3]); low = np.where((o[..., 3] > 0).any(1))[0].max(); k = (o[..., 3] > 0) & (np.arange(len(o))[:, None] > low - 7 * scale) & ((L[..., 2] < 2) | (hue(L) < 0)); o[k, :3] = hexc('3a2216')[:3]; a = o
     for much in (0.,) if not lit else (9., 12., 15., 18., 21.):                    # turned-over people were lit from the other side: as much light as it takes, no more
         o = light(a, R, much)
         if sides(o, R) > (11 if SRC[kind, who][6] else 6): break
@@ -280,10 +348,10 @@ if __name__ == '__main__' and sys.argv[1] == 'learn': learn(); sys.exit()
 if __name__ == '__main__' and sys.argv[1] in ('base', 'full', 'final'):
     kind = sys.argv[2]; sc = float(sys.argv[3]) if len(sys.argv) > 3 else 1.
     from concurrent.futures import ProcessPoolExecutor as E
-    with E(4) as ex: r = list(ex.map(globals()[sys.argv[1]], [kind] * 10, WHO, [sc] * 10))
+    with E(4) as ex: r = list(ex.map(globals()[sys.argv[1]], [kind] * len(WHO), WHO, [sc] * len(WHO)))
     show([trim(o) for o, *_ in r], f'/home/claude/work/chars/{sys.argv[1]}-{kind}-{sc}.png', up=4 if sc <= 1 else 3, cols=5, bg=(91, 112, 118)); sys.exit()
 if __name__ == '__main__':
     kind = sys.argv[1]; sc = float(sys.argv[2]) if len(sys.argv) > 2 else 1.
     from concurrent.futures import ProcessPoolExecutor as E
-    with E(4) as ex: r = list(ex.map(dots, [kind] * 10, WHO, [sc] * 10))
+    with E(4) as ex: r = list(ex.map(dots, [kind] * len(WHO), WHO, [sc] * len(WHO)))
     show([trim(o) for o, _, _ in r], f'/home/claude/work/chars/raw-{kind}.png', up=4 if sc <= 1 else 3, cols=5, bg=(91, 112, 118))
