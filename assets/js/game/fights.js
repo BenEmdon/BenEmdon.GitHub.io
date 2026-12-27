@@ -1251,7 +1251,7 @@ class Screen {
       // Story mode: down you go, the whole thing, and then up again.
       case "nevermind": {
         mine("fall"); m.anim.keep = true; noise("out");
-        gameOver(this.run).then(() => { if (this.gone) return; if (this.boss) tell("scene", tuneOf(this.boss)); else tell("heat", 1); mine("rise"); m.white = 14; m.whiteKey = "gold4"; noise("caught"); this.said = null; this.say("\"Never mind!\""); this.hold = 46; });
+        gameOver(this.run).then(() => { if (this.gone) return; this.fit(); if (this.boss) tell("scene", tuneOf(this.boss)); else tell("heat", 1); mine("rise"); m.white = 14; m.whiteKey = "gold4"; noise("caught"); this.said = null; this.say("\"Never mind!\""); this.hold = 46; });
         return 1e6;
       }
       case "again-turn": noise("prize"); this.say("Second breakfast", "Go again."); return 34;
@@ -1312,6 +1312,7 @@ class Screen {
       p.classList.toggle("is-aim", m.many && m.target === o.uid); p.classList.toggle("is-pair", !!FOES[o.id].pair);
       const real = f.foe(o.uid);
       const plan = calm && real ? f.planOf(real) : null;
+      if (plan && live.length > 2 && plan.short === "winds up") plan.short = "winds"; // a crowd has no room for whole sentences
       const icon = plan && ({ burn: "fire", chill: "ice", shock: "lightning", sleep: "stun", junk: plan.short.includes("card") ? "card" : "page", up: plan.short === "under" ? "down" : "up" }[plan.icon] || plan.icon);
       this.put(p.children[0], plan ? `${pic(icon === "attack" ? "kit:attack" : `small:${icon}`)}<b>${esc(plan.icon === "sleep" ? "zzz" : plan.short)}</b>` : "");
       p.children[0].className = `lf-plan k-tag ${plan && ["charge", "ult"].includes(plan.icon) ? "k-coral" : "k-cream"} lf-plan--${plan ? plan.icon : "none"}`;
@@ -1320,12 +1321,12 @@ class Screen {
         const mid = parseFloat(p.style.left);
         // Somebody whose head's nearly out of the picture has it beside his head and not over his eyes.
         const beside = BESIDE[o.id] && (parseFloat(p.style.top) < 45 * this.s || tools.length > 3);
-        const x = beside ? Math.max(at.me[0] * this.v + 17 * this.v + half, mid - BESIDE[o.id] * this.v - half) : Math.min(this.view.w * this.v - half - 2 * this.s, mid);
+        const x = beside ? Math.max(at.me[0] * this.v + 17 * this.v + half, mid - BESIDE[o.id] * this.v - half) : Math.min(this.view.w * this.v - half - 2 * this.s, mid + (o.id === "undertow" ? 24 * this.v : 0)); // clear of his lamp
         // Never so high that the sign, or the marker on top of it, runs off the picture or in behind a button.
         const under = tools.reduce((y, [l, r, b]) => (x + half + 2 * this.s > l && x - half - 2 * this.s < r ? Math.max(y, b) : y), 10 * this.s);
         const base = Math.max(under + 31 * this.s, parseFloat(p.style.top) - (o.up && !deep ? 27 * this.v : 0));
         // Clear of the others by a marker's height: where it belongs, or else the nearest free row above or below that's still in the picture.
-        const near = signs.filter((s) => Math.abs(s.x - x) < s.half + half + this.s), far = (v) => (v > base ? (v - base) * 6 : base - v), free = (v) => v >= under + 31 * this.s && near.every((s) => Math.abs(s.y - v) >= 31 * this.s);
+        const near = signs.filter((s) => Math.abs(s.x - x) < s.half + half + this.s), far = (v) => (v > base ? (v - base) * 6 : base - v), free = (v) => v >= under + 30.9 * this.s && near.every((s) => Math.abs(s.y - v) >= 30.9 * this.s);
         const y = [base, ...near.flatMap((s) => [s.y - 31 * this.s, s.y + 31 * this.s]).sort((p, q) => far(p) - far(q))].find(free) || base;
         signs.push({ x, y, half });
         p.style.setProperty("--lift", `${parseFloat(p.style.top) - y}px`);
@@ -1409,7 +1410,8 @@ class Screen {
     this.lifted = false;
     // Whole dots each, and they overlap when there are a lot.
     const wide = Math.min(70, Math.max(62, Math.floor((this.wideness - 10 - this.sides) / n))) & ~1; // even, so the picture sits on whole dots
-    this.slot = Math.min(wide + 2, Math.floor((this.wideness - 10 - this.sides - wide) / Math.max(1, n - 1)));
+    this.slot = Math.min(wide + 2, Math.floor((this.wideness - 24 - this.sides - wide) / Math.max(1, n - 1))); // the first one leans out to the left and has its cost on that corner: there's room for both
+    this.e.hand.style.paddingLeft = n > 2 && this.slot < wide + 2 ? `${10 * this.k}px` : "";
     this.e.hand.style.setProperty("--wide", `${wide * this.k}px`);
     this.e.hand.classList.toggle("is-tight", this.slot < 47); // so many that they cover each other: the numbers move to the side that shows
     this.e.hand.style.setProperty("--lap", `${(this.slot - wide) * this.k}px`);

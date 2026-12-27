@@ -504,7 +504,7 @@ export class FightView {
     }
     if (f.heap) { wreck(ctx, f.heap.x, by, false); wreck(ctx, f.heap.x, by, true); }
     if (f.gone) { this.crumble(f, body$, x0 + push + sway, by + lift, f.tall || TALL(f.id), f.dying ? f.type : null); return; }
-    if (f.guard && !OWN.has(f.id)) { const H = Math.min(17, Math.max(11, Math.round((f.tall || 40) * 0.3))); this.board(x0 - Math.round(body("foe", drawnAs(f)).l * 0.96) - Math.round(H * 0.45), by + lift - H - 4, H, tick); } // held out on your side, half behind them, low enough to leave the face
+    if (f.guard && !OWN.has(f.id)) { const H = Math.min(17, Math.max(11, Math.round((f.tall || 40) * 0.3))); this.board(x0 - Math.round(body("foe", drawnAs(f)).l * 0.96) - Math.round(H * 0.45), by + lift - H - (m.many ? 17 : 4), H, tick); } // held out on your side, half behind them, low enough to leave the face
     const glass = f.id === "mirror"; // the frame stays put, it's you that steps out
     if (a && a.act === "hurt" && a.age < 10 && !flat(a, tick)) this.sore(body$, x0 + push + sway, by + lift);
     const tall = one(ctx, body$, x0 + (glass && a && act === "attack" ? 0 : push + sway), by + lift);
