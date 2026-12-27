@@ -180,8 +180,9 @@ def umber():
             open=[st(i, 4, dn=opened(i / 4, True)) for i in range(4)], dark=[lord(i / 4, 2 * sin(i / 4), 0, (0, 1, 0), .0, R(.6 - .6 * cos(i / 4)), dn=opened(i / 4, False)) for i in range(4)])
         base = lord(.3, 10, -10, (3, 2, 8), 0, 0, 0, True); dd = lambda n, l: slide(lean(drop(base, n, Y0 + 60, ft - 6), l, foot=ft, top=10), R(l * .4)); fr['fall'] = [slide(lord(.3, 16, -16, (4, 2, 12), .4, 6, 12, True, 3), 6), dd(46, 10), dd(96, 6), dust(dd(136, 3), ft, X0 + 30, X0 + 150, .5, ('4b4a58', '64202a'))]
         return reelup(fr)
-    F, A = reel(); keep = dict(G); blank_ = np.zeros((H, W, 4), np.uint8); mk = blank_.copy(); mk[Y0 + 33:Y0 + 38, X0 + 56:X0 + 61] = (255, 0, 255, 255)   # where his eye is in every one of them: the same moves again with nothing but a mark in its place
-    for k in G: G[k] = blank_
-    G.update(head=mk, shut=mk, mark=blank_); at_ = []
-    for f in reel()[0]: ys, xs = np.where((f[..., 0] == 255) & (f[..., 1] == 0) & (f[..., 2] == 255)); at_.append([int(round(xs.mean())), int(round(ys.mean()))] if len(xs) else at_[-1])
-    G.clear(); G.update(keep); p = Boss(F[0], room=(0, 0, 0)); p.T, p.h = 0, ft + 1; p.extra = dict(eye=at_); return p, F, A, X0 + 82
+    F, A = reel(); keep = dict(G); blank_ = np.zeros((H, W, 4), np.uint8); spots = {}   # where his eye is in every one of them, and where the flame stands in his hand: the same moves again with nothing but a mark in its place
+    for name, on_, (mx, my) in (('eye', ('head', 'shut'), (X0 + 58, Y0 + 35)), ('fire', ('nh',), (X0 + FX + 1, Y0 + 92))):
+        mk = blank_.copy(); mk[my - 2:my + 3, mx - 2:mx + 3] = (255, 0, 255, 255); G.update({k: blank_ for k in keep}, mark=blank_); G.update({k: mk for k in on_}); at_ = []
+        for f in reel()[0]: ys, xs = np.where((f[..., 0] == 255) & (f[..., 1] == 0) & (f[..., 2] == 255)); at_.append([int(round(xs.mean())), int(round(ys.mean()))] if len(xs) else at_[-1])
+        spots[name] = at_
+    G.clear(); G.update(keep); p = Boss(F[0], room=(0, 0, 0)); p.T, p.h = 0, ft + 1; p.extra = spots; return p, F, A, X0 + 82
