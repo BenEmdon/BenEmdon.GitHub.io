@@ -118,15 +118,26 @@ function rounder(g) {
   } out.push(a, b); }
   return out;
 }
+// Three times as fine, the same way.
+function third(g) {
+  const at = (x, y) => !!(g[y] && g[y][x]); const out = [];
+  for (let y = 0; y < g.length; y += 1) { const rows = [[], [], []]; for (let x = 0; x < g[0].length; x += 1) {
+    const [a, b, c, d, e, f, q, h, i] = [at(x - 1, y - 1), at(x, y - 1), at(x + 1, y - 1), at(x - 1, y), at(x, y), at(x + 1, y), at(x - 1, y + 1), at(x, y + 1), at(x + 1, y + 1)]; const ok = b !== h && d !== f;
+    rows[0].push(ok && d === b ? d : e, ok && ((d === b && e !== c) || (b === f && e !== a)) ? b : e, ok && b === f ? f : e);
+    rows[1].push(ok && ((d === b && e !== q) || (d === h && e !== a)) ? d : e, e, ok && ((b === f && e !== i) || (h === f && e !== c)) ? f : e);
+    rows[2].push(ok && d === h ? d : e, ok && ((d === h && e !== i) || (h === f && e !== q)) ? h : e, ok && h === f ? f : e);
+  } out.push(...rows); }
+  return out;
+}
 const TWO = new Map(Object.entries(HUES).flatMap(([, v]) => [[v[0], v[1]], [v[1], v[2]], [v[2], v[3]]])); // the shade under each colour
-// size: 1, 2 or 4 dots to each of the figures' own.
+// size: 1, 2, 3, 4 or 6 dots to each of the figures' own.
 function figures(text, k, size) {
   const list = [...text].map((c) => FIGS[c] || FIGS["0"]);
   const wide = (g) => Math.max(...g.slice(1).map((r) => r.length)) + 1; // bold: each dot is two across
   let g = Array.from({ length: 10 }, () => Array(list.reduce((n, q) => n + wide(q) + 1, 1) + 1).fill(false));
   let at = 1;
   for (const q of list) { q.slice(1).forEach((r, y) => [...r].forEach((d, i) => { if (d === "#") { g[y + q[0] + 1][at + i] = true; g[y + q[0] + 1][at + i + 1] = true; } })); at += wide(q) + 1; }
-  for (let n = 1; n < size; n *= 2) g = rounder(g);
+  for (let n = size; n > 1; n = n % 3 ? n / 2 : n / 3) g = n % 3 ? rounder(g) : third(g);
   const [W, H] = [g[0].length, g.length]; const edge = Math.max(1, size >> 1);
   const c = make(W, H + edge); const x = c.getContext("2d"); c.dots = true;
   const on = (i, j) => !!(g[j] && g[j][i]);
@@ -648,10 +659,9 @@ export class FightView {
 
   // Damage, in figures you can read across a room.
   number(n) {
-    const pop = n.age < 3 ? 1.6 : 1;
     const { ctx, D } = this;
-    const want = (n.big ? 3 : n.small ? 1.4 : 2) * (n.k2 || 1) * pop * D; // dots to each of the figures' own
-    const size = want >= 5.6 ? 8 : want >= 2.9 ? 4 : want >= 1.45 ? 2 : 1;
+    const step = (n.big ? 2 : n.small ? 0 : 1) + (n.k2 > 1 ? 1 : 0) + (n.age < 3 ? 1 : 0); // a size up as it lands
+    const size = (D >= 3 ? [3, 4, 6, 6, 8] : D >= 2 ? [2, 3, 4, 6, 6] : [1, 2, 3, 3, 4])[step]; // dots to each of the figures' own
     const key = `${n.text}|${n.k}|${size}`;
     this.nums = this.nums || new Map();
     if (!this.nums.has(key)) { if (this.nums.size > 200) this.nums.clear(); this.nums.set(key, figures(String(n.text), n.k, size)); }

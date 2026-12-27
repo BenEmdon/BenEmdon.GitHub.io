@@ -195,6 +195,27 @@ def seams(o, n=26):
         if df[y] > .55 and max(df[max(1, y - 4):y]) < .3:
             for j in range(n): m = (b[y + j] > (j + .5) / n) & (o[y + j, :, 3] > 0) & (o[y - 1, :, 3] > 0); o[y + j, m] = o[y - 1, m]
     return o
+def air(o):
+    """A sky whose colours run into each other all the way down, eight by eight dots of checker between every two, and the clouds left as they were drawn."""
+    from scipy import ndimage as nd
+    k = key(o); h, w = k.shape; rows = o[..., :3].astype(float); bg = np.zeros((h, w), bool); line = np.zeros((h, 3))
+    for y in range(h):
+        u, n = np.unique(k[y], return_counts=True); i = n.argsort()[::-1]; top = u[i[0]]; two = [top] + [u[j] for j in i[1:3] if n[j] > w * .16]; m = np.isin(k[y], two); bg[y] = m; line[y] = rows[y][m].mean(0)
+    line = nd.gaussian_filter1d(nd.median_filter(line, (9, 1), mode='nearest'), 13, axis=0, mode='nearest')
+    # the colours it's made of, in order, and how far between two of them each row is
+    u, n = np.unique(k[bg], return_counts=True); u = u[n > bg.sum() * .012]; P = np.stack([u >> 16 & 255, u >> 8 & 255, u & 255], 1).astype(float); T = np.tile((np.array(B8) + .5) / 64, (h // 8 + 1, w // 8 + 1))[:h, :w]; out = o.copy()
+    best = []
+    for y in range(h):
+        c = line[y]; e = (9e9, 0, 0, 0)
+        for a in range(len(P)):
+            for b in range(len(P)):
+                d = P[b] - P[a]; q = (d * d).sum(); t = 0 if a == b else float(np.clip(((c - P[a]) * d).sum() / q, 0, 1)); r = ((c - P[a] - t * d) ** 2).sum() + .012 * q
+                if r < e[0]: e = (r, a, b, t)
+        best.append(e[1:])
+    paint = np.stack([np.where(T[y][:, None] < best[y][2], P[best[y][1]], P[best[y][0]]) for y in range(h)]).astype(np.uint8)
+    near = nd.binary_dilation(~nd.binary_opening(bg, np.ones((3, 3))) & ~bg, iterations=1); out[..., :3] = np.where(bg[..., None], paint, o[..., :3]); return out
+B8 = np.array([[0]]);
+for _ in range(3): B8 = np.block([[4 * B8, 4 * B8 + 2], [4 * B8 + 3, 4 * B8 + 1]])
 def lit(name, o): return DO[name](o.copy()) if name in DO else o
 if __name__ == '__main__':
     import sys

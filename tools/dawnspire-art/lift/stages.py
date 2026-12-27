@@ -426,6 +426,7 @@ def sky_night():
     from busts import disc
     m = pict('83')[8:34, 282:304]; k = lab(m[..., :3])[..., 0] > 74; m[~k] = 0; m = m.copy(); return stick(o, up2(m)[:, ::-1] if 0 else m, 556, SKY - 176)
 def sky_rain(): return taller(fill_to([light(pict('88')[:120, :158], (.74, .84, .96), .5), light(pict('88')[:120, 330:448], (.74, .84, .96), .5)]), SKY, '3c4660')
+def sky_day_(): return quiet_sky(sky_day(), 'day')
 if __name__ == '__main__':
     for n in sys.argv[1:]:
-        o = globals()[n.replace('-', '_')](); o = quiet_sky(o, n[4:]) if n[:3] == 'sky' else o; np.save(f'/tmp/stage-{n}.npy', o); import lightup; o = lightup.seams(lightup.lit(n, o)); save(o, n if n[:3] == 'sky' else 'stage-' + n, 48 if n[:3] == 'sky' else 72 if n in ('arches', 'dunes', 'shore', 'barley', 'hedges', 'hill', 'roof') else 52)
+        o = globals()[n.replace('-', '_')](); o = quiet_sky(o, n[4:]) if n[:3] == 'sky' else o; np.save(f'/tmp/stage-{n}.npy', o); import lightup, skies; o = skies.sky(n[4:], sky_day_() if n != 'sky-day' else o) if n[:3] == 'sky' else lightup.lit(n, o); save(o, n if n[:3] == 'sky' else 'stage-' + n, 48 if n[:3] == 'sky' else 72 if n in ('arches', 'dunes', 'shore', 'barley', 'hedges', 'hill', 'roof') else 52)

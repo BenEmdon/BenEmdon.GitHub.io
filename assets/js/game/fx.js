@@ -53,9 +53,9 @@ function after(buf, e, t, k) {
 }
 // The light off it, on the air round it: brightest colour in the middle, and gone at the edge.
 function halo(buf, e, t, k, K) {
-  const v = Math.sin(Math.min(1, t * 1.9 + 0.12) * Math.PI) * 0.5;
+  const v = Math.sin(Math.min(1, t * 1.9 + 0.12) * Math.PI) * (e.type === "plain" ? 0.24 : 0.36);
   if (v <= 0.03) return;
-  const R = (34 + t * 26) * k;
+  const R = (e.type === "plain" ? 22 + t * 12 : 32 + t * 20) * k;
   puff(buf, e.x, e.y, R * 1.35, K[3], v * 0.8, 0.9);
   puff(buf, e.x, e.y, R, K[2], v, 0.9);
   puff(buf, e.x, e.y, R * 0.55, K[1], v, 0.9);

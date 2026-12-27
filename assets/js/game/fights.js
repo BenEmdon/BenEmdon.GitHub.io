@@ -705,6 +705,10 @@ class Screen {
     if (back !== this.back) { const was = this.back; this.back = back; if (was !== undefined) this.stepBack(k - was, k - back); }
     const z = k / (k - back);
     this.v = (k - back) / real; // one dot of the picture, in CSS pixels
+    // The signs in the picture are drawn in its own dots, so many to one of theirs.
+    const many = k / px > 3 ? 4 : 2;
+    this.s = (many * px) / real;
+    for (const e of [this.e.plates, this.e.pops]) { e.classList.add("lf-fine"); e.classList.toggle("is-far", many > 2); e.classList.toggle("is-near", this.s > (k / real) * 1.2); e.style.setProperty("--p", `${px / real}px`); e.style.setProperty("--d", `${this.s + 0.00003}px`); }
     this.m.z = z;
     const w = across(k - back);
     const h = Math.max(100, Math.ceil(((r.height || 440) * real) / (k - back)));
@@ -1053,13 +1057,15 @@ class Screen {
     const me = { x: m.hx || this.view.w / 2, y: m.hy || 120, mid: (m.hy || 120) - (m.tall || 100) * 0.5, top: (m.hy || 120) - (m.tall || 100) };
     const act = (o, what, id, extra = {}) => { o.anim = { act: what, age: 0, long: long(id || o.id || "hero", what), ...extra }; };
     const mine = (what) => { m.anim = { act: what, age: 0, long: long("hero", what) }; };
+    // Numbers come up beside the head, on the side the blow came from, so nobody's face is under one.
+    const side = (o) => (o === me ? 1 : m.foes.includes(o) ? -1 : 1) * Math.max(17, Math.min(40, (o.tall || 60) * 0.34 + 5));
     // One number for each of them: hits that come close together add up.
     const float = (o, text, k, { big = false, small = false } = {}) => {
       const n = /^\d+$/.test(text) ? Number(text) : null;
       const was = n !== null && o.uid && m.floats.find((x) => x.of === o.uid && x.age < 34);
       if (was) { was.sum += n; was.text = `${was.sum}`; was.age = Math.min(was.age, 3); if (n) was.k = k; was.big = was.big || big || was.sum >= 20; was.small = false; return; }
       if (n === null) m.floats = m.floats.filter((x) => x.of !== `${o.uid || "me"}+`);
-      m.floats.push({ of: n === null ? `${o.uid || "me"}+` : o.uid, sum: n || 0, text, x: Math.max(16, Math.min(this.view.w - 16, Math.round(o.x))), y: Math.round((o.mid ?? 60) + 6), age: 0, for: big ? 60 : 48, k, big, small, k2: o.boss ? 1.3 : (o.tall || 90) < 62 ? 0.75 : 1 });
+      m.floats.push({ of: n === null ? `${o.uid || "me"}+` : o.uid, sum: n || 0, text, x: Math.max(16, Math.min(this.view.w - 16, Math.round(o.x + side(o)))), y: Math.round((o.top ?? 40) + 9), age: 0, for: big ? 60 : 48, k, big, small, k2: o.boss ? 1.3 : (o.tall || 90) < 62 ? 0.75 : 1 });
     };
     const boom = (o, type, { big = false, small = false, twice = false } = {}) => m.fx.push({ x: o.x, y: o.mid ?? o.y, type: type || "plain", big, small, twice, age: 0, for: big ? 34 : small ? 18 : 25, seed: (this.seed = (this.seed || 0) + 7), k: (big ? 1.35 : small ? 0.6 : 1) * bulk(o) });
     const flash = (n, key = "bone4") => { if (!still()) { m.white = Math.max(m.white, n); m.whiteKey = key; } };
@@ -1286,31 +1292,31 @@ class Screen {
         this.plates.set(o.uid, p);
       }
       const [ax, y] = at.foes[Math.min(i, at.foes.length - 1)]; const x = o.heap ? o.heap.x - 24 : ax;
-      const wide = (m.boss && FOES[o.id].boss ? (FOES[o.id].pair ? 62 : 120) : 42) * this.k; // two of them have to share
+      const wide = (m.boss && FOES[o.id].boss ? (FOES[o.id].pair ? 62 : 120) : 42) * this.s; // two of them have to share
       const deep = o.up && o.id === "eel"; // only its back fin showing
       const tall = (deep ? 26 : o.tall || 40) * this.v;
       p.style.width = `${wide}px`;
-      p.style.left = `${Math.min(this.view.w * this.v - wide / 2 - this.k * (wide > 62 * this.k ? 18 : 1), x * this.v)}px`;
-      p.style.top = `${(y + 3) * this.v - Math.max(tall, 25 * this.k)}px`;
-      p.style.setProperty("--body", `${Math.max(tall, 25 * this.k)}px`);
-      p.classList.toggle("is-aim", m.many && m.target === o.uid);
+      p.style.left = `${Math.min(this.view.w * this.v - wide / 2 - this.s * (wide > 62 * this.s ? 18 : 1), x * this.v)}px`;
+      p.style.top = `${(y + 3) * this.v - Math.max(tall, 25 * this.s)}px`;
+      p.style.setProperty("--body", `${Math.max(tall, 25 * this.s)}px`);
+      p.classList.toggle("is-aim", m.many && m.target === o.uid); p.classList.toggle("is-pair", !!FOES[o.id].pair);
       const real = f.foe(o.uid);
       const plan = calm && real ? f.planOf(real) : null;
-      const icon = plan && ({ burn: "fire", chill: "ice", shock: "lightning", sleep: "stun", up: "odd" }[plan.icon] || plan.icon);
+      const icon = plan && ({ burn: "fire", chill: "ice", shock: "lightning", sleep: "stun", junk: plan.short.includes("card") ? "card" : "page", up: plan.short === "under" ? "down" : "up" }[plan.icon] || plan.icon);
       this.put(p.children[0], plan ? `${pic(icon === "attack" ? "kit:attack" : `small:${icon}`)}<b>${esc(plan.icon === "sleep" ? "zzz" : plan.short)}</b>` : "");
       p.children[0].className = `lf-plan k-tag ${plan && ["charge", "ult"].includes(plan.icon) ? "k-coral" : "k-cream"} lf-plan--${plan ? plan.icon : "none"}`;
       if (plan) {
-        const half = Math.max(p.children[0].offsetWidth / 2, (20 + String(plan.icon === "sleep" ? "zzz" : plan.short).length * 8) / 2 * this.k);
+        const half = Math.max(p.children[0].offsetWidth / 2, (20 + String(plan.icon === "sleep" ? "zzz" : plan.short).length * 8) / 2 * this.s);
         const mid = parseFloat(p.style.left);
         // Somebody whose head's nearly out of the picture has it beside his head and not over his eyes.
-        const beside = BESIDE[o.id] && (parseFloat(p.style.top) < 45 * this.k || tools.length > 3);
-        const x = beside ? Math.max(at.me[0] * this.v + 17 * this.v + half, mid - BESIDE[o.id] * this.v - half) : Math.min(this.view.w * this.v - half - 2 * this.k, mid);
+        const beside = BESIDE[o.id] && (parseFloat(p.style.top) < 45 * this.s || tools.length > 3);
+        const x = beside ? Math.max(at.me[0] * this.v + 17 * this.v + half, mid - BESIDE[o.id] * this.v - half) : Math.min(this.view.w * this.v - half - 2 * this.s, mid);
         // Never so high that the sign, or the marker on top of it, runs off the picture or in behind a button.
-        const under = tools.reduce((y, [l, r, b]) => (x + half + 2 * this.k > l && x - half - 2 * this.k < r ? Math.max(y, b) : y), 10 * this.k);
-        const base = Math.max(under + 31 * this.k, parseFloat(p.style.top) - (o.up && !deep ? 27 * this.v : 0));
+        const under = tools.reduce((y, [l, r, b]) => (x + half + 2 * this.s > l && x - half - 2 * this.s < r ? Math.max(y, b) : y), 10 * this.s);
+        const base = Math.max(under + 31 * this.s, parseFloat(p.style.top) - (o.up && !deep ? 27 * this.v : 0));
         // Clear of the others by a marker's height: where it belongs, or else the nearest free row above or below that's still in the picture.
-        const near = signs.filter((s) => Math.abs(s.x - x) < s.half + half + this.k), far = (v) => (v > base ? (v - base) * 6 : base - v), free = (v) => v >= under + 31 * this.k && near.every((s) => Math.abs(s.y - v) >= 31 * this.k);
-        const y = [base, ...near.flatMap((s) => [s.y - 31 * this.k, s.y + 31 * this.k]).sort((p, q) => far(p) - far(q))].find(free) || base;
+        const near = signs.filter((s) => Math.abs(s.x - x) < s.half + half + this.s), far = (v) => (v > base ? (v - base) * 6 : base - v), free = (v) => v >= under + 31 * this.s && near.every((s) => Math.abs(s.y - v) >= 31 * this.s);
+        const y = [base, ...near.flatMap((s) => [s.y - 31 * this.s, s.y + 31 * this.s]).sort((p, q) => far(p) - far(q))].find(free) || base;
         signs.push({ x, y, half });
         p.style.setProperty("--lift", `${parseFloat(p.style.top) - y}px`);
         p.sign = [x, y]; // where its sign is, so the marker can sit on top
@@ -1428,7 +1434,7 @@ class Screen {
     e.hidden = !p || !p.sign || o.climb < 1 || (o.id === "becalyn" && !(o.grow >= 1));
     if (e.hidden) return;
     e.style.left = `${p.sign[0]}px`;
-    e.style.top = `${p.sign[1] - 25 * this.k}px`;
+    e.style.top = `${p.sign[1] - 25 * this.s}px`;
   }
 
   // What the lifted card would do: the number over their head, and the piece it'd take out of their HP.
