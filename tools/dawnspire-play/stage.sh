@@ -3,7 +3,7 @@
 set -e; D=dawnspire-2; R=/home/claude/benemdon.github.io; S=/home/claude/staging
 # The number on the title: if staging already shows this one, raise the last part and commit it. Push the branch afterwards.
 git -C $S pull -q --ff-only; F=assets/js/game/version.js; num() { sed -n 's/^export const VERSION = "\(.*\)";/\1/p' "$1" 2>/dev/null; }
-cd $R; now=$(num $F); if [ "$now" = "$(num $S/$D/$F)" ]; then new=${now%.*}.$((${now##*.} + 1)); sed -i "s/^export const VERSION = .*/export const VERSION = \"$new\";/" $F; git commit -qm "Version $new
+cd $R; now=$(num $F); if [ -z "$KEEP" ] && [ "$now" = "$(num $S/$D/$F)" ]; then new=${now%.*}.$((${now##*.} + 1)); sed -i "s/^export const VERSION = .*/export const VERSION = \"$new\";/" $F; git commit -qm "Version $new
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>" -- $F; now=$new; fi; echo "version $now"
 grep -q "id=\"v$now\"" changes.html || { echo "changes.html has nothing for $now yet. Write it, commit, and run this again."; exit 1; }
