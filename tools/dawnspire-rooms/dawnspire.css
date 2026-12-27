@@ -115,8 +115,9 @@ html, body { margin: 0; height: 100%; background: #17131c; overscroll-behavior: 
 .dw-him { margin-left: auto; width: 23d; height: 15d; }
 .dw-map p { margin-bottom: 8d; text-wrap: balance; }
 
-.dw-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2d; margin: 9d 0 0; }
-.dw-stats div { padding: 0 0 1d; }
+.dw-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3d; width: 100%; max-width: 375d; margin: 9d auto 0; }
+.dw-stats div { grid-column: span 2; padding: 1d 4d 2d; } .dw-stats div:nth-last-child(-n+2) { grid-column: span 3; }
+.dw-stats .is-words { grid-column: 1 / -1; }
 .dw-stats dt { color: #cad6dc; }
 .dw-stats dd { margin: 1d 0 0; font: 15d/16d "Dawnspire Big", monospace; }
 

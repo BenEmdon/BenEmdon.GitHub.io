@@ -368,7 +368,7 @@ export class UI {
     const rows = [...(lost && o.fell && o.fell.length ? [["What got you", o.fell.map((id) => F.nameOf(id)).join(" and ")]] : []), ["Got as far as", lost ? `${o.chapter ? `${o.chapter}, ` : ""}${o.where}` : o.area], ["Fights", s.fights], ["Times seen", s.seen], ["Fires lit", o.lamps], ["People helped", s.met || 0], ["Minutes", mins]];
     this.sheet(`<h2>${lost ? esc(o.wake) : E.name}</h2>${lost ? "" : E.lines.map((l) => `<p>${esc(l)}</p>`).join("")}
       ${F.levelBar(o.won)}
-      <dl class="dw-stats">${rows.map(([k, v]) => `<div class="k-box k-night"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+      <dl class="dw-stats">${rows.map(([k, v]) => `<div class="k-box k-night${typeof v === "string" ? " is-words" : ""}"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       <p class="dw-hint">This road's word is <b>${esc(o.word)}</b>.${o.odd ? ` ${esc(o.odd)}, that day.` : ""}</p>
       <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>${lost ? "Try again" : "New run"}</button><button type="button" class="lf-btn" data-act="1">Same road again</button><button type="button" class="lf-btn lf-btn--sm" data-act="2">Copy a link</button><button type="button" class="lf-btn lf-btn--sm" data-act="3">Copy log</button><button type="button" class="lf-btn lf-btn--sm" data-act="4">Title</button></div>`, null, "is-over");
     const g = this.game;

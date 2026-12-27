@@ -250,7 +250,7 @@
 .lf-level__add { font: 15d/15d "Dawnspire Big", monospace; color: #f4e2ae; }
 .lf-level__why { margin-top: 6d; text-align: center; color: #cad6dc; line-height: 15d; } .lf-level__why span { display: inline-block; margin: 0 6d; } .lf-level__why b { color: #f6ecd0; font-weight: 400; }
 .lf-sheet .lf-card__name { height: auto; min-height: 23d; }
-.lf-news .lf-row .lf-card { width: 72d !important; }
+.lf-news .lf-row .lf-card { width: 68d !important; }
 .lf-news { margin-top: 9d; padding: 6d 5d; text-align: center; background: #18203c; box-shadow: 0 0 0 1d #17131c, 0 0 0 2d #b57c34, 0 0 0 4d #17131c; animation: lf-place 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both; } .lf-news > b { display: block; font: 15d/17d "Dawnspire Big", monospace; color: #e8c878; } .lf-news p { margin: 3d 0 12d; }
 .lf-news .lf-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12d 3d; margin: 0 -4d; padding: 9d 0 0; }
 .lf-news__keep, .lf-news__road { margin-top: 8d; line-height: 14d; } .lf-news__keep b, .lf-news__road b { color: #e8c878; font-weight: 400; } .lf-news__keep .lf-pic { margin-right: 5d; } .lf-news__keep span, .lf-news__road span { display: block; color: #cad6dc; } .lf-news__road .lf-pic { display: block; margin: 0 auto 5d; }

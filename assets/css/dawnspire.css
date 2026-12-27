@@ -115,8 +115,9 @@ html, body { margin: 0; height: 100%; background: #17131c; overscroll-behavior: 
 .dw-him { margin-left: auto; width: calc(var(--d) * 23); height: calc(var(--d) * 15); }
 .dw-map p { margin-bottom: calc(var(--d) * 8); text-wrap: balance; }
 
-.dw-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--d) * 2); margin: calc(var(--d) * 9) 0 0; }
-.dw-stats div { padding: 0 0 calc(var(--d) * 1); }
+.dw-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: calc(var(--d) * 3); width: 100%; max-width: calc(var(--d) * 375); margin: calc(var(--d) * 9) auto 0; }
+.dw-stats div { grid-column: span 2; padding: calc(var(--d) * 1) calc(var(--d) * 4) calc(var(--d) * 2); } .dw-stats div:nth-last-child(-n+2) { grid-column: span 3; }
+.dw-stats .is-words { grid-column: 1 / -1; }
 .dw-stats dt { color: #cad6dc; }
 .dw-stats dd { margin: calc(var(--d) * 1) 0 0; font: calc(var(--d) * 15)/calc(var(--d) * 16) "Dawnspire Big", monospace; }
 
