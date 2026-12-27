@@ -52,7 +52,7 @@ export const LANDS = (id) => (SENDS[id] ? 9 : 3);
 // The whole of somebody in one colour, for the first moment of a hit and no longer, even while everything hangs.
 const flat = (a, tick) => { if (!a || a.act !== "hurt") return false; if (a.at === undefined) a.at = tick; return tick - a.at < 3; };
 // Where the eye is in each picture of their biggest attack, and what he's holding, in dots from where they stand.
-const SPOTS = { umber: { eye: [[-19, -151], [-15, -162], [-16, -162], [-21, -153]], fire: [[-33, -148], [-22, -172], [-22, -172], [-41, -140]] }, becalyn: { eye: [[0, -173]] } };
+const SPOTS = { umber: { eye: [[-20, -153], [-18, -163], [-17, -164], [-22, -155]], fire: [[-42, -131], [-39, -147], [-38, -150], [-42, -133]] }, becalyn: { eye: [[0, -173]] } };
 const lanky = (o) => o.tall > 70 && o.tall < 99;
 function side(list, z, badges) {
   const flip = badges && list.length > 0 && list.length < 4 && lanky(list[list.length - 1]); // a tall one at the edge stands at the front, or his head's behind the buttons

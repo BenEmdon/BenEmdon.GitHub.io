@@ -216,7 +216,7 @@ function woods(p, room, L, { solid, thin, Z }) {
     let u = 0; while (u < 3 && solid(x, y - 1 - u)) u += 1;
     const l = solid(x - 1, y), r = solid(x + 1, y), g = hash(x, y, Z + 70), h = hash(y, x, Z + 71), roomy = l && r && solid(x - 1, y - 1) && solid(x + 1, y - 1), foot = !solid(x, y + 1), j = (l && r ? (g - 0.5) * 9 + (y % 2 ? 6 : -6) * (roomy ? 1 : 0.3) : l ? -2 : r ? 2 : 0);
     const X = x * S + 12 + j, Y = (y + 1) * S - 2 - Math.floor(h * 3), t = L.trees, k = (list) => list[Math.floor(h * 991) % list.length];
-    if (palms && step_(x, y)) { cliff(p, x, y, { thin: step_, Z }); continue; }
+    if (palms && step_(x, y)) { cliff(p, x, y, { thin: step_, Z }); if (step_(x, y + 1)) stand.push([Y - 1, X, pick(`bush-${k(t.bush)}-`, g * 7), g > 0.5]); continue; }
     if (u === 0) { // one row of round bushes is a string of beads: a smaller one behind each side, and now and then a small tree
       if (g < 0.24) stand.push([Y, X, pick(`small-${k(t.small)}-`, h * 7), h > 0.5]); else stand.push([Y, X, pick(`bush-${k(t.bush)}-`, g * 7), g > 0.5]);
       if (r) stand.push([Y - 5 - Math.floor(h * 3), x * S + 24, pick(`bush-${k(t.bush)}-`, h * 11), h > 0.5]); if (solid(x, y + 1)) stand.push([Y + 7, X + (g > 0.5 ? 8 : -8), pick(`bush-${k(t.bush)}-`, h * 5), g > 0.5]); continue; }
@@ -227,18 +227,19 @@ function woods(p, room, L, { solid, thin, Z }) {
   stand.sort((a, b) => a[0] - b[0]);
   for (const [Y, X, a, flip] of stand) { if (!a) continue; const w = a.w * 0.42; p.each(Math.round(X - w), Y - 3, Math.round(w * 2) + 3, 7, (i, j, k) => (((i - X - 1) / (w + 1)) ** 2 + ((j - Y) / 3.6) ** 2 < 1 ? step(k, -2) : k)); grow(p, a, X, Y, flip, room.weather === "snow"); }
 }
-// A step in the ground: the upper sand comes to a pale broken edge, and under it the rock goes down in faces to a dark foot.
+// A step in the ground: the upper sand comes to a pale broken edge, and under it the rock goes down in ledges to a dark foot.
+// Only the lowest square of it is a face; behind that you're looking at the top, where bushes grow.
 function cliff(p, x, y, { thin, Z }) {
-  let u = 0, d = 0; while (thin(x, y - u - 1)) u += 1; while (thin(x, y + d + 1)) d += 1;
-  const top = (y - u) * S, end = (y + d + 1) * S, X = x * S, T = run("wood:1 clay:1 clay:2 clay:3 clay:4 clay:5 clay:7 clay:9"), l = thin(x - 1, y), r = thin(x + 1, y);
-  p.each(X, y * S, S, S + (d ? 0 : 6), (i, j) => {
-    const lip = top + 5 + Math.round((noise(i / 9, 1, Z + 31) - 0.5) * 9), foot = end - 3 + Math.round((noise(i / 7, 2, Z + 32) - 0.5) * 5);
-    if (j > foot + 3) return j < foot + 8 && dith(i, j) > (j - foot - 3) / 5 ? step(p.get(i, j), -2) : 0;
-    if ((!l && i - X < 2 + (j - top) / 14) || (!r && X + S - 1 - i < 2 + (j - top) / 14)) return j > lip ? T[0] : 0;
-    if (j < lip) return j > lip - 2 ? c("clay:12") : j > lip - 4 ? c("sand:10") : 0;
-    if (j === lip) return T[0]; if (j > foot) return T[0];
-    const n = Math.floor((i + noise(3, j / 17, Z + 33) * 12) / 13), w = i + noise(3, j / 17, Z + 33) * 12 - n * 13, h = hash(n, Math.floor((j + hash(n, 4, Z) * 20) / 22), Z + 34), v = (j - lip) / (foot - lip), q = (j + Math.floor(hash(n, 4, Z) * 20)) % 22;
-    if (w < 1 || q === 0) return T[1]; const t = 5.4 - v * 2.9 + (h - 0.5) * 2 + (w < 3 ? 1.1 : w > 10 ? -1 : 0) + (q === 1 ? 1 : 0), f = Math.floor(t); return T[Math.max(1, Math.min(7, f + (t - f > dith(i, j) ? 1 : 0)))];
+  if (thin(x, y + 1)) return;
+  const top = y * S - 4, end = (y + 1) * S, X = x * S, T = run("wood:1 wood:3 clay:2 clay:4 sand:5 sand:7 sand:9"), l = !thin(x - 1, y), r = !thin(x + 1, y);
+  p.each(X, top, S, end - top + 8, (i, j) => {
+    const lip = top + 3 + Math.round((noise(i / 10, 1, Z + 31) - 0.5) * 6), foot = end - 2 + Math.round((noise(i / 6, 2, Z + 32) - 0.5) * 5), side = Math.min(l ? i - X : 99, r ? X + S - 1 - i : 99), cut = 1 + Math.floor((j - top) / 9) + (hash(Math.floor(j / 5), x, Z) > 0.5 ? 1 : 0);
+    if (j > foot) return j < foot + 7 && side >= cut && dith(i, j) > (j - foot) / 7 ? step(p.get(i, j), -2) : 0;
+    if (j < lip - 1 || side < cut) return 0;
+    if (j < lip + 1) return c(j < lip ? "sand:11" : "sand:9"); if (j === lip + 1 || side === cut) return T[0];
+    const d = j - lip - 2 + Math.round((noise(i / 12, 5, Z + 35) - 0.5) * 7), n = Math.floor(d / 8), q = ((d % 8) + 8) % 8, wide = 11 + Math.floor(hash(n, x >> 1, Z + 3) * 9), a = i + Math.floor(hash(n, 7, Z) * 31), m = Math.floor(a / wide), v = (j - lip) / (foot - lip);
+    if (j > foot - 2) return T[0]; if (q === 7 && noise(i / 7, n * 3, Z + 36) > 0.34) return T[1]; if (a % wide === 0 && hash(m, n, Z + 37) > 0.42 && q < 7) return T[1];
+    const t = 4.9 - v * 2.3 + (hash(m, n, Z + 34) - 0.5) * 1.5 + (q === 0 ? 1.3 : q > 4 ? -0.7 : 0), f = Math.floor(t); return T[Math.max(1, Math.min(6, f + (t - f > dith(i, j) ? 1 : 0)))];
   });
 }
 // Boulders the same way, bigger ones further in.
