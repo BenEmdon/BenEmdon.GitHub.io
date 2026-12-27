@@ -2,6 +2,13 @@
 import sys
 from foelift import *
 from clay import *
+from wild import *
+from wild import sailor as wrecked
+from beast import toad, acorn, idol, stag_parts, stag_body, stag_face, goose
+from sculpt import text, ember, noise, solo
+from eyes import eyed
+import foelift as _f
+def fetch(k, which=B, **q): return eyed(k, _f.fetch(k, which, **q), which is S)
 tau = 2 * np.pi; sin = lambda v: np.sin(v * tau); cos = lambda v: np.cos(v * tau)
 hue = lambda o: np.degrees(np.arctan2(lab(o[..., :3])[..., 2], lab(o[..., :3])[..., 1])) % 360
 def chroma(o): L = lab(o[..., :3]); return np.hypot(L[..., 1], L[..., 2])
@@ -82,9 +89,9 @@ def sand_golem():
     p.sleep = lambda: nap(p); return p, dict(ax=28)
 @who
 def jelly():
-    o = fetch('jelly', fill=True); eyes = [(7, 20, 3, 3, '62c070'), (15, 20, 4, 4, '62c070')]
-    def sq(s, o, n): o = drop(o, n, s.T + 8, s.T + 30) if n >= 0 else grow(o, -n, s.T + 8, s.T + 30); return wide(o, R(n * 1.3), s.L + 6, s.L + 46) if n else o
-    p = Pup(o, eyes, (10, 30), line='1c5c4c')
+    o = slime()
+    def sq(s, o, n): o = drop(o, n, s.T + 10, s.T + 40) if n >= 0 else grow(o, -n, s.T + 10, s.T + 40); return wide(o, R(n * 1.3), s.L + 8, s.L + 52) if n else o
+    p = Pup(o, [], (12, 36)); blinks(p, o, slime_lids(o))
     def idle(n=8): return [sq(p, p.base(0, i == 6), R(2 * sin(i / 8))) for i in range(8)]
     p.idle = idle; p.wind = lambda: [sq(p, p.o, 5), sq(p, p.o, 9)]
     p.attack = lambda: [slide(lean(sq(p, p.o, -6), -6), -4, -8), slide(lean(sq(p, p.o, -3), -10), -8, -4), slide(sq(p, p.o, 9), -6), sq(p, p.o, 3)]
@@ -93,7 +100,7 @@ def jelly():
     p.sleep = lambda: [sq(p, p.base(0, True), n) for n in (4, 5, 6, 5)]
     p.fall = lambda: [sq(p, p.base(0, True), n) for n in (6, 13, 19, 21)]
     def split(s):
-        one = pad(fetch('jelly', S, fill=True), 0, 0, 0); g = np.zeros_like(s.o); w, h = one.shape[1], one.shape[0]
+        one = pad(slime(k=.66), 0, 0, 0); g = np.zeros_like(s.o); w, h = one.shape[1], one.shape[0]
         def put(dx, n):
             q = g.copy(); m = drop(one, n, 8, h - 8); x = s.L + s.w // 2 - w // 2 + dx; y = s.T + s.h - h; q[y:y + h, x:x + w] = m; return q
         return [sq(s, s.o, 8), over(put(-10, 3), put(10, 3)), over(put(-20, 0), put(20, 0))]
@@ -149,30 +156,21 @@ def halberdier():
     p.fall = fall; return p, dict(ax=32, b=[28, 30, 96])
 @who
 def storm_crow():
-    o = fetch('storm-crow', unbg=True); L0 = light(o); bolt = ((L0 > 45) & (chroma(o) > 6) | (o[..., 2].astype(int) - o[..., 0] > 50)) & (o[..., 3] > 0); bolt[40:46, 14:21] = False; bolt = nd.binary_dilation(bolt) & ((o[..., 2].astype(int) - o[..., 0] > 26) | bolt) & (o[..., 3] > 0); bolt[40:46, 14:21] = False
-    plain = heal(o, bolt); plain[bolt & (np.arange(o.shape[0])[:, None] < 24)] = plain[23, 30]; body = nd.binary_opening(plain[..., 3] > 0, np.ones((2, 2))); lb, n = nd.label(bolt, np.ones((3, 3)))
-    crow = o.copy(); crow[bolt] = 0; f = heal(o, bolt); inside = nd.binary_fill_holes(nd.binary_closing(crow[..., 3] > 0, iterations=2)); crow[bolt & inside] = f[bolt & inside]
-    fix = bolt & inside & (crow[..., 3] == 0); crow[fix] = hexc('160e20')
-    cloud = lambda s: s.poly((-2, -2), (78, -2), (78, 20), (66, 20), (60, 25), (14, 25), (-2, 20))
-    wing = lambda s: s.poly((40, 38), (50, 30), (62, 18), (78, 22), (78, 48), (58, 58), (44, 58))
-    def pose(s, flap=0, ph=0., zap=None, head=0):
-        b = s.o; cm = cloud(s); cl = part(b, cm); b = part(b, ~cm); w = wing(s) & ~cm; b = turn(b, flap, *s.at(42, 50), w) if flap else b; b = over(b, slide(cl, R(sin(ph) * 1.4), R(-sin(ph + .3))))
-        if head: b = turn(b, head, *s.at(24, 52), s.poly((-2, 34), (22, 36), (26, 46), (20, 56), (-2, 56)))
-        r = np.random.default_rng(int(ph * 8) if zap is None else zap); full = pad(o, s.L, s.T, s.Rt); lp = pad(np.repeat(lb.astype(np.uint8)[..., None], 4, 2), s.L, s.T, s.Rt)[..., 0]
-        for i in range(1, n + 1):
-            if r.random() < (.45 if zap is None else .85): m = lp == i; b[m] = full[m]
-        return b
-    p = Pup(crow, [(14, 41, 5, 4)], floats=0); fl = [0, -6, -12, -6, 0, 7, 12, 6]
-    p.base = lambda ph=0., closed=False: shut(pose(p, 0, ph), *p.eyes) if closed else pose(p, 0, ph)
-    p.idle = lambda n=8: [slide(shut(pose(p, fl[i], i / 8), *p.eyes) if i == 6 else pose(p, fl[i], i / 8), 0, R(-fl[i] / 6)) for i in range(8)]
-    p.wind = lambda: [slide(pose(p, -14, .1), 3, -3), slide(pose(p, -24, .2, 5), 6, -5)]; p.attack = lambda: [slide(pose(p, 6, .3, 6), -4), slide(turn(pose(p, 22, .4, 7, -8), -14, *p.at(38, 50)), -10, 4), slide(turn(pose(p, 16, .5, 8, -8), -10, *p.at(38, 50)), -8, 3), pose(p, 0, .6)]
-    p.tricks = lambda: [pose(p, -20, .1, 11), slide(pose(p, 16, .3, 12), 0, -4), pose(p, -8, .5, 13)]
-    p.up = lambda: [slide(pose(p, a, i / 4), 0, d) for i, (a, d) in enumerate(((-24, 2), (-8, 0), (18, -3), (4, -1)))]
+    P0 = {k: crow(k) for k in ('cloud', 'body', 'head', 'wing')}; P0['shut'] = crow('head', shut_=1); full = crow_(0, 0, ()); p = Pup(full, [], floats=0); P_ = {k: pad(q, p.L, p.T, p.Rt) for k, q in P0.items()}
+    def pose(flap=0, ph=0., zap=None, head=0, closed=False, only=False):
+        cl = slide(P_['cloud'], R(sin(ph) * 1.4), R(-sin(ph + .3))); r = np.random.default_rng(int(ph * 8) if zap is None else zap); w = [i for i in range(6) if r.random() < (.36 if zap is None else .8)]; q = zigzag(cl if not only else np.zeros_like(cl), p.L, p.T, w)
+        for k in ('body', 'head', 'wing'):
+            b = P_['shut' if k == 'head' and closed else k]; b = turn(b, head, *p.at(34, 58)) if k == 'head' and head else turn(b, flap, *p.at(44, 58)) if k == 'wing' and flap else b; q = over(q, b)
+        return q
+    fl = [0, -6, -12, -6, 0, 7, 12, 6]; p.base = lambda ph=0., closed=False: pose(0, ph, None, 0, closed)
+    p.idle = lambda n=8: [slide(pose(fl[i], i / 8, closed=i == 6), 0, R(-fl[i] / 6)) for i in range(8)]
+    p.wind = lambda: [slide(pose(-14, .1, head=5), 3, -3), slide(pose(-24, .2, 5, 9), 6, -5)]; p.attack = lambda: [slide(pose(6, .3, 6), -4), slide(turn(pose(24, .4, 7, -8), -14, *p.at(46, 60)), -10, 4), slide(turn(pose(16, .5, 8, -8), -10, *p.at(46, 60)), -8, 3), pose(0, .6)]
+    p.tricks = lambda: [pose(-20, .1, 11), slide(pose(16, .3, 12), 0, -4), pose(-8, .5, 13)]; p.up = lambda: [slide(pose(a, i / 4), 0, d) for i, (a, d) in enumerate(((-24, 2), (-8, 0), (18, -3), (4, -1)))]
     def fall():
-        c = cloud(p); b = shut(pose(p, 0, 0, 99), *p.eyes); cl = part(p.o, c); body = p.o.copy(); body[c] = 0; body = shut(body, *p.eyes); out = []
-        for d, v, k in ((8, 1, 0), (24, .7, .1), (48, .35, .25), (64, 0, .4)): q = turn(body, -d, *p.at(38, 54)); q = drop(q, R(50 * k), p.T + 26, p.T + 78); ys = np.where(q[..., 3].any(1))[0]; q = slide(q, 0, p.T + p.h - 1 - ys[-1]); out.append(over(screen(cl, v), q))
+        out = []
+        for d, v, fw in ((8, 1, 10), (24, .7, 26), (52, .35, 40), (72, 0, 52)): q = over(over(P_['body'], P_['shut']), turn(P_['wing'], fw, *p.at(44, 58))); q = turn(q, -d, *p.at(44, 66)); ys = np.where(q[..., 3].any(1))[0]; q = slide(q, 0, p.T + p.h - 1 - ys[-1]); out.append(over(screen(P_['cloud'], v), q))
         return out
-    p.fall = fall; return p, dict(ax=38, up=lambda s: p.up())
+    p.fall = fall; return p, dict(ax=44, up=lambda s: p.up(), b=[42, 46, 96])
 @who
 def torchbearer():
     o = fetch('torchbearer'); fire = lambda s: s.poly((-2, -2), (46, -2), (46, 20), (38, 19), (28, 24), (24, 28), (16, 36), (-2, 20))
@@ -249,13 +247,11 @@ def skeleton_club(): return bones(True)
 # ---- the sea and the sand
 @who
 def echo():
-    o = fetch('echo')
-    def parts(s, o, ph): o = wave(o, s.poly((-2, 54), (62, 54), (62, 92), (-2, 92)), 3, 34, -ph, s.T + 52, s.T + 88); return wave(o, s.poly((46, 50), (62, 48), (62, 70), (46, 70)), 1.5, 16, ph, s.T + 50, s.T + 68)
-    mouth = lambda s: s.poly((5, 30), (22, 30), (24, 56), (10, 57), (5, 42))
-    def yell(s, o, n): m = mouth(s) & (light(o) < 45); q = o.copy(); d = nd.binary_dilation(m, iterations=n) if n else m; q[d & (o[..., 3] > 0)] = hexc('14141e'); return q
-    p = Pup(o, [(3, 20, 6, 11, 'dfe2ee'), (12, 19, 11, 12, 'dfe2ee')], floats=4, parts=parts, line='14141e'); st = lambda ph, l, dx, n, a=0: slide(lean(yell(p, p.base(ph), n), l), dx, a)
-    p.wind = lambda: [st(.2, 5, 2, 0), st(.4, 10, 4, 0, 1)]; p.attack = lambda: [st(.5, -8, -5, 1), st(.6, -16, -10, 2), st(.7, -14, -9, 2), st(.8, -5, -3, 0)]; p.tricks = lambda: [st(.2, 0, 0, 1), st(.5, 0, 0, 3, -4), st(.8, 0, 0, 1)]
-    p.fall = lambda: [slide(screen(lean(p.base(i / 4, True), 5 + i * 3), v), 2 + i, -i * 2) for i, v in enumerate((1, .8, .55, .3))]; return p, dict(ax=32)
+    G = {(n, c): ghost(yell=n, shut_=c) for n, c in ((0, 0), (1, 0), (2, 0), (3, 0), (0, 1), (0, 2))}
+    def parts(s, o, ph): return wave(o, s.box(-4, 58, 90, 50), 2.6, 34, -ph, s.T + 58, s.T + 96)
+    p = Pup(G[0, 0], [], floats=4, parts=parts); Q = {k: pad(q, p.L, p.T, p.Rt) for k, q in G.items()}; p.base = lambda ph=0., closed=False, n=0: parts(p, Q[(0, int(closed)) if closed else (n, 0)], ph); p.idle = lambda n=8: [slide(p.base(i / 8, 2 * (i == 6)), 0, -R(2 - 2 * cos(i / 8))) for i in range(8)]; st = lambda ph, l, dx, n, a=0: slide(lean(p.base(ph, False, n), l), dx, a)
+    p.wind = lambda: [st(.2, 5, 2, 0), st(.4, 10, 4, 0, 1)]; p.attack = lambda: [st(.5, -8, -5, 1), st(.6, -16, -10, 3), st(.7, -14, -9, 2), st(.8, -5, -3, 0)]; p.tricks = lambda: [st(.2, 0, 0, 1), st(.5, 0, 0, 3, -4), st(.8, 0, 0, 1)]
+    p.fall = lambda: [slide(screen(lean(p.base(i / 4, True), 5 + i * 3), v), 2 + i, -i * 2) for i, v in enumerate((1, .8, .55, .3))]; return p, dict(ax=38)
 @who
 def hermit():
     o = fetch('hermit'); can = lambda s: s.poly((8, 11), (30, 8), (44, -2), (66, 6), (66, 20), (58, 20), (56, 17), (46, 14), (41, 22), (30, 24), (22, 28), (10, 28)); claw = lambda s: s.poly((-2, 42), (12, 40), (34, 46), (34, 60), (26, 71), (8, 71), (-2, 62))
@@ -266,16 +262,17 @@ def hermit():
     p = Pup(o, [(14, 35, 9, 9)], (24, 46), parts=parts, strike=shot, trick=load); return p, dict(ax=42)
 @who
 def sailor():
-    o = fetch('sailor', unbg=True); o = fillin(o, (10, 18, 44, 40)); g = lambda o: (o[..., 2].astype(int) >= o[..., 0]) & (light(o) > 52) & (o[..., 3] > 0)
-    wh = lambda s: s.poly((36, 4), (42, -2), (70, -2), (70, 32), (54, 32), (46, 29), (45, 22), (38, 18)); an = lambda s: s.poly((-2, 52), (12, 52), (16, 46), (26, 46), (25, 56), (33, 64), (33, 72), (22, 78), (10, 82), (-2, 70)); iron = lambda o: (chroma(o) < 3.6) | (light(o) < 24)
-    def pose(s, ph=0., turn_=0, a=0, ax=0, ay=0, l=0, dx=0, gl=0.):
-        b = s.o; W_ = wh(s) & iron(b); A = an(s) & iron(b); w = turn(part(b, W_), turn_, *s.at(49, 18)); an_ = slide(turn(part(b, A), a, *s.at(20, 48)), ax, ay); r = part(b, ~W_ & ~A); m = g(r) & ~s.box(16, 30, 24, 12); r = wave(r, m & s.box(-2, 44, 80, 60), 2.4, 15, -ph, s.T + 44, s.T + 88); r = wave(r, g(r) & s.box(-2, -2, 44, 30), 1.8, 13, ph, s.T + 24, s.T)
-        if gl: r = mixed(r, s.box(16, 30, 24, 12) & (light(r) > 60), 'ffffff', gl)
-        return slide(lean(over(over(w, r), an_), l), dx)
-    p = Pup(o, [], (22, 48)); p.idle = lambda n=8: [slide(pose(p, i / 8, i * 45 / 8, 4 * sin(i / 8), gl=.5 - .5 * cos(i / 8)), 0, R(-1.5 + 1.5 * cos(i / 8))) for i in range(8)]
-    p.wind = lambda: [pose(p, .1, -15, 24, 2, -4, 4), pose(p, .2, -40, 58, 4, -12, 8, 2, .6)]; p.attack = lambda: [pose(p, .4, 30, 20, -6, -8, -5, -4, 1.), pose(p, .5, 80, -46, -14, 6, -12, -8, 1.), pose(p, .6, 120, -52, -14, 8, -10, -7, 1.), pose(p, .7, 150, -14, -4, 1, -3, -2)]
-    p.hurt = lambda: [pose(p, .3, -30, -16, 3, 0, 9, 3), pose(p, .4, -10, -6, 1, 0, 4, 1)]; p.tricks = lambda: [pose(p, .1, 60, 0, gl=1.), slide(pose(p, .4, 170, 0, gl=1.), 0, -5), pose(p, .7, 280, 0, gl=.6)]
-    p.sleep = lambda: [slide(pose(p, i / 4, 0, 0), 0, 1 + (i in (1, 2))) for i in range(4)]; p.fall = lambda: [slide(screen(drop(pose(p, i / 4, i * 20, -10 * i, 0, i * 4, 4 + i * 2), i * 9, p.T + 20, p.T + 86), np.where(g(p.o) & False, 1, v)), 2) for i, v in enumerate((1, 1, .85, .6))]; return p, dict(ax=32)
+    p = Pup(wrecked(), [], (26, 54)); Q = {k: pad(wrecked(part=k), p.L, p.T, p.Rt) for k in ('wheel', 'anchor')}; dim, lit_ = (pad(wrecked(part='ball', glow=g), p.L, p.T, p.Rt) for g in (1, 2)); off = pad(wrecked(part='ball', glow=0), p.L, p.T, p.Rt); M = [pad(wrecked(part='mist', ph=i / 8), p.L, p.T, p.Rt) for i in range(8)]
+    def pose(ph=0., spin=0, a=0, ax=0, ay=0, l=0, dx=0, gl=0): w = turn(Q['wheel'], spin, *p.at(57, 22)); an = slide(turn(Q['anchor'], a, *p.at(17, 60)), ax, ay); q = over(over(over(M[int(ph * 8) % 8], w), [dim, lit_, off][gl]), an); return slide(lean(q, l), dx)
+    p.base = lambda ph=0., closed=False: pose(ph, gl=2 if closed else 0); p.idle = lambda n=8: [slide(pose(i / 8, i * 45 / 8, 4 * sin(i / 8), gl=int(i in (3, 4))), 0, R(-1.5 + 1.5 * cos(i / 8))) for i in range(8)]
+    p.wind = lambda: [pose(.1, -15, 24, 2, -4, 4), pose(.2, -40, 58, 4, -12, 8, 2, 1)]; p.attack = lambda: [pose(.4, 30, 20, -6, -8, -5, -4, 1), pose(.5, 80, -46, -14, 6, -12, -8, 1), pose(.6, 120, -52, -14, 8, -10, -7, 1), pose(.7, 150, -14, -4, 1, -3, -2)]
+    p.hurt = lambda: [pose(.3, -30, -16, 3, 0, 9, 3, 2), pose(.4, -10, -6, 1, 0, 4, 1)]; p.tricks = lambda: [pose(.1, 60, 0, gl=1), slide(pose(.4, 170, 0, gl=1), 0, -5), pose(.7, 280, 0, gl=1)]
+    p.sleep = lambda: [slide(pose(i / 4, gl=2), 0, 1 + (i in (1, 2))) for i in range(4)]
+    def fall(): # the light goes, then the rope drops, then the wheel and the anchor lie on it
+        out = []; fl_ = p.T + p.h - 1; dn = lambda q, y: slide(q, 0, fl_ - y - np.where(q[..., 3].any(1))[0][-1])
+        for i, (v, k) in enumerate(((.8, .15), (.45, .5), (.15, .85), (0, 1.))): b = dn(off, 0); a0 = np.where(off[..., 3].any(1))[0][-1]; b = slide(off, 0, R((fl_ - a0) * k)); b = drop(b, R(20 * k), fl_ - 42, fl_ - 2); w = turn(Q['wheel'], 60 * k + 20, *p.at(57, 22)); w0 = np.where(w[..., 3].any(1))[0][-1]; w = slide(w, R(6 * k), R((fl_ - w0) * k)); an = turn(Q['anchor'], -50 * k, *p.at(17, 76)); n0 = np.where(an[..., 3].any(1))[0][-1]; an = slide(an, R(-3 * k), R((fl_ - n0) * k)); out.append(over(over(over(screen(slide(M[i * 2], 0, -3 * i), v), w), b), an))
+        return out
+    p.fall = fall; return p, dict(ax=36)
 @who
 def eel():
     o = fetch('eel'); fl = 57
@@ -295,35 +292,25 @@ def eel():
     def fall(): return [pose(p, 10, 6, 16, closed=True), pose(p, 5, 8, 20, closed=True, sink=14), pose(p, 0, 8, 24, closed=True, sink=32), mound(0, 0, 1)]
     p.fall = fall; return p, dict(ax=38, up=lambda s: [mound(0, x, i, k) for i, (x, k) in enumerate(((-6, 0), (4, 1), (8, 2), (-2, 1)))])
 def beetle_alone():
-    o = fetch('beetleball', fill=True); H, W = o.shape[:2]; L = lab(o[..., :3]); teal = (o[..., 1].astype(int) - o[..., 0] > 26) | ((o[..., 2].astype(int) - o[..., 0] > 52)); dark = L[..., 0] < 30; core = poly(o.shape, (42, 14), (52, 14), (62, 22), (74, 34), (78, 54), (50, 56), (46, 48), (44, 32), (40, 24)); legs = poly(o.shape, (31, 26), (46, 28), (48, 56), (36, 53), (31, 40)); m = (core & (np.arange(W)[None] + (54 - np.arange(H))[:, None] * -.0 > 0)) | (legs & (teal | dark))
-    ball = (np.hypot(np.arange(W)[None] - 27, np.arange(H)[:, None] - 26) < 27) & core & ~teal & ~dark & (L[..., 0] < 75); m &= ~ball; q = part(o, m); l, n = nd.label(q[..., 3] > 0, np.ones((3, 3))); q[l != np.argmax(np.bincount(l.ravel())[1:]) + 1] = 0; return trim(q)
+    o = _f.fetch('beetleball', fill=True); H, W = o.shape[:2]; L = lab(o[..., :3]); teal = (o[..., 1].astype(int) - o[..., 0] > 26) | ((o[..., 2].astype(int) - o[..., 0] > 52)); dark = L[..., 0] < 30; core = poly(o.shape, (42, 14), (52, 14), (62, 22), (74, 34), (78, 54), (50, 56), (46, 48), (44, 32), (40, 24)); legs = poly(o.shape, (31, 26), (46, 28), (48, 56), (36, 53), (31, 40)); m = (core & (np.arange(W)[None] + (54 - np.arange(H))[:, None] * -.0 > 0)) | (legs & (teal | dark))
+    ball = (np.hypot(np.arange(W)[None] - 27, np.arange(H)[:, None] - 26) < 27) & core & ~teal & ~dark & (L[..., 0] < 75); m &= ~ball; q = part(o, m); l, n = nd.label(q[..., 3] > 0, np.ones((3, 3))); q[l != np.argmax(np.bincount(l.ravel())[1:]) + 1] = 0; return eyed('beetle', trim(q))
 @who
 def beetle():
     o = beetle_alone(); H, W = o.shape[:2]
     def parts(s, o, ph): return bend(o, s.box(-2, 14, 6, 24), 0, R(sin(ph) * 1.2), 0, (0, 0), 6)
     p = Pup(o, [(9, 7, 6, 5)], (14, 30), parts=parts); p.wind = lambda: [turn(p.o, 8, *p.at(W * .7, H)), slide(turn(p.o, 16, *p.at(W * .7, H)), 3)]; p.attack = lambda: [slide(turn(p.o, -6, *p.at(W * .6, H)), -4), slide(turn(p.o, -16, *p.at(W * .4, H)), -10), slide(turn(p.o, -12, *p.at(W * .4, H)), -9), slide(p.o, -3)]; p.tricks = lambda: [p.low(p.o, 3), slide(turn(p.o, 10, *p.at(W * .5, H)), 0, -6), p.low(p.o, 2)]; return p, dict(ax=R(W * .55))
-def rock(o, eyes):
-    H, W = o.shape[:2]; c = lambda s: s.at((W - 1) / 2, (H - 1) / 2); body = lambda s: heal(shut(s.o, *[(x - 1, y - 1, w + 2, h + 2) for x, y, w, h in eyes], line='667888'), s.o[..., 0] < 0)
-    def pose(s, d=0, dx=0, dy=0, closed=False, look=0):
-        b = turn(s.o if not closed else shut(s.o, *s.eyes), d, *c(s)); ys = np.where(b[..., 3].any(1))[0]; return slide(b, dx, s.T + H - 1 - ys[-1] + dy)
-    p = Pup(o, eyes, (R(H * .4), R(H * .7))); p.idle = lambda n=8: [pose(p, [0, 0, 2, 4, 4, 2, 0, 0][i], closed=i == 6) for i in range(8)]
-    p.wind = lambda: [pose(p, 10, 2), pose(p, 24, 5)]; p.attack = lambda: [pose(p, -30, -5, -3), pose(p, -120, -11, -5), pose(p, -220, -9), pose(p, -330, -3)]; p.hurt = lambda: [pose(p, 16, 5, -2, True), pose(p, 6, 2, 0, True)]; p.tricks = lambda: [pose(p, -90, -2), pose(p, -180, 0, -5), pose(p, -270, 1)]
-    p.sleep = lambda: [pose(p, -8, 0, 0, True)] * 4; r = np.random.default_rng(H)
-    def fall():
-        out = []; Y, X = np.mgrid[0:p.o.shape[0], 0:p.o.shape[1]]; cx, cy = c(p); a = (np.degrees(np.arctan2(Y - cy, X - cx)) + 360 + 9 * np.sin(np.hypot(Y - cy, X - cx) / 4)) % 360
-        for k in (.12, .4, .75, 1.):
-            q = np.zeros_like(p.o)
-            for i in range(5): m = (a >= i * 72) & (a < i * 72 + 72); t = np.radians(i * 72 + 36); g = part(shut(p.o, *p.eyes), m); e = edge(m) & ~edge(p.o[..., 3] > 0); g = lit(g, e, .5); g = turn(g, (i - 2) * 30 * k, *c(p)); g = slide(g, np.cos(t) * 13 * k * W / 60, np.sin(t) * 6 * k + 20 * k * W / 60 * (np.sin(t) < .3)); ys = np.where(g[..., 3].any(1))[0]; g = slide(g, 0, min(0, p.T + H - 1 - ys[-1])) if len(ys) else g; q = over(q, g)
-            out.append(q)
-        return out
-    p.fall = fall; return p, dict(ax=W // 2)
+def rock(d):
+    A = {a: boulder(d, a) for a in (0, 10, 24, -30, -120, -220, -330, -90, -180, -270, 2, 4, 6, 16, -8)}; Z = {a: boulder(d, a, 2) for a in (0, 6, 16, -8)}; o = A[0]; p = Pup(o, []); H = p.h
+    def pose(a=0, dx=0, dy=0, closed=False): q = pad((Z if closed and a in Z else A)[a], p.L, p.T, p.Rt); ys = np.where(q[..., 3].any(1))[0]; return slide(q, dx, p.T + H - 1 - ys[-1] + dy)
+    p.base = lambda ph=0., closed=False: pose(0, closed=closed); p.idle = lambda n=8: [pose([0, 0, 2, 4, 4, 2, 0, 0][i], closed=i == 6) for i in range(8)]
+    p.wind = lambda: [pose(10, 2), pose(24, 5)]; p.attack = lambda: [pose(-30, -5, -3), pose(-120, -11, -5), pose(-220, -9), pose(-330, -3)]; p.hurt = lambda: [pose(16, 5, -2, True), pose(6, 2, 0, True)]; p.tricks = lambda: [pose(-90, -2), pose(-180, 0, -5), pose(-270, 1)]
+    p.sleep = lambda: [pose(-8, closed=True)] * 4; p.fall = lambda: chunks(p, pose(0, closed=True), 4 if d < 45 else 5, 4); return p, dict(ax=o.shape[1] // 2)
 @who
-def ball_3(): return rock(fetch('boulder', fill=True), [(10, 13, 4, 5), (21, 14, 6, 5)])
+def ball_3(): return rock(64)
 @who
-def ball_2():
-    n, b = B['boulder']; o = trim(redot(n, b, size=6.6, k=30, solo=True)); return rock(o, [(8, 10, 3, 4), (17, 11, 5, 4)])
+def ball_2(): return rock(50)
 @who
-def ball(): return rock(fetch('boulder', S, fill=True), [(6, 5, 4, 4), (13, 5, 4, 4)])
+def ball(): return rock(38)
 
 # ---- the fields and the farm
 @who
@@ -385,14 +372,10 @@ def mirror():
 @who
 def barrel():
     o = fetch('barrel'); eyes = [(1, 26, 6, 9), (18, 30, 9, 9)]
-    def look(s, o, dx):
-        if not dx: return o
-        o = o.copy(); w, k = hexc('fffef4'), hexc('100c18'); x, y = s.at(19, 32); o[y:y + 5, x:x + 7] = w; o[y:y + 5, x + 2 + dx:x + 4 + dx] = k; return o
     def lid(s, o, n=0):
         """Shut: boards where the mouth was."""
         o = o.copy(); H, W = o.shape[:2]; Y, X = np.mgrid[0:H, 0:W]; cx, cy = s.at(25.5, 9); o[(Y < s.T + 9)] = 0; e = np.hypot((X - cx) / 20.5, (Y - cy + 1) / 6.2); g = np.hypot((X - cx) / 20.5, (Y - cy - 2) / 6.2); o[(e < 1) | ((g < 1) & (Y > cy))] = hexc('4a2410'); o[(e < .9)] = hexc('a4642c'); o[(e < .8)] = hexc('8a4c20'); m = (e < .8) & ((X - s.L) % 8 == 2); o[m] = hexc('5a2e14'); m = (e < .8) & ((X - s.L) % 8 == 3); o[m] = hexc('b87838'); return o
-    def parts(s, o, ph): return look(s, o, 2 if .3 < ph < .7 else 0)
-    p = Pup(o, eyes, (22, 46), parts=parts, room=(50, 40, 70)); hid = lambda: shut(lid(p, p.o), (1, 26, 6, 6), (18, 30, 9, 6)) if False else lid(p, p.o)
+    p = Pup(o, eyes, (22, 46), room=(50, 40, 70)); hid = lambda: shut(lid(p, p.o), (1, 26, 6, 6), (18, 30, 9, 6)) if False else lid(p, p.o)
     p.wind = lambda: [p.low(shut(lid(p, p.o), *p.eyes), 1), p.low(shut(lid(p, p.o), *p.eyes), 1)]
     def strike(s): b = s.o; jaw = lambda n: grow(b, n, s.T + 8, s.T + 14) if n else b; return [slide(turn(jaw(3), -8, *s.at(10, 56)), -3, -2), slide(turn(jaw(7), -30, *s.at(8, 56)), -9, -3), slide(turn(b, -26, *s.at(8, 56)), -8, -1), turn(b, -6, *s.at(10, 56))]
     p.attack = lambda: strike(p); p.tricks = lambda: [turn(p.o, 8, *p.at(44, 56)), slide(p.o, 0, -5), turn(p.o, -8, *p.at(8, 56))]; p.fall = lambda: topple(p, 1); return p, dict(ax=26)
@@ -406,7 +389,8 @@ def ratking():
 
 # ---- the woods
 @who
-def wood_wolf(): return hound(fetch('wood-wolf'), [(18, 22, 6, 7)], (56, 8), (30, 26), 12, 24, [(-2, -2), (34, -2), (32, 14), (32, 36), (16, 42), (-2, 38)], (18, 22, 6, 7, 'ff5a78'))
+def wood_wolf():
+    a, b = dog(), dog(shut_=1); p, m = hound(a, [], (62, 14), (36, 28), 12, 22, [(-2, -2), (40, -2), (38, 18), (33, 40), (16, 44), (-2, 42)]); blinks(p, a, b); return p, dict(ax=44)
 @who
 def deadwood():
     o = fetch('deadwood'); leaf = lambda s, o: s.box(-2, -2, 70, 36) & (o[..., 1].astype(int) > o[..., 0] + 4)
@@ -440,82 +424,65 @@ def menhir():
     def trick(s): return [mixed(s.o, rune(s), 'c8f8ff', v) if i != 1 else slide(mixed(s.o, nd.binary_dilation(rune(s)), 'c8f8ff', v), 0, -4) for i, v in enumerate((.6, 1, .7))]
     p = Pup(o, [(17, 54, 3, 5)], (47, 62), parts=parts, strike=strike, trick=trick); return p, dict(ax=32)
 
-# ---- not in his pictures: drawn the same way, out of rounded shapes (clay.py)
-def toad_(k=1.):
-    c = Clay(64, 66, 3, k); I = ('30202a', '5e4038', '9a785c', 'd2b088', 'f2dcb0'); c.limb([(32, 36, 11), (32, 50, 13), (32, 57, 14)], I)
-    for x in (23, 41): c.ball(x, 61, 6.4, 3.8, I, z=8)
-    c.ball(32, 38, 18, 5, ('4a2e2c', '745046', 'a07a60'), z=6, flat=.4); c.ball(32, 28, 29.5, 25, ('3c0f1c', '6e1a26', 'a22a2c', 'c8483a', 'e87850'), z=4, cut=lambda X, Y: Y < 29 + 6 * (1 - ((X - 32) / 29) ** 2))
-    for x, y, a, b in ((18, 14, 5, 4), (34, 8, 6, 3.4), (47, 18, 4.5, 5), (31, 24, 5.5, 4.2), (10, 26, 2.6, 3.4), (57, 29, 1.8, 3), (42, 30, 3, 2)): c.ball(x, y, a, b, CREAM, z=26, flat=1.4)
-    c.moss(12, 64, 22, 64, 30, 2.4, 6, seed=3); c.moss(44, 64, 54, 64, 30, 2.4, 6, seed=5); o = c.done(rough=.14)
-    for x in (23, 34): c.dot(o, ('1a1014', x, 45, 3, 5), ('fffdf0', x, 45, 1, 2))
-    return c.dot(o, ('6e3028', 27, 52, 5, 1), ('6e3028', 26, 51, 1, 1), ('6e3028', 32, 51, 1, 1), ('c87460', 20, 50, 2, 1), ('c87460', 38, 50, 2, 1))
+# ---- not in his pictures: from nought, in his hand (beast.py), and his own redrawn where the sheet was too rough or too smooth (wild.py)
+def blinks(p, open_, closed):
+    """p's drawing with the eyes shut is a drawing of its own."""
+    A, B_ = (pad(q, p.L, p.T, p.Rt) for q in (open_, closed)); p.c = B_; p.base = lambda ph=0., closed=False: (p.parts(p, B_ if closed else A, ph) if p.parts else (B_ if closed else A).copy()); return p
+def chunks(p, o, n=5, seed=3):
+    """Stone coming apart: four frames, it cracks, leans open, and lies in a heap."""
+    g = np.random.default_rng(seed); H, W = o.shape[:2]; m = o[..., 3] > 0; Y, X = np.mgrid[0:H, 0:W]; fl = p.T + p.h - 1; P = np.stack([p.L + p.w * (.2 + .6 * g.random(n)), p.T + p.h * (np.arange(n) + .5) / n], 1); jag = noise(H, W, 5, seed) * 9; c = np.stack([np.hypot(X - x + jag, (Y - y) * 1.5) for x, y in P]).argmin(0); out = []
+    for k in (.08, .4, .8, 1.):
+        q = np.zeros_like(o)
+        for i in range(n):
+            b = part(o, m & (c == i)); ys = np.where(b[..., 3].any(1))[0]
+            if not len(ys): continue
+            e = edge(b[..., 3] > 0) & ~edge(m); b = lit(b, e, .55); side = (-1) ** i; b = turn(b, side * (10 + 13 * i) * k * (.4 + (n - i) / n), P[i, 0], P[i, 1]); b = slide(b, R(side * (3 + 4 * (n - i)) * k), 0); ys = np.where(b[..., 3].any(1))[0]; rest = fl - ys[-1] - (n - 1 - i) * 1; b = slide(b, 0, R(rest * min(1, k * k * 1.05))); ys = np.where(b[..., 3].any(1))[0]; b = slide(b, 0, min(0, fl - ys[-1])); q = over(b, q)
+        out.append(q)
+    return out
 @who
 def toadstool():
-    o = toad_(); cap = lambda s: s.box(-2, -2, 70, 38); spores = lambda b, s, ph, n=12: sparks(b, *s.at(30, 20), ph, ('fff4c0', 'ffc060', 'f07a3c', 'b04028'), n, 60, 26, 9)
-    p = Pup(o, [(22, 44, 5, 7), (33, 44, 5, 7)], (38, 52), breath=2, parts=lambda s, o, ph: spores(o, s, ph, 5)); p.wind = lambda: [p.low(p.o, 4), p.low(p.o, 8)]
-    p.attack = lambda: [slide(lean(p.low(p.o, -4), -4), -4, -4), slide(turn(p.o, -28, *p.at(20, 64)), -8, -2), slide(turn(p.o, -24, *p.at(20, 64)), -8), lean(p.o, -2)]
-    p.tricks = lambda: [p.low(p.o, 6), spores(smoke(bend(p.o, cap(p), 0, -6, 0, (0, 0), 14), *p.at(32, 6), .4, ('ffc060', 'f07a3c', 'c84a30'), 6, 24, 9, 4), p, .4, 26), spores(p.low(p.o, 2), p, .7, 20)]; return p, dict(ax=32)
-def stag_(k=1., legs=(0, 0, 0, 0), graze=0.):
-    c = Clay(104, 114, 5, k); G = ('1c4454', '34707c', '62a09c', 'a0d0c0', 'dcf4e4'); q = legs
-    for (pts, z), d in zip((([(40, 64, 6), (36, 78, 3.6), (39, 92, 2.5), (37, 108, 2.7)], -6), ([(78, 64, 8), (84, 78, 4), (80, 92, 2.6), (82, 108, 2.7)], -6), ([(46, 66, 6.5), (44, 80, 3.8), (47, 94, 2.6), (45, 110, 2.9)], 8), ([(82, 62, 9), (90, 78, 4.4), (86, 94, 2.8), (88, 110, 2.9)], 8)), q):
-        pts = [(x + d * i, y - (abs(d) * .5 * i if i > 1 else 0), r) for i, (x, y, r) in enumerate(pts)]; c.limb(pts, G, z=z, tint=-.16 if z < 0 else 0.); x, y, r = pts[-1]; c.ball(x - 1, y + 1.5, 3.4, 2.4, ('1c2c3c', '34506a'), z=z + 4)
-    c.limb([(44, 60, 13), (58, 60, 12.5), (76, 58, 13.5), (84, 56, 11)], G, part=0); c.limb([(88, 52, 4), (95, 46, 3.4), (97, 42, 1.6)], G, z=4)
-    c.limb([(44, 58, 12), (36, 46, 8.5), (30, 35, 7)], G, z=2, part=0); c.limb([(30, 34, 7.2), (22, 37, 5.4), (14, 40, 3.8)], G, z=5, part=0); c.limb([(38, 30, 2.6), (44, 26, 2.2), (47, 22, .8)], G, z=8)
-    for pts, z in (([(31, 28, 2.2), (28, 18, 2), (18, 12, 1.7), (12, 4, 1)], -3), ([(27, 16, 1.6), (30, 8, 1.3), (28, 3, .8)], -3), ([(35, 28, 2.5), (40, 17, 2.2), (52, 12, 1.9), (60, 4, 1.1)], 3), ([(41, 16, 1.9), (38, 8, 1.5), (40, 3, .8)], 3), ([(51, 12, 1.7), (50, 6, 1.3), (52, 2, .8)], 3), ([(20, 13, 1.5), (14, 15, 1.2), (10, 13, .8)], -3), ([(49, 13, 1.7), (57, 15, 1.3), (62, 13, .8)], 3)): c.limb(pts, BARK, z=z)
-    c.moss(38, 48, 88, 49, 14, 5.2, 34, seed=4); c.moss(40, 54, 56, 60, 15, 3, 12, seed=8); c.moss(66, 54, 78, 60, 15, 3, 12, seed=6); c.moss(28, 17, 34, 15, 8, 2.2, 5, seed=2); c.moss(38, 14, 54, 11, 8, 2.4, 9, seed=7); c.moss(24, 44, 34, 52, 12, 2.6, 8, seed=9)
-    o = c.done(line='14303c', rough=.12, inner=3); c.dot(o, ('10202a', 22, 31, 4, 5), ('f4fff4', 22, 32, 2, 2), ('10202a', 11, 39, 3, 3)); return o
+    a, b = toad(), toad(shut_=1); cap = lambda s: s.box(-2, -2, 80, 40); spores = lambda b, s, ph, n=12: sparks(b, *s.at(36, 18), ph, ('f4e2ae', 'e8c878', 'd4a24c', 'b57c34'), n, 60, 26, 9)
+    p = Pup(a, [], (42, 62), breath=2, parts=lambda s, o, ph: spores(o, s, ph, 5)); blinks(p, a, b); p.wind = lambda: [p.low(p.o, 4), p.low(p.o, 8)]
+    p.attack = lambda: [slide(lean(p.low(p.o, -4), -4), -4, -4), slide(turn(p.o, -28, *p.at(20, 70)), -8, -2), slide(turn(p.o, -24, *p.at(20, 70)), -8), lean(p.o, -2)]
+    p.tricks = lambda: [p.low(p.o, 6), spores(smoke(bend(p.o, cap(p), 0, -6, 0, (0, 0), 14), *p.at(36, 6), .4, ('d4a24c', 'b57c34', '8a5424'), 6, 24, 9, 4), p, .4, 26), spores(p.low(p.o, 2), p, .7, 20)]; return p, dict(ax=39)
 @who
 def stag():
-    o = stag_(); H, W = o.shape[:2]
-    def faint(q, ph=0.):
-        h, w = q.shape[:2]; y = np.arange(h)[:, None] * np.ones((1, w)); t = p.T + 88 + 3 * np.sin(np.arange(w)[None] / 5 + ph * tau); return screen(q, np.clip(1.05 - (y - t) / 24, .1, 1))
-    p = Pup(o, [(21, 30, 6, 6, 'a0d0c0')], (58, 72), breath=0); p.base = lambda ph=0., closed=False: sparks(faint(shut(p.o, *p.eyes) if closed else p.o, ph), *p.at(56, 90), ph, ('dcf4e4', 'a0d0c0', '62a09c'), 9, 90, 40, 5)
-    p.idle = lambda n=8: [slide(p.base(i / 8, i == 6), 0, -R(1.5 - 1.5 * cos(i / 8))) for i in range(8)]; hd = lambda s: s.poly((-2, -2), (66, -2), (60, 26), (44, 40), (24, 52), (-2, 46)); nod = lambda d, l=0: faint(lean(turn(bend(p.o, hd(p), 0, 0, d, p.at(38, 48), 14), -d * .12, *p.at(60, 110)), l), .3)
-    p.wind = lambda: [nod(8, 2), slide(nod(14, 4), 3)]; p.attack = lambda: [slide(nod(-14, -5), -4), slide(nod(-34, -12), -12, 2), slide(nod(-32, -10), -11, 2), slide(nod(-10, -3), -3)]; p.hurt = lambda: [slide(screen(lean(p.base(.2, True), 8), .8), 3), lean(p.base(.4, True), 3)]
-    p.tricks = lambda: [screen(p.base(.2), .8), slide(screen(p.base(.4), .5), -4, -3), screen(p.base(.6), .8)]; p.fall = lambda: [slide(screen(lean(p.base(i / 4, True), 4 + i * 2), v), i, -i * 3) for i, v in enumerate((.95, .7, .45, .2))]; return p, dict(ax=62, b=[52, 38, 112])
-def acorn_(k=1., what='both'):
-    c = Clay(64, 58, 2, k); B_ = BARK
-    if what == 'sword': c.limb([(51, 38, 1.9), (54, 22, 1.8), (57, 8, 1.2)], B_, z=20); c.limb([(48, 33, 1.5), (56, 35, 1.5)], B_, z=23); c.ball(50, 37, 3, 3, NUT, z=30); return c.done(rough=.14)
-    for x in (25, 39): c.limb([(x, 44, 4), (x - 1, 52, 3.4)], B_, z=2); c.ball(x - 2, 54, 5.4, 2.8, B_, z=9)
-    c.ball(32, 33, 15, 17, NUT, z=0); c.ball(32, 18, 18.5, 12.5, B_, z=9, cut=lambda X, Y: Y < 22 + 2.5 * (1 - ((X - 32) / 18) ** 2)); c.limb([(33, 7, 2), (36, 2, 1.6)], B_, z=12); X, Y = c.X / k, c.Y / k; m = c.where(B_) & (Y < 26) & (Y > 7); c.tex(m, np.where(((X + (Y // 3) * 2) % 4 < 1) | (Y % 3 < 1), -.2, .1))
-    c.moss(34, 5, 44, 9, 24, 2.4, 6, seed=2); c.ball(13, 36, 9.5, 11, MOSS, z=26, flat=.55); c.tex(c.where(MOSS) & (Y > 20), np.where(np.abs(X - 13 - (Y - 36) * .12) < .8, -.3, 0)); c.ball(13, 36, 2.6, 2.8, GOLD, z=40)
-    c.limb([(44, 34, 3.2), (50, 37, 3)], NUT, z=16); 
-    if what == 'both': c.limb([(51, 38, 1.9), (54, 22, 1.8), (57, 8, 1.2)], B_, z=20); c.limb([(48, 33, 1.5), (56, 35, 1.5)], B_, z=23)
-    o = c.done(rough=.14)
-    for x in (23, 33): c.dot(o, ('fffdf0', x, 28, 4, 4), ('1a1014', x, 29, 2, 3))
-    return c.dot(o, ('3a1c14', 22, 26, 5, 1), ('3a1c14', 33, 26, 5, 1), ('4a2014', 27, 38, 5, 1))
+    s, back, nk, front, hd = stag_parts(); full = stag_face(s, over(over(over(back, nk), front), hd)); p = Pup(full, [], (60, 90), breath=0, room=(56, 34, 46)); P_ = [pad(q, p.L, p.T, p.Rt) for q in (back, nk, front, hd)]; J1 = p.at(*s.at(47, 68)); J2 = p.at(*s.at(35, 38)); s.at = lambda x, y, f=s.at: tuple(np.add(f(x, y), (p.L, p.T)))
+    def pose(d=0, h=0, ph=0., shut_=0, dx=0, low=0, tilt=0):
+        """d: how far the neck swings, h: how far the head turns on it."""
+        b, n, f, e = P_
+        e = stag_face(s, e, ph, shut_) if not (d or h) else e
+        if d or h:
+            face = np.zeros_like(e); e = e.copy(); x, y = s.at(27, 31); K_ = dict(k='17131c', w='f6ecd0', d='2c3a38'); text(e, x - 2, y - 1, [' ddd', 'dkkk', 'dkwk', ' kkd'] if not shut_ else ['    ', ' ddd', 'kkkk'], K_); x, y = s.at(8.6, 41); text(e, x - 1, y - 1, ['kk', 'kk'], K_)
+            e = turn(e, h, *J2); e = turn(e, d, *J1); n = turn(n, d, *J1)
+        q = over(over(over(b, n), f), e); x, y = s.at(40, 74); q = ember(q, x - R(d * .1), y, 9, v=1 + .08 * sin(ph)); q = turn(q, tilt, *p.at(74, 130)) if tilt else q; q = p.low(q, low) if low else q; return slide(q, dx)
+    motes = lambda q, ph, n=7: sparks(q, *p.at(52, 112), ph, ('ccd4a0', 'a4ba7a', '7c9c5c'), n, 90, 60, 5)
+    p.base = lambda ph=0., closed=False: motes(pose(0, 0, ph, closed), ph); fade = lambda q, v: screen(q, v)
+    p.idle = lambda n=8: [motes(pose((0, 0, 1, 2, 2, 2, 1, 0)[i], (0, 0, 0, -1, -2, -1, 0, 0)[i], i / 8, i == 6), i / 8) for i in range(8)]
+    p.wind = lambda: [pose(8, 6, .2), pose(14, 12, .4, dx=4, low=2)]; p.attack = lambda: [pose(-16, -14, .5, dx=-3), pose(-34, -30, .6, dx=-12, tilt=-4), pose(-32, -28, .7, dx=-11, tilt=-3), pose(-12, -8, .8, dx=-4)]; p.hurt = lambda: [pose(12, 10, .3, 1, dx=3, low=2), pose(5, 4, .4, 1, dx=1)]
+    p.tricks = lambda: [fade(p.base(.2), .8), slide(fade(p.base(.4), .45), -4, -3), fade(p.base(.6), .8)]; p.sleep = lambda: [motes(pose(-20, -6, i / 4, 1, low=5 + (i in (1, 2))), i / 4, 4) for i in range(4)]
+    p.fall = lambda: [slide(fade(motes(pose(-6 - 5 * i, -4 * i, i / 4, 1, low=2 + 3 * i), i / 4, 10 + 8 * i), v), i, 0) for i, v in enumerate((1., .75, .45, .2))]; return p, dict(ax=58, b=[50, 46, 130])
 @who
 def acorns():
-    o = acorn_(1., 'none'); SW = None; sh = lambda s: s.poly((-2, 24), (12, 22), (22, 30), (22, 44), (12, 50), (-2, 48))
-    def pose(d=0, x=0, y=0, sx=0, l=0, dx=0, low=0, closed=False): b = shut(p.o, *p.eyes) if closed else p.o; w = pad(acorn_(1., 'sword'), p.L, p.T, p.Rt); s_ = part(b, sh(p)); r = heal(b, sh(p)); w = turn(w, d, *p.at(50, 38)); r = p.low(r, low); w = slide(w, x, y + low); s_ = slide(s_, sx, low); return slide(lean(over(over(r, s_), w) if d < -20 else over(over(w, r), s_), l), dx)
-    p = Pup(o, [(23, 28, 4, 4, 'a05c2c'), (33, 28, 4, 4, 'a05c2c')], (30, 46)); p.hurt = lambda: [pose(20, 3, 0, 2, 7, 2, 1, True), pose(8, 1, 0, 0, 3, 0, 0, True)]; p.sleep = lambda: [pose(30, 0, 0, 0, 0, 0, 2 + (i in (1, 2)), True) for i in range(4)]; p.idle = lambda n=8: [pose(4 * sin(i / 8), low=R(.5 - .5 * cos(i / 8)), closed=i == 6) for i in range(8)]; p.wind = lambda: [pose(18, 1, 0, 0, 3), pose(34, 2, -1, 2, 6, 2, 1)]
-    p.attack = lambda: [pose(-30, -8, -4, 8, -4, -3), pose(-84, -26, 0, 14, -8, -9), pose(-92, -25, 2, 14, -7, -8), pose(-24, -8, 0, 5, -2, -2)]; p.tricks = lambda: [pose(0, sx=4, low=2), pose(-6, sx=8, low=3), pose(0, sx=5, low=2)]; full = pad(acorn_(), p.L, p.T, p.Rt); p.base = lambda ph=0., closed=False: shut(full, *p.eyes) if closed else full; p.fall = lambda: topple(p, 1); return p, dict(ax=31)
-def idol_(k=1., glow=1.):
-    c = Clay(70, 88, 4, k); S_ = ('33201c', '5e3a24', '94602e', 'c48a40', 'e8bc74'); DK = ('160c14', '24141a', '3a2020')
-    c.slab([(8, 87), (62, 87), (57, 74), (13, 74)], S_, z=8, n=(-.1, -.1, 1), tint=-.1); c.slab([(12, 77), (58, 77), (55, 73), (15, 73)], S_, z=9, n=(-.2, -.9, .5)); c.ball(35, 45, 26, 41, S_, z=0, flat=.7, cut=lambda X, Y: Y < 74)
-    for q in (-1, 1): c.ball(35 + q * 26, 37, 5.5, 11, S_, z=6); c.ball(35 + q * 26, 53, 4.4, 4.4, GOLD, z=10)
-    for i in range(5): c.slab([(16 + i * 8, 20), (18 + i * 8, 6 + abs(i - 2) * 3), (21 + i * 8, 5 + abs(i - 2) * 3), (24 + i * 8, 20)], S_, z=18, n=(-.5, -.3, .8), tint=-.05 * (i % 2))
-    c.limb([(12, 27, 5), (35, 22, 6), (58, 27, 5)], S_, z=22); c.limb([(35, 26, 4), (35, 44, 6.4)], S_, z=20); c.ball(35, 51, 9.5, 5, S_, z=26); c.ball(35, 64, 17, 7, S_, z=16)
-    for x in (21, 49): c.ball(x, 36, 8, 5.4, DK, z=24, flat=.2)
-    c.ball(35, 65, 12, 3.4, DK, z=32, flat=.2); m = noise(c.h, c.w, max(3, int(7 * k)), 12); c.tex(c.M >= 0, np.where(np.abs(m - .5) < .02, -.34, 0)); c.moss(10, 22, 22, 16, 34, 3, 10, seed=2); c.moss(48, 12, 62, 20, 34, 3, 11, seed=3); c.moss(8, 80, 26, 77, 34, 2.8, 12, seed=4); c.moss(50, 78, 63, 82, 34, 2.8, 9, seed=5); c.moss(54, 28, 60, 40, 34, 2, 7, seed=6)
-    o = c.done(rough=.22, line='22121a')
-    for x in (18, 46): c.dot(o, ('8a3a1c' if glow < .5 else 'ff8a3c', x, 34, 6, 4), *([('ffe27a', x + 1, 35, 4, 2)] if glow > .4 else []), *([('fffbe0', x + 2, 35, 2, 2)] if glow > .8 else []))
-    for x in (26, 31, 36, 41): c.dot(o, ('e8bc74', x, 63, 3, 2), ('94602e', x, 65, 3, 1))
-    return o
+    B0, B1 = acorn(sword=False, shield=False), acorn(sword=False, shield=False, shut_=1); SW, SH = acorn(body=False, shield=False), acorn(body=False, sword=False); p = Pup(acorn(), [], (40, 62), room=(44, 30, 60)); P_ = {k: pad(q, p.L, p.T, p.Rt) for k, q in dict(a=B0, b=B1, w=SW, s=SH).items()}
+    def pose(d=0, x=0, y=0, sx=0, l=0, dx=0, low=0, closed=False, sy=0): b = p.low(P_['b' if closed else 'a'], low); w = slide(turn(P_['w'], d, *p.at(58, 43)), x, y + low); s_ = slide(P_['s'], sx, low + sy); return slide(lean(over(over(b, s_), w) if d < -20 else over(over(w, b), s_), l), dx)
+    p.hurt = lambda: [pose(20, 3, 0, 2, 7, 2, 1, True), pose(8, 1, 0, 0, 3, 0, 0, True)]; p.sleep = lambda: [pose(34, 0, 1, 0, 0, 0, 2 + (i in (1, 2)), True) for i in range(4)]; p.idle = lambda n=8: [pose(4 * sin(i / 8), low=R(.5 - .5 * cos(i / 8)), closed=i == 6, sy=R(-.5 * sin(i / 8))) for i in range(8)]; p.wind = lambda: [pose(18, 1, 0, 0, 3), pose(34, 2, -1, 2, 6, 2, 1)]
+    p.attack = lambda: [pose(-30, -10, -4, 8, -4, -3), pose(-84, -32, 2, 14, -8, -9), pose(-92, -31, 4, 14, -7, -8), pose(-24, -10, 0, 5, -2, -2)]; p.tricks = lambda: [pose(0, sx=4, low=2), pose(-6, sx=9, low=3), pose(0, sx=5, low=2)]; p.base = lambda ph=0., closed=False: pose(closed=closed); p.fall = lambda: topple(p, 1); return p, dict(ax=38)
 @who
-def idol():
-    A = [idol_(1., g) for g in (.2, .6, 1.)]; p = Pup(A[1], [], (40, 60)); G = [pad(a, p.L, p.T, p.Rt) for a in A]; p.idle = lambda n=8: [G[k] for k in (1, 1, 2, 2, 2, 1, 0, 1)]; glow = lambda s, o: s.box(17, 33, 9, 6) | s.box(45, 33, 9, 6)
-    p.wind = lambda: [turn(G[2], 3, *p.at(56, 86)), turn(mixed(G[2], glow(p, p.o) & hot(G[2]), 'ffffff', .7), 7, *p.at(56, 86))]
+def idol_():
+    A = [idol(g) for g in (.2, .6, 1.)]; p = Pup(A[1], [], (48, 74), room=(60, 30, 40)); G = [pad(a, p.L, p.T, p.Rt) for a in A]; p.idle = lambda n=8: [G[k] for k in (1, 1, 2, 2, 2, 1, 0, 1)]; lamp = lambda s, o: s.box(22, 43, 12, 7) | s.box(45, 43, 12, 7); p.base = lambda ph=0., closed=False: G[0] if closed else G[1]
+    p.wind = lambda: [turn(G[2], 3, *p.at(66, 100)), turn(mixed(G[2], lamp(p, p.o) & hot(G[2]), 'fff4b0', .7), 7, *p.at(66, 100))]
     def ray(b, n, w):
         q = b.copy(); H, W = q.shape[:2]
-        for (x, y) in ((18, 36), (46, 36)):
+        for (x, y) in ((28, 46), (51, 47)):
             X, Y = p.at(x, y)
-            for i in range(0, X): 
+            for i in range(0, X):
                 yy = Y + R((X - i) * .18); t = w if (X - i) < n else 0
-                if t: q[yy - t:yy + t + 1, i] = hexc('ff9a3c'); q[yy - t // 2:yy + t // 2 + 1, i] = hexc('fff4b0')
+                if t: q[yy - t:yy + t + 1, i] = hexc('ff9a30'); q[yy - t // 2:yy + t // 2 + 1, i] = hexc('fff4b0')
         return q
-    p.attack = lambda: [ray(burst(G[2], *p.at(20, 36), 9), 16, 2), ray(burst(burst(G[2], *p.at(20, 36), 11), *p.at(49, 36), 9, seed=5), 70, 2), ray(G[2], 70, 1), G[1]]; p.tricks = lambda: [G[2], slide(mixed(G[2], glow(p, p.o) & hot(G[2]), 'ffffff', .6), 0, -3), G[2]]; p.sleep = lambda: [G[0]] * 4
-    p.fall = lambda: [turn(G[0], 6, *p.at(56, 86)), slide(drop(G[0], 14, p.T + 20, p.T + 80), 0), drop(G[0], 32, p.T + 12, p.T + 84), drop(G[0], 46, p.T + 8, p.T + 86)]; return p, dict(ax=35)
+    hot4 = ('fff4b0', 'ffd048', 'ff9a30', 'b57c34'); p.attack = lambda: [ray(burst(G[2], *p.at(28, 46), 9, hot4), 16, 2), ray(burst(burst(G[2], *p.at(28, 46), 11, hot4), *p.at(51, 47), 9, hot4, seed=5), 80, 2), ray(G[2], 80, 1), G[1]]; p.tricks = lambda: [G[2], slide(mixed(G[2], lamp(p, p.o) & hot(G[2]), 'fff4b0', .6), 0, -3), G[2]]; p.sleep = lambda: [G[0]] * 4; p.hurt = lambda: [slide(turn(G[0], 5, *p.at(66, 100)), 2), turn(G[1], 2, *p.at(66, 100))]
+    p.fall = lambda: chunks(p, G[0], 6); return p, dict(ax=42)
+WHO['idol'] = WHO.pop('idol-')
 
 # ---- the night, from 68 and 77
 def tones(o, *ink):
@@ -548,8 +515,8 @@ def long_shadow():
     p.hurt = lambda: [screen(W_(lean(Q[1], 10), .3), .75), W_(lean(Q[1], 4), .4)]; p.tricks = lambda: [W_(Q[0], .2, 3), W_(grow(Q[0], 10, p.T + 30, p.T + 90), .5, 4), W_(Q[0], .8, 3)]; p.sleep = lambda: [W_(drop(Q[1], 10, p.T + 40, p.T + 100), i / 4) for i in range(4)]; p.fall = lambda: [screen(W_(drop(Q[1], n, p.T + 20, p.T + H - 6), i / 4, 3), v) for i, (n, v) in enumerate(((8, .9), (30, .75), (58, .6), (80, .45)))]; return p, dict(ax=48)
 @who
 def leftover():
-    o = tones(fetch('echo', S), '07040c', '0c0814', '181026', '2a1c42', '40306a'); s_ = fetch('echo', S); f = (light(s_) < 26); h = np.arange(o.shape[0])[:, None]; w = np.arange(o.shape[1])[None]; inn = nd.binary_erosion(o[..., 3] > 0, iterations=2); o[f & inn & (h < 22)] = hexc('e8f0ff'); o[f & inn & (h >= 22)] = hexc('5a4488')
-    p = Pup(o, [], floats=3, parts=lambda s, o, ph: wave(o, o[..., 3] > 0, 2, 20, -ph, s.T + 14, s.T + s.h)); b_ = p.base; p.base = lambda ph=0., closed=False: (lambda q: mixed(q, light(q) > 80, '2a1c42', 1.) if closed else q)(b_(ph)); return p, dict(ax=20)
+    INK = '17131c 201830 38284c 57406e 7c6290'; G = [ghost(.46, INK, 5, n, 'b8f0ff', shut_=c) for n, c in ((0, 0), (0, 1))]
+    p = Pup(G[0], [], floats=3, parts=lambda s, o, ph: wave(o, s.box(-4, 22, 60, 40), 2, 20, -ph, s.T + 24, s.T + s.h)); blinks(p, *G); e = pad(ghost(.46, INK, 5, 0, 'b8f0ff', shut_=2), p.L, p.T, p.Rt); p.idle = lambda n=8: [slide(p.parts(p, e if i == 6 else p.o, i / 8), 0, -R(1.5 - 1.5 * cos(i / 8))) for i in range(8)]; return p, dict(ax=18)
 @who
 def lamp_moths():
     """Seven of them in a pile when they sleep, up and round when they don't."""
@@ -576,6 +543,11 @@ class Small(Pup):
         o = s.base(0); st = [slide(s.base(i / 4), 0, -flies - R(1.2 * sin(i / 4))) if flies else s.low(s.base(i / 4), int(i in (1, 2))) for i in range(4)]
         wk = [slide(lean(s.base(i / 4), d), 0, -flies - u) for i, (d, u) in enumerate(((0, 0), (1.6, 1), (0, 0), (-1.6, 1)))]; sp = [slide(s.low(o, 0 if flies else -2), 0, -flies - 3)]; n = max(2, R(s.h * .07)); sl = [slide(s.low(s.base(0, True), n), 0, 0), s.low(s.base(.4, True), n + 1)]
         F = st + wk + sp + sl; A = dict(stand=[0, 4, 4], walk=[4, 4], spot=[8, 1], sleep=[9, 2]); return F, A
+def own_(a, b=None, rows=None, flies=0, parts=None):
+    """One of ours on the map: drawn small, not shrunk. b: the same with its eyes shut."""
+    def f(): p = Small(a(), [], rows, parts=parts); blinks(p, a(), (b or a)()); F, A = p.map(flies); return p, F, A
+    return f
+def m_stag(shut_=0): s = stag_body(.46); return stag_face(s, solo(s.done()), 0, shut_)
 def small(k, eyes=(), rows=None, flies=0, o=None, parts=None, **q):
     o = fetch(k, S, **q) if o is None else o
     def f(): p = Small(o, eyes, rows, parts=parts); F, A = p.map(flies); return p, F, A
@@ -595,21 +567,11 @@ def m_moths():
     a = trim(redot(77, (462, 789, 858, 1141), size=5.3, k=34)); b = trim(redot(77, (1324, 771, 1708, 1164), size=5.3, k=34)); z = trim(redot(77, (89, 940, 384, 1152), size=5.3, k=34)); W = max(a.shape[1], b.shape[1]); H = max(a.shape[0], b.shape[0]) + 4; p = Small(np.zeros((H, W, 4), np.uint8)); f = lambda q, d: pad(on(q, W, H, foot=H - d), p.L, p.T, p.Rt); A_ = [f(a, 3), f(b, 4), f(a, 5), f(b, 4)]
     return p, A_ + A_ + [slide(f(a, 4), 0, -4), f(z, 0), f(z, 0)], dict(stand=[0, 4, 6], walk=[4, 4], spot=[8, 1], sleep=[9, 2])
 def m_beetle():
-    p = Small(fetch('beetle', S, fill=True), [(7, 5, 5, 4), (23, 5, 5, 4)], (22, 40)); F, A = p.map(); return p, F, A
+    p = Small(fetch('beetle', S, fill=True), [(13, 8, 4, 5), (23, 8, 4, 5)], (22, 40)); F, A = p.map(); return p, F, A
 def m_club():
     o = fetch('skeleton', S); H, W = o.shape[:2]; c = trim(part(fetch('skeleton', unbg=True), box((71, 73), 0, 53, 22, 13))); c = turn(pad(c, 12, 12, 12, 12), 96, 23, 18); c = trim(c); q = pad(o, 4, 0, 9); h, w = c.shape[:2]; y = 10; k = np.zeros_like(q); x = q.shape[1] - w; k[y:y + h, x:x + w] = c[:, :w]; return over(k, q)
-def bird(k=1., wing=0, body=('5c6a84', '94a4b8', 'ccd6de', 'f2f4f0'), long=True):
-    """A goose, or a gull: neck up or neck in."""
-    c = Clay(44, 40, 2, k)
-    for x in (22, 28): c.limb([(x, 30, 1.2), (x - 1, 37, 1.1)], ('8a3c14', 'd8762c', 'f4a848'), z=1); c.limb([(x - 1, 37, 1.1), (x - 4, 38, 1)], ('8a3c14', 'd8762c', 'f4a848'), z=1)
-    c.ball(26, 25, 13, 8, body, tilt=-8); c.limb([(36, 22, 4), (42, 18, 1.4)], body, part=0)
-    if long: c.limb([(17, 23, 5), (13, 14, 3.4), (12, 8, 3.2)], body, z=2, part=0); c.ball(11, 7, 4.4, 4, body, z=4, part=0); c.limb([(8, 8, 1.8), (3, 9, 1)], ('8a3c14', 'd8762c', 'f4a848'), z=6); e = (10, 6)
-    else: c.ball(15, 17, 5.4, 5, body, z=4, part=0); c.limb([(11, 18, 1.5), (6, 19, .9)], ('8a5a14', 'e0a030', 'f8d468'), z=6); e = (14, 16)
-    if wing: c.limb([(24, 20, 4), (30, 10, 4), (38, 2, 1.6)], body[:3], z=12)
-    else: c.ball(29, 23, 10, 5, body[:3], z=8, tilt=-14)
-    o = c.done(rough=.05, line='2a2638'); c.dot(o, ('14121e', *e, 2, 2)); return o
 def m_bird(**q):
-    a = bird(**q); b = bird(wing=1, **q); H = max(a.shape[0], b.shape[0]); p = Small(a, rows=(20, 30)); f = lambda o: pad(on(o, a.shape[1], H), p.L, p.T, p.Rt); A_, B_ = f(a), f(b); return p, [A_, A_, p.low(A_, 1), p.low(A_, 1), A_, slide(lean(A_, 1), 0, -1), A_, slide(lean(A_, -1), 0, -1), slide(B_, 0, -2), p.low(A_, 3), p.low(A_, 4)], dict(stand=[0, 4, 4], walk=[4, 4], spot=[8, 1], sleep=[9, 2])
+    a = goose(**q); b = goose(wing=1, **q); c, d = goose(step=1, **q), goose(step=-1, **q); H = max(a.shape[0], b.shape[0]); p = Small(a, rows=(R(a.shape[0] * .4), R(a.shape[0] * .8))); fit = lambda o: pad(o, p.L, p.T, p.Rt)[:p.o.shape[0], :p.o.shape[1]]; A_, B_, C_, D_ = map(fit, (a, b, c, d)); return p, [A_, A_, p.low(A_, 1), p.low(A_, 1), A_, slide(C_, 0, -1), A_, slide(D_, 0, -1), slide(B_, 0, -2), p.low(A_, 2), p.low(A_, 3)], dict(stand=[0, 4, 4], walk=[4, 4], spot=[8, 1], sleep=[9, 2])
 def m_eye():
     o = fetch('eyeball', S); shut_ = o.copy(); H, W = o.shape[:2]; Y, X = np.mgrid[0:H, 0:W]; d = np.hypot(X - 36, Y - 20); L = light(o)
     def flap(s, o, ph): wing = s.box(-2, -2, 26, 30) | s.box(47, -2, 30, 30); return bend(o, s.box(-2, -2, 12, 20) | s.box(61, -2, 14, 20), 0, R(3 * sin(ph)), 0, (0, 0), 16)
@@ -620,13 +582,13 @@ def m_eye():
         return q
     p.base = base; F, A = p.map(6); A['shut'] = [9, 1]; A['sleep'] = [9, 2]; return p, F, A
 MAPS = {
- 'vulture': small('vulture', [(9, 6, 3, 3), (16, 6, 3, 3)], (20, 38), unbg=True), 'dune-ogre': small('dune-ogre', [], (30, 50)), 'teapot-crab': small('teapot-crab', [(14, 24, 4, 4), (25, 24, 4, 4)], (12, 24)), 'sand-golem': small('sand-golem', [(15, 13, 5, 5), (25, 13, 5, 5)], (24, 40)), 'jelly': small('jelly', [(12, 14, 4, 4, '62c070'), (22, 14, 4, 4, '62c070')], (8, 24), fill=True), 'cave-wolf': small('cave-wolf', [(10, 12, 4, 4), (18, 12, 4, 4)], (20, 34)),
- 'halberdier': small('halberdier', flies=2), 'storm-crow': small('storm-crow', [(16, 25, 5, 4), (25, 25, 5, 4)], flies=3), 'torchbearer': small('torchbearer', flies=2, parts=fl), 'paperwork': small('paperwork', flies=3), 'snuffer': small('snuffer', [(11, 28, 5, 6, '170f24'), (20, 28, 5, 6, '170f24')], flies=2), 'skeleton': small('skeleton', rows=(26, 40)), 'skeleton-club': lambda: small('skeleton', rows=(26, 40), o=m_club())(),
- 'boiler-golem': small('boiler-golem', rows=(30, 54), parts=lambda s, o, ph: wave(o, hot(o) & s.box(16, 36, 34, 16), 1.4, 8, ph * 2, s.T + 50, s.T + 38)), 'echo': small('echo', flies=3, parts=wv(1.4)), 'hermit': small('hermit', [(28, 21, 7, 6)], (18, 34)), 'sailor': small('sailor', flies=3, parts=wv(1.2, 12, .7)), 'eel': small('eel', [(17, 8, 4, 4), (25, 8, 4, 4)], (12, 24)), 'beetle': m_beetle,
+ 'vulture': small('vulture', [(9, 6, 3, 3), (16, 6, 3, 3)], (20, 38), unbg=True), 'dune-ogre': small('dune-ogre', [], (30, 50)), 'teapot-crab': small('teapot-crab', [(14, 24, 4, 4), (25, 24, 4, 4)], (12, 24)), 'sand-golem': small('sand-golem', [(15, 13, 5, 5), (25, 13, 5, 5)], (24, 40)), 'jelly': own_(lambda: slime(k=.62), lambda: slime(k=.62, shut_=1), (8, 24)), 'cave-wolf': small('cave-wolf', [(10, 12, 4, 4), (18, 12, 4, 4)], (20, 34)),
+ 'halberdier': small('halberdier', flies=2), 'storm-crow': own_(lambda: crow_(0, 0, (1, 3), k=.56), lambda: crow_(0, 0, (), 1, .56), flies=3), 'torchbearer': small('torchbearer', flies=2, parts=fl), 'paperwork': small('paperwork', flies=3), 'snuffer': small('snuffer', [(11, 28, 5, 6, '170f24'), (20, 28, 5, 6, '170f24')], flies=2), 'skeleton': small('skeleton', rows=(26, 40)), 'skeleton-club': lambda: small('skeleton', rows=(26, 40), o=m_club())(),
+ 'boiler-golem': small('boiler-golem', rows=(30, 54), parts=lambda s, o, ph: wave(o, hot(o) & s.box(16, 36, 34, 16), 1.4, 8, ph * 2, s.T + 50, s.T + 38)), 'echo': own_(lambda: ghost(.45), lambda: ghost(.45, shut_=1), flies=3, parts=wv(1.4, 16, .6)), 'hermit': small('hermit', [(28, 21, 7, 6)], (18, 34)), 'sailor': own_(lambda: wrecked(k=.56), lambda: wrecked(k=.56, glow=0), flies=3, parts=wv(1.2, 12, .7)), 'eel': small('eel', [(17, 8, 4, 4), (25, 8, 4, 4)], (12, 24)), 'beetle': m_beetle,
  'hayboar': small('hayboar', [(14, 27, 4, 4), (29, 27, 4, 4)], (20, 42)), 'hive': small('hive', flies=1), 'armour': small('armour', rows=(26, 44), unbg=True), 'mirror': small('mirror', unbg=True), 'barrel': small('barrel', [(8, 25, 8, 9), (28, 25, 8, 9)], (18, 40)), 'ratking': small('ratking', [(24, 11, 4, 4), (32, 11, 4, 4)], (34, 56)),
- 'wood-wolf': small('wood-wolf', rows=(24, 40), parts=bramble), 'deadwood': small('deadwood', [(9, 28, 9, 5), (22, 28, 9, 5)], (34, 48)), 'scree': small('scree', [(14, 21, 5, 5), (23, 21, 5, 5)], (8, 18)), 'mossback': small('mossback', [(16, 37, 6, 6), (27, 37, 6, 6)], (10, 34), fill=True), 'menhir': small('menhir', [(16, 48, 3, 5), (27, 48, 3, 5)], (44, 54), fill=True),
- 'toadstool': lambda: small('', [(14, 28, 4, 6), (21, 28, 4, 6)], (24, 34), o=toad_(.64))(), 'stag': lambda: small('', rows=(34, 44), o=stag_(.58))(), 'acorns': lambda: small('', [(17, 21, 4, 4, 'a05c2c'), (25, 21, 4, 4, 'a05c2c')], (22, 34), o=acorn_(.76))(), 'idol': lambda: small('', rows=(26, 40), o=idol_(.6, .6))(), 'night-watch': m_watch, 'long-shadow': m_shadow, 'lamp-moths': m_moths,
- 'goose': lambda: m_bird(k=.74), 'gull': lambda: m_bird(k=.56, long=False), 'watcher': m_eye,
+ 'wood-wolf': own_(lambda: dog(k=.6), lambda: dog(1, k=.6), (20, 32)), 'deadwood': small('deadwood', [(9, 28, 9, 5), (22, 28, 9, 5)], (34, 48)), 'scree': small('scree', [(14, 21, 5, 5), (23, 21, 5, 5)], (8, 18)), 'mossback': small('mossback', [(16, 37, 6, 6), (27, 37, 6, 6)], (10, 34), fill=True), 'menhir': small('menhir', [(16, 48, 3, 5), (27, 48, 3, 5)], (44, 54), fill=True),
+ 'toadstool': own_(lambda: toad(k=.58), lambda: toad(k=.58, shut_=1), (26, 36)), 'stag': own_(m_stag, lambda: m_stag(1), (34, 50)), 'acorns': own_(lambda: acorn(k=.62), lambda: acorn(k=.62, shut_=1), (22, 36)), 'idol': own_(lambda: idol(k=.56), lambda: idol(.2, k=.56), (28, 44)), 'night-watch': m_watch, 'long-shadow': m_shadow, 'lamp-moths': m_moths,
+ 'goose': lambda: m_bird(k=.68), 'gull': lambda: m_bird(k=.52, gull=1), 'watcher': m_eye,
 }
 def pack():
     I = {}

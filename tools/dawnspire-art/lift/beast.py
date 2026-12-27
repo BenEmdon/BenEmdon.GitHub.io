@@ -184,9 +184,9 @@ def stag_body(k=.8):
     for x,y,n in ((49,5,9),(62,-3,6),(20,8,6)): q=s.layer(MO,[('b',[(x-2,y,2.4),(x+3,y,2.4)]),('b',[(x,y,2),(x+.5,y+n,.8)])],z=15,tint=T); s.fur(q,(.05,1),5,3,1.4,int(x),.24)
     d=np.hypot((X-40)/9.,(Y-72)/11.)
     return s
-def stag_face(s,o,ph=0.):
+def stag_face(s,o,ph=0.,shut_=0):
     K=dict(k='17131c',w='f6ecd0',d='2c3a38',b='4a5a50',p='241f2b')
-    x,y=s.at(35,74); o=ember(o,x,y,9,v=1+.08*np.sin(ph*6.28)); x,y=s.at(27,31); text(o,x-2,y-1,[' ddd','dkkk','dkwk',' kkd'],K); x,y=s.at(8.6,41); text(o,x-1,y-1,['pp','pp'],K); x,y=s.at(14,44.6); text(o,x-2,y,['ddddd'],K)
+    x,y=s.at(35,74); o=ember(o,x,y,9*max(.62,s.k/.8),v=1+.08*np.sin(ph*6.28)); x,y=s.at(27,31); text(o,x-2,y-1,[' ddd','dkkk','dkwk',' kkd'] if not shut_ else ['    ',' ddd','kkkk','    '],K); x,y=s.at(8.6,41); text(o,x-1,y-1,['pp','pp'],K); x,y=s.at(14,44.6); text(o,x-2,y,['ddddd'],K)
     return o
 
 
@@ -314,47 +314,51 @@ def boat(ph=0.,lamp=1,W=150,H=110):
 # ---- the small ones
 WD='17131c 2b1a18 452b22 63402c 855a3a a67a50 c49c70'; MO='18261f 263d2c 3a5a38 567a48 7c9c5c a4ba7a'; RED='2b1a18 3c141c 64202a 8e2f32 b44a40 cf7460'; FLESH='2b1a18 63402c 8f7a5e b59c78 d3bd94 ead9b4'
 SA='2b1a18 5c3c2a 85603e b08a5a cdae7c e4cf9e'
-def toad(W=74,H=74):
+def toad(W=74,H=74,k=1.,shut_=0):
     """An old toadstool that's had enough: a leaning cap, torn at the rim, warts, gills, roots for feet."""
-    s=Sculpt(W,H,3); X,Y=s.X,s.Y; ft=H-4; n=noise(H,W,4,3); T=-.12
+    s=Sculpt(int(W*k),int(H*k),3,k=k); X,Y=s.X,s.Y; ft=H-4; n=noise(s.h,s.w,4,3); T=-.12
     for x0,x1,x2,z in ((30,20,12,2),(36,32,27,4),(46,52,60,2),(40,43,46,5)): r=s.layer(FLESH,[('b',bez([(x0,56,5),(x1,64,4),(x2,ft-1,2)]))],z=z,tint=T-.08*(z==2)); s.fur(r,(np.sign(x2-38)*.5,1),7,4,1.7,x0,.2,out=False)
     st=s.layer(FLESH,[('b',bez([(40,30,10),(38,46,12),(39,58,12.5)])),('e',38,56,14,8)],k=4,z=6,deep=6,tint=T); s.fur(st,(.06,1),11,4.6,2,5,.2,out=False)
     gi=s.shape('17131c 3c141c 5a2c44 8f7a5e',(np.hypot((X-38)/29.,(Y-33)/7.5)<1),.42+.3*(((X-38)/ (1+np.abs(Y-26)*.12)+40)%4<1.4)-.25*np.clip((Y-34)/6,0,1),z=7)
     cp=s.layer(RED,[('e',36,26,30,22,-7),('e',30,16,17,12,-14),('e',50,30,18,12,8)],k=6,z=9,deep=9,tint=T+.02,cut=Y<33.5+3.2*np.sin((X-6)/9.5)+(n-.5)*5); s.grain(cp,4,.16,6)
-    s.fur(cp,lambda x,y:((x-34)*.03,1),7,5,2.4,8,.13,out=False); tear=poly((H,W),(55,27),(60,27),(59,38),(56,38)); cp.m&=~tear
+    s.fur(cp,lambda x,y:((x-34)*.03,1),7,5,2.4,8,.13,out=False); tear=poly((s.h,s.w),*[(x*k,y*k) for x,y in ((55,27),(60,27),(59,38),(56,38))]); cp.m&=~tear
     s.shadow(cp,st,2,6,.2)
     for x,y,a,b in ((18,20,4.6,3.6),(33,10,5.4,3.2),(47,16,4.4,3.8),(31,23,4.4,3.4),(10,28,2.6,2.8),(57,24,2.6,2.8),(43,27,3,2.2),(23,30,2.4,1.8)):
-        w=s.layer('63402c 8f7a5e b59c78 d3bd94 f6ecd0',[('e',x,y,a,b)],z=11,tint=T+.04); w.m&=(noise(H,W,2,int(x))>.22); s.shadow(w,cp,1,2,.16)
+        w=s.layer('63402c 8f7a5e b59c78 d3bd94 f6ecd0',[('e',x,y,a,b)],z=11,tint=T+.04); w.m&=(noise(s.h,s.w,2,int(x))>.22); s.shadow(w,cp,1,2,.16)
     for x in (13,20,54,61): m=s.layer(MO,[('e',x,ft-2,4,2.6)],z=12,tint=-.12); s.fur(m,(.1,-1),5,3,1.5,x,.24)
     o=solo(s.done()); K=dict(k='17131c',w='f6ecd0',d='63402c',b='8f7a5e',a='452b22')
+    if k<.8:
+        x,y=s.at(27,43); x2,_=s.at(41,43); text(o,x,y,['ddd','kkk','kwk'] if not shut_ else ['ddd','kkk'],K); text(o,x2,y,['ddd','kkk','kwk'] if not shut_ else ['ddd','kkk'],K); x,y=s.at(31,53); text(o,x,y,['kkkkk'],K); return o
     # a scowl under the cap, turned to the left
+    if shut_: text(o,24,41,['aaa     ',' dkkaa  ','  dkkka ','  bddk  ','   bb   '],K); text(o,38,41,['      aaa','   aakkd ',' aakkdd  ','  kddd   ','   bb    '],K); text(o,28,53,['  kkkkkk  ',' kd    dk '],K); return o
     text(o,24,41,['aaa     ',' dkkaa  ','  kkkka ','  kwkk  ','   kk   '],K); text(o,38,41,['      aaa','   aakkd ',' aakkkk  ','  kwkkk  ','   kkk   '],K)
     text(o,27,53,['  dkkkkkkd  ',' kkwkkkwkkk ','dk       kkd'],K); text(o,31,48,['bdd','ddd'],K)
     return o
-def acorn(W=78,H=78,sword=True,body=True,shield=True):
+def acorn(W=78,H=78,sword=True,body=True,shield=True,k=1.,shut_=0):
     """The Acorn Knight: a nut in a scaly cap, twig arms, a thorn for a sword and half a walnut for a shield."""
-    s=Sculpt(W,H,2); X,Y=s.X,s.Y; ft=H-4; T=-.12; NUT='2b1a18 452b22 63402c 855a3a b57c34 d4a24c'
+    s=Sculpt(int(W*k),int(H*k),2,k=k); X,Y=s.X,s.Y; ft=H-4; T=-.12; NUT='2b1a18 452b22 63402c 855a3a b57c34 d4a24c'
     if body:
         for x0,x1,z,t in ((31,26,1,-.1),(43,45,2,0)): l=s.layer(WD,[('b',bez([(x0,54,4),(x0-2,62,3.4),(x1,69,3)])),('b',[(x1+1,70,3),(x1-7,72,2.4)])],k=1.5,z=z,tint=T+t); s.fur(l,(.1,1),6,3.4,1.5,x0,.2,out=False)
         b=s.layer(NUT,[('e',38,46,15.5,17),('e',37,60,7,7),('b',[(37,64,3),(36,68,1)])],k=5,z=4,deep=7,tint=T-.04); s.fur(b,lambda x,y:((38-x)*.02,1),13,4,1.8,4,.13,out=False)
         c=s.layer(WD,[('e',39,28,20.5,12.5,-4),('e',40,20,13,9)],k=5,z=8,deep=6,tint=T,cut=Y<33+2.6*np.cos((X-39)/14)); 
         r=np.floor(Y/4.2); u=(X+(r%2)*2.6)%5.2; sc=np.hypot((u-2.6)/2.6,((Y%4.2)-1.)/3.6); c.V+=np.where(sc>1,-.26,np.where((u<2.4)&(Y%4.2<2.2),.10,0)); s.shadow(c,b,1,4,.22)
-        k=s.layer(WD,[('b',bez([(43,13,2.6),(46,8,2.2),(52,5,1.8)]))],z=9,tint=T); lf=s.layer(MO,[('e',57,9,7.5,3.6,24)],z=10,tint=T); s.crack(lf,[(51,6),(57,9),(63,12)],1,.4,.1,2,.3,0)
+        s.layer(WD,[('b',bez([(43,13,2.6),(46,8,2.2),(52,5,1.8)]))],z=9,tint=T); lf=s.layer(MO,[('e',57,9,7.5,3.6,24)],z=10,tint=T); s.crack(lf,[(51,6),(57,9),(63,12)],1,.4,.1,2,.3,0)
         arm=s.layer(WD,[('b',bez([(51,44,3),(58,48,2.6),(58,41,2.4)]))],z=11,tint=T)
     if sword:
         w=s.layer('452b22 6b5a48 8f7a5e b59c78 ead9b4',[('b',bez([(58,44,2.2),(60,28,2.7),(58,12,1.8),(53,2,.7)]))],z=14,tint=T+.05); [s.layer('452b22 6b5a48 8f7a5e b59c78',[('b',[(59.5,y,1.7),(59.5+d*5,y-4,.6)])],z=13,tint=T) for y,d in ((32,1),(22,-1),(17,1))]; g=s.layer(WD,[('b',[(53,39,1.8),(64,40.5,1.8)])],z=15,tint=T); hnd=s.layer(WD,[('e',58,43.5,3.4,2.8)],z=16,tint=T+.04)
     if shield:
         sh=s.layer(WD,[('e',19,49,10,12.5,-6)],z=18,deep=5,tint=T+.02); v=np.hypot((X-19)/10.,(Y-49)/12.5); s.stone(sh,5,.4,5,.25,.7); s.bands(sh,lambda X,Y:-1.*(np.abs(X-19-(Y-49)*.1-1.4*np.sin(Y*.5))<.9)+.8*((v>.74)&(v<.88))-.9*((v>.64)&(v<.72)),.3)
     o=solo(s.done()); K=dict(k='17131c',o='ff9a30',y='ffd048',d='452b22')
-    if body: text(o,27,38,['kkkkkkkk     kkkkkkkk',' kkkkkkkk   kkkkkkkk ',' kkooykkk   kkooykk  ','  kkkkk      kkkkk   '],K)
+    if body and k<.8: x,y=s.at(29,38); x2,_=s.at(41,38); [text(o,q,y,['kkkk','kook','kkk '] if not shut_ else ['kkkk','kkkk'],K) for q in (x,x2)]; return o
+    if body: text(o,27,38,['kkkkkkkk     kkkkkkkk',' kkkkkkkk   kkkkkkkk ',' kkkkkkkk   kkkkkkk  ','  kkkkk      kkkkk   '] if shut_ else ['kkkkkkkk     kkkkkkkk',' kkkkkkkk   kkkkkkkk ',' kkooykkk   kkooykk  ','  kkkkk      kkkkk   '],K)
     return o
-def idol(glow=1.,W=84,H=104,mouth=0):
+def idol(glow=1.,W=84,H=104,mouth=0,k=1.):
     """An old god's head out of the ground: the owner's own carved face on a leaning block."""
-    s=Sculpt(W,H,4); X,Y=s.X,s.Y; ft=H-5; T=-.13; n=noise(H,W,6,3)
+    s=Sculpt(int(W*k),int(H*k),4,k=k); X,Y=s.X,s.Y; ft=H-5; T=-.13; n=noise(s.h,s.w,6,3)
     b=s.layer(SA,[('e',44,56,27,40,2),('e',44,30,24,20,0),('e',44,84,29,16)],k=7,z=0,deep=9,tint=T,cut=(Y<ft-1+(n-.5)*4)); s.stone(b,11,.5,3,.18,.6); s.pits(b,24,5,.3)
     for x,t in ((17,0),(71,-.14)): e=s.layer(SA,[('e',x,48,5.4,12,4),('e',x,62,4.4,4.6)],k=2,z=-1 if x>40 else 4,tint=T+t); s.stone(e,7,.5,x,.18,.6); s.crack(e,[(x,40),(x+1,54)],1,.4,.15,3,.4,0)
     cr=s.layer(SA,[('b',[(20,27,6),(44,20,7.5),(67,27,6)])]+[('b',[(24+i*10,22-3*(2-abs(i-2)),4.6),(23+i*10,11-4*(2-abs(i-2))+(i==3)*7,3.6)]) for i in range(5)],k=1.6,z=6,tint=T); s.stone(cr,8,.5,7,.18,.7); s.bands(cr,lambda X,Y:-1.*((np.abs((X-23)%10-5)<.8)&(Y>14)&(Y<24)),.3); s.shadow(cr,b,2,4,.2)
-    L=kingface(); r=L[12:50,20:68]; h,w=r.shape; V=np.interp(r,[0,12,22,32,45,58,70,80],[0,.03,.16,.32,.5,.66,.84,.98]); big=np.zeros((H,W)); m=np.zeros((H,W),bool); big[31:31+h,18:18+w]=V; m[31:31+h,18:18+w]=(r>0); m&=np.hypot((X-42)/24.,(Y-51)/24.)<1; b.V=np.where(m,big*.95,b.V)
+    L=kingface(); r=L[12:50,20:68]; h,w=r.shape; V=np.interp(r,[0,12,22,32,45,58,70,80],[0,.03,.16,.32,.5,.66,.84,.98]); q_=lambda a:nd.map_coordinates(a,[Y-31,X-18],order=0 if k==1 else 1,cval=0.); big=q_(V.astype(float)); m=q_((r>0).astype(float))>.5; m&=np.hypot((X-42)/24.,(Y-51)/24.)<1; b.V=np.where(m,big*.95,b.V)
     s.crack(b,[(60,28),(56,40),(61,54),(57,70),(62,86)],2,seed=5); s.crack(b,[(26,70),(31,80),(28,92)],2,seed=8)
     # its collar of worn signs
     s.bands(b,lambda X,Y:-1.*((np.abs(Y-77)<.8)|(np.abs(Y-89)<.8)|((Y>78)&(Y<88)&(((X*1.+np.floor(Y/3)*2)%9<1.2)))),.3)
@@ -363,5 +367,27 @@ def idol(glow=1.,W=84,H=104,mouth=0):
     gr=[s.layer(MO,[('b',[(x,ft,1.8),(x+d,ft-8,.6)])],z=13,tint=T) for x,d in ((10,-3),(14,2),(47,-2),(52,3),(76,3),(80,0))]
     o=solo(s.done())
     ink=dict(k='17131c',a='b57c34' if glow>.3 else '2b1a18',b='ff9a30' if glow>.3 else '2b1a18',c=('fff4b0' if glow>.8 else 'ffd048') if glow>.3 else '2b1a18')
+    if k<.8:
+        for x,y in ((24,45),(48,46)): x,y=s.at(x,y); text(o,x,y,['kkkkkk','kabbak','kkbakk'],ink)
+        return o
     text(o,23,44,[' kkkkkkkk ','kkkabbckkk',' kkabccbkk','  kkaabak '],ink); text(o,46,45,[' kkkkkkkk ','kkkcbbakkk','kkbccbakk ',' kabaakk  '],ink)
     return o
+
+def stag_parts(k=.8):
+    """The stag as three pieces that lap over one another: (body, neck, head), each a function of nothing, all on one canvas. Head: with its antlers and what hangs from them."""
+    s=stag_body(k); L=s.layers; z=lambda l:l.z; i=[j for j,l in enumerate(L) if l.z==10][0]; hd=[l for j,l in enumerate(L) if l.z in (10,6,1,12,-3,15) and j>=i-2]; nk=[l for l in L if l.z in (3,4)]; back=[l for l in L if l not in hd and l not in nk and l.z<3]; front=[l for l in L if l not in hd and l not in nk and l.z>=3]
+    return s,s.only(*back),s.only(*nk),s.only(*front),s.only(*hd)
+def goose(k=1.,wing=0,gull=0,step=0,W=58,H=52):
+    """A goose, cross, neck out to the left; or a gull, neck in."""
+    s=Sculpt(int(W*k),int(H*k),3,k=k); T=-.08; PL='4b4a58 84868f a5a6a6 c7c5bb e4e0d2 f6ecd0' if gull else '35323f 656674 84868f a5a6a6 c7c5bb e4e0d2'; GR='241f2b 3d4b60 566680 7789a0 a0b0c0' if gull else '241f2b 6b5a48 8f7a5e b59c78 d3bd94'; OR='5c3418 8a5424 b57c34 ff9a30' if 0 else '5c3418 8a5424 b57c34 d4a24c e8c878'
+    for x,q in ((30,step),(37,-step)): s.layer(OR,[('b',[(x,38,1.6),(x-1+q*2,46-abs(q)*(q>0),1.4)]),('b',[(x-1+q*2,47-abs(q)*(q>0),1.5),(x-6+q*2,48-abs(q)*(q>0),1.2)])],k=.5,z=-1 if x>33 else 5,tint=-.05-(x>33)*.15)
+    b=s.layer(PL,[('e',35,32,15,9.5,-8),('e',26,32,8,8.5),('b',[(44,29,5),(53,24,1.2)])],k=3,z=0,deep=5,tint=T); s.fur(b,(1,-.1),7,4.4,2.2,3,.16,out=False)
+    if gull: n=s.layer(PL,[('b',[(26,28,7),(20,21,5.6)]),('e',18,19,6,5.4)],k=2,z=3,tint=T+.04); hx,hy=18,19
+    else: n=s.layer(PL,[('b',bez([(27,30,7),(19,24,4.6),(19,14,3.6),(14,8,3.6)])),('e',13,8,4.8,4.2,10)],k=2,z=3,tint=T+.04); s.fur(n,along([(14,8),(19,14),(19,24),(27,30)]),6,4,1.8,4,.14,out=False); hx,hy=13,8
+    s.layer(OR,[('b',bez([(hx-4,hy+1,2.3),(hx-8,hy+2,1.7),(hx-11,hy+2.6,.7)]))],k=.5,z=4,tint=0)
+    if wing:
+        for i in range(5): x,y=(54-i*4,2+i*5) ; l=s.layer(GR,[('b',bez([(32+i,28,2.6),((32+x)/2-1,(28+y)/2-2,3.4),(x,y,1)]))],k=.8,z=6-i*.2,tint=.02-.05*i); 
+    else:
+        w=s.layer(GR,[('e',38,30,12.5,6.4,-16),('b',[(46,27,3.4),(54,25,.8)])],k=2,z=6,tint=T+.02,deep=4); s.fur(w,(1,-.18),9,4.2,2.2,5,.24,out=False)
+        if gull: s.paint(w,'17131c 241f2b 35323f',s.X>50)
+    o=solo(s.done()); x,y=s.at(hx-1.5,hy-1); text(o,x-1,y-1,['ddd','kkd','wk '] if k>.7 else ['kk','wk'],dict(k='17131c',w='f6ecd0',d='84868f')); return o
