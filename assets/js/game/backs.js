@@ -5,6 +5,7 @@
   kept plain, because that's where you're stood.
 */
 
+import { settle } from "./light.js?v=k3";
 import { INK, Sheet, bayer, grain, sky as air, cloud, hill, stone, roof, slot, tree, house, heap, lawn, meadow, flowers, more, swell } from "./places.js?v=k3";
 
 more({
@@ -65,8 +66,8 @@ function weathered(s, { hour, weather, under, dark: black }, f) {
   }
   if (under) return;
   if (weather === "fog") { const T = dark(hour) ? [98, 112, 160] : [206, 214, 218]; for (let y = 0; y < h; y += 1) { const far = y < f ? 0.34 + 0.4 * (y / f) ** 2 : 0.74 * Math.max(0, 1 - (y - f) / ((h - f) * 0.7)) ** 1.4; for (let x = 0; x < w; x += 1) { const k = Math.max(0, Math.min(5, Math.floor(far * 6 + half(x, y)))) / 6; if (!k) continue; const c = px[y * w + x], r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255; px[y * w + x] = ((255 << 24) | (Math.round(b + (T[2] - b) * k) << 16) | (Math.round(g + (T[1] - g) * k) << 8) | Math.round(r + (T[0] - r) * k)) >>> 0; } } }
-  if (weather === "rain") for (let i = 0; i < (w * (h - f)) / 2600; i += 1) { // puddles, with the sky in them
-    const x = grain(i, 1, 63) * w, y = f + 14 + grain(i, 2, 63) * (h - f - 18), r = 7 + grain(i, 3, 63) * 12 * (0.6 + (y - f) / (h - f)); const [a, b, c] = dark(hour) ? ["n4", "n3", "n2"] : ["i4", "i3", "i1"];
+  if (weather === "rain") for (let i = 0; i < (w * (h - f)) / 5200; i += 1) { // puddles, with the sky in them, small far off and lying flat
+    const x = grain(i, 1, 63) * w, y = f + 66 + grain(i, 2, 63) * (h - f - 70), r = (5 + grain(i, 3, 63) * 13) * ((y - f) / 110); const [a, b, c] = dark(hour) ? ["n4", "n3", "n2"] : ["i3", "i2", "i1"];
     s.oval(x, y, r, r * 0.26 + 1, c); s.oval(x, y + 0.6, r - 1.4, r * 0.24, b); s.rect(Math.round(x - r * 0.5), Math.round(y), Math.round(r * 0.6), 1, a);
   }
 }
@@ -226,6 +227,7 @@ export function back(ctx, name, t, { w, h, floor, sky: up = null }) {
     const s = new Sheet(w, h); NOW = now && !now.under ? now : null;
     try { if (!(map && STAGE.paint(s, map, floor, now, hour))) PAINT[n](s, w, h, floor); } finally { NOW = null; }
     if (now) weathered(s, now, floor);
+    if (map) settle(s.px, w, h);
     if (s.after) s.after();
     const c = s.canvas(); c.dots = true; kept.set(key, c);
   }
@@ -238,7 +240,7 @@ export function back(ctx, name, t, { w, h, floor, sky: up = null }) {
   if (at && at.inside) { DUST(dot, t, w, h, at.fires ? "P" : "l"); return; }
   if (at && at.life === "bay") { if (!now || (DAYLIGHT[now.hour] && !now.weather)) birds(dot, t, 3, floor * 0.3, "l", w); if (!now || now.weather !== "rain") return; }
   if (!now || !["rain", "fog"].includes(now.weather)) { if (now && !DAYLIGHT[now.hour]) NIGHT(dot, t, w, h, floor, n); else LIFE[n](dot, t, w, h, floor); } else if (!(at && at.life) && (now.under || n === "seaside" || n === "wreck")) LIFE[n](dot, t, w, h, floor);
-  if (now && now.weather === "rain") { ctx.fillStyle = "rgba(214,230,246,.55)"; for (let i = 0; i < w / 2.6; i += 1) { const v = 420 + R(i, 3) * 260, y = wrap(R(i, 2) * h + t * v, h + 20) - 10, x = wrap(R(i) * w - t * v * 0.22, w); put(Math.round(x), Math.round(y), 1, 4); put(Math.round(x) - 1, Math.round(y) + 4, 1, 4); } }
+  if (now && now.weather === "rain") { ctx.fillStyle = "#7789a0"; for (let i = 0; i < w / 2.6; i += 1) { const v = 420 + R(i, 3) * 260, y = wrap(R(i, 2) * h + t * v, h + 20) - 10, x = wrap(R(i) * w - t * v * 0.22, w); put(Math.round(x), Math.round(y), 1, 4); put(Math.round(x) - 1, Math.round(y) + 4, 1, 4); } }
 }
 // Indoors: dust, in whatever light there is.
 const DUST = (dot, t, w, h, c) => { for (let i = 0; i < w / 13; i += 1) { const a = Math.sin(t * 0.8 + i * 1.7); if (a > 0) dot(wrap(R(i) * w + t * (2 + R(i, 4) * 3), w), wrap(R(i, 2) * h - t * (2 + R(i, 3) * 4), h), c); } };

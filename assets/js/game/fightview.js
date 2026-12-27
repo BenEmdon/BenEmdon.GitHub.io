@@ -11,7 +11,9 @@ import { Surface, IDX, bayer, grain } from "./pixels.js?v=k3";
 import { boom, ULTS, HUES } from "./fx.js?v=k3";
 import { curtain, edges, fade, fill, flame, soft } from "./dots.js?v=k3";
 import { dense } from "./dense.js?v=k3";
-import { one, body, place, long, fresh, make, bigUlt, LIT, TALL } from "./figures.js?v=k3";
+import { one, body, place, long, fresh, make, bigUlt, feet, standIn, finer, LIT, TALL } from "./figures.js?v=k3";
+import { STAGE } from "./backs.js?v=k3";
+import { lightOf } from "./light.js?v=k3";
 import { CARDS } from "./cards.js?v=k3";
 
 const hex = (k) => { const v = LIT[IDX[k]]; return `rgb(${v & 255},${(v >> 8) & 255},${(v >> 16) & 255})`; };
@@ -33,7 +35,8 @@ export function room(foes, shape) {
 // ground so that nobody hides anybody. z: how many dots of this picture go into one
 // dot of the buttons and bars, since a bigger scene has smaller dots and the same bars.
 export const BAR = 32; // an HP bar and its number, in the bars' dots
-const DEEP = 20; // how much further back the back row is, in the bars' dots: enough for one row of bars above the other
+const DEEP = 17; // how much further back the back row is, in the bars' dots: enough for one row of bars above the other
+export const EYE = 110; // how high the eye is, in the picture's dots: the horizon is this far over the feet, and everything on the ground agrees with it (stages.js)
 const back = (n, i) => (n - 1 - i) % 2 === 0; // counted from the gap: the one next to you is always in the back row
 // How far apart two neighbours have to be, the nearer one's edge clear of the other's bar and badge.
 function apart(p, q, z, badges) {
@@ -84,24 +87,30 @@ export function layout(w, h, foes, boss = false, under = 54, pals = [], z = 1) {
     let x = from;
     for (let i = s.all.length - 1; i >= 0; i -= 1) {
       x += dir * (i === s.all.length - 1 ? s.edge(s.all[i]) : s.gaps[i] + give);
-      out[i] = [Math.round(x), line - (s.all[i].far && !(boss && dir < 0) ? deep : 0)];
+      out[i] = [Math.round(x), line - (s.all[i].far && s.all.length > 1 && !(boss && dir < 0) ? deep : 0)];
     }
     return out;
   };
   const me = [inset + 13, line];
   const ours = put(mine, inset + YOU + Math.max(0, give), 1);
   const them = put(theirs, w - inset, -1);
-  const last = ours[0] ? ours[0][0] + mine.edge(mine.all[0]) : me[0] + 16;
-  const first = them[0][0] - theirs.edge(theirs.all[0]);
+  // Where there's room, both sides come in from the edges and stand in the picture: you about a quarter of the way in, they about three quarters.
+  const near = () => (ours[0] ? ours[0][0] + mine.edge(mine.all[0]) : me[0] + 16), far = () => them[0][0] - theirs.edge(theirs.all[0]);
+  const across = Math.min(w, 400 * z), mean = (l) => l.reduce((n, p) => n + p[0], 0) / l.length;
+  let [l, r] = [Math.max(0, w / 2 - across * 0.24 - mean([me, ...ours])), Math.max(0, mean(them) - w / 2 - across * 0.24)];
+  const free = Math.max(0, far() - near() - 46 * z); if (l + r > free) { const q = free / (l + r); l *= q; r *= q; }
+  for (const p of [me, ...ours]) p[0] = Math.round(p[0] + l);
+  for (const p of them) p[0] = Math.round(p[0] - r);
+  const last = near(), first = far();
   const mid = Math.round((last + first) / 2);
   if (foes.gone) them.unshift(them[0]);
-  return { wide, line, floor, foes: them, pals: ours, mid, me, hero: ours[0] || me };
+  return { wide, line, floor, sky: line - EYE / finer(), foes: them, pals: ours, mid, me, hero: ours[0] || me };
 }
 
 // The same big figures as the cards, with ink all the way round so they read on anything.
 const FIGS = {"x":[2,"#...#",".#.#.","..#..","..#..",".#.#.","#...#"],"0":[0,".###.","#...#","#...#","#...#","#...#","#...#","#...#",".###."],"1":[0,".#.","##.",".#.",".#.",".#.",".#.",".#.","###"],"2":[0,".###.","#...#","....#","...#.","..#..",".#...","#....","#####"],"3":[0,".###.","#...#","....#","..##.","....#","....#","#...#",".###."],"4":[0,"...#.","..##.",".#.#.","#..#.","#####","...#.","...#.","...#."],"5":[0,"#####","#....","#....","####.","....#","....#","#...#",".###."],"6":[0,".###.","#....","#....","####.","#...#","#...#","#...#",".###."],"7":[0,"#####","....#","....#","...#.","...#.","..#..","..#..","..#.."],"8":[0,".###.","#...#","#...#",".###.","#...#","#...#","#...#",".###."],"9":[0,".###.","#...#","#...#","#...#",".####","....#","....#",".###."],"+":[2,"..#..","..#..","#####","..#..","..#.."],"×":[3,"#..#",".##.",".##.","#..#"]};
 // Twice as fine, corners rounded off, as many times as it takes: every dot stays the size of everybody else's.
-function finer(g) {
+function rounder(g) {
   const at = (x, y) => !!(g[y] && g[y][x]); const out = [];
   for (let y = 0; y < g.length; y += 1) { const a = []; const b = []; for (let x = 0; x < g[0].length; x += 1) {
     const p = at(x, y); const [u, l, r, d] = [at(x, y - 1), at(x - 1, y), at(x + 1, y), at(x, y + 1)];
@@ -117,7 +126,7 @@ function figures(text, k, size) {
   let g = Array.from({ length: 10 }, () => Array(list.reduce((n, q) => n + wide(q) + 1, 1) + 1).fill(false));
   let at = 1;
   for (const q of list) { q.slice(1).forEach((r, y) => [...r].forEach((d, i) => { if (d === "#") { g[y + q[0] + 1][at + i] = true; g[y + q[0] + 1][at + i + 1] = true; } })); at += wide(q) + 1; }
-  for (let n = 1; n < size; n *= 2) g = finer(g);
+  for (let n = 1; n < size; n *= 2) g = rounder(g);
   const [W, H] = [g[0].length, g.length]; const edge = Math.max(1, size >> 1);
   const c = make(W, H + edge); const x = c.getContext("2d"); c.dots = true;
   const on = (i, j) => !!(g[j] && g[j][i]);
@@ -145,6 +154,13 @@ const grown = (f) => { f.first = f.first || f.max || f.hp || 1; const n = f.hp /
 // Half the skeletons found a sword. The others found a club.
 const wreck = (ctx, x, y, front) => one(ctx, { kind: "foe", id: "wreck", act: front ? "front" : "back" }, x, y);
 const drawnAs = (f) => (f.id === "skeleton" && Number(String(f.uid).slice(1)) % 2 ? "skeleton-club" : f.id === "ball" ? grown(f) : f.id);
+
+const TUCKS = {
+  grass: [["....a..b...", ".a..ab.ba..", ".ba.bb.b..a", "..bbabbb.ab", "..cbbcbbab."], ["..a.b..", "a.ab.a.", ".bbbbb.", "..cbc.."], ["a..b.", "ba.ba", ".bcb."]],
+  sand: [["....aaaaaa...", "..abbbbbbbba.", "abbbcbbcbbbbb"], ["..aaaa..", "abbbbbba", "bbcbbbcb"], [".aaa.", "abbbb"]],
+  dust: [["..a..", ".bbc."], [".a", "bc"], ["ab.c"]],
+  water: [["..aaaaaaaa..", "aa..bbbb..aa"], [".aaaa.", "a.bb.a"], ["aaaaaa"]],
+};
 
 export class FightView {
   constructor(canvas) {
@@ -184,11 +200,27 @@ export class FightView {
   dot(x, y, n, k) { const z = n / this.D; this.ctx.fillStyle = col(k); this.ctx.fillRect(x, y, z, z); } // n dots across, whatever they're worth
 
   // Under everybody's feet, in a check that thins out towards the edge. up: how far off the ground they are.
+  // In the ground's own dark colour, dark where they touch it and longer on the side away from the light.
   shade(x, y, l, r, up = 0) {
-    const w = ((l + r) / 2) * Math.max(0.55, 1 - up / 90);
-    soft(this.ctx, x + (r - l) / 2, y, w * 1.2, "shade0", 0.34 * Math.max(0.6, 1 - up / 60), Math.min(0.26, 9 / w));
+    const { ctx, D } = this, k = Math.max(0.5, 1 - up / 80), A = Math.max(4, Math.round(((l + r) / 2 + 5) * k * D)), B = Math.max(3, Math.round(A * 0.26)), key = `${A}|${up > 6}|${this.lamp.dark}`;
+    this.shades = this.shades || new Map(); if (this.shades.size > 60) this.shades.clear();
+    if (!this.shades.has(key)) {
+      const c = make(A * 2 + Math.round(A * 0.3) + 2, B * 2 + 2), q = c.getContext("2d"); c.dots = true; q.fillStyle = this.lamp.dark;
+      for (let j = 0; j < c.height; j += 1) for (let i = 0; i < c.width; i += 1) { const v = (j - B) / B, u = (i - A) / (i > A ? A * 1.3 : A), d = Math.hypot(u, v), n = up > 6 ? (1 - d) * 9 : d < 0.62 ? 16 : (1 - (d - 0.62) / 0.38) * 11; if (d < 1 && n > bayer(i, j) + 0.5) q.fillRect(i, j, 1, 1); }
+      this.shades.set(key, c);
+    }
+    const c = this.shades.get(key); ctx.stamp(c, 0, 0, c.width, c.height, x + (r - l) / 2, y, -A, -B);
   }
-  under(kind, o, id, x, y, up = 0) { if (!fresh(kind, id, o.who, o.more)) return; const b = body(kind, id, o.who, o.more); this.shade(x, y - 1, b.l * 0.92, b.r * 0.92, up); }
+  under(kind, o, id, x, y, up = 0) { if (!fresh(kind, id, o.who, o.more)) return; const f = feet(kind, id, o.who, o.more), b = body(kind, id, o.who, o.more), [l, r, off] = f || [b.l * 0.8, b.r * 0.8, 0]; this.shade(x, y - 1.5, l, r, Math.max(up, off)); }
+  // What grows or lies in front of their feet, so they stand in the place and not on top of it.
+  tuck(kind, o, id, x, y) {
+    const t = this.lamp.tuck; if (!t || !fresh(kind, id, o.who, o.more)) return; const f = feet(kind, id, o.who, o.more); if (!f || f[2] > 3) return;
+    const { ctx, D } = this, z = 1 / D, [how, ...ink] = t, l = x - f[0], w = f[0] + f[1], n = Math.max(2, Math.round(w / 15)), X0 = Math.round(l * D) * z, Y0 = Math.round(y * D) * z;
+    for (let i = 0; i < n; i += 1) {
+      const g = TUCKS[how][Math.floor(grain(i, Math.round(w), 4) * TUCKS[how].length)], a = X0 + Math.round(((i + 0.15 + grain(i, Math.round(w), 5) * 0.7) / n) * w * D - g[0].length / 2) * z, b = Y0 + (2 + Math.round(grain(i, Math.round(w), 6) * 2) - g.length) * z;
+      g.forEach((row, j) => { for (let q = 0; q < row.length; q += 1) if (row[q] !== ".") { ctx.fillStyle = ink["abc".indexOf(row[q])]; ctx.fillRect(a + q * z, b + j * z, z, z); } });
+    }
+  }
 
   draw(m, tick) {
     const { ctx, w, h } = this;
@@ -201,7 +233,10 @@ export class FightView {
     ctx.fillStyle = "#1a1532";
     ctx.fillRect(0, 0, w, h);
     ctx.translate(jx, jy);
-    place(ctx, m.foes.some((o) => o.id === "landlord") ? "wreck" : m.area, w, h, at.floor, tick * 16.67, m.sky);
+    const area = m.foes.some((o) => o.id === "landlord") ? "wreck" : m.area, stage = STAGE.of ? STAGE.of(area, m.sky) : null, info = STAGE.info && STAGE.info(stage);
+    this.lamp = lightOf(stage, m.sky, !!(info && info.inside));
+    place(ctx, area, w, h, at.sky, tick * 16.67, m.sky);
+    standIn(this.lamp);
 
     this.air(m, tick, at);
     // Something enormous being gathered takes the daylight with it.
@@ -237,6 +272,7 @@ export class FightView {
       ctx.drawImage(this.over, 0, 0);
       if (m.ult) bigUlt(ctx, m.ult.id, { t: m.ult.age / m.ult.for, tick, w, h, hx: Math.round(m.hx || w * 0.15), hy: Math.round(m.hy || h - 50), floor: at.floor || h - 80 });
     }
+    standIn(null);
     this.front(m, tick, at);
     for (const n of m.floats) this.number(n);
     if (m.hurt > 0) edges(ctx, "red2", m.hurt / 20, w, h);
@@ -262,7 +298,7 @@ export class FightView {
     const { ctx, w, h } = this;
     // Everybody stands in the same light, only not so much of it that you can't read them.
     const on = !s.under && (OVER[s.hour] || (s.weather === "rain" ? "#dce4f2" : null));
-    if (on || s.dark) { ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = s.dark ? "#b8bce4" : on; ctx.fillRect(-8, -8, w + 16, h + 16); ctx.globalCompositeOperation = "source-over"; }
+    if (!s.drawn && (on || s.dark)) { ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = s.dark ? "#b8bce4" : on; ctx.fillRect(-8, -8, w + 16, h + 16); ctx.globalCompositeOperation = "source-over"; }
     if (s.weather === "rain") this.fall(tick + 40, 1, at);
     const { D } = this, z = 1 / D;
     if (s.weather === "snow") for (let n = 0; n < w / 3; n += 1) { const v = 0.35 + ((n * 7) % 10) / 14; this.bead((((n * 53 + tick * v * 0.4 + Math.sin(tick / 30 + n) * 6) % w) + w) % w, (n * 37 + tick * v) % h, v > 0.95 ? 5 : v > 0.8 ? 3 : v > 0.55 ? 2 : 1, v > 0.6 ? "bone4" : "ice4"); }
@@ -270,7 +306,7 @@ export class FightView {
       const v = 3 + ((n * 7) % 10) / 4, x = ((n * 61 + tick * v) % (w + 40)) - 20, y = ((n * 43) % h) + Math.sin(tick / 9 + n) * 3, long = (8 + (n % 5) * 4) * D;
       ctx.fillStyle = col(m.area === "desert" ? "floor4" : "bone4"); for (let i = 0; i < long; i += 1) if (1 - i / long > (bayer(i, n * 5) + 0.5) / 16) ctx.fillRect(x - i * z, y + Math.sin(i / 9 + n) * 0.6, z, z);
     }
-    if (s.weather === "fog") { this.bank(tick * 0.3, h - 26, 0.62); this.bank(300 - tick * 0.2, at.floor + 6, 0.26); }
+    if (s.weather === "fog") { this.bank(tick * 0.3, h - 8, 0.4); this.bank(300 - tick * 0.2, at.floor + 2, 0.2); }
   }
 
   // Rain, in slanted strokes a dot wide, the far ones thinner, and a ring where each one lands.
@@ -291,7 +327,7 @@ export class FightView {
   // A bank of fog: clouds of dots, one behind the other, thinner at the top.
   bank(x0, y, a) {
     const { ctx, w } = this, W = w + 120;
-    for (let n = 0; n < W / 26; n += 1) { const x = ((((n * 26 + x0 * (0.7 + (n % 3) * 0.2)) % W) + W) % W) - 60, r = 30 + ((n * 37) % 20); soft(ctx, x, y + Math.sin(n * 2.1) * 9, r * 1.5, n % 3 ? "stone4" : "ice4", a * (0.42 + ((n * 5) % 4) * 0.06), 0.4); }
+    for (let n = 0; n < W / 26; n += 1) { const x = ((((n * 26 + x0 * (0.7 + (n % 3) * 0.2)) % W) + W) % W) - 60, r = 30 + ((n * 37) % 20); soft(ctx, x, y + Math.sin(n * 2.1) * 9, r * 1.5, n % 3 ? "#a0b0c0" : "#cad6dc", a * (0.42 + ((n * 5) % 4) * 0.06), 0.4); }
   }
 
   // The tide: see-through in a check at the top, thick at the bottom, with the light running about on it.
@@ -386,6 +422,7 @@ export class FightView {
     if (f.gone) { this.crumble(f, body$, x0 + push + sway, by + lift, f.tall || TALL(f.id), f.dying ? f.type : null); return; }
     const glass = f.id === "mirror"; // the frame stays put, it's you that steps out
     const tall = one(ctx, body$, x0 + (glass && a && act === "attack" ? 0 : push + sway), by + lift);
+    if (!f.up && lift > -1 && Math.abs(push) < 6) this.tuck("foe", f, drawnAs(f), x0, by);
     if (glass && act === "attack" && Math.abs(push) > 5) this.inside(m, x0, by, push, tick); // out of the frame, wearing your face
     this.coat(f, body$, x0 + push + sway, by + lift, f.tall || tall, tick);
     if (can && !will) one(ctx, { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "ink", alpha: 0.35 }, x0 + push + sway, by + lift);
@@ -395,7 +432,7 @@ export class FightView {
     f.mid = by + lift - Math.round(f.tall * (deep && !a ? 0.12 : 0.5));
     if (m.lit && f.type === "dark") for (let n = 0; n < 10; n += 1) { const z = n * 0.63 + tick / 40; this.bead(x0 + Math.cos(z) * 34, f.mid + Math.sin(z) * f.tall * 0.55, n % 2 ? 5 : 4, n % 2 ? "glow4" : "gold4"); }
     if (f.solid) this.block(f, x0, by + lift);
-    if (f.guard && !OWN.has(f.id)) this.board(x0 - Math.round(body("foe", f.id).l) - 5, by + lift - Math.round(f.tall * 0.72), Math.round(f.tall * 0.62), tick);
+    if (f.guard && !OWN.has(f.id)) { const H = Math.min(30, Math.max(17, Math.round(f.tall * 0.5))); this.board(x0 - Math.round(body("foe", f.id).l * 0.9) - Math.round(H * 0.6), by + lift - H - 3, H, tick); } // in front of them on your side, low enough to leave the face
     if (!f.gone) this.ills(f, x0, by + lift, f.tall, tick);
     if (f.asleep && tick % 70 < 60) for (let n = 0; n < 2; n += 1) { const u = ((tick + n * 35) % 70) / 70; this.word("z", x0 + 14 + u * 16, f.top + 6 - u * 16); }
     if (f.charge > 0) for (let n = 0; n < 26; n += 1) { const u = ((tick * 1.4 + n * 17) % 64) / 64; const z = n * 2.4 + tick / 90; const r = (1 - u) * 78 + 6; const c = hue(f.type); for (let j = 3; j > 0; j -= 1) this.bead(x0 + Math.cos(z - j * 0.04) * (r + j * 2), f.mid + Math.sin(z - j * 0.04) * (r + j * 2) * 0.8, 1, c[2]); this.bead(x0 + Math.cos(z) * r, f.mid + Math.sin(z) * r * 0.8, u > 0.6 ? 7 : u > 0.3 ? 5 : 3, c[n % 3 ? 1 : 0]); }
@@ -450,6 +487,7 @@ export class FightView {
     m.hx = x; m.hy = y; m.tall = tall;
     this.under("hero", { who: m.who }, "hero", x + push, y);
     one(this.ctx, { kind: "hero", id: "hero", who: m.who, gear: m.gear, neck: m.neck, act: a ? a.act : "idle", t: a ? ms : tick * 16.67, blink: tick % 170 < 6, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y);
+    this.tuck("hero", { who: m.who }, "hero", x, y);
     if (m.lit) for (let n = 0; n < 22; n += 1) { const v = ((tick + n * 9) % 46) / 46; this.bead((n * 47) % w + Math.sin(v * 6 + n) * 3, h - v * 40, v < 0.3 ? 5 : v < 0.6 ? 4 : 2, v < 0.3 ? "glow4" : v < 0.6 ? "ember4" : "ember2"); }
     const me = m.me || {};
     for (const [n, k1, k2, up] of [[me.burn, "ember4", "ember2", 1], [me.chill, "ice4", "ice3", 0], [me.shock, "gold4", "purple4", 1], [me.power, "red4", "red3", 1]]) {
@@ -478,6 +516,7 @@ export class FightView {
     if (!o.gone) this.under("pal", o, o.id, x + push, y + Math.max(0, drop), Math.max(0, -drop));
     if (o.gone) { this.crumble(o, { kind: "pal", id: o.id, more: o.more, act: "idle", t: 0 }, x + push, y + drop, o.tall || 40, null); return; }
     const tall = one(this.ctx, { kind: "pal", id: o.id, more: o.more, act: a && a.act !== "join" ? a.act : "idle", t: a ? ms : tick * 16.67 + i * 300, blink: (tick + i * 50) % 160 < 6, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y + drop);
+    if (!a && drop === 0) this.tuck("pal", o, o.id, x, y);
     o.tall = body("pal", o.id, null, o.more).tall || tall;
     o.mid = y - o.tall / 2;
     o.top = y - o.tall;

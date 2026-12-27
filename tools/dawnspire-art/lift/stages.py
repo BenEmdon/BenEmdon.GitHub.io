@@ -2,6 +2,8 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lift import *
 from busts import up2, tone, slim, hue, ramp, recol
+import ground as G
+from ground import HC, WALL, world, at, tones, strew, rgb, bay, TUFT, FERN, STONE, LEAF
 _p = {}
 def pict(n, s=4.0, ox=0, oy=0, k=120, box=None):
     """A whole scene as dots, s of its pixels to one: each takes the colour most of its square has, out of k."""
@@ -98,14 +100,6 @@ def spread_ground(o, src, seed=5, n=46, lap=16, top=None):
     """Fills what's open below the scene with more of the ground in src."""
     a = o[..., 3] > 0; last = np.array([np.where(a[:, x])[0].max() if a[:, x].any() else 0 for x in range(o.shape[1])]).min() + 1; g = quilt(src, o.shape[1], H_ - last + lap + 8, top=o[last - lap - 8:last], n=n, lap=lap, seed=seed); q = o.copy(); q[last - lap - 8:] = g; return q
 
-def barley():
-    a = nosky(pict('80'), [(0, 102), (25, 104), (60, 118), (230, 128), (250, 122), (300, 128), (330, 130), (372, 132), (395, 122), (470, 124), (500, 130), (530, 128), (550, 118), (572, 122)], green=[(58, 36, 170, 140)], boxes=[(404, 86, 20, 40)])
-    L = lab(a[..., :3]); X, Y = xy(a); t = (X >= 403) & (X < 425) & (Y < 124); a[t & ((L[..., 2] > -1.2) | (L[..., 0] > 76))] = 0; a = bleed(a); plain = a.copy(); plain[(X > 398) & (X < 430) & (Y < 122)] = 0
-    c = np.concatenate([a], 1); left = plain[:, 160:572]; right = plain[:, 190:572][:, ::-1]; w = beside(beside(left, c, 60), np.concatenate([a[:, -1:][:, ::-1], right], 1)[:, 1:], 2); x0 = (w.shape[1] - W_) // 2; w = w[:, x0:x0 + W_]; o = at_height(w, H_, 205)
-    g = np.concatenate([even(pict('80')[178:262, :80]), even(pict('80')[178:262, 390:572])], 1); was = o.copy(); o = spread_ground(o, g); mid = (left.shape[1] - 60 - x0)
-    o = road(o, 474, lambda y: (66 - (y - 474) * .5, 74 + (y - 474) * .4), pict('80')[205:272, 190:318], was=was, seed=8); o = road(o, 474, lambda y: (1222 + (y - 474) * .4, 56 + (y - 474) * .4), pict('80')[205:272, 190:318], was=was, seed=9)
-    return road(o, 474, lambda y: (mid + 236 - (y - 474) * .32, 100 + (y - 474) * .55), pict('80')[205:272, 190:318], was=was)
-
 def ground_below(o, y, src, seed=5, n=46, lap=16):
     """From row y down, all new ground out of src, going on from what's above."""
     q = o.copy(); q[y:] = 0; g = quilt(src, o.shape[1], H_ - y + lap + 4, top=o[y - lap - 4:y], n=n, lap=lap, seed=seed); q[y - lap - 4:] = g; return q
@@ -125,30 +119,102 @@ def samples(*ps):
     for p in ps: a = np.zeros((h, p.shape[1] + 1, 4), np.uint8); a[:p.shape[0], :p.shape[1]] = even(p); q.append(a)
     return np.concatenate(q, 1)
 F = lambda o: o[:, ::-1]
-def arches():
-    a = pict('79'); g = a[88:166, 262:322].copy(); Y, X = np.mgrid[:78, :74]; m = ((X - 37) / 33) ** 2 + ((Y - 42) / 36) ** 2 + (noise(74, 78, 6, 3) - .5) * .5 < .9; src = beside(g, F(g), 46)[:, :74]; b = a[88:166, 320:394]; b[m] = src[m]  # no gateway in the middle of it
-    w, x = sides(a, [a], [a], 90); o = at_height(w, H_, 196); up = quilt(a[:44][::-1], W_, 196 + 12, top=o[196:208][::-1], n=40, lap=12)[::-1]; o[:196] = up[:196]
-    for y0, y1, k in ((0, 150, .72), (0, 100, .7), (0, 56, .6), (0, 20, .5)):  # it gets darker, higher up
-        q = o[y0:y1 + 24]; b_ = np.tile(__import__('busts').BAY, (q.shape[0] // 4 + 1, W_ // 4 + 1))[:q.shape[0], :W_]; n_ = noise(W_, q.shape[0], 22, y1 + 1) * 30; t = b_ > (np.arange(q.shape[0])[:, None] + n_ - y1) / 24; q[t] = light(q, (k, k, k * 1.06))[t]
-    was = o.copy(); o = ground_below(o, 452, np.concatenate([even(a[212:270, :130]), even(a[212:270, 440:572])], 1), n=44); st = even(a[222:272, 190:390])
-    for m_ in (-482, 482): o = road(o, 452, lambda y: (x + 300 + m_ + np.sign(m_) * (y - 452) * .5, 90 + (y - 452) * .4), st, was=was, rough=12, seed=6)
-    return road(o, 452, lambda y: (x + 300 + 0 * y, 104 + (y - 452) * .7), st, was=was, rough=12)
-def dunes():
-    sun = lambda o: light(o, (1.12, 1.3, 1.24), .98, -.02); a = sun(pict('84')); floor_ = even(a[272:320, 200:340]); sand = even(sun(alike(pict('82')[252:334, 14:150], pict('84')[84:140, 330:448]))); a = nosky(a, [(0, 96), (30, 92), (60, 90), (75, 94), (95, 92), (112, 100), (138, 104), (200, 106), (240, 100), (280, 104), (284, 92), (304, 92), (308, 104), (340, 100), (372, 88), (410, 84), (448, 82)], green=[(236, 104, 90, 60)])
-    far = pict('82')[96:136].copy(); far = alike(far, pict('84')[86:140, 372:448]); far = sun(far); far = nosky(far, [(0, 10), (40, 12), (75, 18), (100, 10), (125, 8), (150, 14), (200, 14), (240, 14), (300, 16), (340, 14), (370, 10), (392, 8), (420, 12), (448, 14)]); e = np.zeros((336, 448, 4), np.uint8); e[84:84 + 40] = far; e[118:] = quilt(sand, 448, 218, top=None, n=44)
-    j = quilt(sand, 448, 30, top=e[104:118], n=30, lap=12); e[104:134] = j; w, x = sides(a, [e], [F(e)], 70); o = at_height(w, H_, 142); was = o.copy(); o = ground_below(o, 470, sand, n=44)
-    return road(o, 470, lambda y: (x + 236 + 0 * y, 150 + (y - 470) * .5), floor_, was=was, rough=12)
+def setin(n, row, col, left, right, lap=50, s=4.0, a=None):
+    """A scene put where its horizon (row) is ours and column col is the middle, with pieces of it out to the sides. Gives the picture and where its left edge is."""
+    a = pict(n, s) if a is None else a; w = a; k = 0
+    while w.shape[1] - 0 < 10: pass
+    L, R = left(a), right(a); o = a; x = 0
+    while x < 640 - col: p = L[k % len(L)]; o = beside(p, o, lap); x += p.shape[1] - lap; k += 1
+    k = 0
+    while o.shape[1] - x - col < 640: o = beside(o, R[k % len(R)], lap); k += 1
+    a0 = x + col - 640; return at_height(o[:, a0:a0 + W_], H_, LINE - row), x - a0
+def barley():
+    a = nosky(pict('80'), [(0, 102), (25, 104), (60, 118), (230, 128), (250, 122), (300, 128), (330, 130), (372, 132), (395, 122), (470, 124), (500, 130), (530, 128), (550, 118), (572, 122)], green=[(58, 36, 170, 140)], boxes=[(404, 86, 20, 40)])
+    L = lab(a[..., :3]); X, Y = xy(a); t = (X >= 403) & (X < 425) & (Y < 124); a[t & ((L[..., 2] > -1.2) | (L[..., 0] > 76))] = 0; a = bleed(a); plain = a.copy(); plain[(X > 398) & (X < 430) & (Y < 122)] = 0
+    o, x = setin('80', 152, 300, lambda a: [F(plain[:, 230:])], lambda a: [F(plain[:, 230:]), plain[:, 230:]], a=a); m = o[..., 3] > 0; q = G.haze(o, LINE - 60, LINE + 8, '86a6c8', .3, .22, .7); X, Y = xy(o); oak = (X > x + 50) & (X < x + 236) & (Y > LINE - 124) & (Y < LINE + 24) & (lab(o[..., :3])[..., 2] > -4); q[oak] = o[oak]; q = G.haze(q, LINE + 8, LINE + 130, '7c9c5c', .25, .1, .5); q = light(q, sat=.8); q[~m] = 0
+    q = G.lonely(G.on_pal(q, 'leaf moss blue slate sand wood', .5), 2); q[~m] = 0; cx = x + 268
+    g, w, d = G.meadow_path(cx, lambda d: 44 + 62 * np.clip((d - 50) / 70, 0, 1), '6b5a48 8f7a5e b59c78 d3bd94', '3a5a38 567a48 7c9c5c a4ba7a', seed=11, sun=.2, bold=.2, lip='6b5a48'); edge_ = 74 + (at(9, np.broadcast_to(np.arange(W_)[None] * 1., d.shape), d * 0, 50) - .5) * 26; q = G.lay_ground(q, g, (d > edge_) | (w & (d > 54)))
+    off = ~w & (d > 82); inn = (d > 60) & w; strew(q, TUFT, 260, dict(a='a4ba7a', b='7c9c5c', c='3a5a38'), 7, off); strew(q, STONE, 26, dict(a='a5a6a6', b='84868f', c='656674', d='4b4a58'), 4, off); strew(q, G.FLOWER, 60, dict(a='f6ecd0', b='e8c878', c='3a5a38'), 5, off); strew(q, G.FLOWER, 34, dict(a='a68cb0', b='ccb8cc', c='3a5a38'), 6, off); strew(q, STONE[1:], 16, dict(a='c7c5bb', b='a5a6a6', c='84868f', d='656674'), 9, inn, sizes=(140, 62)); return q
 def shore():
-    a = light(pict('86'), (1.14, 1.2, 1.12), 1.08, -.02); sand = even(a[284:336, 110:238]); patch(a, 98, 204, 118, 80, sand); sea = a[134:]; L = lab(sea[..., :3]); X, Y = xy(sea); k = (L[..., 1] > .6) & (X > 280) & (L[..., 2] < 2.2) & ((Y < 46) | (Y > 60)); pal = ramp('5a9cc8 74b4d6 96cce0 c4e6ec'); sea[..., :3][k] = pal[np.clip(((L[..., 0][k] - 55) / 9).astype(int), 0, 3)]
-    a = nosky(a, [(0, 96), (60, 100), (100, 104), (140, 110), (190, 120), (222, 126), (330, 134), (335, 128), (372, 130), (400, 134), (448, 135)], green=[(0, 0, 124, 120)], boxes=[(222, 100, 92, 40)]); L = lab(a[..., :3]); X, Y = xy(a); a[(Y < 134) & (X >= 212) & (L[..., 0] > 62) & (L[..., 1] > 1.4)] = 0
-    w, x = sides(a, [F(a[:, 34:]), a], [a], 34); return ground_below(at_height(w, H_, 150), 478, sand, n=42)
+    a = pict('86'); a = nosky(a, [(0, 96), (60, 100), (100, 104), (140, 110), (190, 120), (222, 126), (330, 134), (335, 128), (372, 130), (400, 134), (448, 135)], green=[(0, 0, 124, 120)], boxes=[(222, 100, 92, 40)]); L = lab(a[..., :3]); X, Y = xy(a); a[(Y < 134) & (X >= 212) & (L[..., 0] > 62) & (L[..., 1] > 1.4)] = 0
+    a[:98, :150] = 0; Lg = lab(a[..., :3]); gr = (Lg[..., 2] > 3) & (Lg[..., 0] < 63) & (X < 224 - np.clip(Y - 130, 0, 90) * .7) & (Y < 262) & (Lg[..., 1] < 11); a[gr, :3] = tones(np.clip((Lg[..., 0] - 14) / 46, 0, .99), '263d2c 3a5a38 567a48 7c9c5c', .5)[gr][:, :3]; o, x = setin('86', 134, 226, lambda b: [F(b[:, :150]), b[:, :150]], lambda b: [F(b[:, 380:]), b[:, 380:]], lap=30, a=a); m = o[..., 3] > 0; q = G.haze(o, LINE - 40, LINE + 90, 'c7c5bb', .22, .06, .7); q = light(q, sat=.85); q[~m] = 0; q = G.lonely(G.on_pal(q, 'sand blue slate leaf moss wood', .5), 2); q[~m] = 0
+    cx = 640; X, Z, d = world(cx=cx); n, n2 = at(21, X, Z, 70), at(22, X, Z, 24); fr = d / HC; far = 1 / np.maximum(d, 20); line = 152 + 13000 * (far - 1 / 110) + (n - .5) * 60 * fr + np.sin(Z / 30) * 8 * fr; sx = X * fr - line; sand = sx < 0; lit = np.exp(-((X * fr / 190) ** 2 + ((d - 112) / 62) ** 2))
+    v = .44 + (n - .5) * .24 + (n2 - .5) * .2 + lit * .2 - np.clip((d - 170) / 420, 0, .16) - np.clip(1 + sx / (22 * fr), 0, 1) * .34; g = tones(np.clip(v, .05, 1), 'b59c78 d3bd94 ead9b4'); wt = tones(np.clip(.7 - sx / (150 * fr) + (n2 - .5) * .3, 0, 1), '3a5282 587aa8 86a6c8'); g[~sand] = wt[~sand]
+    for at_, k in ((0, 3.2), (17, 1.6), (39, 1.2)): e = np.abs(sx - (at_ + (n2 - .5) * 9) * fr) < k * fr; g[e & ((at_ == 0) | (n2 > .42)), :3] = rgb('f6ecd0' if at_ == 0 else 'b8cfde')[0]
+    top = 60 + (at(9, np.broadcast_to(np.arange(W_)[None] * 1., d.shape), d * 0, 60) - .5) * 14; hill_ = np.arange(W_)[None] < x + 106 - np.clip(d - 60, 0, 200) * .9 + (n - .5) * 60 + (n2 - .5) * 24; q = G.lay_ground(q, g, (d > top) & ~hill_ & (np.arange(W_)[None] < W_))
+    low = hill_ & (d > 104); q[LINE:][low] = g[low]; s_ = sand & (d > 66) & (sx < -20) & (~hill_ | (d > 104)); strew(q, STONE, 34, dict(a='a0b0c0', b='7789a0', c='566680', d='3d4b60'), 4, s_, sizes=(150, 80, 40)); strew(q, G.RIPPLE, 60, dict(a='ead9b4', b='b59c78'), 6, s_); strew(q, TUFT, 46, dict(a='ccd4a0', b='a4ba7a', c='567a48'), 8, s_ & (np.abs(X * fr) > 150) & (X < 0)); strew(q, FERN, 30, dict(a='a4ba7a', b='7c9c5c', c='567a48'), 11, s_ & (X * fr < -165)); strew(q, G.LEAF, 20, dict(a='f0ccc0', b='d8a0a0', c='b47080'), 9, s_); return q
+def dunes():
+    """The desert, seen from as high as somebody's head: dunes, a gate that leads nowhere, houses with their fronts to you, and his palm."""
+    q = np.zeros((H_, W_, 4), np.uint8); far = nosky(pict('84'), [(0, 96), (330, 100), (360, 96), (372, 88), (410, 84), (448, 82)])[78:136, 300:448]; f = np.zeros((58, W_, 4), np.uint8); ridge = lambda k, a, b: a + b * np.sin(np.arange(W_) / k + a) + b * .5 * np.sin(np.arange(W_) / k * 2.3 + 1); X, Y = xy(q)
+    for (top, cols, k, seed) in ((LINE - ridge(140, 24, 9), 'd3bd94 b59c78 a68cb0', 60, 1), (LINE + 2 - ridge(95, 12, 8), 'ead9b4 d3bd94 b59c78', 44, 2), (LINE + 14 - ridge(66, 8, 5), 'ead9b4 d3bd94 c49c70', 34, 3)):
+        m = (Y > top[None]) & (Y < LINE + 40); depth = Y - top[None]; turn = np.clip(np.gradient(nd.gaussian_filter(top, 6)) * 5 + .5, 0, 1)[None]; v = np.clip(.05 + depth / k * .5 + (1 - turn) * .5 * np.clip(1 - depth / 30, .3, 1) + (noise(W_, H_, 26, seed) - .5) * .2, 0, 1); c = tones(v, cols); q[m] = c[m]; q[m & (depth < 1.5), :3] = rgb('f6ecd0' if seed > 1 else 'ead9b4')[0]
+    g, w, d = G.meadow_path(640, lambda d: d * 0 - 999, 'd3bd94', 'b59c78 d3bd94 ead9b4', seed=31, sun=.26, bold=.2); XX, Z, _ = world(); wave = np.sin(Z / 7 + (at(33, XX, Z, 120) - .5) * 9); g2 = tones(np.clip(.5 + wave * .13 * np.clip((d - 40) / 60, 0, 1) + (at(34, XX, Z, 50) - .5) * .3 + np.exp(-((XX * d / HC / 180) ** 2 + ((d - 112) / 62) ** 2)) * .12 - np.clip((d - 175) / 420, 0, .16), 0, 1), 'b59c78 d3bd94 ead9b4'); q = G.lay_ground(q, g2, d > 18)
+    for x, y, w_, h_, s in ((-78, 30, 58, 40, 5), (-196, 40, 76, 66, 4), (-150, 54, 104, 58, 3), (262, 44, 84, 56, 5), (330, 58, 110, 72, 6), (-330, 48, 100, 60, 7), (-520, 60, 120, 78, 8), (470, 46, 90, 62, 9), (590, 58, 112, 70, 10)): hut(q, 640 + x, LINE + y, w_, h_, s)
+    a = pict('84'); p = a[108:250, 232:328].copy(); L = lab(p[..., :3]); Xp, Yp = xy(p); lf = (L[..., 1] < 1.5) & (L[..., 0] < 58) & (Yp < 72) | ((L[..., 0] < 26) & (Yp < 66)); tr = (Yp >= 60) & (np.abs(Xp - np.interp(Yp, [60, 100, 142], [54, 52, 41])) < 6.5); p[~(lf | tr)] = 0; p = alone_(p); foot(q, G.on_pal2(p, 'leaf moss wood') if 0 else pal_(p, 'leaf moss wood ink'), 640 + 172, LINE + 64); foot(q, pal_(p, 'leaf moss wood ink'), 640 - 410, LINE + 72, True); gt = a[156:206, 306:372].copy(); Lt = lab(gt[..., :3]); gt = shape(gt, [(0, 49), (0, 20), (8, 6), (22, 0), (44, 0), (56, 8), (62, 18), (65, 49), (46, 49), (44, 20), (34, 12), (26, 14), (22, 24), (22, 49)]); foot(q, pal_(light(gt, (1.25, 1.35, 1.35), .7), 'sand wood leaf'), 640 + 52, LINE + 46)
+    sun_ = d > 70; strew(q, G.RIPPLE, 70, dict(a='f6ecd0', b='b59c78'), 6, sun_); strew(q, STONE, 26, dict(a='dcc096', b='b59c78', c='8f7a5e', d='6b5a48'), 4, (d > 66), clear=(480, 800, 95, 135)); strew(q, TUFT, 44, dict(a='a4ba7a', b='7c9c5c', c='6b5a48'), 8, (d > 40) & (np.abs(XX * d / HC) > 60)); return q
+def pal_(p, ramps): m = p[..., 3] > 0; o = G.on_pal(p, ramps, .4); o[~m] = 0; return o
+def alone_(p):
+    l, n = nd.label(p[..., 3] > 0, np.ones((3, 3))); z = nd.sum(p[..., 3] > 0, l, range(1, n + 1)); p = p.copy(); p[l != 1 + np.argmax(z)] = 0; return trim(p)
+def hut(o, cx, y, w, h, seed):
+    """A flat-roofed house of the desert, its front to you: lit from the left, one or two windows, a door, a blue awning, pots."""
+    r = np.random.default_rng(seed); x0 = cx - w // 2; Y, X = np.mgrid[:h, :w]; v = .72 - X / w * .3 - np.clip(1 - Y / 5, 0, 1) * 0 + (noise(w, h, 9, seed) - .5) * .3; c = tones(np.clip(v, 0, 1), 'a67a50 c49c70 dcc096 ead9b4'); 
+    c[:3] = [*rgb('ead9b4')[0], 255]; c[3] = [*rgb('a67a50')[0], 255]; c[:, -1] = [*rgb('855a3a')[0], 255]
+    for _ in range(int(w * h / 260)): a, b = int(r.random() * (w - 9)), 7 + int(r.random() * (h - 12)); c[b, a:a + 5 + int(r.random() * 4)] = [*rgb('a67a50')[0], 255]
+    def hole(x, yy, ww, hh, lit=False):
+        for j in range(hh):
+            for i in range(ww):
+                k = ww / 2; ins = j >= k or (i + .5 - k) ** 2 + (j + .5 - k) ** 2 < k * k
+                if ins: c[yy + j, x + i] = [*rgb('452b22' if not lit else ('e8c878' if j > 2 else 'b57c34'))[0], 255] if 1 <= i < ww - 1 and j >= 1 else [*rgb('855a3a')[0], 255]
+    dh = min(38, int((y - LINE) * .8)); dw = dh // 2; dx = int(w * (.22 + .4 * r.random())); hole(dx, h - dh, dw, dh); c[h - dh + 9:, dx + dw // 2] = [*rgb('2b1a18')[0], 255]
+    for wx in (int(w * .08), int(w * .78)):
+        if abs(wx - dx) > dw + 2 or wx > dx + dw: hole(min(wx, w - 14), 16, 11, 14, r.random() < .5)
+    stick(o, c.astype(np.uint8), x0, y - h)
+    ax, aw = x0 + dx - 9, dw + 20
+    for j in range(13):
+        for i in range(aw - (13 - j) // 2 * 0): t = (i + j) // 5 % 2; o[y - dh - 8 + j, np.clip(ax + i - j // 3, 0, W_ - 1)] = [*rgb(('86a6c8' if t else '587aa8') if j < 11 else '3a5282')[0], 255]
+    for q_ in (0, aw - 2): xx = ax + q_ - 4; o[y - dh + 4:y, np.clip(xx, 0, W_ - 1)] = [*rgb('63402c')[0], 255]
+    pot = ['.abb.', 'abbbc', 'abbbc', 'abbcc', '.bcc.']; G.small(o, pot, x0 + dx + dw + 8, y + 1, dict(a='e2a48c', b='b87050', c='8a4a38')); G.small(o, pot[1:], x0 + dx + dw + 14, y + 2, dict(a='e2a48c', b='b87050', c='8a4a38'))
+    for i in range(-3, w + 14):  # its shadow, away from the light
+        for j in range(5):
+            if (bay(8, W_)[(y + j) % 4, np.clip(x0 + i, 0, W_ - 1)] < .75 - j * .15): o[y + j, np.clip(x0 + i, 0, W_ - 1)] = [*rgb('8f7a5e')[0], 255]
 def hedges():
-    f = pict('87'); a = nosky(f, [(0, 120), (30, 128), (70, 128), (140, 146), (200, 158), (262, 140), (300, 128), (448, 120)], green=[(0, 78, 60, 60)]); L = lab(f[..., :3]); X, Y = xy(f); t = (X > 268) & (X < 322) & (Y > 6) & (Y < 132) & (L[..., 0] < 63); l, n = nd.label(t, np.ones((3, 3))); z = nd.sum(t, l, range(1, n + 1)); t = l == 1 + z.argmax(); a = bleed(a, 80); plain = a[:, 54:].copy(); a[t] = f[t]; a = a[:, 54:]
-    p2 = plain[:, 150:]; w, x = sides(a, [F(p2), p2], [F(p2), p2], 40); x -= 54; o = at_height(w, H_, 128); was = o.copy(); g = samples(f[284:334, 0:74], f[284:334, 8:80]); o = ground_below(o, 455, g, n=44); st = even(f[290:336, 110:230])
-    return road(o, 455, lambda y: (x + 150 + (y - 455) * .75, 92 + (y - 455) * .42), st, was=was, rough=6)
+    f = pict('87'); a = nosky(f, [(0, 120), (30, 128), (70, 128), (140, 146), (200, 158), (262, 140), (300, 128), (448, 120)], green=[(0, 78, 60, 60)]); L = lab(f[..., :3]); X, Y = xy(f); t = (X > 268) & (X < 322) & (Y > 6) & (Y < 132) & (L[..., 0] < 63); l, n = nd.label(t, np.ones((3, 3))); z = nd.sum(t, l, range(1, n + 1)); t = l == 1 + z.argmax(); a = bleed(a, 80); plain = a[:, 54:].copy(); a = plain.copy(); tw = pict('80')[84:140, 360:492].copy(); Lt = lab(tw[..., :3]); Yt = xy(tw)[1]; tw[~((Lt[..., 2] < -1.2) & (Lt[..., 0] < 74))] = 0; tw = alone_(tw); stick(a, tw, 160, 134 - tw.shape[0] + 12)
+    o, x = setin('87', 172, 190, lambda b: [F(plain[:, 150:]), plain[:, 150:]], lambda b: [F(plain[:, 150:]), plain[:, 150:]], lap=40, a=a); m = o[..., 3] > 0; q = G.haze(o, LINE - 170, LINE + 50, '86a6c8', .22, .16, .7); q = light(q, sat=.85); q[~m] = 0; q = G.lonely(G.on_pal(q, 'leaf moss blue slate stone', .5), 2); q[~m] = 0; cx = 640
+    g, w, d = G.meadow_path(cx, lambda d: 26 + 74 * np.clip((d - 40) / 75, 0, 1), '4b4a58 656674', '3a5a38 567a48 7c9c5c a4ba7a', seed=41, sun=.2, rough=22, bold=.2, lip='6b5a48', bend=-20); g = G.cobbles(g, w, cx, '4b4a58 656674 84868f a5a6a6'); crest = 44 + (at(9, np.broadcast_to(np.arange(W_)[None] * 1., d.shape), d * 0, 90) - .5) * 26; q = G.lay_ground(q, g, d > crest); e = (np.abs(d - crest) < 1.4) & ~w; strew(q, TUFT, 260, dict(a='a4ba7a', b='7c9c5c', c='567a48'), 17, (np.abs(d - crest - 1) < 3) & ~w, y0=20, y1=90, sizes=(110, 80, 20))
+    off = ~w & (d > crest + 6); strew(q, TUFT, 240, dict(a='a4ba7a', b='7c9c5c', c='3a5a38'), 7, off); strew(q, STONE, 30, dict(a='a5a6a6', b='84868f', c='656674', d='4b4a58'), 4, off & ~nd.binary_dilation(w, iterations=5)); strew(q, G.FLOWER, 50, dict(a='f6ecd0', b='e8c878', c='3a5a38'), 5, off); strew(q, G.FLOWER, 30, dict(a='86a6c8', b='b8cfde', c='3a5a38'), 6, off)
+    for xx, y in ((-74, 74), (70, 70), (-215, 84), (208, 82), (-400, 78), (420, 80)): post(q, cx + xx, LINE + y)
+    return q
+def post(o, x, y, lit=True):
+    """A road lamp, half again shorter than somebody stood beside it."""
+    rows = ['...ccccc...', '..cbbbbbc..', '.ccccccccc.', '..clwwwlc..', '..cwwwwwc..', '..clwwwlc..', '..cllwllc..', '..ccccccc..', '...cbbbc...', '....cbc....', '....cbc....', '....cbc....', '....cbc....', '....cbc....', '....cbc....', '....cbc....', '....cbc....', '....cbc....', '....cbc....', '...cbbbc...', '..cbbbbbc..']
+    G.small(o, rows, x, y, dict(c='241f2b', b='63402c', l='ffd048' if lit else '84868f', w='fff4b0' if lit else 'a5a6a6'))
 def hill():
-    a = pict('89'); v = a[:, :178]; s_ = a[:, 332:]; w, x = sides(a, [v, F(s_), F(v)], [v, s_, F(v)], 40); o = at_height(w, H_, 122); s = np.load('/tmp/stage-sky-night.npy'); o[:122 + 14] = np.where((np.tile(__import__('busts').BAY, (34, 320))[:136, :W_] < (136 - np.arange(136)[:, None]) / 14)[..., None], s[40:176], o[:136])
-    was = o.copy(); g = samples(a[264:298, 0:68], a[300:334, 98:170], a[300:334, 376:412]); o = ground_below(o, 450, g, n=32, lap=12); return road(o, 450, lambda y: (x + 215 + 0 * y, 132 + (y - 450) * .7), even(a[286:336, 130:300]), was=was, rough=6)
+    a = pict('89'); v = a[:, :178]; s_ = a[:, 332:]; o, x = setin('89', 125, 236, lambda b: [v, F(s_), F(v)], lambda b: [v, s_, F(v)], lap=40, a=a); t = LINE - 125; q = o.copy(); T = t + 2; q[:T + 12] = taller(o[T:T + 12], T + 12, '18203c', 190, mix=12); X, Y = xy(q); tx = 640 + 54; n = noise(W_, H_, 30, 7) * .6 + noise(W_, H_, 13, 8) * .4; e = 1 - np.hypot((X - tx - 14) / 92, (Y - T - 4) / 74) + (n - .5) * .9; cl = (Y < T + 5) & (e > .02); cc = tones(np.clip(e * .9 + (n - .5) * .5, 0, .99), '2a3548 3d4b60 566680 7789a0'); q[cl] = cc[cl]; q[T + 12:LINE] = o[T + 12:LINE]; k = (Y >= T) & (Y < T + 12) & (o[..., 3] > 0) & (bay(H_, W_) < (Y - T + 1) / 12); q[k] = o[k]; tw = np.abs(X - tx) < 9; q[tw & (Y >= T) & (Y < T + 14)] = o[tw & (Y >= T) & (Y < T + 14)]; glow(q, tx, T + 4, 40, (255, 190, 100), .5)
+    q = G.haze(q, 0, LINE + 70, '26345c', .2, .12, .75); q = G.lonely(G.on_pal(q, 'slate plum leaf moss blue ink gold wood', .5, 'lantern'), 2); cx = 640
+    g, w, d = G.meadow_path(cx, lambda d: 30 + 78 * np.clip((d - 50) / 66, 0, 1), '35323f 4b4a58', '18261f 263d2c 3a5a38', seed=51, sun=.24, rough=22, bold=.2, lip='17131c', bend=30); g = G.cobbles(g, w, cx, '35323f 4b4a58 656674'); crest = 50 + (at(9, np.broadcast_to(np.arange(W_)[None] * 1., d.shape), d * 0, 90) - .5) * 26; q = G.lay_ground(q, g, d > crest)
+    off = ~w & (d > crest + 6); strew(q, TUFT, 240, dict(a='567a48', b='3a5a38', c='18261f'), 7, off); strew(q, STONE, 26, dict(a='656674', b='4b4a58', c='35323f', d='241f2b'), 4, off & ~nd.binary_dilation(w, iterations=5)); strew(q, G.FLOWER, 60, dict(a='a0b0c0', b='cad6dc', c='263d2c'), 5, off)
+    for xx, y in ((-78, 80), (76, 76), (-215, 92), (212, 90), (-400, 84), (420, 86)): glow(q, cx + xx, LINE + y - 15, 40, (255, 170, 80), .6)
+    q = G.settle_(q, 'slate plum leaf moss blue ink stone wood gold sand', 'lantern')
+    for xx, y in ((-78, 80), (76, 76), (-215, 92), (212, 90), (-400, 84), (420, 86)): post(q, cx + xx, LINE + y)
+    return q
+def arches():
+    a = pict('79'); g = a[88:166, 262:322].copy(); Y, X = np.mgrid[:78, :74]; m = ((X - 37) / 33) ** 2 + ((Y - 42) / 36) ** 2 + (noise(74, 78, 6, 3) - .5) * .5 < .9; src = beside(g, F(g), 46)[:, :74]; b = a[88:166, 320:394]; b[m] = src[m]
+    w, x = sides(a, [a], [a], 90); top = LINE - 160; o = at_height(w, H_, top); up = quilt(a[:44][::-1], W_, top + 12, top=o[top:top + 12][::-1], n=40, lap=12)[::-1]; o[:top] = up[:top]
+    o[:top + 60] = G.haze(o, 0, top + 60, '18261f', .8, .1, .5)[:top + 60]      # the leaves overhead: dark and plain
+    o = G.haze(o, top + 60, LINE + 20, '44746a', .12, .3, .55)                      # the far trees: pale and flat
+    o = G.haze(o, LINE + 20, top + 272, '3a5f50' if 0 else '2c504c', .3, .05, .55)
+    cx = x + 340 - 40; X, Z, d = world(cx=cx); n = at(3, X, Z, 60); n2 = at(5, X, Z, 26)
+    half = 44 + 70 * np.clip((d - 60) / 70, 0, 1); wob = (n - .5) * 90 + (n2 - .5) * 30
+    fr = d / HC; dirt = np.abs(X) * fr < half + wob * fr
+    sun = np.exp(-((X * fr / 170) ** 2 + ((d - 112) / 60) ** 2))
+    v = .36 + (n - .5) * .2 + (n2 - .5) * .2 + sun * .24 - np.clip((d - 175) / 420, 0, .16)
+    gd = tones(np.maximum(v, .24), '2b1a18 452b22 6b5a48 8f7a5e b59c78'); gv = .3 + (n - .5) * .3 + (n2 - .5) * .24 + sun * .3 - np.clip((d - 150) / 260, 0, .3); gr = tones(gv, '18261f 263d2c 3a5a38 567a48')
+    gd[~dirt] = gr[~dirt]; rim = dirt & ~nd.binary_erosion(dirt, iterations=2); gd[rim & (bay(*rim.shape) < .6), :3] = rgb('2b1a18')[0]
+    mask = None; pic_edge = 258 - 160 + (at(9, X * 0 + np.arange(W_)[None], d * 0, 50) - .5) * 24; pathrow = 62 + (n - .5) * 14; mask = (d > np.minimum(pic_edge, 109)) | (dirt & (d > pathrow))
+    hi = G.on_pal(o, 'leaf moss', .45); o = G.on_pal(o, 'leaf moss wood sand slate', .5); o[:LINE - 60] = hi[:LINE - 60]; o = G.lonely(o, 2); o = G.lay_ground(o, gd, mask)
+    off = ~dirt & (d > 90); strew(o, STONE, 40, dict(a='7789a0', b='566680', c='3d4b60', d='2a3548'), 4, off); strew(o, FERN, 90, dict(a='567a48', b='3a5a38', c='263d2c'), 6, off); strew(o, TUFT, 150, dict(a='7c9c5c', b='567a48', c='263d2c'), 7, off)
+    ed = nd.binary_dilation(dirt, iterations=7) & ~nd.binary_erosion(dirt, iterations=5) & (d > 64); strew(o, TUFT, 70, dict(a='7c9c5c', b='567a48', c='263d2c'), 8, ed); strew(o, LEAF, 60, dict(a='a67a50', b='855a3a', c='452b22'), 9, dirt & (d > 60)); strew(o, STONE[1:], 14, dict(a='84868f', b='656674', c='4b4a58', d='35323f'), 10, dirt & (d > 70), sizes=(140, 62))
+    return o
 # ---- indoors: his rooms, seen from the same place, with their walls made tall enough to stand in front of
 BAY = __import__('busts').BAY
 rm = lambda n, x0, y0, x1, y1: pict(n, 3.0)[y0:y1, x0:x1].copy()
@@ -183,16 +249,20 @@ def mirrored(p, w=None):
     w = w or W_; o = p; i = 0
     while o.shape[1] < w: q = F(p) if i % 2 == 0 else p; o = np.concatenate([q, o, q], 1); i += 1
     x = (o.shape[1] - w) // 2; return o[:, x:x + w]
-def room(wall, floor_, base=374):
-    o = np.zeros((H_, W_, 4), np.uint8); o[:base] = wall[:base]; o[base:] = floor_[:H_ - base]; k = o[base:base + 12]; b = np.tile(BAY, (3, W_ // 4)); t = b > (np.arange(12)[:, None]) / 13; k[t] = light(k, (.62, .62, .7))[t]; o[base - 2:base] = light(o[base - 2:base], (.55, .55, .62)); return o
+def room(wall, floor_=None, base=374):
+    """A wall to stand things against. The floor's laid after, by stand()."""
+    o = np.zeros((H_, W_, 4), np.uint8); mid = '%02x%02x%02x' % tuple(np.round(wall[:base, :, :3].mean((0, 1))).astype(int)); o[:base] = G.haze(wall[:base], 0, base, mid, .2, .2, .45); o[base - 2:base] = light(o[base - 2:base], (.55, .55, .62)); return o
+def stand(o, floor_, ramps, mix=.5, lights='', flat=.7, far='241f2b', a=.25, tidy_=2, base=374):
+    """The wall and what's by it, WALL rows under the horizon, on a floor that runs away from you: quiet, and on a few of the palette's colours."""
+    d = LINE + G.WALL - base; q = np.zeros_like(o); q[d:] = o[:H_ - d]; q[:d] = o[:d][::-1]; m = q[..., 3] > 0; q = G.haze(q, 0, LINE + G.WALL + 40, far, a, a * .55, flat); q[~m] = 0
+    q = G.lonely(G.on_pal(q, ramps, mix, lights), tidy_); g = np.zeros_like(o); g[LINE:] = G.on_pal(G.under_wall(floor_), 'ink ' + ramps, .9); q[~m] = g[~m]; q[..., 3] = 255; return q
 def ledge(o, y, src):
     p = mirrored(src); o[y:y + p.shape[0]] = p; o[y + p.shape[0]:y + p.shape[0] + 3] = light(o[y + p.shape[0]:y + p.shape[0] + 3], (.6, .6, .68)); return o
 TORCH = lambda: thing('47', (238, 14, 262, 42), warm, 1)
 CANDLE = lambda: thing('37', (138, 262, 162, 292), lambda L, a, b: (L > 62) & (b > 4), 1, .1)
 PLANT = lambda: thing('47', (238, 46, 262, 84), lambda L, a, b: (a < -3) | (b > 6) | (a > 5), 1, .1)
 def great():
-    like = light(rm('47', 116, 30, 170, 58), (1.08, 1.08, 1.08)); w = bricks(W_, 374, like); o = room(w, np.zeros((H_, W_, 4), np.uint8)); fl = quilt(samples(rm('47', 40, 300, 143, 344), rm('47', 40, 80, 140, 130), rm('47', 288, 300, 392, 344)), W_, H_ - 374, n=42, lap=12, seed=4); rug = rm('47', 189, 150, 243, 456)
-    fl[:, 640 - 27:640 + 27] = rug[:H_ - 374]; o = room(w, fl); dusk_up(o, ((150, .72), (90, .7), (40, .6))); win = shape(rm('47', 82, 14, 110, 62), [(1, 47), (1, 40), (2, 38), (2, 14), (6, 5), (13, 1), (20, 5), (25, 14), (25, 38), (27, 40), (27, 47)]); ban = thing('47', (194, 0, 238, 56), warm, 1, .1)
+    like = light(rm('47', 116, 30, 170, 58), (1.08, 1.08, 1.08)); w = bricks(W_, 374, like); o = room(even(w, 10, .5)); dusk_up(o, ((110, .8), (50, .75))); win = shape(rm('47', 82, 14, 110, 62), [(1, 47), (1, 40), (2, 38), (2, 14), (6, 5), (13, 1), (20, 5), (25, 14), (25, 38), (27, 40), (27, 47)]); ban = thing('47', (194, 0, 238, 56), warm, 1, .1)
     for x in range(-560, 561, 160):
         for d in (-56, 56): stick(o, win, 640 + x + d - 14, 236)
         if x % 320 == 0: foot(o, ban, 640 + x, 318)
@@ -200,27 +270,28 @@ def great():
         for d in (-29, 29): glow(o, 640 + x + d, 292, 34, k=.4); foot(o, TORCH(), 640 + x + d, 312)
     st = thing('47', (146, 152, 172, 200), lambda L, a, b: (L < 62) & (b < 2.4), 1, .3)
     for x in (-190, -120, 120, 190, -330, 330, -470, 470, -560, 560): foot(o, PLANT() if abs(x) in (120, 470) else st, 640 + x, 396)
-    return o
+    return stand(o, G.runner(G.tiles('4b4a58 656674 84868f', '656674 84868f a5a6a6', joint='4b4a58', seed=12), 40, '64202a 8e2f32 b44a40', 'd4a24c', mark='d4a24c'), 'stone slate wood red gold leaf', .5, 'lantern', .85, '35323f', .16)
 def vault():
-    like = rm('41', 40, 22, 100, 48); w = bricks(W_, 374, like, 5); fl = quilt(samples(rm('41', 128, 186, 212, 270), rm('41', 146, 106, 190, 152), rm('41', 178, 438, 236, 506), rm('41', 262, 272, 306, 318)), W_, H_ - 374, n=44, lap=14, seed=7); o = room(w, fl); dusk_up(o, ((170, .7), (110, .66), (50, .5)))
+    like = rm('41', 40, 22, 100, 48); w = bricks(W_, 374, like, 5); o = room(even(w, 10, .5)); dusk_up(o, ((120, .8), (60, .7)))
     r1 = rm('41', 105, 18, 171, 65); r2 = rm('41', 193, 18, 328, 65); br = [thing('41', (x0, 84, x1, 115), warm, 1, .3) for x0, x1 in ((104, 126), (126, 148), (148, 171))]; cr = rm('41', 105, 62, 149, 86); well = thing('41', (14, 44, 100, 118), lambda L, a, b: (L > 40) | (b > 4), 2, .2)
     x = 0
     for x, p, y in ((-560, r2, 374), (-420, r1, 374), (-250, r2, 374), (-250, r2, 318), (-82, r1, 374), (92, r2, 374), (92, r2, 318), (270, r1, 374), (270, r1, 318), (440, r2, 374), (590, r1, 374)): foot(o, p, 640 + x, y)
     for x, k in ((-150, 0), (-128, 1), (-139, 2), (176, 1), (198, 2), (330, 0), (352, 1), (-330, 1), (-352, 0), (-500, 2), (520, 0)): foot(o, br[k], 640 + x, 398 if x != -139 else 408)
-    foot(o, well, 640 - 9, 400); foot(o, cr, 640 + 385, 392); foot(o, cr, 640 - 460, 392)
-    for (n, b), x, y in zip((('41', (190, 78, 242, 124)), ('41', (262, 232, 322, 278)), ('41', (276, 456, 336, 516)), ('41', (190, 324, 238, 370))), (-60, 120, -330, 380), (470, 560, 530, 480)): foot(o, thing(n, b, lambda L, a, c: c < -4.6, 1, .3), 640 + x, y)
+    foot(o, cr, 640 + 385, 392); foot(o, cr, 640 - 460, 392)
     for x, y in ((-190, 392), (60, 390), (230, 396), (-400, 396), (480, 396)): glow(o, 640 + x, y - 10, 66, k=.5); foot(o, CANDLE(), 640 + x, y)
-    return o
+    return stand(o, G.tiles('2a3548 35323f 4b4a58', '35323f 4b4a58 656674', size=46, joint='241f2b', seed=14, wear=.8), 'stone slate wood gold moss', .5, 'lantern', .85, '241f2b', .16)
 def spire():
-    like = rm('37', 192, 24, 240, 38); w = alike(bricks(W_, 374, None, 8), rm('38', 60, 20, 330, 60)); a = rm('37', 26, 368, 180, 558); mid = np.concatenate([a[:, 60:], np.repeat(a[:, -1:], 64, 1), F(a[:, 60:])], 1); rug = rm('37', 180, 160, 250, 350); c = mid.shape[1] // 2; fl0 = mirrored(a[:, :150]); fl = fl0.copy(); L = lab(rug[..., :3]); rx = 640 - 35; m = (L[..., 2] < -9); fl[:190, rx:rx + 70][m] = rug[m]; full = np.zeros((H_, W_, 4), np.uint8); full[:190] = fl; full[190:380] = fl[::-1] if 0 else fl; o = room(w, full); dusk_up(o, ((160, .72), (100, .7), (45, .55)))
+    like = rm('37', 192, 24, 240, 38); w = alike(bricks(W_, 374, None, 8), rm('38', 60, 20, 330, 60)); o = room(even(w, 10, .5)); dusk_up(o, ((120, .8), (60, .75)))
     sh = rm('37', 23, 20, 191, 91); case = shape(rm('37', 191, 38, 240, 107), [(1, 6), (5, 1), (43, 1), (47, 6), (47, 68), (1, 68)]); ban = thing('37', (24, 206, 62, 300), lambda L, a, b: (b < -9) | (b > 6), 1, .1)
-    for x in (-111, 111, -279, 279, -447, 447, -615, 615): foot(o, sh, 640 + x, 376); foot(o, sh, 640 + x, 306) if abs(x) > 120 else None
-    foot(o, case, 640, 398); glow(o, 640, 250, 110, (70, 130, 255), .6); stick(o, seal(), 640 - 53, 192)
-    for x in (-363, 363, -531, 531): foot(o, ban, 640 + x, 318)
-    for x in (-86, 86): foot(o, ban, 640 + x, 296)
-    return o
+    for x in (-111, 111, -279, 279, -447, 447, -615, 615): foot(o, sh, 640 + x, 377)
+    for x in (-279, 279, -447, 447, -615, 615): foot(o, sh, 640 + x, 306)
+    foot(o, case, 640, 384)
+    for x in (-195, 195, -363, 363, -531, 531): foot(o, ban, 640 + x, 300 if abs(x) < 200 else 230)
+    for x in (-150, 150): glow(o, 640 + x, 262, 60, k=.5); foot(o, TORCH(), 640 + x, 280)
+    fl = G.runner(G.tiles('2a3548 3d4b60 566680', '3d4b60 566680 7789a0', joint='2a3548'), 40, '18203c 26345c 3a5282', 'b57c34')
+    return stand(o, fl, 'slate stone wood blue', .5, 'lantern', .85, '1b2433', .16)
 def wall():
-    like = rm('40', 62, 22, 122, 56); w = alike(bricks(W_, 374, None, 11), light(like, (1.25, 1.25, 1.25))); c = rm('40', 62, 150, 370, 456); o = room(w, mirrored(c)); dusk_up(o, ((180, .7), (120, .66), (55, .5))); ban = thing('40', (130, 14, 162, 66), lambda L, a, b: (b < -8) | (b > 6), 1, .1); pil = rm('43', 80, 6, 95, 130); tc = thing('40', (16, 246, 36, 272), lambda L, a, b: (L > 60) | (b > 5), 1, .2); bl = [thing('40', b, lambda L, a, c: L > 30, 1, .3) for b in ((322, 46, 350, 78), (348, 44, 372, 72), (370, 66, 392, 86), (298, 78, 324, 106))]
+    like = rm('40', 62, 22, 122, 56); w = alike(bricks(W_, 374, None, 11), light(like, (1.25, 1.25, 1.25))); c = rm('40', 62, 150, 370, 456); o = room(even(w, 10, .5)); dusk_up(o, ((120, .8), (60, .7))); ban = thing('40', (130, 14, 162, 66), lambda L, a, b: (b < -8) | (b > 6), 1, .1); pil = rm('43', 80, 6, 95, 130); tc = thing('40', (16, 246, 36, 272), lambda L, a, b: (L > 60) | (b > 5), 1, .2); bl = [thing('40', b, lambda L, a, c: L > 30, 1, .3) for b in ((322, 46, 350, 78), (348, 44, 372, 72), (370, 66, 392, 86), (298, 78, 324, 106))]
     p = alike(pil, light(like, (1.4, 1.4, 1.4)))
     for x in range(-600, 601, 120):
         for y in (374, 250, 126): foot(o, p, 640 + x, y)
@@ -228,60 +299,65 @@ def wall():
         foot(o, ban, 640 + x + 60, 316)
     for x in range(-600, 601, 120): glow(o, 640 + x, 316, 54, k=.5); foot(o, tc, 640 + x, 330)
     for x, y, k in ((-150, 392, 0), (-124, 388, 1), (150, 390, 2), (180, 396, 0), (-300, 394, 3), (330, 392, 1), (470, 394, 0), (-480, 392, 2), (-196, 402, 2)): foot(o, bl[k], 640 + x, y)
-    return o
+    return stand(o, G.tiles('1b2433 2a3548 3d4b60', '2a3548 3d4b60 566680', joint='1b2433', seed=16), 'slate stone wood blue gold', .5, 'lantern', .85, '1b2433', .16)
 def temple_wardens():
-    like = rm('38', 160, 20, 330, 48); w = alike(bricks(W_, 374, None, 14), like); f = rm('38', 104, 150, 180, 230); a = pict('38', 3.0); fl = quilt(samples(rm('40', 62, 280, 180, 456), rm('40', 256, 280, 366, 456)), W_, H_ - 374, n=52, lap=16, seed=3); o = room(w, alike(fl, rm('38', 116, 112, 180, 200)) if 0 else fl); dusk_up(o, ((170, .7), (110, .68), (50, .5)))
+    like = rm('38', 160, 20, 330, 48); w = alike(bricks(W_, 374, None, 14), like); f = rm('38', 104, 150, 180, 230); a = pict('38', 3.0); o = room(even(w, 10, .5)); dusk_up(o, ((120, .8), (60, .7)))
     b1 = rm('38', 63, 22, 131, 106); b2 = rm('38', 131, 34, 187, 106); b3 = shape(rm('38', 187, 60, 265, 107), [(0, 3), (50, 3), (50, 0), (77, 0), (77, 46), (0, 46)]); ban = thing('38', (22, 16, 64, 70), lambda L, a, b: (b < -8) | (b > 6), 1, .1)
     k = lambda p: (lambda q, L: (q.__setitem__((slice(0, 14), slice(None)), np.where((L[:14, :, 2:] < .8) & (L[:14, :, :1] < 40), 0, q[:14])), q)[1])(p.copy(), lab(p[..., :3]))
     for x, p in ((-120, k(b1)), (-58, k(b2)), (112, k(b1)), (60, k(b2)), (-300, b3), (290, b3), (-400, k(b2)), (400, k(b1)), (-520, k(b1)), (520, k(b2)), (600, b3)): foot(o, p, 640 + x, 400)
     glow(o, 640, 244, 110, (70, 130, 255), .6); stick(o, seal(), 640 - 53, 190)
     for x in (-200, 200, -350, 350, -480, 480, -90, 90): foot(o, ban, 640 + x, 300)
-    return o
-def temple(stone, ring, floor_, like=1., seed=20, up=((160, .72), (100, .7), (45, .55)), light_=(255, 200, 110)):
-    w = recol(bricks(W_, 374, None, seed), stone, spread=(2, 98)); o = room(w, floor_); dusk_up(o, up); p = recol(rm('43', 80, 6, 95, 130), stone, spread=(2, 92))
+    return stand(o, G.runner(G.tiles('2a3548 35323f 4b4a58', '35323f 4b4a58 656674', joint='241f2b', seed=18), 40, '18203c 26345c 3a5282', '7789a0'), 'slate stone wood blue gold', .5, 'frost', .85, '1b2433', .16)
+def temple(stone, ring, floor_=None, like=1., seed=20, up=((110, .8), (50, .72)), light_=(255, 200, 110)):
+    w = recol(bricks(W_, 374, None, seed), stone, spread=(2, 98)); o = room(even(w, 10, .5)); dusk_up(o, up); p = recol(rm('43', 80, 6, 95, 130), stone, spread=(2, 92))
     for x in range(-560, 561, 160):
         for y in (376, 252, 128): foot(o, p, 640 + x, y)
     r = seal(ring)
-    for x in (0, -320, 320, -640, 640): glow(o, 640 + x, 244, 120, light_, .45); stick(o, r, 640 + x - 53, 190)
+    for x in (0, -320, 320, -640, 640): glow(o, 640 + x, 244, 110, light_, .2); stick(o, light(r, (.8, .8, .8)), 640 + x - 53, 190)
     return o
 def temple_desert():
-    a = light(pict('84'), (1.12, 1.3, 1.24), .98, -.02); fl = quilt(recol(np.concatenate([rm('40', 62, 280, 180, 456), rm('40', 256, 280, 366, 456)], 1), '6e4634 94643e b8864e d4a868 ecca8c', spread=(2, 98)), W_, H_ - 374, n=50, lap=16, seed=6); o = temple('3a2028 5e3830 8a5a3c b4814c d8a864 f0cc88', 'c8842c f0b848 fce488 fffbd8', fl); pl = PLANT(); jar = [thing('82', b, warm, 1, .3, 4.0) for b in ((54, 226, 72, 250), (296, 226, 312, 252))]; lamp = a[280:312, 164:186]
+    a = light(pict('84'), (1.12, 1.3, 1.24), .98, -.02); fl = None; o = temple('3a2028 5e3830 8a5a3c b4814c d8a864 f0cc88', 'c8842c f0b848 fce488 fffbd8', fl); pl = PLANT(); jar = [thing('82', b, warm, 1, .3, 4.0) for b in ((54, 226, 72, 250), (296, 226, 312, 252))]; lamp = a[280:312, 164:186]
     for x in (-250, -72, 72, 250, -400, 400, -560, 560): foot(o, pl, 640 + x, 392)
     for x in range(-560, 561, 160): glow(o, 640 + x, 298, 50, k=.4); foot(o, TORCH(), 640 + x, 318)
-    return o
+    return stand(o, G.tiles('8f7a5e b59c78 d3bd94', 'b59c78 d3bd94 ead9b4', joint='8f7a5e', seed=20), 'sand wood skin gold leaf', .5, 'lantern', .85, '6b5a48', .16)
 def temple_seaside():
-    a = pict('83'); sea = a[214:330, 330:440]; fl = quilt(recol(np.concatenate([rm('40', 62, 280, 180, 456), rm('40', 256, 280, 366, 456)], 1), '14303c 1e4650 2c5e66 42787c 64969a', spread=(2, 98)), W_, H_ - 374, n=50, lap=16, seed=9); o = temple('0e2434 183c4c 28586a 3f7a88 66a0a4 9cc8c0', '2c9cb4 58d0d8 a8f4ec ffffff', fl, light_=(120, 230, 240))
+    a = pict('83'); sea = a[214:330, 330:440]; fl = None; o = temple('0e2434 183c4c 28586a 3f7a88 66a0a4 9cc8c0', '2c9cb4 58d0d8 a8f4ec ffffff', fl, light_=(120, 230, 240))
     wt = recol(quilt(sea, W_, 34, n=30, lap=10, seed=4), '0c2c58 144a80 2070a8 3c9cc8 84d4e4 e0fcff', spread=(3, 99)); o[380:414] = wt; o[414:418] = light(o[414:418], (.55, .55, .6)); o[378:380] = light(o[376:378], (1.4, 1.4, 1.4)); jet = shape(wt[:, :11].repeat(1, 0), [(0, 0), (10, 0), (10, 33), (0, 33)])
     for x in range(-480, 481, 320):
         for y in range(286, 382, 32): stick(o, light(jet, (1.25, 1.2, 1.12)), 640 + x - 5, y)
         dots(o, ('0e2434', 640 + x - 9, 278, 18, 10), ('66a0a4', 640 + x - 8, 278, 16, 2)); 
         for q in range(9): dots(o, ('ffffff', 640 + x - 12 + int(q * 2.9), 380 + (q * 7) % 5, 3, 1))
-    return o
+    return stand(o, G.tiles('1c3434 2c504c 44746a', '2c504c 44746a 6c9a8a', joint='1c3434', seed=22), 'moss slate blue stone', .5, '', .85, '1c3434', .16)
 def temple_field():
-    g = pict('80'); fl = quilt(recol(np.concatenate([rm('40', 62, 280, 180, 456), rm('40', 256, 280, 366, 456)], 1), '4a2c24 6e4630 946642 b48852 ccaa6c', spread=(2, 98)), W_, H_ - 374, n=50, lap=16, seed=12); o = temple('3c2234 5a3440 80504a a87858 cca070 ecd090', 'd89c30 f8d058 fff0a0 ffffe0', fl, light_=(255, 210, 100)); c = CANDLE(); pl = PLANT(); r = np.random.default_rng(4)
+    g = pict('80'); fl = None; o = temple('3c2234 5a3440 80504a a87858 cca070 ecd090', 'd89c30 f8d058 fff0a0 ffffe0', fl, light_=(255, 210, 100)); c = CANDLE(); pl = PLANT(); r = np.random.default_rng(4)
     for x in range(-600, 601, 100): glow(o, 640 + x, 388, 80, k=.35)
     for k in range(46):
         x = int(r.integers(10, 1270)); y = int(r.integers(384, 404)) if k % 3 else int(r.integers(404, 420))
         if abs((x - 640 + 80) % 160 - 80) > 14: foot(o, c, x, y)
     for x in (-80, 80, -240, 240, -400, 400, -560, 560): foot(o, pl, 640 + x, 396)
-    return o
+    return stand(o, G.tiles('6b5a48 855a3a a67a50', '8f7a5e a67a50 c49c70', joint='63402c', seed=24), 'wood sand gold leaf', .5, 'lantern', .85, '63402c', .16)
 def temple_forest():
     a = pict('78'); m = a[62:142, 344:396].copy(); d = a[70:144, 396:444]; q = m[4:78, 2:50]; Y, X = np.mgrid[:74, :48]; k = (np.abs(X - 24) < 21) & ((Y > 18) | (((X - 24) / 21) ** 2 + ((Y - 18) / 17) ** 2 < 1)); d[k] = light(q, (1.5, 1.25, .9))[k]; b = np.tile(BAY, (19, 12))[:74]; t = b > (74 - np.arange(74)[:, None]) / 60; d[k & t] = light(q, (2.3, 1.7, .8))[k & t]
-    w, x = sides(a, [F(a[:, :300])], [F(a[:, 60:])], 4); o = at_height(w, H_, 186); up = quilt(light(pict('79')[:44][::-1], (.5, .62, .78)), W_, 200, top=o[186:198][::-1], n=40, lap=12, seed=3)[::-1]; o[:188] = up[:188]; lv = quilt(light(pict('79')[:44], (.5, .62, .78)), W_, 90, n=40, lap=12, seed=8); X, Y = xy(lv); k = Y < 12 + noise(W_, 90, 26, 5) * 50 + noise(W_, 90, 7, 6) * 26 + 10 * np.abs(np.sin(X / 47)); L = lab(lv[..., :3]); sk = lab(o[176:266, :, :3])[..., 2] < -2.; k &= sk | (Y < 16); o[176:266][k] = lv[k]; dusk_up(o, ((110, .72), (60, .66))); return ground_below(o, 446, samples(a[205:272, 280:470], a[205:272, 440:572]), n=40)
+    w, x = sides(a, [F(a[:, :300])], [F(a[:, 60:])], 4); top = LINE - 85; o = at_height(w, H_, top); dim = light(pict('79')[:44], (.5, .62, .78)); up = quilt(dim[::-1], W_, top + 12, top=o[top:top + 12][::-1], n=40, lap=12, seed=3)[::-1]; o[:top] = up[:top]
+    lv = quilt(dim, W_, 70, n=40, lap=12, seed=8); X, Y = xy(lv); k = Y < 10 + noise(W_, 70, 26, 5) * 40 + noise(W_, 70, 7, 6) * 20 + 8 * np.abs(np.sin(X / 47)); sk = lab(o[top - 10:top + 60, :, :3])[..., 2] < -2.; k &= sk | (Y < 14); o[top - 10:top + 60][k] = lv[k]
+    o[:top + 40] = G.haze(o, 0, top + 40, '18261f', .7, .1, .6)[:top + 40]; o = G.haze(o, LINE - 60, LINE + 130, '2c504c', .16, .06, .8); bl = lab(o[..., :3])[..., 2] < -3; q1, q2, q3 = G.on_pal(o, 'moss leaf slate wood gold', .5, 'lantern'), G.on_pal(o, 'slate blue', .5), G.on_pal(o, 'leaf moss', .5); q1[:LINE - 20][~(lab(o[:LINE - 20, :, :3])[..., 1] > 12)] = q3[:LINE - 20][~(lab(o[:LINE - 20, :, :3])[..., 1] > 12)]; q1[bl] = q2[bl]; o = G.lonely(q1, 2)
+    X, Z, d = world(); n, n2 = at(71, X, Z, 60), at(72, X, Z, 24); g = G.tiles('1c3434 2a3548 3d4b60', '2a3548 3d4b60 566680', size=44, joint='1b2433', seed=26, wear=.8); gr = tones(np.clip(.4 + (n2 - .5) * .7, 0, .99), '18261f 263d2c 3a5a38'); fr = d / HC; m = (n > .62 + .1 * np.exp(-(X * fr / 120) ** 2)) | (np.abs(X) * fr > 190 + (n2 - .5) * 70); g[m] = gr[m]
+    q = G.lay_ground(o, g, d > 100 + (at(9, np.broadcast_to(np.arange(W_)[None] * 1., d.shape), d * 0, 40) - .5) * 10); strew(q, TUFT, 150, dict(a='7c9c5c', b='3a5a38', c='18261f'), 7, m & (d > 98)); strew(q, FERN, 60, dict(a='567a48', b='3a5a38', c='18261f'), 8, m & (d > 104) & (np.abs(X) * fr > 180)); strew(q, STONE, 24, dict(a='7789a0', b='566680', c='3d4b60', d='1b2433'), 4, m & (d > 100)); return q
 def blue():
-    a = pict('83'); rock = samples(a[150:235, 250:330], a[230:330, 218:272]); w = recol(quilt(rock, W_, 384, n=46, lap=16, seed=5), '080e26 101c40 1c3460 305488 5080b4 88b4dc', spread=(2, 99)); fl = recol(quilt(even(a[240:330, 20:130]), W_, H_ - 374, n=44, lap=14, seed=6), '0c1634 162850 24406c 38608c 5c88ac', spread=(2, 98)); o = room(w, fl); dusk_up(o, ((190, .7), (130, .66), (60, .5)))
+    a = pict('83'); rock = samples(a[150:235, 250:330], a[230:330, 218:272]); w = recol(quilt(rock, W_, 384, n=46, lap=16, seed=5), '080e26 101c40 1c3460 305488 5080b4 88b4dc', spread=(2, 99)); o = room(even(w, 12, .5)); dusk_up(o, ((130, .8), (60, .7)))
     sea = recol(quilt(a[214:330, 330:440], 330, 60, n=30, lap=10, seed=2), '0c2c58 144a80 2070a8 3c9cc8 84d4e4 e0fcff', spread=(3, 99)); Y, X = np.mgrid[:60, :330]; m = ((X - 165) / 160) ** 2 + ((Y - 26) / 24) ** 2 + (noise(330, 60, 9, 3) - .5) * .4 < 1
     for cx in (640 + 40, 640 - 420, 640 + 500): p = sea.copy(); e = m & ~nd.binary_erosion(m, iterations=2); p[~m] = 0; p[e, :3] = hexc('9ce8f4')[:3]; stick(o, p, cx - 165, 376)
     fall = recol(quilt(a[214:330, 330:440].transpose(1, 0, 2), 30, 400, n=24, lap=8, seed=8), '144a80 2070a8 3c9cc8 84d4e4 e0fcff', spread=(3, 97))
     for x, hw in ((96, 15), (-330, 10), (520, 12)):
         stick(o, light(fall[:392, :hw * 2], (1.2, 1.2, 1.1)), 640 + x - hw, 0)
         for q in range(16): dots(o, ('ffffff', 640 + x - hw - 5 + int(q * (hw * 2 + 10) / 16), 392 + (q * 7) % 7, 3, 2))
-        glow(o, 640 + x, 380, 70, (120, 220, 255), .6)
+        glow(o, 640 + x, 380, 60, (90, 140, 200), .25)
     for x, y, k in ((-140, 384, 1), (-116, 392, .7), (-190, 392, .8), (210, 388, 1.), (236, 396, .7), (360, 390, .9), (-520, 394, 1.), (430, 396, .7), (-260, 398, .6)):
         for dx, l, r in ((-9, .6, 5), (9, .7, 5), (0, 1, 7)):
             ln = 46 * k * l; Yc, Xc = np.mgrid[:H_, :W_]; u = (y - Yc) / ln; v = Xc - (640 + x + dx * k + (y - Yc) * dx * .02); hw = r * k * np.where(u < .7, 1, (1 - u) / .3); z = (u >= 0) & (u <= 1) & (np.abs(v) <= hw); t = np.where(v < -hw * .35, 3, np.where(v < hw * .3, 2, 1)); pal = ramp('1c3c88 3878c8 74c8f0 d4fcff'); o[z, :3] = pal[np.clip(t[z] - (np.abs(v[z]) > hw[z] - 1.2) * 3, 0, 3)]; o[z, 3] = 255
         glow(o, 640 + x, y - 22, 56, (90, 190, 255), .6)
-    return o
+    X, Z, d = world(); n, n2 = at(61, X, Z, 64), at(62, X, Z, 20); lit = np.exp(-((X * d / HC / 180) ** 2 + ((d - 112) / 62) ** 2)); g = tones(np.clip(.34 + (n - .5) * .4 + (n2 - .5) * .3 + lit * .22 - np.clip((d - 170) / 400, 0, .16), 0, .99), '18203c 26345c 3d4b60 566680'); cr = (np.abs(n - .5) < .012) & (d > 60); g[cr, :3] = rgb('18203c')[0]
+    q = stand(o, g, 'blue slate ink', .5, 'frost', .8, '18203c', .2); strew(q, STONE, 40, dict(a='7789a0', b='566680', c='3d4b60', d='26345c'), 4, d > 66, clear=(470, 810, 92, 130)); return q
 
 # ---- his skies, one for each hour: 1280 wide, the horizon along the bottom
 SKY = 420
@@ -307,6 +383,8 @@ def fill_to(parts, laps=50, w=None):
     w = w or W_; o = None; i = 0
     while o is None or o.shape[1] < w + 40: p = parts[i % len(parts)]; p = p[:, ::-1] if (i // len(parts)) % 2 else p; o = p if o is None else beside(o, p, laps); i += 1
     x = (o.shape[1] - w) // 2; return o[:, x:x + w]
+CALM = dict(day=('blue slate sand', .8), dawn=('blue plum rose skin sand', .75), sunset=('blue plum rose skin sand', .85), dusk=('blue plum rose slate', .8), night=('blue slate plum ink', .9), rain=('slate', .7))
+def quiet_sky(o, kind): r, sat = CALM[kind]; return G.lonely(G.on_pal(light(o, sat=sat), r, .9 if kind in ('day', 'night') else .7), 1)
 def sky_day():
     o = shaded(W_, SKY, '2450b0 2c5cbc 366cc8 447cd4 5890de 70a4e6 8cb8ea a8cbec c4d8ea dfe0e0 f2e2cc f8dcb8', 2.1)
     a = pict('80'); c1 = cloudcut('80', (2, 10, 126, 72)); c2 = cloudcut('80', (178, 24, 160, 48)); c3 = cloudcut('80', (262, 74, 70, 24)); c4 = cloudcut('80', (344, 6, 90, 32)); c5 = cloudcut('80', (344, 6, 90, 32)); w1 = cloudcut('87', (30, 50, 160, 70), -7)
@@ -316,7 +394,7 @@ def band(*parts, laps=60):
     o = parts[0]
     for p in parts[1:]: o = beside(o, p, laps)
     return o
-def sky_sunset(): return taller(fill_to([pict('82')[:100, :352], pict('82')[:100, 30:448][:, ::-1][:, 70:]]), SKY, '14143c', 260, mix=48)
+def sky_sunset(): p = light(pict('86')[:94, 118:448], (1.06, .98, .9)); return taller(fill_to([p, p[:, ::-1]], 60), SKY, '3a4478', 60, mix=40)
 def sky_dawn():
     from busts import BAY
     a = pict('84')[:90, 22:340]; o = taller(a, 128, '6a86a8', 0); b = np.tile(BAY, (8, 80))[:30, :a.shape[1]]; m = b > (np.arange(30)[:, None] + 2) / 26; o[34:64][m, :3] = np.repeat(o[30:31, :, :3], 30, 0)[m]
@@ -331,4 +409,4 @@ def sky_night():
 def sky_rain(): return taller(fill_to([light(pict('88')[:120, :158], (.74, .84, .96), .5), light(pict('88')[:120, 330:448], (.74, .84, .96), .5)]), SKY, '3c4660')
 if __name__ == '__main__':
     for n in sys.argv[1:]:
-        o = globals()[n.replace('-', '_')](); np.save(f'/tmp/stage-{n}.npy', o); save(o, n if n[:3] == 'sky' else 'stage-' + n, 48 if n[:3] == 'sky' else 72 if n in ('arches', 'dunes', 'shore', 'barley', 'hedges', 'hill') else 52)
+        o = globals()[n.replace('-', '_')](); o = quiet_sky(o, n[4:]) if n[:3] == 'sky' else o; np.save(f'/tmp/stage-{n}.npy', o); save(o, n if n[:3] == 'sky' else 'stage-' + n, 48 if n[:3] == 'sky' else 72 if n in ('arches', 'dunes', 'shore', 'barley', 'hedges', 'hill') else 52)

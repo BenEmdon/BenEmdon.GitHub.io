@@ -1,0 +1,104 @@
+/*
+  The Long Road to Dawnspire: what the light of a place does to whoever's
+  standing in it. Every colour in the game comes out of one palette
+  (tools/dawnspire-art/lift/palette.py). A place says how it tints them
+  and what falls on their lit side, and each drawing is put through that
+  once, whole sheet at a time, and kept: a colour goes to another colour
+  of the palette, and the outline on the side the light comes from
+  (upper left) takes the light. Lamps, magic and red eyes glow by
+  themselves, so they stay as they are.
+*/
+
+const RAMPS = {
+  ink: "17131c 241f2b", stone: "35323f 4b4a58 656674 84868f a5a6a6 c7c5bb e4e0d2", slate: "1b2433 2a3548 3d4b60 566680 7789a0 a0b0c0 cad6dc",
+  wood: "2b1a18 452b22 63402c 855a3a a67a50 c49c70 dcc096", sand: "6b5a48 8f7a5e b59c78 d3bd94 ead9b4 f6ecd0", skin: "8a4a38 b87050 dc9a74 f0c09c fbe0c4",
+  red: "3c141c 64202a 8e2f32 b44a40 cf7460 e2a48c", gold: "5c3418 8a5424 b57c34 d4a24c e8c878 f4e2ae", leaf: "18261f 263d2c 3a5a38 567a48 7c9c5c a4ba7a ccd4a0",
+  moss: "1c3434 2c504c 44746a 6c9a8a 9ec0ac", blue: "18203c 26345c 3a5282 587aa8 86a6c8 b8cfde", plum: "201830 38284c 57406e 7c6290 a68cb0 ccb8cc", rose: "5a2c44 86485e b47080 d8a0a0 f0ccc0",
+};
+const GLOWS = "ff9a30 ffd048 fff4b0 58c8f0 b8f0ff b060f0 8ae060 ff4a38";
+const rgb = (h) => { const n = parseInt(h.replace("#", ""), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const pack = ([r, g, b]) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+const lin = (v) => { v /= 255; return v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92; };
+const cube = (v) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
+const lab = (r, g, b) => { r = lin(r); g = lin(g); b = lin(b); const x = cube((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), y = cube(0.2126 * r + 0.7152 * g + 0.0722 * b), z = cube((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883); return [(116 * y - 16) * 1.15, 500 * (x - y) * 0.8, 200 * (y - z) * 0.8]; };
+const PAL = Object.values(RAMPS).join(" ").split(" ").map(rgb), LAB = PAL.map((c) => lab(...c)), ALL = [...PAL, ...GLOWS.split(" ").map(rgb)], ALAB = ALL.map((c) => lab(...c));
+const GLOW = new Set(GLOWS.split(" ").map((h) => pack(rgb(h))));
+const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const nearest = (l, list = LAB) => { let best = 0, d = 1e9; for (let i = 0; i < list.length; i += 1) { const [a, b, c] = list[i], q = (a - l[0]) ** 2 + (b - l[1]) ** 2 + (c - l[2]) ** 2; if (q < d) { d = q; best = i; } } return best; };
+export const near = (c) => PAL[nearest(lab(...c))];
+export const nearAll = (c) => ALL[nearest(lab(...c), ALAB)]; // the bright ones too, for magic and fire
+
+// A painted place back onto the palette, after the hour's been through it: every dot one of the two nearest, in a check.
+const two = new Map(); // 5 bits of each, to [one, the other, how many in sixteen]
+export function settle(px, w, h) {
+  for (let y = 0, i = 0; y < h; y += 1) for (let x = 0; x < w; x += 1, i += 1) {
+    const c = px[i]; if (!(c >>> 24)) continue;
+    const key = ((c >> 3) & 31) | ((c >> 6) & 0x3e0) | ((c >> 9) & 0x7c00); let t = two.get(key);
+    if (!t) {
+      const l = lab((c & 248) + 4, ((c >> 8) & 248) + 4, ((c >> 16) & 248) + 4), a = nearest(l, ALAB), A = ALAB[a]; let e = 1e9; t = [pack(ALL[a]), pack(ALL[a]), 0];
+      for (let j = 0; j < ALAB.length; j += 1) { if (j === a) continue; const d = ALAB[j].map((v, n) => v - A[n]), q = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, u = Math.max(0, Math.min(0.5, (d[0] * (l[0] - A[0]) + d[1] * (l[1] - A[1]) + d[2] * (l[2] - A[2])) / q)), off = (l[0] - A[0] - u * d[0]) ** 2 + (l[1] - A[1] - u * d[1]) ** 2 + (l[2] - A[2] - u * d[2]) ** 2 + 0.12 * q; if (off < e) { e = off; t = [t[0], pack(ALL[j]), u * 11]; } }
+      two.set(key, t);
+    }
+    px[i] = B[((y & 3) << 2) | (x & 3)] + 0.5 < t[2] ? t[1] : t[0];
+  }
+}
+
+/* ---------- the light in each place ---------- */
+
+// tint: what everybody's colours are multiplied by. edge, k: the light on their lit side, and how much of it. dark: their shadow on this ground.
+// tuck: what stands in front of their feet: [kind, light, middle, dark].
+const G = ["grass", "7c9c5c", "567a48", "263d2c"];
+const PLACES = {
+  arches: { tint: [0.94, 0.97, 0.92], edge: "ccd4a0", k: 0.42, dark: "2b1a18", tuck: G },
+  barley: { tint: [1, 1, 0.98], edge: "f4e2ae", k: 0.35, dark: "452b22", tuck: ["grass", "a4ba7a", "7c9c5c", "3a5a38"] },
+  hedges: { tint: [1, 1, 1], edge: "f6ecd0", k: 0.32, dark: "35323f" },
+  shore: { tint: [1, 0.98, 0.98], edge: "f6ecd0", k: 0.35, dark: "8f7a5e", tuck: ["sand", "ead9b4", "d3bd94", "b59c78"] },
+  dunes: { tint: [1.02, 0.98, 0.94], edge: "f6ecd0", k: 0.42, dark: "8f7a5e", tuck: ["sand", "f6ecd0", "ead9b4", "b59c78"] },
+  great: { tint: [0.98, 0.97, 0.98], edge: "f4e2ae", k: 0.32, dark: "35323f" },
+  vault: { tint: [0.84, 0.84, 0.92], edge: "d4a24c", k: 0.45, dark: "17131c", tuck: ["dust", "656674", "4b4a58", "35323f"] },
+  wall: { tint: [0.84, 0.88, 0.98], edge: "d4a24c", k: 0.42, dark: "17131c" },
+  spire: { tint: [0.9, 0.94, 1.02], edge: "a0b0c0", k: 0.45, dark: "1b2433" },
+  blue: { tint: [0.74, 0.86, 1.06], edge: "b8cfde", k: 0.55, dark: "18203c", tuck: ["dust", "566680", "3d4b60", "26345c"] },
+  "temple-wardens": { tint: [0.84, 0.9, 1.04], edge: "86a6c8", k: 0.5, dark: "17131c" },
+  "temple-forest": { tint: [0.82, 0.9, 0.94], edge: "a4ba7a", k: 0.42, dark: "1b2433", tuck: ["grass", "567a48", "3a5a38", "18261f"] },
+  "temple-desert": { tint: [1.02, 0.96, 0.9], edge: "f4e2ae", k: 0.42, dark: "6b5a48", tuck: ["dust", "f6ecd0", "d3bd94", "8f7a5e"] },
+  "temple-seaside": { tint: [0.82, 0.96, 0.96], edge: "9ec0ac", k: 0.48, dark: "1c3434" },
+  "temple-field": { tint: [1.02, 0.94, 0.84], edge: "f4e2ae", k: 0.45, dark: "452b22" },
+  hill: { tint: [0.74, 0.8, 0.98], edge: "e8c878", k: 0.42, dark: "17131c" },
+};
+const HOURS = { dawn: [0.98, 0.9, 0.92], sunset: [1.02, 0.86, 0.78], dusk: [0.94, 0.84, 0.86], night: [0.62, 0.7, 0.98], gloom: [0.72, 0.78, 0.98], deep: [0.52, 0.58, 0.9] };
+const WET = { rain: [0.82, 0.88, 0.98], fog: [0.95, 0.98, 1.0], snow: [0.94, 0.98, 1.04] };
+const RIM = { sunset: ["e2a48c", 0.6], dusk: ["d8a0a0", 0.5], dawn: ["f0ccc0", 0.45], night: ["86a6c8", 0.5], gloom: ["86a6c8", 0.4], deep: ["587aa8", 0.5] };
+const made = new Map();
+export function lightOf(name, sky, inside) {
+  const s = sky || {}, out = !inside && !s.under, hour = out ? s.hour || "day" : s.dark ? "gloom" : "day", wet = out ? s.weather || "" : "", key = `${name}|${hour}|${wet}`;
+  if (!made.has(key)) {
+    const p = PLACES[name] || { tint: [1, 1, 1], edge: "f6ecd0", k: 0.3, dark: "35323f" }, H = HOURS[hour] || [1, 1, 1], W = WET[wet] || [1, 1, 1], tint = p.tint.map((v, i) => v * H[i] * W[i]), [edge, k] = RIM[hour] || [p.edge, wet === "rain" || wet === "fog" ? p.k * 0.6 : p.k];
+    const through = (h) => near(rgb(h).map((v, i) => Math.min(255, v * H[i] * W[i])));
+    made.set(key, { key, tint, edge: rgb(edge), k, dark: `rgb(${through(p.dark)})`, tuck: p.tuck ? [p.tuck[0], ...p.tuck.slice(1).map((h) => `rgb(${through(h)})`)] : null });
+  }
+  return made.get(key);
+}
+
+/* ---------- somebody in it ---------- */
+
+const lit = new Map();
+// a: the drawing's own entry (its frames), im: its sheet. Gives back the sheet as it looks here.
+export function litSheet(a, im, L) {
+  const key = `${a.s}|${L.key}`; if (lit.has(key)) return lit.get(key);
+  if (lit.size > 60) lit.clear();
+  const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0);
+  const data = x.getImageData(0, 0, c.width, c.height), was = new Uint32Array(data.data.buffer.slice(0)), px = new Uint32Array(data.data.buffer), W = c.width, to = new Map(), rim = new Map();
+  const tinted = (v) => { let q = to.get(v); if (q === undefined) { q = GLOW.has(v) ? v : pack(near([v & 255, (v >> 8) & 255, (v >> 16) & 255].map((n, i) => Math.min(255, n * L.tint[i])))); to.set(v, q); } return q; };
+  const light = (v) => (v & 255) * 0.3 + ((v >> 8) & 255) * 0.59 + ((v >> 16) & 255) * 0.11;
+  const lift = (v) => { let q = rim.get(v); if (q === undefined) { const c$ = [v & 255, (v >> 8) & 255, (v >> 16) & 255]; q = pack(near(c$.map((n, i) => n + (L.edge[i] - n) * L.k))); rim.set(v, q); } return q; };
+  for (let i = 0; i < px.length; i += 1) if (was[i] >>> 24) px[i] = tinted(was[i]);
+  for (const [sx, sy, sw, sh] of a.q) for (let j = 0; j < sh; j += 1) for (let i = 0; i < sw; i += 1) {
+    const at = (b, d) => (i + b < 0 || j + d < 0 || i + b >= sw || j + d >= sh ? 0 : was[(sy + j + d) * W + sx + i + b]), v = at(0, 0); if (!(v >>> 24) || GLOW.has(v)) continue;
+    const L0 = !(at(-1, 0) >>> 24), U0 = !(at(0, -1) >>> 24); if (!(L0 || U0) || !(at(2, 1) >>> 24) || !(at(1, 2) >>> 24) || !(at(3, 2) >>> 24)) continue;
+    if (!(U0 && L0) && !(L0 ? at(0, -1) >>> 24 && !(at(-1, 1) >>> 24) && (j & 1) === 0 : !(at(1, -1) >>> 24) && !(at(-1, -1) >>> 24))) continue; // all of a slope, the top of a flat, every other dot of a side
+    let inner = at(1, 1); if (light(at(2, 2) || inner) > light(inner)) inner = at(2, 2) || inner;
+    if (light(inner) < light(v)) continue; px[(sy + j) * W + sx + i] = lift(tinted(inner));
+  }
+  x.putImageData(data, 0, 0); lit.set(key, c); return c;
+}

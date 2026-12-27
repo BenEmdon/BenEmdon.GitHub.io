@@ -16,9 +16,10 @@
 */
 
 import { IDX, bayer, tables } from "./pixels.js?v=k3";
+import { nearAll } from "./light.js?v=k3";
 
 const [, , LIT] = tables({ look: "field", cloak: "cobalt" });
-const col = (k) => { if (IDX[k] === undefined) return k; const v = LIT[IDX[k]]; return `rgb(${v & 255},${(v >> 8) & 255},${(v >> 16) & 255})`; };
+const col = (k) => { if (IDX[k] === undefined) return k; const v = LIT[IDX[k]]; return `rgb(${nearAll([v & 255, (v >> 8) & 255, (v >> 16) & 255])})`; };
 const at = (x, y) => (bayer(x, y) + 0.5) / 16;
 const make = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 const shelf = new Map();

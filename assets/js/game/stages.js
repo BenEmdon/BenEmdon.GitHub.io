@@ -4,16 +4,16 @@
   scenes (tools/dawnspire-art/lift/stages.py): the deep wood, the road
   through the fields, the beach by the hut, the library in the tower.
   They're bigger than any screen wants, and a fight cuts its piece out of
-  the middle. The sky is left open outdoors. It has a picture for every
+  the middle. The horizon is on row 380 of each (line), and everybody stands 110 rows below it. The sky is left open outdoors. It has a picture for every
   hour, and whatever moves is drawn on top, a few dots at a time.
 */
 
 import { STAGE } from "./backs.js?v=k3";
 import { bayer, grain } from "./places.js?v=k3";
 
-// inside: no weather gets in, and the light's painted already. dim: it's dark there anyway. rim: how far over the ground the sky ends.
+// inside: no weather gets in, and the light's painted already. dim: it's dark there anyway. rim: how far over the horizon the sky ends.
 export const STAGES = {
-  arches: { area: "forest", rim: 100 }, shore: { area: "seaside", life: "bay", rim: 92 }, dunes: { area: "desert", rim: 134 }, barley: { area: "field", rim: 40 }, hedges: { area: "wick", rim: 74 },
+  arches: { area: "forest", rim: -2 }, shore: { area: "seaside", life: "bay", rim: -2 }, dunes: { area: "desert", rim: -2 }, barley: { area: "field", rim: -2 }, hedges: { area: "wick", rim: -2 },
   vault: { area: "cellars", inside: true, dim: true }, blue: { area: "cave", inside: true, dim: true }, wall: { area: "cellars", inside: true, dim: true },
   great: { area: "halls", inside: true }, spire: { area: "dawnspire", inside: true, dim: true }, "temple-wardens": { area: "dawnspire", inside: true, dim: true },
   hill: { area: "field", inside: true, dim: true }, // the last fight, on the way home
@@ -81,7 +81,7 @@ const glitter = (D, t, n, x0, x1, y0, y1, c) => { for (let i = 0; i < n; i += 1)
 const wick = (D, t, x, y, i, [a, b] = ["#fcac3c", "#fffce0"]) => { const k = Math.floor(t * 7 + i * 1.7) % 4, s = [0, 1, 0, -1][k]; D.p(x - 1, y - 2, a, 3, 2); D.p(x, y - 2, b, 1, 2); D.p(x + (k === 1 ? s : 0), y - 4, a, 1, 2); };
 const MILL = [326, 123];
 const MOVES = {
-  shore(D, t, day) { glitter(D, t, 70, 640, 850, 292, 350, day ? "#f4ffff" : "#a8bcf0"); glitter(D, t, 40, 0, 190, 292, 350, day ? "#f4ffff" : "#a8bcf0"); },
+  shore(D, t, day) { glitter(D, t, 46, 800, 1280, 384, 432, day ? "#b8cfde" : "#587aa8"); glitter(D, t, 14, 850, 1000, 500, 600, day ? "#b8cfde" : "#587aa8"); },
 };
 STAGE.moves = (put, ctx, name, t, w, f, day) => {
   const ox = Math.round((w - BIG.w) / 2), oy = f - BIG.line, D = { p: (x, y, c, a = 1, b = 1) => { x = Math.round(x) + ox; if (x + a < 0 || x >= w) return; ctx.fillStyle = c; put(x, Math.round(y) + oy, a, b); } };

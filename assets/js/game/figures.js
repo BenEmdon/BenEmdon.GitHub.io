@@ -11,6 +11,7 @@ import { Surface, paint, tables, IDX, bayer } from "./pixels.js?v=k3";
 import { draw, drawPal, PALS } from "./beasts.js?v=k3";
 import { drawSmall, setHero } from "./people.js?v=k3";
 import { dense, sheetOf } from "./dense.js?v=k3";
+import { litSheet, nearAll } from "./light.js?v=k3";
 
 let Look = null;
 let FINE = { wee: 2 };
@@ -50,6 +51,7 @@ export const TALL = (id) => ({ landlord: 128, tangle: 140, captain: 140, underto
 /* ---------- a drawing turned into something a canvas can stamp ---------- */
 
 const [, , LIT] = tables({ look: "field", cloak: "cobalt" });
+for (let i = 0; i < LIT.length; i += 1) { const v = LIT[i]; if (v >>> 24) { const [r, g, b] = nearAll([v & 255, (v >> 8) & 255, (v >> 16) & 255]); LIT[i] = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0; } } // spells and sparks out of the same palette as everything else
 const make = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 export function stamp(s, tint = null) {
   const c = make(s.w, s.h);
@@ -155,6 +157,39 @@ export function body(kind, id, who, more = 0) {
   return b;
 }
 
+// The light they're standing in (light.js), while a fight's being drawn. Nobody else is lit.
+let LIGHT = null;
+export const standIn = (L) => { LIGHT = L; };
+const raw = new Map(); // the drawings as they came, to be put through the light
+function came(s) {
+  if (!raw.has(s)) { const im = new Image(), p = { im, ok: false }; im.src = new URL(`../../img/game/${s}.png?v=k3`, import.meta.url).href; im.decode().then(() => { p.ok = true; }, () => raw.delete(s)); raw.set(s, p); if (raw.size > 40) raw.delete(raw.keys().next().value); }
+  return raw.get(s);
+}
+const ONCE = { rise: 1, wind: 1, attack: 1, cast: 1, swing: 1, hurt: 1, fall: 1, trick: 1, ult: 1, split: 1, spot: 1 }, FPS = { idle: 5, stand: 2, walk: 8, wind: 7, attack: 12, swing: 12, cast: 10, hurt: 10, fall: 8, trick: 8, ult: 9, sleep: 2, up: 6, split: 9 };
+const over = (g) => (g === "slippers" ? 0 : /cloak|cape/.test(g) ? 1 : /gloves/.test(g) ? 2 : g === "torch" ? 3 : 4); // what goes on over what
+// The same frame look.js would pick, out of the sheet as it looks in this light. No if something isn't here yet.
+function lit(ctx, name, a, x, y, act, t, gear) {
+  const own = a.acts.cast && a.acts.wind && (act === "swing" ? [a.acts.wind[0], a.acts.wind[1] + a.acts.cast[1]] : act === "guard" ? a.acts.wind : null);
+  const r = own || a.acts[act] || a.acts[act === "stand" ? "idle" : act === "idle" ? "stand" : act === "swing" || act === "cast" ? "attack" : act === "walk" ? "stand" : "idle"] || [0, a.f];
+  const n = Math.floor((t / 1000) * (r[2] || FPS[act] || 6)), fr = r[0] + (ONCE[act] ? Math.min(r[1] - 1, n) : n % r[1]), pre = name.startsWith("wee/hero-") ? `wee-gear/${name.slice(9)}-` : "gear/";
+  const list = [...(gear || [])].sort((g, h) => over(g) - over(h)), put = [...list.map((g) => `${pre}${g}-back`), name, ...list.map((g) => pre + g)].filter(has).map((q) => Look.size(q).d);
+  if (put.some((b) => !b || !came(b.s).ok)) return false;
+  for (const b of put) { const [qx, qy, qw, qh, ox, oy] = b.q[Math.min(fr, b.q.length - 1)]; if (qw && qh) ctx.stamp(litSheet(b, came(b.s).im, LIGHT), qx, qy, qw, qh, x, y, ox - b.ax, oy - b.ay); }
+  return true;
+}
+// Where the feet are: how far to the left and right of the middle the lowest part of somebody goes, in units.
+const soles = new Map();
+export function feet(kind, id, who, more = 0) {
+  const name = nameOf(kind, id, who, more), a = has(name) && Look.size(name).d; if (!a || !a.acts) return null;
+  const p = came(a.s); if (!p.ok) return null;
+  if (!soles.has(name)) {
+    const [first] = a.acts.idle || a.acts.stand || [0], [qx, qy, qw, qh, ox, oy] = a.q[first], c = make(qw, qh), x = c.getContext("2d", { willReadFrequently: true }), n = Math.min(qh, Math.max(5, Math.round(qh * 0.07))); x.drawImage(p.im, qx, qy, qw, qh, 0, 0, qw, qh);
+    const d = x.getImageData(0, qh - n, qw, n).data; let l = qw, r = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { const X = (i / 4) % qw; if (X < l) l = X; if (X > r) r = X; }
+    soles.set(name, [a.ax - ox - l, r + 1 + ox - a.ax, a.ay - oy - qh]);
+  }
+  const [l, r, up] = soles.get(name), D = FINE.wee; return [l / D, r / D, up / D];
+}
+
 /*
   one({ kind: "foe" | "pal" | "hero", id, act, t, ... }) draws somebody
   standing with their feet at x, y. Returns how tall they came out.
@@ -166,7 +201,8 @@ export function one(ctx, o, x, y) {
     ctx.save();
     ctx.globalAlpha = alpha * (1 - gone);
     if (ctx.D) ctx.translate(x - Math.round(x), y - Math.round(y)); // he moves a dot at a time, not a unit
-    Look.draw(ctx, name, Math.round(x), Math.round(y), { act, t, flash: tint ? (tint === "ink" ? "dark" : tint === "glass" ? "glass" : kind === "foe" ? "white" : "hit") : null, gear: o.gear, neck: o.neck, charging: o.charging, mad: o.mad, state: o.state });
+    const z = LIGHT && !tint && ctx.stamp && Look.size(name).d;
+    if (!(z && z.acts && lit(ctx, name, z, Math.round(x), Math.round(y), act, t, o.gear))) Look.draw(ctx, name, Math.round(x), Math.round(y), { act, t, flash: tint ? (tint === "ink" ? "dark" : tint === "glass" ? "glass" : kind === "foe" ? "white" : "hit") : null, gear: o.gear, neck: o.neck, charging: o.charging, mad: o.mad, state: o.state });
     ctx.restore();
     return Look.size ? Look.size(name).h : 110;
   }
