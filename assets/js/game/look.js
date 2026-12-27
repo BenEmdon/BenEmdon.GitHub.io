@@ -73,7 +73,7 @@ function tinted(sheet, how) {
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 // Things that stand outside, with snow lying on them: on what faces up, thick and pale on top, thin and blue further down.
 const SNOWY = /^prop\/(tree|bush|fern|topiary|rock|bigrock|log|stump|haystack|fence|bramble|thorns|headstone|statue|column|arch|stall|wagon|tent|house|inn|bakery|shed|sign|cart|barrel|crate|gatehouse|nook\/(stone|log|fern|sprig|root|brush|cuts))|^nook\//;
-const SNOW = ["#8ca4cc", "#b0c4e0", "#d4e0f0", "#f4f8fc"].map((c) => [1, 3, 5].map((n) => parseInt(c.slice(n, n + 2), 16)));
+const SNOW = ["#8ca4cc", "#b0c4e0", "#ccd6e0", "#e6e2d6"].map((c) => [1, 3, 5].map((n) => parseInt(c.slice(n, n + 2), 16)));
 function snowSheet(sheet) {
   const k = sheet + "snow"; if (tints.has(k)) return tints.get(k);
   const im = sheets[sheet], c = canvas(im.width, im.height), x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0);
@@ -116,6 +116,7 @@ export const Look = {
       // The new drawings, laid over the old list as they're done. Each is made of the picture's own dots (d: 1, see dense.js).
       const lists = await Promise.all(NEW.map((n) => fetch(new URL(n + ".json?v=" + V, BASE)).then((r) => (r.ok ? r.json() : {}), () => ({}))));
       for (const l of lists) Object.assign(atlas, l);
+      if (lists.every((l) => Object.keys(l).length)) for (const n of Object.keys(atlas)) if (!atlas[n].d) delete atlas[n]; // the first drawings, only wanted if a list didn't come
       const names = [...new Set(Object.values(atlas).filter((a) => a.k !== "b").map((a) => a.s))];
       await Promise.all(names.map(fetchSheet));
     })());
