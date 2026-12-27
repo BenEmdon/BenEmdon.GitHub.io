@@ -33,7 +33,7 @@ const plan = (room) => ({ area: room.look || room.area, seed: room.seed || room.
 function laid(room, p) {
   const c = canvas(p.W, p.H); c.getContext("2d").putImageData(new ImageData(p.d, p.W, p.H), 0, 0);
   c.dots = true; // twenty-four to a square, put down as they are (land.js)
-  const g = { stamp: room.stamp, c, rows: p.rows, still: p.still, glints: p.glints, flames: p.flames, pools: p.pools, blades: p.blades, W: p.W, H: p.H };
+  const g = { stamp: room.stamp, c, rows: p.rows, still: p.still, glints: p.glints, flames: p.flames, pools: p.pools, blades: p.blades, bent: room.weather === "snow", W: p.W, H: p.H };
   Object.defineProperty(room, "_look", { value: g, enumerable: false, configurable: true, writable: true });
   return g;
 }
@@ -528,7 +528,7 @@ const ACTS = { "prop/lamp": { dead: 0, catching: 1, lit: 3 }, "prop/chest": { sh
 const CLUMP = [".........4..........", "....4....4......4...", "....4...43..4...4...", ".4..43..43..4..43...", ".4...43.43.43..43..4", ".43..43.33.43.43..43", "..43.433.3343.43..43", "..43.333.3333433.43.", "..333.33.3233333.43.", "...33.3323323332433.", "...23322323323323 3.".replace(" ", "3"), "...22322222322322332", "....222212222222223.", "....12221122122222..", ".....111111111122...", "......00110111100...", ".......000.0000....."];
 function blades(ctx, row, g, t) {
   const sets = (g.clumps ||= [-2, -1, 0, 1, 2].map((lean) => [0, 1, 2].map((k) => { const m = canvas(26, 17), x = m.getContext("2d"); m.dots = true; CLUMP.forEach((r, j) => { for (let i = 0; i < 20; i++) { const q = r[k === 1 ? 19 - i : i]; if (q !== ".") { x.fillStyle = tone(g.blades[Math.max(0, +q - (k === 2 && q > 2 ? 1 : 0))]); x.fillRect(3 + i + Math.round(lean * Math.max(0, 1 - j / 11)), j, 1, 1); } } }); return m; })));
-  for (const [x, y, k] of row) ctx.stamp(sets[2 + Math.round(Math.sin(t / 560 + x * 0.05 + y * 0.03) * 1.9)][k], 0, 0, 26, 17, x, y, -13, -15);
+  for (const [x, y, k] of row) ctx.stamp(sets[g.bent ? (Math.sin(t / 900 + x * 0.05) > 0.6 ? 3 : 4) : 2 + Math.round(Math.sin(t / 560 + x * 0.05 + y * 0.03) * 1.9)][k], 0, 0, 26, 17, x, y, -13, -15);
 }
 function stub(ctx, name, x, y, o) {
   const s = standIn(name), l = x - s.ax, u = y - s.ay; ctx.save(); if (o.alpha != null) ctx.globalAlpha *= o.alpha; ctx.fillStyle = "rgba(30,44,52,.3)"; ctx.fillRect(l, y - 2, s.w, 4); ctx.fillStyle = o.flash === "hit" ? "#d8404c" : "#6c6088"; const r = Math.min(8, s.w >> 2); ctx.fillRect(l + r, u, s.w - r * 2, s.h); ctx.fillRect(l, u + r, s.w, s.h - r); ctx.fillStyle = "#a49ac0"; ctx.fillRect(l + r, u + 1, s.w - r * 2, 2);

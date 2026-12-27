@@ -404,6 +404,7 @@ export function* roomSlowly(run, road, stop) {
   yield;
   if (stop.type === "danger" && road.odd === "washing" && !stop.temple && stop.area !== "dawnspire") sheets(main, rng);
   if (stop.type === "danger" && road.odd === "goose" && !main.animals) { const at = spotFor(main, rng, 1, 1); if (at) main.animals = [{ who: "goose", x: at[0], y: at[1], fx: at[0], fy: at[1], go: 0, dir: "d", wait: 40 }]; }
+  if (stop.type === "danger") for (const f of Object.values(floors)) spread(f, stream(seed, `spread/${stop.id}`));
   // The tower's lit, so the Wardens have come out to see you off. One each side, three times.
   if (stop.type === "homeward") for (let y = main.h - 6, n = 0; y > main.h - 18 && n < 3; y -= 1) {
     const mid = main.t[y].indexOf(":"), free = (x) => main.t[y][x] === "." && !main.things.some((o) => o.x <= x && x < o.x + (o.w || 1) && o.y <= y && y < o.y + (o.h || 1));
@@ -655,6 +656,28 @@ function onRound(f, x, y) {
   if (a === x && b === y) return true;
   for (const c of f.round) { if (c === "u") b -= 1; else if (c === "d") b += 1; else if (c === "l") a -= 1; else if (c === "r") a += 1; if (a === x && b === y) return true; }
   return false;
+}
+
+// Everybody's drawn starting at the left. So each sets off from somewhere else on the round they walk: one at the left, the next at the right, one in the
+// middle looking down, and which is which goes by the seed. Not beside a well, or a chest, or you, and not two of them together.
+function spread(p, rng) {
+  const all = p.foes.filter((f) => !f.boss && !f.still && !f.watcher && f.state === "round" && f.round.length > 8), over = rng() < 0.5, put = p.foes.filter((f) => !all.includes(f)).map((f) => [f.x, f.y]);
+  all.forEach((f, i) => {
+    const at = []; let [x, y] = f.home, face = "d", ok = true;
+    for (let n = 0; n < f.round.length; n += 1) { // where it'd be before each step of its round
+      at.push([n, x, y, face]); const c = f.round[n]; if (c === ".") continue; face = c.toLowerCase(); if (c !== face) continue; const [i2, j2] = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[c]; x += i2; y += j2; if (!p.t[y] || "#~SXHobKG".includes(p.t[y][x])) ok = false;
+    }
+    if (!ok || !at.length) { put.push([f.x, f.y]); return; }
+    const want = [over ? 0.86 : 0.14, over ? 0.14 : 0.86, 0.5][i % 3], near = (a, b) => Math.abs(a - x) + Math.abs(b - y);
+    let best = null; for (const [n, a, b, d] of at) {
+      [x, y] = [a, b]; const c = f.round[n]; if (c !== "." && c === c.toLowerCase() && n % 3) continue; // stood still, for choice
+      if (near(...p.start) < 6 || put.some(([q, r]) => near(q, r) < 4)) continue;
+      const q = Math.abs(a / (p.w - 1) - want) * 10 + (Object.values(p.links).some((l) => near(l.x, l.y) < 3) ? 6 : 0) + (p.things.some((o) => !o.flat && near(o.x, o.y) < 2) ? 3 : 0) + (i % 3 === 2 && d !== "d" ? 1 : 0) + (c === "." ? 0 : 0.5) + rng() * 0.4;
+      if (!best || q < best[0]) best = [q, n, a, b, d];
+    }
+    if (best) { const [, n, a, b, d] = best; Object.assign(f, { at: n, x: a, y: b, fx: a, fy: b, face: d, dir: d }); }
+    put.push([f.x, f.y]);
+  });
 }
 
 // A well, a rope, and wherever it goes.

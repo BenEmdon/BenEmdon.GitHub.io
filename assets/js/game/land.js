@@ -183,8 +183,8 @@ function outdoors(room, L, out) {
   // ---- a slow change of light over the whole of it
   p.light((x, y) => (noise(x / 110, y / 90, Z + 60) - 0.5) * 1.5 - 0.1);
   if (room.weather === "rain") out.pools = puddles(p, room, kind, Z);
-  const rows = {}; for (let gy = 0; gy < room.h; gy += 1) for (let gx = 0; gx < room.w; gx += 1) if (kind(gx, gy) === "hide") for (let r = 0; r < 3; r += 1) for (let q = 0; q < 2; q += 1) { const v = hash(gx * 2 + q, gy * 3 + r, Z), bx = gx * 16 + q * 8 + 4 + (r % 2) * 4 + Math.round((v - 0.5) * 3), by = gy * 16 + 8 + r * 5; (rows[by] ||= []).push([bx, by, Math.floor(v * 3)]); }
-  Object.assign(out, { p, rows, wmask, still: fronts, blades: room.weather === "snow" ? [L.blades[0], L.blades[1], L.blades[2], L.blades[4], "slate:12"] : L.blades });
+  const rows = {}; for (let gy = 0; gy < room.h; gy += 1) for (let gx = 0; gx < room.w; gx += 1) if (kind(gx, gy) === "hide") for (let r = 0; r < 3; r += 1) for (let q = 0; q < 2; q += 1) { const v = hash(gx * 2 + q, gy * 3 + r, Z); if (snow && hash(gx * 5 + q, gy * 7 + r, Z + 33) < 0.3) continue; const bx = gx * 16 + q * 8 + 4 + (r % 2) * 4 + Math.round((v - 0.5) * 3), by = gy * 16 + 8 + r * 5; (rows[by] ||= []).push([bx, by, Math.floor(v * 3)]); }
+  Object.assign(out, { p, rows, wmask, still: fronts, blades: room.weather === "snow" ? (room.area === "field" || L.blades[0].startsWith("gold") ? ["sand:3", "sand:5", "sand:7", "sand:9", "slate:12"] : [L.blades[0], L.blades[1], L.blades[2], L.blades[4], "slate:12"]) : L.blades, bent: room.weather === "snow" });
 }
 // Down a well: the day falls in from the hole above on the open ground, and the rock goes back into the dark all round it.
 function sunk(p, room, solid) {
@@ -239,8 +239,8 @@ function woods(p, room, L, { solid, thin, Z }) {
   for (let y = -1; y <= room.h + 2; y += 1) for (let x = -1; x <= room.w; x += 1) {
     if (!solid(x, y)) continue;
     let u = 0; while (u < 3 && solid(x, y - 1 - u)) u += 1;
-    const l = solid(x - 1, y), r = solid(x + 1, y), g = hash(x, y, Z + 70), h = hash(y, x, Z + 71), roomy = l && r && solid(x - 1, y - 1) && solid(x + 1, y - 1), foot = !solid(x, y + 1), j = (l && r ? (g - 0.5) * 9 + (y % 2 ? 6 : -6) * (roomy ? 1 : 0.3) : l ? -2 : r ? 2 : 0);
-    const X = x * S + 12 + j, Y = (y + 1) * S - 2 - Math.floor(h * 3), t = L.trees, k = (list) => list[Math.floor(h * 991) % list.length];
+    const l = solid(x - 1, y), r = solid(x + 1, y), g = hash(x, y, Z + 70), h = hash(y, x, Z + 71), roomy = l && r && solid(x - 1, y - 1) && solid(x + 1, y - 1), white = room.weather === "snow", foot = !solid(x, y + 1), j = (l && r ? (g - 0.5) * 9 + (y % 2 ? 6 : -6) * (roomy ? 1 : 0.3) : l ? -2 : r ? 2 : 0);
+    const X = x * S + 12 + j, Y = (y + 1) * S - 2 - Math.floor(h * 3), t = L.trees, k = (list) => { const n = white && hash(x, y, Z + 90) > 0.22 ? list.filter((q) => q !== "autumn") : list; return n[Math.floor(h * 991) % n.length]; }; // in the snow most of them have dropped their leaves
     if (palms && step_(x, y)) continue;
     if (u === 0) { // one row of round bushes is a string of beads: a smaller one behind each side, and now and then a small tree
       if (g < 0.24) stand.push([Y, X, pick(`small-${k(t.small)}-`, h * 7), h > 0.5]); else stand.push([Y, X, pick(`bush-${k(t.bush)}-`, g * 7), g > 0.5]);
@@ -280,11 +280,25 @@ function rocks(p, room, L, { solid, Z }) {
     const l = solid(x - 1, y), r = solid(x + 1, y), g = hash(x, y, Z + 70), h = hash(y, x, Z + 71), roomy = l && r && solid(x - 1, y - 1) && solid(x + 1, y - 1), j = l && r ? (g - 0.5) * 3 + (y % 2 ? 6 : -6) * (roomy ? 1 : 0.4) : l ? -1 : r ? 1 : 0;
     const X = x * S + 12 + j, Y = (y + 1) * S - 1 - Math.floor(h * 2), m = Math.floor(g * 977);
     if (n === "red" && m % 6 === 0) stand.push([Y, X, h > 0.45 ? pick("bush-dry-", h * 7) : pick(u >= 2 ? "cactus-tall-" : "cactus-low-", h * 7), h > 0.5]);
-    else if (u >= 2 && roomy && m % 5 === 1) stand.push([Y, X, pick(`crag-${n}-`, h), false]);
+    else if (u >= 2 && roomy && m % 6 === 1) stand.push([Y, X, pick(`crag-${n}-`, h), false]);
+    else if (l && r && m % 6 === 2) stand.push([Y, X, { w: 40 + Math.floor(h * 12), h: 19 + Math.floor(h * 6) }, false]); // a wide flat one, that two others lean on
+    else if (u && l && r && m % 6 === 3) stand.push([Y, X, { w: 22 + Math.floor(h * 6), h: 42 + Math.floor(h * 12) }, false]); // and one stood on its end
+    else if (u && !roomy && m % 6 === 4) { stand.push([Y, X - 7, pick(`rock-${n}-`, h * 7), false], [Y - 4, X + 9, pick(`rock-${n}-`, h * 11), false]); if (n === "red") stand.push([Y + 3, X + (l ? 9 : -9), pick("bush-dry-", h * 3), false]); } // some small ones, and something growing in the gap
     else stand.push([Y, X, pick(u || !(l && r) ? `boulder-${n}-` : `rock-${n}-`, h * 7), false]);
   }
   stand.sort((a, b) => a[0] - b[0]);
-  for (const [Y, X, a, flip] of stand) { if (!a) continue; const w = a.w * 0.48; p.each(Math.round(X - w), Y - 3, Math.round(w * 2) + 3, 7, (i, j, k) => (((i - X - 1) / (w + 1)) ** 2 + ((j - Y) / 3.6) ** 2 < 1 ? step(k, -2) : k)); p.put(a, X, Y, { flip: false }); }
+  for (const [Y, X, a, flip] of stand) { if (!a) continue; const w = a.w * 0.48; p.each(Math.round(X - w), Y - 3, Math.round(w * 2) + 3, 7, (i, j, k) => (((i - X - 1) / (w + 1)) ** 2 + ((j - Y) / 3.6) ** 2 < 1 ? step(k, -2) : k)); if (a.k) p.put(a, X, Y, { flip: false }); else slab(p, X, Y, a.w, a.h, n, Z); }
+}
+// One big stone, w by h: flat faced, in beds that show as lines across it, lit from above on the left and chipped at the corners.
+const STONES = { red: "wood:1 clay:2 clay:4 clay:5 clay:7 clay:9 clay:10", brown: "wood:1 wood:3 clay:2 clay:3 clay:5 clay:7 clay:9", blue: "ink:1 slate:1 slate:3 slate:4 slate:6 slate:8 slate:9" };
+function slab(p, X, Y, w, h, kind, Z) {
+  const T = run(STONES[kind] || STONES.brown), x0 = Math.round(X - w / 2), y0 = Math.round(Y - h + 1), e = (i, j) => { const u = Math.abs((i - x0 - w / 2 + 0.5) / (w / 2)), v = (j - y0) / h, top = 1 - v; return u ** 4 + (top > 0.5 ? ((top - 0.5) * 2) ** 3.4 : 0) + (v > 0.86 ? (v - 0.86) * 2.4 : 0) + (noise(i / 5, j / 5, X + Z) - 0.5) * 0.24 < 1; };
+  p.each(x0 - 1, y0 - 1, w + 2, h + 2, (i, j, k) => {
+    if (!e(i, j)) return k; if (!e(i - 1, j) || !e(i + 1, j) || !e(i, j - 1) || !e(i, j + 1) || j === Math.round(Y)) return T[0];
+    let d = 1; while (d < 6 && e(i, j - d)) d += 1; const u = (i - x0) / w, v = (j - y0) / h, bed = Math.round(j + (noise(i / 9, 3, X) - 0.5) * 5 + (i - x0) * 0.08), n = Math.floor(bed / 8), q = ((bed % 8) + 8) % 8;
+    if (q === 0 && noise(i / 6, n * 5, X) > 0.42 && d > 4) return T[2]; if (hash(n, Math.floor((i + n * 7) / 13), X | 0) > 0.6 && (i + n * 7) % 13 === 0 && d > 4) return T[2];
+    const t = 4.7 - v * 2.4 - Math.max(0, u - 0.62) * 3.4 + (d < 4 ? 1.1 : 0) + (q === 1 ? 0.6 : 0) + (noise(i / 7, j / 5, X + 3) - 0.5) * 1.3, f = Math.floor(t); return T[Math.max(1, Math.min(6, f + (t - f > 0.3 + dith(i, j) * 0.4 ? 1 : 0)))];
+  });
 }
 // Boards over water, with the posts that hold them up.
 function planks(p, room, kind) {
@@ -324,7 +338,13 @@ function grow(p, a, X, Y, flip, snow) {
   if (!snow) { p.put(a, X, Y, { flip }); return; }
   p.put(a, X, Y, { flip, map: FROSTED });
   const x0 = Math.round(X) - (flip ? a.w - 1 - a.ax : a.ax), y0 = Math.round(Y) - a.ay, K = SNOWS, small = a.h < 12, at = (i, j) => (i >= 0 && i < a.w && j >= 0 && j < a.h ? a.k[j * a.w + (flip ? a.w - 1 - i : i)] : 0);
-  for (let i = 0; i < a.w; i += 1) { let run = 99; for (let j = 0; j < a.h; j += 1) { const k = at(i, j); if (!k) { run = -1; continue; } run = run === -1 || !at(i, j - 1) ? 0 : run + 1; if (run < 1 && !small) continue; const u = (i / a.w - 0.5) * 2, deep = small ? 2 : a.h * (a.h > 30 ? 0.36 : 0.44) - Math.abs(u) ** 2 * a.h * 0.05 + Math.sin(i * 0.9 + a.w) * 1.7; const v = (small ? run : j); if (v > deep) { if (a.h > 30 && kin(k)[1] > 5 && hash((X + i) >> 2, (Y + j) >> 1, 8) > 0.6) p.set(x0 + i, y0 + j, K[1]); continue; } const t = 3.4 - (v / deep) * 1.5 - (u > 0.2 ? (u - 0.2) * 1.6 : 0) + (kin(k)[1] - 6) * 0.12, f = Math.floor(t); p.set(x0 + i, y0 + j, K[Math.max(0, Math.min(3, f + (t - f > dith(i, j) ? 1 : 0)))]); } }
+  // Three ways it lies: heavy, with a scalloped hem; blown to one side; and only a dusting, with leaves showing through.
+  const how = small ? 0 : Math.floor(hash(Math.round(X), Math.round(Y), 17) * 3), side = hash(Math.round(Y), Math.round(X), 18) > 0.4 ? -1 : 1;
+  for (let i = 0; i < a.w; i += 1) { let run = 99; for (let j = 0; j < a.h; j += 1) { const k = at(i, j); if (!k) { run = -1; continue; } run = run === -1 || !at(i, j - 1) ? 0 : run + 1; if (run < 1 && !small && how === 2) continue; const u = (i / a.w - 0.5) * 2, big = a.h > 30 ? 0.84 : 1;
+    const deep = small ? 2 : how === 0 ? a.h * 0.6 * big - Math.abs(Math.sin(i * 0.42 + X)) * 4 - u * u * 2 : how === 1 ? a.h * big * (0.4 + u * side * 0.32) + (noise(i / 5, X, 19) - 0.5) * 7 : a.h * big * 0.27 + (noise(i / 4, Y, 20) - 0.5) * 9, v = small ? run : j;
+    if (v > deep || (how === 2 && !small && noise((X + i) / 4, (Y + j) / 3, 21) > 0.62)) { if (a.h > 16 && kin(k)[1] > 5 && noise((X + i) / 5, (Y + j) / 3, 8) > 0.66) p.set(x0 + i, y0 + j, K[1]); continue; } const t = 3.5 - (v / Math.max(3, deep)) * 1.7 - (u > 0.2 ? (u - 0.2) * 1.6 : 0) + (kin(k)[1] - 6) * 0.1, f = Math.floor(t); p.set(x0 + i, y0 + j, K[Math.max(0, Math.min(3, f + (t - f > 0.35 + dith(i, j) * 0.3 ? 1 : 0)))]); } }
+  // And now and then it's gone right across, from this one on to the next.
+  if (a.h > 14 && hash(Math.round(X), Math.round(Y), 22) > 0.6) { const X1 = Math.round(X + a.w * 0.42 * -side), Y1 = Math.round(Y - a.h * 0.5), rx = 9 + Math.floor(hash(Math.round(Y), 3, 23) * 5), ry = 7; p.each(X1 - rx, Y1 - ry, rx * 2, ry * 2, (i, j, k) => { if (["clay", "wood"].includes(kin(k)[0]) && !kin(p.get(i, j + 6))[0].match(/leaf|moss|mead|turf/)) return k; const u = (i - X1) / rx, v = (j - Y1) / ry, low = 0.25 + Math.sin(i * 0.7 + X) * 0.22; return u * u + (v < 0 ? v * v : 0) > 1 || v > low ? k : v > low - 0.16 ? K[1] : v > -0.3 ? K[2] : K[3]; }); }
 }
 const SNOWS = run("blue:7 slate:10 slate:12 stone:12");
 const FROSTED = new Uint8Array(256); for (let i = 1; i < 256; i += 1) FROSTED[i] = i; { const to = run("moss:0 moss:1 moss:2 moss:3 moss:4 moss:5"); for (const r of ["mead", "turf", "leaf", "moss"]) for (let n = 0; n < 15; n += 1) { const i = c(`${r}:0`) + n; if (i < 256 && kin(i)[0] === r) FROSTED[i] = to[Math.min(5, Math.floor(n * (r === "moss" ? 0.9 : 0.5)))]; } }
