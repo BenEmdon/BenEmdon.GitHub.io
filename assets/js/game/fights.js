@@ -19,6 +19,7 @@ import { STAGE } from "./backs.js?v=k3";
 import * as FX from "./effects.js?v=k3";
 import { found } from "./levels.js?v=k3";
 import * as Log from "./log.js?v=k3";
+import * as V from "./voice.js?v=k3";
 import { FightView, layout, enough, roomy, tops, hue } from "./fightview.js?v=k3";
 import { loadLook, want, picture, long, portrait, somebody, load, fineAt, setFine } from "./figures.js?v=k3";
 import { kit, count, kick, Lean, tips, frame, PAINT } from "./kit.js?v=k3";
@@ -364,8 +365,10 @@ export async function shop(run, { name = `shop${run.step}`, who = "Take your tim
 
 /* ---------- somebody offers you something ---------- */
 
-async function note(title, text, go = "All right", more = "") {
-  const s = sheet("lf-told", `<h2>${esc(title)}</h2>${more}${text ? `<p>${esc(text)}</p>` : ""}<div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-shut data-first>${esc(go)}</button></div>`);
+// mine: what you've got to say about it (voice.js).
+async function note(title, text, go = "All right", more = "", mine = null) {
+  const s = sheet("lf-told", `<h2>${esc(title)}</h2>${more}${text ? `<p>${esc(text)}</p>` : ""}${mine ? `<div class="dw-mine"><p><b>You</b>${esc(mine[1])}</p></div>` : ""}<div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-shut data-first>${esc(go)}</button></div>`);
+  if (mine) { const c = V.face(mine[0], mine[1]); if (c) s.querySelector(".dw-mine").prepend(c); }
   await choice(s, "shut");
   await close(s);
 }
@@ -394,7 +397,7 @@ export async function event(run, { who = null, words = "", choices }, { name = "
   Log.chose(c.say, `${c.does && c.does.length ? FX.says(c.does, run) : ""}${choices.length > 1 ? ` (or: ${choices.filter((_, n) => n !== i).map((o) => o.say).join(", ")})` : ""}`);
   const told = await does(run, c.does || [], { name: `${name}/${i}`, hidden: !!c.hide });
   if (told === "lost") return "lost";
-  if (c.after) await note(c.say, c.after);
+  if (c.after) await note(c.say, c.after, "All right", "", c.me ? V.line(run, c.me) : null);
   return i;
 }
 

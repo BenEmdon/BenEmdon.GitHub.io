@@ -8,6 +8,7 @@
 */
 
 import { closeup, paint } from "./bust.js?v=k3";
+import * as V from "./voice.js?v=k3";
 import { VERSION } from "./version.js?v=k3";
 import { Look } from "./look.js?v=k3";
 import * as S from "./story.js?v=k3";
@@ -42,6 +43,8 @@ export class UI {
     // The moment you touch it, not when you let go: by then you've walked on and the ground's moved.
     this.el.stage.addEventListener("pointerdown", (e) => {
       if (this.sheetOn || e.button > 0 || !e.isPrimary || e.target.closest("button, a")) return;
+      // On the words: on to the next.
+      if (this.speech && e.target.closest("[data-toast]")) { if (game.tick - this.speech.from > 20) this.nextLine(); return; }
       const r = this.el.canvas.getBoundingClientRect();
       game.tapAt((e.clientX - r.left) / this.scale, (e.clientY - r.top) / this.scale);
     });
@@ -119,6 +122,7 @@ export class UI {
   words(text, who = "", o = null) {
     this.el.toast.innerHTML = `${who ? `<b>${esc(who)}</b>` : ""}${esc(text)}`;
     this.el.toast.classList.toggle("is-said", !!who);
+    this.el.toast.classList.toggle("is-me", !!(o && o.me));
     // Whoever it is, close up, stood behind the words.
     const same = this.face && this.face.o === o;
     this.face = o && !same ? { o, c: closeup(o) } : same ? this.face : null;
@@ -197,7 +201,7 @@ export class UI {
     this.words(text, this.called(o), o);
     o.said = this.game.tick; // a little hop, so you can see who it was
     s.until = this.game.tick + Math.max(s.short ? 80 : 110, 50 + text.length * 3.4);
-    const VOICES = { pip: 11, queen: 6, baker: 3, guard: -6, smith: -7, landlord: -11, captain: -8, harbourmaster: -5, owl: 8, "old-knight": -8, witch: 4 };
+    const VOICES = { pip: 11, queen: 6, baker: 3, guard: -6, smith: -7, landlord: -11, captain: -8, harbourmaster: -5, owl: 8, "old-knight": -8, witch: 4, "hero-her": 5, "hero-him": -2 };
     this.game.noise("talk", VOICES[o.who || o.lead] || (text.length % 5));
   }
 
@@ -217,7 +221,7 @@ export class UI {
       const w = page ? null : g.cut.words;
       if (page && this.said !== g.cut.panel && g.cut.age > 6) {
         this.said = g.cut.panel;
-        const { words, says } = page[g.cut.panel - 1];
+        const { words, says: s } = page[g.cut.panel - 1], says = s && s[0] === "me" ? [V.me(g.run || g.past).who, V.line(g.run || g.past, s[1])[1]] : s;
         this.el.words.hidden = !words && !says;
         this.el.words.innerHTML = words ? `<span>${esc(words)}</span>` : says ? `<b>${esc(S.NAMES[says[0]] || "")}</b><span>${esc(says[1])}</span>` : "";
         if (words || says) this.speakUp(words || says[1]);
@@ -361,19 +365,20 @@ export class UI {
 
   over(o) {
     const lost = o.end === "lost";
-    const E = S.ENDS[o.end] || S.STRETCH;
+    const E = S.ENDS[o.end] || S.STRETCH, mine = o.mine;
     const s = o.stats;
     const mins = Math.max(1, Math.round(s.ticks / 3600));
     const link = `${window.location.origin}${window.location.pathname}?seed=${encodeURIComponent(o.word)}`;
     const rows = [...(lost && o.fell && o.fell.length ? [["What got you", o.fell.map((id) => F.nameOf(id)).join(" and ")]] : []), ["Got as far as", lost ? `${o.chapter ? `${o.chapter}, ` : ""}${o.where}` : o.area], ["Fights", s.fights], ["Times seen", s.seen], ["Fires lit", o.lamps], ["People helped", s.met || 0], ["Minutes", mins]];
     this.sheet(`<h2>${lost ? esc(o.wake) : E.name}</h2>${lost ? "" : E.lines.map((l) => `<p>${esc(l)}</p>`).join("")}
-      ${F.levelBar(o.won)}
+      ${mine ? `<div class="dw-mine"><p><b>You</b>${esc(mine[1])}</p></div>` : ""}${F.levelBar(o.won)}
       <dl class="dw-stats">${rows.map(([k, v]) => `<div class="k-box k-night${typeof v === "string" ? " is-words" : ""}"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       <p class="dw-hint">This road's word is <b>${esc(o.word)}</b>.${o.odd ? ` ${esc(o.odd)}, that day.` : ""}</p>
       <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>${lost ? "Try again" : "New run"}</button><button type="button" class="lf-btn" data-act="1">Same road again</button><button type="button" class="lf-btn lf-btn--sm" data-act="2">Copy a link</button><button type="button" class="lf-btn lf-btn--sm" data-act="3">Copy log</button><button type="button" class="lf-btn lf-btn--sm" data-act="4">Title</button></div>`, null, "is-over");
     const g = this.game;
     // One tap and you're choosing a bag again.
     this.acts = [() => { this.shut(); g.begin({ who: g.past.who, neck: g.past.neck, mode: o.mode, seed: "" }); }, () => { this.shut(); g.begin({ who: g.past.who, neck: g.past.neck, mode: o.mode, seed: o.word }); }, (b) => { const said = () => { b.textContent = "Copied"; }; if (navigator.clipboard) navigator.clipboard.writeText(link).then(said, () => { b.textContent = link; }); else b.textContent = link; }, () => Log.open(), () => { this.shut(); g.title(); }];
+    if (mine) { const c = V.face(mine[0], mine[1]); if (c) this.el.sheetin.querySelector(".dw-mine").prepend(c); }
     F.fillBar(this.el.sheetin, o.won);
     this.speakUp(lost ? o.wake : E.name);
   }

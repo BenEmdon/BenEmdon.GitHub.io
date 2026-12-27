@@ -13,33 +13,33 @@ export const NAMES = {
   baker: "Baker", queen: "The Queen", king: "The King", guard: "Gate guard", smith: "The smith", pip: "Pip", osk: "Prince Osk", owl: "The post", "sand-merchant": "Sand merchant", "hat-seller": "Hat seller", sweeper: "Sweeper",
   harbourmaster: "Harbourmaster", fisher: "Fisher", "bait-seller": "Bait seller", "net-mender": "Net mender", witch: "A witch, on holiday", peddler: "Peddler", "old-knight": "Old knight", beekeeper: "Beekeeper", cat: "Cat", goose: "Goose", landlord: "The Landlord", gloam: "Gloam", lampsister: "A lamp sister", captain: "The Captain", undertow: "The Undertow", tangle: "The Tangle",
   carpenter: "Carpenter", "moth-seller": "Moth stall", maid: "Maid", innkeeper: "Innkeeper", gardener: "Gardener", "old-lord": "An old lord", cook: "Cook", umber: "Lord Umber", becalyn: "Becalyn",
-  pondman: "The Pond Man", firstwarden: "The First Warden", asker: "The Asker", twokings: "The Two Kings", strawking: "The Straw King", mill: "The Mill", bookwyrm: "The Bookwyrm", cellarmother: "The Cellar Mother",
+  pondman: "The Pond Man", "hero-her": "You", "hero-him": "You", firstwarden: "The First Warden", asker: "The Asker", twokings: "The Two Kings", strawking: "The Straw King", mill: "The Mill", bookwyrm: "The Bookwyrm", cellarmother: "The Cellar Mother",
 };
 
 /* ---------- home ---------- */
 
 // The King and the Queen, who haven't slept. It's their daughter.
 export const COURT = {
-  first: [["king", "You've seen it. No light. Nine nights now."], ["queen", "Our Becalyn went to ask it why. She took a sandwich."], ["king", "She'd be home for tea, she said. I've kept the tea."], ["queen", "Please. Go and find our girl."], ["king", "And the light, if you're passing."]],
+  first: [["king", "You've seen it. No light. Nine nights now."], ["queen", "Our Becalyn went to ask it why. She took a sandwich."], ["me", ["shock|Just the one?", "shock|What was in it?"]], ["king", "She'd be home for tea, she said. I've kept the tea."], ["queen", "Please. Go and find our girl."], ["me", ["glad|I'll find her. Put the kettle on.", "glad|I'll bring her home. And the plate."]], ["king", "And the light, if you're passing."]],
   again: [
-    [["queen", "Is she with you? No. No, of course."], ["king", "Try the road again. We'll be here."]],
-    [["king", "I thought I heard her on the stairs."], ["queen", "It was the cat, dear. Please. Bring her home."]],
-    [["queen", "I've aired her room twice today."], ["king", "Four times. Go on. Find our girl."]],
-    [["king", "You've grass on you. All over, in fact."], ["queen", "Never mind the grass. Did you see her?"]],
-    [["queen", "Nobody else will go, you know."], ["king", "I'd go. It's my knees. Bring her back to us."]],
+    [["queen", "Is she with you? No. No, of course."], ["king", "Try the road again. We'll be here."], ["me", ["cross|I nearly had it. NEARLY.", "tired|It was the third hedge. I know where I went wrong."]]],
+    [["king", "I thought I heard her on the stairs."], ["queen", "It was the cat, dear. Please. Bring her home."], ["me", ["glad|I'm going. Keep the kettle on.", "glad|I'll knock when it's us. Twice."]]],
+    [["queen", "I've aired her room twice today."], ["king", "Four times. Go on. Find our girl."], ["me", ["laugh|It must be all air by now.", "glad|She'll like that. I would."]]],
+    [["king", "You've grass on you. All over, in fact."], ["queen", "Never mind the grass. Did you see her?"], ["me", ["sad|Not yet. I saw a LOT of grass.", "sad|Not yet. Sorry. It's mostly down my back."]]],
+    [["queen", "Nobody else will go, you know."], ["king", "I'd go. It's my knees. Bring her back to us."], ["me", ["glad|My knees are fine. They're mostly bruise.", "glad|You mind the knees. I'll mind the road."]]],
   ],
   more: { king: ["I'm not worried. I'm standing up for my health.", "Do you think she's warm enough?", "It's straight up the road. It's only that it's a long one."], queen: ["She writes every day. She's never missed.", "She'll say she's fine. Look at her hands. If they're shaking, she isn't.", "Go on, dear. The doors are open."] },
 };
 
 /* ---------- the story, a picture at a time (what's in each is in game-plan/story-screens.md, drawn in comic.js) ---------- */
 
-// One entry a screen, a tap for the next. words: nobody in particular. says: who, and what.
+// One entry a screen, a tap for the next. words: nobody in particular. says: who, and what. "me" is you: one line for both, or hers and his.
 export const PAGES = {
   // The first time only. Nobody has to sit through it twice.
   opening: [{ words: "There's a light at the end of the road." }, { words: "Nine nights ago, it went out." }, { words: "The princess went to see why." }, { says: ["king", "\"Yours, The Princess.\" She's never once called herself The Princess."] }],
-  freed: [{}, { says: ["becalyn", "You walked? All that way?"] }, { says: ["gloam", "Go on. Light it. It shows what's hidden."] }, { says: ["becalyn", "Don't listen to him. He never stops."] }],
-  tower: [{ words: "Nine nights dark." }, {}, {}, { says: ["becalyn", "It'll see us now."] }, { words: "Every hill lights up, all the way home." }],
-  change: [{ says: ["becalyn", "Don't look."] }, {}, {}, { words: "It wasn't the light he was hiding." }, {}],
+  freed: [{ says: ["me", ["Becalyn? Your dad's kept the tea!", "Hello? Becalyn? Your dad's kept the tea."]] }, { says: ["becalyn", "You walked? All that way?"] }, { says: ["gloam", "Go on. Light it. It shows what's hidden."] }, { says: ["becalyn", "Don't listen to him. He never stops."] }],
+  tower: [{ words: "Nine nights dark." }, { says: ["me", ["Hold on to something.", "Is it meant to be this big?"]] }, {}, { says: ["becalyn", "It'll see us now."] }, { words: "Every hill lights up, all the way home." }],
+  change: [{ says: ["becalyn", "Don't look."] }, { says: ["me", "Becalyn?"] }, {}, { words: "It wasn't the light he was hiding." }, { says: ["me", "I said I'd bring you home."] }],
   cure: [{}, { words: "And then it's only her." }, { says: ["becalyn", "Is it always this bright out here?"] }],
   home: [{ words: "Four hundred people got up to see." }, { says: ["king", "Tea?"] }, { says: ["becalyn", "Is it still warm?"] }, { words: "There's a light at the end of the road." }],
 };
@@ -104,12 +104,12 @@ export const LAIR_WON = { landlord: "He goes indoors and pulls the curtain. You 
 /* ---------- the top, and the way home ---------- */
 
 export const HOMEWARD = [
-  // how far up the road, and what she says. Funny first. Then less.
-  [0.09, "They're bowing. Quick, look like you meant it."],
-  [0.32, "Grass! I'd forgotten grass."],
-  [0.44, "Did you hear something? No. Nor did I."],
+  // how far up the road, what she says, and what you say back. Funny first. Then less.
+  [0.09, "They're bowing. Quick, look like you meant it.", ["laugh|I did mean it. Some of it.", "shock|Do I bow back? I'm bowing back."]],
+  [0.32, "Grass! I'd forgotten grass.", ["glad|I've got plenty. Check my collar.", "glad|I'll introduce you. This bit's my favourite."]],
+  [0.44, "Did you hear something? No. Nor did I.", "idle|No."],
   [0.58, "It's very bright, isn't it. Behind us."],
-  [0.72, "You go on. I'm just looking at my shadow."],
+  [0.72, "You go on. I'm just looking at my shadow.", "sad|Becalyn?"],
 ];
 export const HOMEWARD_STILL = "You can only hear one of you walking.";
 export const ENDS = {
