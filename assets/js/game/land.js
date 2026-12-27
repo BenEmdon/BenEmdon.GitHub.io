@@ -183,7 +183,7 @@ function outdoors(room, L, out) {
   if (room.weather === "rain") out.pools = puddles(p, room, kind, Z);
   if (room.weather === "snow") snowed(p, L, at, path, water, Z);
   const rows = {}; for (let gy = 0; gy < room.h; gy += 1) for (let gx = 0; gx < room.w; gx += 1) if (kind(gx, gy) === "hide") for (let r = 0; r < 3; r += 1) for (let q = 0; q < 2; q += 1) { const v = hash(gx * 2 + q, gy * 3 + r, Z), bx = gx * 16 + q * 8 + 4 + (r % 2) * 4 + Math.round((v - 0.5) * 3), by = gy * 16 + 8 + r * 5; (rows[by] ||= []).push([bx, by, Math.floor(v * 3)]); }
-  Object.assign(out, { p, rows, wmask, still: fronts, blades: L.blades });
+  Object.assign(out, { p, rows, wmask, still: fronts, blades: room.weather === "snow" ? [L.blades[0], L.blades[1], L.blades[3], "slate:12", "stone:12"] : L.blades });
 }
 function shadeUnder(p, x, y, w) { for (let i = -(w >> 1); i <= (w >> 1) + 1; i += 1) { p.shade(x + i, y + 1, -1); if (Math.abs(i) < w / 3) p.shade(x + i + 1, y + 2, -1); } }
 // Where the light comes from at each hour: how far a shadow's thrown, and how dark it is.
@@ -311,7 +311,7 @@ function hall(room, L, out) {
   // light: which way it falls, and how it goes off into the corners
   const glow = L.glow, beams = [];
   p.light((x, y) => {
-    let v = (noise(x / 100, y / 80, Z + 9) - 0.5) * 1.1;
+    let v = (noise(x / 100, y / 80, Z + 9) - 0.5) * 1.1 - ((q.panes || []).length && !q.dim ? 0.55 : 0);
     const up2 = y - b, l = x - a, r = e - 1 - x, f = d - 1 - y; v -= up2 < 12 ? 2.2 * (1 - up2 / 12) : 0; v -= l < 9 ? 1.6 * (1 - l / 9) : 0; v -= r < 6 ? 1.1 * (1 - r / 6) : 0;
     const cx = Math.min(l, r) / 60, cy = Math.min(up2, f) / 60; if (cx < 1 && cy < 1) v -= (1 - cx) * (1 - cy) * 2;
     return v;
@@ -377,6 +377,7 @@ function hangings(p, L, q, { a, b, e, X, flames, spots, look }) {
   for (const w of q.windows || []) p.put(`window-${L.glow === "moon" ? "night" : "day"}`, X(w) + 12, b - 8);
   if (q.dim && !L.plates) return;
   const half = main ? (main.w * S) / 2 : 0, first = half + 26;
+  if (look === "palace" && main) for (const s of [-1, 1]) { flames.push([Math.round(m + s * (half + 17)), b - 30]); spots.push([Math.round(m + s * (half + 17)), b - 32, 38]); }
   for (const s of [-1, 1]) for (let n = 0, x = m + s * first; n < 9; n += 1, x += s * 34) {
     const k = Math.round(x);
     if (n % 2 === 0 && L.cloth && !L.boards) { if (clear(k, 6)) { flames.push([k, b - 30]); spots.push([k, b - 36, 34]); } }

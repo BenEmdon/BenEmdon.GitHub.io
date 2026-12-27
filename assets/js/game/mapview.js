@@ -51,6 +51,17 @@ function glint(ctx, x, foot, u) {
   const at = Math.round(-10 + u * 60); ctx.fillStyle = "#fffbe4";
   for (let j = 0; j < 33; j += 1) for (const k of [0, 1, 2, 3, 6]) { const i = at - 33 + j + k; if (i > 6 && i < 21) prick(ctx, x, foot, i - 14, j - 48); }
 }
+// Fog: one wide piece that joins up with itself, worked out once. It slides over the picture in whole dots, two of them at two speeds.
+const FW = 288, FH = 192, fogs = {};
+const wrapped = (cw, ch, s) => { // hills and hollows that join up at the edges
+  const n = FW / cw, m = FH / ch, H = Array.from({ length: (n + 1) * (m + 1) }, (_, i) => grain((i % (n + 1)) % n, Math.floor(i / (n + 1)) % m, s)), at = (t) => t * t * (3 - 2 * t);
+  return (x, y) => { const i = Math.floor(x / cw), j = Math.floor(y / ch), f = at(x / cw - i), g = at(y / ch - j), q = j * (n + 1) + i, a = H[q] + (H[q + 1] - H[q]) * f; return a + (H[q + n + 1] + (H[q + n + 2] - H[q + n + 1]) * f - a) * g; };
+};
+const fogOf = (thick) => (fogs[thick] ||= (() => { const A = wrapped(96, 32, 7), B = wrapped(36, 16, 8); return fine(FW, FH, (i, j) => { const w = A(i, j), v = w * 0.62 + B(i, j) * 0.38, d = (v - (thick ? 0.44 : 0.56)) * (thick ? 1.25 : 1.1); return d > dith(i, j) ? (A(i, (j + 5) % FH) < w ? "rgba(236,242,246,.42)" : "rgba(190,206,222,.42)") : 0; }); })());
+function fog(ctx, w, h, ox, oy, slide, thick) {
+  const im = fogOf(thick), x0 = Math.round(((((slide - ox) * MAP) % FW) + FW) % FW) - FW, y0 = Math.round((((-oy * MAP) % FH) + FH) % FH) - FH;
+  for (let y = y0; y < h * MAP; y += FH) for (let x = x0; x < w * MAP; x += FW) ctx.own.drawImage(im, x, y);
+}
 const mists = new Map();
 const OUTSIDE = new Set(["desert", "seaside", "forest", "field"]);
 // Sun through leaves: a scatter of round bright holes in a patch of shade.
@@ -251,9 +262,11 @@ export class MapView {
     // One shine for everything that does something when you touch it, and nothing else. Only where there's light on it.
     const lit = this.lights(g, p, tick), seen = (x, y) => !(p.under || p.glim) || lit.some((l) => Math.hypot((x + PX) * T + 8 - l.x, (y + PY) * T + 4 - l.y) < l.r * 0.8);
     const shine = (o, x, y, yes) => { if (o.use === undefined ? !yes : !o.use) return 0; const u = (tick + x * 23 + y * 41) % 170; return u < 30 && seen(x, y) ? (u + 1) / 30 : 0; };
+    const snowy = p.weather === "snow" && !p.under;
     const put = (name, x, y, o = {}, order = 0) => {
+      if (snowy && !o.flash && Look.SNOWY.test(name)) o = { ...o, flash: "snow" };
       if (Look.has(name)) list.push({ name, x, y, z: order, t, ...o });
-      else list.push({ y, z: order, paint: () => Stand.draw(ctx, name, x, y - (o.up || 0), { t, look: p.look, ...o }) });
+      else (globalThis.__missing ||= new Set()).add(name), list.push({ y, z: order, paint: () => Stand.draw(ctx, name, x, y - (o.up || 0), { t, look: p.look, ...o }) });
     };
     // Things the art sorts itself, or a stand-in if it can't yet.
     const thing = (id, x, y, tw, th, act, o = {}, order = 0) => {
@@ -332,6 +345,7 @@ export class MapView {
     }
     for (const o of p.things) {
       if (o.off || Hedge.grows(o)) continue;
+      if (o.name === "banner" && indoors && o.y < 1) continue; // the hangings are part of the wall
       if (o.name === "torch-stand") { put("prop/fire-bowl", X(o.x), Y(o.y), { frame: o.lit ? 1 : 0 }); if (o.lit) list.push({ y: Y(o.y), z: 1, paint: () => flame(ctx, X(o.x), Y(o.y) - 11, t + o.x * 50, 2) }); continue; }
       if (o.name === "statue" && San.isTemple(p.look)) { put(`prop/idol-${p.look.slice(7)}`, X(o.x) + (((o.w || 1) - 1) * T >> 1), Y(o.y + (o.h || 1) - 1), { frame: Math.hypot(g.hero.x - o.x - 0.5, g.hero.y - o.y) < 4.5 && tick % 230 > 8 ? 1 : 0 }); continue; }
       if (o.name === "warden") {
@@ -820,7 +834,7 @@ export class MapView {
       ctx.fillStyle = "#1a1426"; ctx.fillRect(a - 1, b - 1, 9, 4);
       ctx.fillStyle = "#ffe27a"; ctx.fillRect(a, b, 2, 2); ctx.fillRect(a + 5, b, 2, 2);
     }
-    if (OUTSIDE.has(p.look)) for (let i = 0; i < 5; i += 1) { const r = 50 + Math.round(grain(i, 3) * 30); const x = Math.floor((((grain(i, 1) * 999 + tick * 0.14 - ox) % (w + 200)) + w + 200) % (w + 200)) - 100; const y = Math.floor((((grain(i, 2) * 777 - oy) % (h + 60)) + h + 60) % (h + 60)) - 30; ctx.globalAlpha = 0.24; ctx.drawImage(mist(r), x - r, y - 15); ctx.globalAlpha = 1; }
+    if (OUTSIDE.has(p.look) && p.weather !== "fog") fog(ctx, w, h, ox, oy, tick * 0.14, 0);
   }
 
   // Whatever's in the air. It belongs to the place and not to you.
@@ -852,16 +866,16 @@ export class MapView {
         if (u > 0.1) for (let a = 0; a < long; a += 1) if (bayer(x + a, y) < u * 7 * Math.sin((a / long) * Math.PI)) ctx.fillRect(x + a, y + Math.round(Math.sin(a / 5 + tick / 11 + i)), 1, 1);
       }
     }
-    if (p.weather === "snow") for (let i = 0, n = Math.round((w * h) / 560); i < n; i += 1) { const near = i % 5 === 0, [x, y] = drift(i, near ? -0.35 : -0.18, near ? 0.95 : 0.5 + (i % 3) * 0.12, 5); ctx.fillStyle = near ? "#ffffff" : "#e8f0fc"; ctx.fillRect(x, y, near ? 2 : 1, near ? 2 : 1); }
-    if (p.weather === "rain") { ctx.fillStyle = "rgba(210,228,248,.55)"; for (let i = 0, n = Math.round((w * h) / 700); i < n; i += 1) { const [x, y] = drift(i, -1.2, 7, 0); ctx.fillRect(x, y, 1, 5); } }
+    if (p.weather === "snow") for (let i = 0, n = Math.round((w * h) / 560); i < n; i += 1) { const near = i % 5 === 0, [x, y] = drift(i, near ? -0.35 : -0.18, near ? 0.95 : 0.5 + (i % 3) * 0.12, 5); ctx.fillStyle = near ? "#ffffff" : "#e8f0fc"; prick(ctx, x, y, 0, 0, near ? 2 : 1, near ? 2 : 1); }
+    if (p.weather === "rain") { ctx.fillStyle = "rgba(210,228,248,.55)"; for (let i = 0, n = Math.round((w * h) / 700); i < n; i += 1) { const [x, y] = drift(i, -1.2, 7, 0); prick(ctx, x, y, 0, 0, 1, 5 + (i % 3) * 2); } }
     // Low mist where there's water standing about.
     if (!["seaside", "desert"].includes(p.look) && p.weather !== "sun") {
       if (!p.damp) { const all = []; for (let y = 1; y < p.h - 1; y += 1) for (let x = 1; x < p.w - 1; x += 1) if (p.t[y][x] === "~" && p.t[y][x - 1] === "~" && p.t[y - 1][x] === "~" && !all.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) < 6)) all.push([x, y]); keep(p, "damp", all); }
       ctx.globalAlpha = 0.6; for (const [a, b] of p.damp) { const q = b * T - this.cy; if (q > -20 && q < h + 20) ctx.drawImage(mist(34), Math.round(a * T - 34 - this.cx + Math.sin(tick / 130 + a) * 12), Math.round(q - 16)); } ctx.globalAlpha = 1;
     }
-    if (p.weather === "fog") for (let i = 0; i < 12; i += 1) { const x = Math.floor((((grain(i, 1) * 999 + tick * (i % 2 ? 0.22 : 0.36) - ox) % (w + 200)) + w + 200) % (w + 200)) - 100; const y = Math.floor((((grain(i, 2) * 777 - oy) % (h + 60)) + h + 60) % (h + 60)) - 30; const r = 44 + grain(i, 3) * 40; ctx.globalAlpha = 0.72; ctx.drawImage(mist(Math.round(r)), x - Math.round(r), y - 15); ctx.globalAlpha = 1; }
-    if (p.look === "wick" || p.look === "field") for (let i = 0; i < 6; i += 1) { const [x, y] = drift(i, 0.35, 0.2, 14); ctx.fillStyle = "#fffbe8"; ctx.fillRect(x, y, 1, 1); }
-    if (p.hour === "night" && p.look !== "seaside") for (let i = 0; i < 9; i += 1) { const [x, y] = drift(i, 0.05, 0.02, 18); if ((tick + i * 37) % 190 < 110) { ctx.fillStyle = "#ffe98a"; ctx.fillRect(x, y, 1, 1); } }
+    if (p.weather === "fog") { fog(ctx, w, h, ox, oy, tick * 0.26, 1); }
+    if (p.look === "wick" || p.look === "field") for (let i = 0; i < 6; i += 1) { const [x, y] = drift(i, 0.35, 0.2, 14); ctx.fillStyle = "#fffbe8"; prick(ctx, x, y, 0, 0); }
+    if (p.hour === "night" && p.look !== "seaside") for (let i = 0; i < 9; i += 1) { const [x, y] = drift(i, 0.05, 0.02, 18); if ((tick + i * 37) % 190 < 110) { ctx.fillStyle = "#ffe98a"; prick(ctx, x, y, 0, 0); if ((tick + i * 37) % 190 < 60) { ctx.fillStyle = "rgba(255,226,120,.4)"; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) prick(ctx, x, y, a, b); } } }
   }
 
   // From one place to the next, the dark comes in from the edges to whoever it's about, and goes out again the same way.

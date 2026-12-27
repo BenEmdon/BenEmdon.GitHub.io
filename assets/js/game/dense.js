@@ -48,7 +48,8 @@ export function dense(ctx, D) {
   ctx.at = (x, y) => [R(e + x * a), R(f + y * d)];
   // One of the new drawings, dot for dot: (sx, sy, sw, sh) of im, its corner ox, oy dots from the spot x, y.
   ctx.stamp = (im, sx, sy, sw, sh, x, y, ox = 0, oy = 0, flip = false) => {
-    const X = R(e + x * a), Y = R(f + y * d);
+    const X = R(e + x * a), Y = R(f + y * d), far = Math.max(Math.abs(ox), Math.abs(ox + sw));
+    if (Y + oy >= ctx.canvas.height || Y + oy + sh <= 0 || X - far >= ctx.canvas.width || X + far <= 0) return; // out of the picture
     if (flip !== a < 0) { own.save(); own.setTransform(-1, 0, 0, 1, X, 0); own.drawImage(im, sx, sy, sw, sh, ox, Y + oy, sw, sh); own.restore(); } else own.drawImage(im, sx, sy, sw, sh, X + ox, Y + oy, sw, sh);
   };
   ctx.drawImage = (im, ...q) => {

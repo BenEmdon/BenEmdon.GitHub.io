@@ -4,7 +4,6 @@ import { MAP } from "./dense.js?v=k3";
 import { enough, rest } from "./slack.js?v=k3";
 import * as Places from "./places.js?v=k3";
 import { PAINT, back } from "./backs.js?v=k3";
-import { T, LOOKS } from "./ground.js?v=k3";
 import { painted, hourly } from "./land.js?v=k3";
 import { css as tone, dith } from "./tiles.js?v=k3";
 import { flame } from "./flame.js?v=k3";
@@ -13,6 +12,7 @@ const BASE = new URL("../../img/game/", import.meta.url);
 const V = "k3";
 const NEW = ["n-foes", "n-bosses", "n-pals", "n-fighters", "n-busts", "n-props", "n-gear", "n-icons", "n-cards", "n-scenes", "n-people"];
 // How many dots there are to one of the game's units: on the map, in a fight (it depends on the screen), and close up.
+const T = 16;
 export const FINE = { map: MAP, wee: 2, bust: 1 };
 const fine = (name) => { const f = name.split("/")[0]; return f === "wee" || f === "wee-gear" || f === "big" ? FINE.wee : f === "bust" || f === "fight" ? FINE.bust : FINE.map; };
 let atlas = {}, sheets = {}, ready = null;
@@ -70,6 +70,31 @@ function tinted(sheet, how) {
   else { const n = parseInt(how.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, D = x.getImageData(0, 0, c.width, c.height), d = D.data; for (let i = 0; i < d.length; i += 4) { if (d[i] === 217 && d[i + 1] === 89 && d[i + 2] === 76) { d[i] = r; d[i + 1] = g; d[i + 2] = b; } else if (d[i] === 168 && d[i + 1] === 58 && d[i + 2] === 66) { d[i] = r * 0.74; d[i + 1] = g * 0.68; d[i + 2] = b * 0.78; } } x.putImageData(D, 0, 0); }
   tints.set(k, c); return c;
 }
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+// Things that stand outside, with snow lying on them: on what faces up, thick and pale on top, thin and blue further down.
+const SNOWY = /^prop\/(tree|bush|fern|topiary|rock|bigrock|log|stump|haystack|fence|bramble|thorns|headstone|statue|column|arch|stall|wagon|tent|house|inn|bakery|shed|sign|cart|barrel|crate|gatehouse|nook\/(stone|log|fern|sprig|root|brush|cuts))|^nook\//;
+const SNOW = ["#8ca4cc", "#b0c4e0", "#d4e0f0", "#f4f8fc"].map((c) => [1, 3, 5].map((n) => parseInt(c.slice(n, n + 2), 16)));
+function snowSheet(sheet) {
+  const k = sheet + "snow"; if (tints.has(k)) return tints.get(k);
+  const im = sheets[sheet], c = canvas(im.width, im.height), x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0);
+  for (const [name, a] of Object.entries(atlas)) {
+    if (a.s !== sheet || !a.q || !(SNOWY.test(name))) continue;
+    const leafy = /tree|bush|fern|topiary|sprig|bramble/.test(name) && !/dead/.test(name);
+    for (const [qx, qy, w, h] of a.q) {
+      const D = x.getImageData(qx, qy, w, h), d = D.data, old = new Uint8ClampedArray(d), on = (i, j) => i >= 0 && j >= 0 && i < w && j < h && old[(j * w + i) * 4 + 3] > 0, lit = (n) => (old[n] * 3 + old[n + 1] * 5 + old[n + 2] * 2) / 10;
+      for (let i = 0; i < w; i += 1) for (let j = 0, run = 99; j < h; j += 1) {
+        run = on(i, j) ? (on(i, j - 1) ? run + 1 : 0) : 99; if (run === 99) continue;
+        const n = (j * w + i) * 4, r = old[n], g = old[n + 1], b = old[n + 2], green = leafy && Math.max(r, g) > b + 12 && lit(n) > 58, B = BAYER[((j & 3) << 2) | (i & 3)] / 16;
+        // leaves: the lit ones, most of all near the top; anything else: a cap on whatever has sky above it
+        let v = green ? (lit(n) - 78) / 34 + (0.55 - j / h) * 1.7 : run && run < 5 && j < h * 0.7 ? (4.4 - run) * 0.9 : -1;
+        v = Math.min(3, Math.floor(v + B)); if (v < 0) continue;
+        const q = SNOW[v]; d[n] = q[0]; d[n + 1] = q[1]; d[n + 2] = q[2];
+      }
+      x.putImageData(D, qx, qy);
+    }
+  }
+  tints.set(k, c); return c;
+}
 const coming = {};
 const fetchSheet = (n) => (coming[n] ||= image(new URL(n + ".png?v=" + V, BASE)).then(async (i) => {
   // Unpacked now, while nobody's moving, and not halfway through a step. What's on the map all the time is kept unpacked.
@@ -82,6 +107,7 @@ const ROW = { down: 0, up: 1, right: 2, left: 2 };
 
 export const Look = {
   T,
+  SNOWY,
   // Their white and dark copies, made before the fight and not halfway through the first hit.
   flashes(names) { const x = canvas(1, 1).getContext("2d"); for (const n of new Set(names.map((v) => atlas[v] && atlas[v].s).filter((v) => sheets[v]))) for (const how of ["white", "dark"]) x.drawImage(tinted(n, how), 0, 0, 1, 1, 0, 0, 1, 1); },
   load() {
@@ -129,7 +155,7 @@ export const Look = {
     const put = (b, tint) => {
       if (!sheets[b.s]) { fetchSheet(b.s); return; }
       if (b.d) { // one of the new ones, dot for dot
-        const n = b.k === "p" ? row * b.f + fr : fr, [qx, qy, qw, qh, ox, oy] = b.q[Math.min(n, b.q.length - 1)], im = tint ? tinted(b.s, tint) : sheets[b.s], k = fine(name), low = Math.min(qh, Math.max(0, b.h - Math.round(cut * k) - oy));
+        const n = b.k === "p" ? row * b.f + fr : fr, [qx, qy, qw, qh, ox, oy] = b.q[Math.min(n, b.q.length - 1)], im = tint === "snow" ? snowSheet(b.s) : tint ? tinted(b.s, tint) : sheets[b.s], k = fine(name), low = Math.min(qh, Math.max(0, b.h - Math.round(cut * k) - oy));
         if (low <= 0) return;
         if (ctx.stamp) ctx.stamp(im, qx, qy, qw, low, x, y - up, ox - b.ax, oy - b.ay, flip);
         else { ctx.save(); ctx.translate(x, y - up); ctx.scale((flip ? -1 : 1) / k, 1 / k); ctx.drawImage(im, qx, qy, qw, low, ox - b.ax, oy - b.ay, qw, low); ctx.restore(); }
@@ -157,21 +183,22 @@ export const Look = {
   // The whole map picture in the right order: floor, water, things, tall grass and people, front to back.
   // actors: [{name, x, y, act, dir, t, gear, neck, flash, alpha, up}] in map pixels. marks: drawn on the floor, under everybody.
   scene(ctx, room, t = 0, actors = [], o = {}) {
-    Look.ground(ctx, room, t, o);
-    if (o.floor) o.floor(ctx);
+    Look.ground(room);
     const g = room._look, L = [];
     for (const b of g.still) L.push([b.y, b, 0]);
     for (const q in g.rows) L.push([+q + 1, g.rows[q], 1]);
-    for (const q of room.things || []) { const s = place(q); L.push([s.y, { ...q, ...s }, 2]); }
+    for (const q of room.things || []) { const s = place(q); L.push([s.y, { ...q, ...s, flash: q.flash || (room.weather === "snow" && !room.shell && SNOWY.test(q.name) ? "snow" : undefined) }, 2]); }
     for (const q of actors) L.push([q.y + (q.z || 0), q, 3]);
     L.sort((a, b) => a[0] - b[0]);
-    const { top = -1e4, end = 1e4 } = o;
-    shadows(ctx, room, L, t, o, top, end);
+    const { top = -1e4, end = 1e4 } = o, live = shadows(ctx, room, L, o, top, end);
+    Look.ground(ctx, room, t, o);
+    if (o.floor) o.floor(ctx);
+    live();
     for (const [at, q, k] of L) {
       const own = k === 3 ? q.y : at; // steps sort far under everything, and still stand where they stand
       if (Math.max(at, own) < top - 24 || Math.min(at, own) > end + 120) continue; // nowhere near the screen
       rest();
-      if (k === 0) Look.draw(ctx, q.name, q.x, q.y, {});
+      if (k === 0) Look.draw(ctx, q.name, q.x, q.y, room.weather === "snow" && SNOWY.test(q.name) ? { flash: "snow" } : {});
       else if (k === 1) blades(ctx, q, g, t);
       else if (k === 2) thing(ctx, q, t);
       else if (q.paint) q.paint(ctx, q.x, q.y, t); else Look.draw(ctx, q.name, q.x, q.y - (q.up || 0), q);
@@ -184,7 +211,7 @@ export const Look = {
     let g = room._look;
     if (!g || g.stamp !== room.stamp) g = laid(room, painted(plan(room)));
     if (!ctx) return g.c;
-    ctx.drawImage(g.c, 0, 0);
+    ctx.drawImage(g.shade || g.c, 0, 0);
     if (g.flames) for (const [x, y] of g.flames) if (y > top - 30 && y < end + 30) flame(ctx, x, y, t + x * 31, 1);
     // light sliding over the water, in whole dots
     const w = (g.shine ||= ["sea:7", "sea:9", "sea:11", "sea:12"].map(tone)); let was = 0; for (const [x, y, ph] of g.glints) { if (y < top || y > end) continue; const s = Math.sin(t / 900 + ph + x * 0.05); if (s > 0.35) { const l = Math.round((s - 0.2) * 6); const c = s > 0.9 ? 3 : 2; if (c !== was) ctx.fillStyle = w[was = c]; ctx.fillRect(x - l, y, l * 2, 1); } }
@@ -209,7 +236,7 @@ export const Look = {
     if (k >= 0) waiting.splice(k, 1)[0].ok();
     const g = room._look;
     if (!g) return;
-    for (const c of [g.c]) if (c) { c.width = 0; c.height = 0; }
+    for (const c of [g.c, g.shade]) if (c) { c.width = 0; c.height = 0; }
     room._look = null;
   },
   // Things in front of people when you sort yourself. scene() already does it.
@@ -298,23 +325,43 @@ function shape(b, n, kx, ky, flip, key) { // the outline of a drawing, leant ove
   x.putImageData(I, 0, 0);
   const ax = Math.round(b.ax * k), left = flip ? -(w - 1 - (ax - Math.round(ox * k))) : Math.round(ox * k) - ax, out = { m, dx: left - (kx < 0 ? side : 0) }; thrown.set(key, out); return out;
 }
-function shadows(ctx, room, L, t, o, top, end) {
-  if (!ctx.at) return;
-  const H = hourly(room.hour, room.weather), inside = !!room.shell, W = ctx.canvas.width, h = ctx.canvas.height, x = veil(2, W, h), dark = room.dark > 0.3, lamps = dark || inside ? around(room, o.lights || []) : null; let any = 0;
-  x.clearRect(0, 0, W, h);
+function shadows(ctx, room, L, o, top, end) {
+  if (!ctx.at) return () => {};
+  const H = hourly(room.hour, room.weather), q = room.shell, dark = room.dark > 0.3, lamps = dark || q ? around(room, o.lights || []) : null, own = ctx.own, h = ctx.canvas.height, W = ctx.canvas.width, [ox, oy] = ctx.at(0, 0);
+  // What stays put is cast once, on a copy of the ground, and again only when something's changed. Whoever moves is cast as they go.
+  let sign = ""; const set = [], live = [];
   for (const [at, q, k] of L) {
-    if (k < 2 || at < top - 60 || at > end + 60) continue;
-    let name = q.name; if (!name || (k === 3 && q.up > 20) || (q.z || 0) < -10 || FLAT.test(name)) continue;
-    let b = atlas[name]; if (!b || !sheets[b.s]) continue;
+    if (k < 2 || !q.name || (k === 3 && q.up > 20) || (q.z || 0) < -10 || FLAT.test(q.name)) continue;
+    const b = atlas[q.name]; if (!b || !sheets[b.s] || (b.k === "p" && !b.d)) continue;
+    const stays = k === 2 || q.name.startsWith("prop/"); if (!stays && (at < top - 60 || at > end + 60)) continue;
     let kx = H.x * 0.8 * H.long, ky = 0.2 + H.y * 0.35;
-    if (lamps) { let near = null, best = 1e9; for (const l of lamps) { const e = Math.hypot(l.x - q.x, (l.y - q.y) * 1.3); if (e < best && e < l.r * 1.9) { best = e; near = l; } } kx = near ? Math.max(-0.75, Math.min(0.75, (q.x - near.x) / 40)) : inside ? 0.3 : 0; ky = 0.24; kx = Math.round(kx * 4) / 4; }
-    let n = 0; if (b.k === "p") { const d = q.dir || "down", eight = b.f > 4; n = ROW[d] * b.f + (eight ? (q.act === "walk" ? (((Math.floor((q.step ?? (d === "down" ? q.y - 13 : d === "up" ? 13 - q.y : d === "left" ? 8 - q.x : q.x - 8)) / 4) + 1) % 8) + 8) % 8 : 8) : 0); if (!b.d) continue; }
-    const flip = !!q.flip !== (q.dir === "left"), key = `${name}${n}${flip ? 1 : 0}${kx.toFixed(2)}${ky.toFixed(2)}`, e = shape(b, n, kx, ky, flip, key), [X, Y] = ctx.at(Math.round(q.x), Math.round(q.y));
-    if (X + e.dx > W || X + e.dx + e.m.width < 0 || Y > h || Y + e.m.height < 0) continue;
-    x.drawImage(e.m, X + e.dx, Y - 1); any = 1;
+    if (lamps) { let near = null, best = 1e9; for (const l of lamps) { if (stays && l.r < 30) continue; const e = Math.hypot(l.x - q.x, (l.y - q.y) * 1.3); if (e < best && e < l.r * 1.9) { best = e; near = l; } } kx = near ? Math.max(-0.75, Math.min(0.75, (q.x - near.x) / 40)) : room.shell ? 0.3 : 0; ky = 0.24; kx = Math.round(kx * 4) / 4; }
+    if (stays) { sign += q.name + Math.round(q.x) + "," + Math.round(q.y) + "," + kx + (q.flip ? "f" : "") + ";"; set.push([b, q, kx, ky]); } else live.push([b, q, kx, ky]);
   }
-  if (any) { ctx.own.save(); ctx.globalAlpha = room.dark > 0.3 ? 0.4 : { night: 0.3, gloom: 0.28, deep: 0.3 }[room.hour] || (["rain", "fog", "snow"].includes(room.weather) ? 0.2 : 0.34); ctx.own.drawImage(x.canvas, 0, 0); ctx.own.restore(); }
+  const deep = dark ? 0.4 : { night: 0.3, gloom: 0.28, deep: 0.3 }[room.hour] || (["rain", "fog", "snow"].includes(room.weather) ? 0.2 : 0.34);
+  const cast = ([b, q, kx, ky], put) => {
+    let n = 0; if (b.k === "p") { const d = q.dir || "down"; n = ROW[d] * b.f + (b.f > 4 ? (q.act === "walk" ? (((Math.floor((q.step ?? (d === "down" ? q.y - 13 : d === "up" ? 13 - q.y : d === "left" ? 8 - q.x : q.x - 8)) / 4) + 1) % 8) + 8) % 8 : 8) : 0); }
+    const flip = !!q.flip !== (q.dir === "left"), e = shape(b, n, kx, ky, flip, `${q.name}${n}${flip ? 1 : 0}${kx.toFixed(2)}${ky.toFixed(2)}`); put(e.m, Math.round(Math.round(q.x) * MAP) + e.dx, Math.round(Math.round(q.y) * MAP) - 1);
+  };
+  const g = room._look; sign += deep;
+  if (g.sign !== sign) {
+    if (set.length) {
+      const x = soft(g.W, g.H); for (const s of set) cast(s, (m, X, Y) => x.drawImage(m, X, Y));
+      const c = (g.shade ||= canvas(g.W, g.H)), y = c.getContext("2d"); c.dots = true; y.globalAlpha = 1; y.drawImage(g.c, 0, 0); y.globalAlpha = deep;
+      // inside, it stays on the floor
+      const [l, u, w, v] = q ? [(1 + q.px) * 24, (2 + q.py) * 24, (q.w - 2) * 24, (q.h - 3) * 24] : [0, 0, g.W, g.H]; y.drawImage(x.canvas, l, u, w, v, l, u, w, v);
+    } else g.shade = null;
+    g.sign = sign;
+  }
+  return () => {
+    if (!live.length) return; own.save(); ctx.globalAlpha = deep;
+    for (const s of live) cast(s, (m, X, Y) => { if (X + ox < W && X + ox + m.width > 0 && Y + oy < h && Y + oy + m.height > 0) own.drawImage(m, X + ox, Y + oy); });
+    own.restore();
+  };
 }
+// A sheet to put shade together on: one for everywhere, and as big as the biggest room so far.
+let ash = null;
+function soft(w, h) { if (!ash || ash.canvas.width < w || ash.canvas.height < h) ash = canvas(Math.max(w, ash ? ash.canvas.width : 0), Math.max(h, ash ? ash.canvas.height : 0)).getContext("2d"); ash.clearRect(0, 0, w, h); return ash; }
 function disc(x, cx, cy, r) { cx = Math.round(cx); cy = Math.round(cy); for (let y = -Math.floor(r); y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); x.fillRect(cx - w, cy + y, w * 2, 1); } }
 // Where a thing stands: x, y is its top left tile, w x h its base. Its feet are the middle of the bottom edge.
 function place(q) { return { x: Math.round((q.x + (q.w || 1) / 2) * T), y: Math.round((q.y + (q.h || 1)) * T) - 3 }; }

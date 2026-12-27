@@ -41,7 +41,13 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 export const bayer = (x, y) => BAYER[((y & 3) << 2) | (x & 3)];
 export const dith = (x, y) => (BAYER[((y & 3) << 2) | (x & 3)] + 0.5) / 16; // 0 to 1
 export const hash = (x, y, s = 1) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-export function noise(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (hash(xi, yi, s) * (1 - a) + hash(xi + 1, yi, s) * a) * (1 - b) + (hash(xi, yi + 1, s) * (1 - a) + hash(xi + 1, yi + 1, s) * a) * b; }
+// Looked up in a table, since every dot of a room asks a few times.
+const MIX = new Uint16Array(2048), HOW = new Float32Array(2048);
+{ const P = Array.from({ length: 1024 }, (_, i) => [hash(i, 5, 77), i]).sort((a, b) => a[0] - b[0]); for (let i = 0; i < 2048; i += 1) { MIX[i] = P[i & 1023][1]; HOW[i] = hash(i & 1023, 9, 78); } }
+export function noise(x, y, s) {
+  const xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), q = MIX[s & 1023], l = MIX[(xi & 1023) + q] + (yi & 1023), r = MIX[((xi + 1) & 1023) + q] + (yi & 1023);
+  const c = HOW[l & 1023], d = HOW[(l + 1) & 1023]; return c + (HOW[r & 1023] - c) * a + (d + (HOW[(r + 1) & 1023] - d) * a - c - (HOW[r & 1023] - c) * a) * b;
+}
 
 // The small drawings, unpacked the first time they're wanted: { w, h, ax, ay, k }.
 const open = new Map();
