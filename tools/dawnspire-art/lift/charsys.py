@@ -176,18 +176,21 @@ FACE = {
         ('near', 'wizard'): ((-2, 4), (4, 3), -10, (-3, 7), (5, -6), (1, 4, -4, 'smirk'), 2), }
 # faces set dot by dot: first column (from the middle of the head), first row (up from the chin), then the rows. K D I the eye, W its white, m t d skin from light to deep, c cheek, r L lips, b brow, g v n greys
 PATCH = {
-('side', 'her'): (-4, -7, '.KKmmmmKKm KDDmmmmDDK .IImmmmIIm .cmmmtmmcm ..mmmmmmm. ...mrrmm..'),
+('side', 'wizard'): (-3, -9, 'mmmmmmmm bbbmmmbb mmbmmbmm KKKmmKKm WDImmDIm mmmmtmmt mmmddmmt .mmmmtt.'),
+('fight', 'bard'): (-3, -10, '..bbmmmbbb .mmmmmmmmm .KKKmmKKK. .WDDmmDDW. .mIImmIIm. cmmmmtmmmc .mWWWWWmm. .mmrrrmmm. ..mmmmmm..'),
+('fight', 'lamp'): (-5, -8, '.mmmmmmm. KKKmmmKKm .DDmmmDDK .DImmmDIm cmmmtmmmc .mmmmmmm. ..mmccmm.'),
+('side', 'her'): (-4, -8, '.mmmmmmmm .KKmmmKKm KDDmmmDDK .DImmmDI. .cmmmtmmcm ..mmmmmmm. ...mmrrm..'),
 ('side', 'him'): (-5, -9, '....mmbbb. KKKmmmKKKm WDDmmmDDWm mttmmmttmm mmmmtmmmmm cmmmmmmmcm mmmmmmmdm. .mmmdddmm.'),
-('side', 'becalyn'): (-5, -7, '..KKmmmKK.. .KDDmmmDDK. mWIImmmIIWm mcmmmtmmmcm .mmmmmmdmm. ..mmmrrmm..'),
+('side', 'becalyn'): (-5, -8, '..KKmmmKK.. .KDDmmmDDK. .WDDmmmDDW. .mIImmmIIm. mcmmmtmmmcm .mmmmmmmmm. ..mmmrrmm..'),
 ('side', 'cook'): (-4, -9, '..bb....b .KKKmmmKK .WDDmmmDW .mIImmmIm .mmmmmtm. .cmmmmmm. ..mmmmLLm ...mmmLLm'),
 ('side', 'knight'): (-4, -8, 'gggmmgggm mKKmmmKKm mtDmmmDtm mcmmtmmcm .vvvgvvv. vvvqqqvvv'),
 ('side', 'queen'): (-4, -9, 'mmmmmmmmm mmmmmmmmm mKKmmmKKm KDDmmmDDK mttmmmttm mmmtmmmmm cmmmmmmc. ..mLLmmm.'),
 ('side', 'maid'): (-4, -8, '....mKKm KKmmmDDK DDmmmIIm IImtmmmm mcmmmmmc mmmmmdm. .mrrrmm.'),
 ('side', 'pip'): (-4, -10, '.....bbb. bbbmmmmm. .KKmmKKmm .DWmmDWmm .DDmmDDmm .IImmIIcm cmmtmmmcm mmdmmmdmm .mmdddmm.'),
-('side', 'bard'): (-5, -11, '.bb..bbb.. .......... .KKmmKKKm. WDDmmDDWm. mIImmIImm. mmmtmmmmm. cmmmmmmmc. .mdWWWdmm. .mmrrrmmm. ..mmmmmm..'),
+('side', 'bard'): (-5, -10, '..bbmmmbbb .mmmmmmmmm .KKKmmKKK. .WDDmmDDW. .mIImmIIm. cmmmmtmmmc .mWWWWWmm. .mmrrrmmm. ..mmmmmm..'),
 ('fight', 'bard'): (-3, -11, '.bb..bbb.. .......... .KKmmKKKm. WDDmmDDWm. mIImmIImm. mmmtmmmmm. cmmmmmmmc. .mdWWWdmm. .mmrrrmmm. ..mmmmmm..'),
 ('near', 'bard'): (-6, -14, '..bbb..bbb... ............. ..KKKmmKKK... ..WDDmmDDW... ..mDDmmDDm... ..mIImmIIm... .mmmmmmmmmm.. .mmmmtmmmmm.. .ccmmmmmmcc.. ..mdWWWWdmm.. ..mmrrrrmmm.. ...mmmmmmm...'),
-('side', 'lamp'): (-4, -7, '.KKmmmKKm. KDDmmmDDKm .IImmmIIm. .cmmmtmmcm ..mmmmmdm. ..mmrrmm..'),
+('side', 'lamp'): (-4, -8, '.mmmmmmm. KKKmmmKKm .DDmmmDDK .DImmmDIm cmmmtmmmc .mmmmmmm. ..mmccmm.'),
 ('fight', 'lamp'): (-5, -7, '.KKmmmKKm. KDDmmmDDKm .IImmmIIm. .cmmmtmmcm ..mmmmmdm. ..mmrrmm..'),
 ('fight', 'cook'): (0, -8, '.KKKmmKKm KWDDmmDWm .mIImmIm. .mmmmmm.. .cmmmmt.. ..mmmLLm. ...mmLL..'),
 ('fight', 'her'): (3, -9, 'tMMMMt MbbbMt MKKKMM KWDDMM MWDDMM tMIIMM cMMMMM tcMMdd'),
@@ -206,7 +209,7 @@ PATCH = {
 ('near', 'maid'): (-5, -10, '......mmmm mKKtmmtKKm KWDWmmWDWK WDImmmmDIW mIImmmmIIm mmmmtmmmmm cmmmmmmmcc mmmmmmdmm. .mmrrrmmm.'),
 ('near', 'pip'): (-6, -12, '.......bbbb.. ............. .KKKmmmKKK... KDWDmmmDWDK.. WDDDmmmDDDWm. mIIImmmIIImm. mmmmmmmmmmmmm mmmmmtmmmmmmm cmmmmmmmmmcc. mmmdmmmmmdmm. ..mmdddddmmm.')}
 FAREYES = {'her': ((-3, 2), (3, 2)), 'him': ((-4, 2), (1, 2)), 'becalyn': ((-3, 2), (2, 2)), 'cook': ((-3, 3), (3, 1)), 'knight': ((-3, 2), (2, 2)), 'queen': ((-3, 2), (1, 2)), 'maid': ((-4, 2), (1, 2)), 'pip': ((-4, 3), (1, 3))}
-BROW = {'bard': '9c4c1c', 'her': 'b06c20', 'him': '9c5418', 'becalyn': '8c4c30', 'cook': '8c2c1c', 'maid': '7c4424', 'pip': '6c3418'}
+BROW = {'wizard': '14141e', 'bard': '9c4c1c', 'her': 'b06c20', 'him': '9c5418', 'becalyn': '8c4c30', 'cook': '8c2c1c', 'maid': '7c4424', 'pip': '6c3418'}
 def patch(o, kind, who, up, half): x0, y0, rows = PATCH[kind, who]; return write(o, rows, half + x0, up + y0, who)
 def write(o, rows, X0, Y0, who):
     o = o.copy(); up, y0, half, x0 = Y0, 0, X0, 0; T = [hexc(c)[:3] for c in TONES[WEARS[who]].split()]; K, D, I = [hexc(c)[:3] for c in EYES[who].split()]

@@ -62,6 +62,9 @@ def three(path, sets, up=4):
         y += 11
     for o, x, yy in at: place(c, o, x, yy)
     save(c, path, up)
+def mini(w):
+    """Far off in a story picture they're the minifigure: a shrunk grown-up loses its face."""
+    import minifig; k = {'cook': 'red', 'wizard': 'wiz', 'becalyn': 'bec'}.get(w, w); return trim(minifig.make(k, 'B'))
 if __name__ == '__main__':
     D = sys.argv[1]; p = lambda n: os.path.join(D, 'new-style-' + n + '.png'); n = len(C.WHO)
     from concurrent.futures import ProcessPoolExecutor as E
@@ -72,7 +75,7 @@ if __name__ == '__main__':
     pair = [o for w in C.WHO for o in ((new[w], old(w)) if w in new else (old(w),))]; says = [t for w in C.WHO for t in ((f'{NAME[w]}: new, {charbust.SRC[w][0]}', 'in the game now') if w in new else (f'{NAME[w]}: as it is',))]; c, at = cells(pair, 4); marked(c, at, says, p('63-marked'), 4)
     for kind, name in (('side', '64-lineup-side-scroll'), ('fight', '65-lineup-fight')):
         r = by(R[kind, 1.], 4); c, at = rows(r, wide=wide(r)); save(c, p(name), 4); marked(c, at, [f'{NAME[w]}: {MADE[kind, w]}' for w in C.WHO], p(name[:2] + '-marked'), 4)
-    a, b, f = by(R['side', C.NEAR], 4), by(R['side', 1.], 6), by(R['side', C.FAR], 12); W = max(wide(a), wide(b), wide(f)); c, at = rows(a + b + f, wide=W); save(c, p('66-lineup-cutscene'), 3); marked(c, at, [f'{NAME[w]}: {MADE["side", w]}' for w in C.WHO] + [''] * 24, p('66-marked'), 3)
+    a, b, f = by(R['side', C.NEAR], 4), by(R['side', 1.], 6), [mini(w) for w in C.WHO]; f = by(f, 12); W = max(wide(a), wide(b), wide(f)); c, at = rows(a + b + f, wide=W); save(c, p('66-lineup-cutscene'), 3); marked(c, at, [f'{NAME[w]}: {MADE["side", w]}' for w in C.WHO] + [''] * 24, p('66-marked'), 3)
     beside(p('71-beside-the-artist'), R['side', C.NEAR])
     import minifig; T = ['her', 'cook', 'knight']; i = [C.WHO.index(w) for w in T]
     talk = [new[w] if w in new else old(w) for w in T]
