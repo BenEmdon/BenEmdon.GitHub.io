@@ -303,10 +303,19 @@ OLD = ['idle', 'talk', 'talk2', 'blink']; SETS = ['glad', 'laugh', 'sad', 'shock
 def everybody():
     """{id: {mood: picture}}: his own close-ups (artist.py), the ones built on them (borrow.py), and the owl and the barrel."""
     from concurrent.futures import ProcessPoolExecutor
-    import artist, borrow
+    import artist, borrow, faces; own = [k for k in borrow.ALLB if k not in faces.ALL]
     K = [k for k in artist.SPOT if k != 'dizzy']
-    with ProcessPoolExecutor(4) as ex: D = dict(zip(K, ex.map(artist.frames, K))); D.update(zip(borrow.ALLB, ex.map(borrow.one, borrow.ALLB)))
-    return D | {'owl': owlish(), 'barrel': barrelish()}
+    with ProcessPoolExecutor(4) as ex:
+        D = dict(zip(K, ex.map(artist.frames, K))); D.update(zip(own, ex.map(borrow.one, own)))
+        D.update(zip(faces.ALL, ex.map(faces.allof, faces.ALL)))      # the ones modelled first and painted after: they take the place of borrow.py's
+    return mend(D) | {'barrel': barrelish()}
+def mend(D):
+    """Two old seams: the bard's sleeves changed colour near the bottom, and the hat seller's last rows had stray lines and a gap."""
+    for o in D['osk'].values():
+        for a, b in (('f5d8c0', 'fce8bc'), ('e0c4a8', 'fce8bc'), ('c89478', 'd8a470')):
+            L = lab(o[..., :3]); m = (np.sqrt(((L - lab(np.array(hexc(a)[:3]))) ** 2).sum(-1)) < 7) & (o[..., 3] > 0); m[:81] = False; m[:, 26:60] = False; o[..., :3][m] = hexc(b)[:3]
+    for o in D['hat-seller'].values(): o[87:90, 15:36] = o[86, 15:36]; o[89, 70:75] = o[88, 70:75]
+    return D
 def owlish():
     from palette import calm as onpal
     ow = onpal(on(owl(), W, H, None, H)); s_ = owl(); OX, OY = 50 - s_.shape[1] // 2, H - s_.shape[0]; say_ = lambda i: onpal(dots(ow.copy(), *[(c, x + OX, y + OY, w, h) for c, x, y, w, h in (('4a1420', 48, 56, 4, 5 - i * 2), ('2a0c10', 48, 56, 4, 1), ('c88028', 48, 61 - i * 2, 4, 1), ('8c5018', 49, 62 - i * 2, 2, 1))])); return dict(idle=ow, talk=say_(0), talk2=say_(1), blink=onpal(on(lidded(s_.copy()), W, H, None, H)))
