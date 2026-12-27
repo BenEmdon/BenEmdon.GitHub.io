@@ -105,10 +105,10 @@ def build():
     drum('keep turret', 'tower', TX, TY, 1.5, 16., 1.5, 24., lod=1); drum('keep turret foot', 'tower', TX - .3, TY + .3, .3, 13.6, 1.5, 16., lod=1); drum('keep turret roof', 'slate', TX, TY, 1.95, 23.9, 0, 28.6, lod=1); window('keep turret window 0', TX, TY, 1.52, math.radians(-92), 21.4, .6, 1.2)
     tower('back tower right', 12.4, 47., 3.1, 8, 17.6, 5.4, wins=((-112, 15.),), n=14, over=.5, fl='gold', lod=1); tower('back tower left', -9.4, 52., 3.3, 6, 20.4, 6.4, wins=((-62, 15.5),), n=14, over=.5, fl='gold', lod=1); tower('back tower far', 21, 58., 3.6, 6, 16.5, 6.0, wins=((-110, 13.5),), n=14, over=.5, lod=1)
     # near things: a gate post and low wall on the right, a tree on the left
-    z = float(land(2.35, 6.3)); block('post', 'near', -.34, .34, -.34, .34, z - .5, z + 1.62, o=[2.12, 6.3], u=[.96, -.28], n=[-.28, -.96]); block('post cap', 'trim', -.44, .44, -.44, .44, z + 1.62, z + 1.8, o=[2.12, 6.3], u=[.96, -.28], n=[-.28, -.96]); lantern('post lamp', 2.12, 6.3, z + 1.8, .3)
-    q = []; 
-    for i, (a, b) in enumerate(zip([(2.4, 6.15), (4.2, 5.6), (6.2, 5.6)], [(4.2, 5.6), (6.2, 5.6), (9, 6.2)])):
-        a, b = np.array(a), np.array(b); u = (b - a) / np.linalg.norm(b - a); block(f'low wall {i}', 'near', 0, np.linalg.norm(b - a), -.2, .2, z - .8, z + .92, o=a, u=u, n=[u[1], -u[0]]); block(f'low wall cap {i}', 'trim', 0, np.linalg.norm(b - a), -.26, .26, z + .92, z + 1.04, o=a, u=u, n=[u[1], -u[0]])
+    z = float(land(3.2, 7.8)); o, u, n = [2.95, 7.9], [.97, -.24], [-.24, -.97]
+    block('end post', 'near', -.26, .26, -.26, .26, z - .5, z + 1.2, o=o, u=u, n=n); block('end post cap', 'trim', -.34, .34, -.34, .34, z + 1.2, z + 1.34, o=o, u=u, n=n); P = lambda a, b, zz: (o[0] + a * u[0] + b * n[0], o[1] + a * u[1] + b * n[1], zz); put('end post point', 'trim', [P(-.3, -.3, z + 1.34), P(.3, -.3, z + 1.34), P(.3, .3, z + 1.34), P(-.3, .3, z + 1.34), P(0, 0, z + 1.7)], [[3, 2, 1, 0], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]], kind='flat', o=o, u=u, n=n)
+    for i, (a, b) in enumerate((((3.2, 7.84), (5.4, 7.3)), ((5.4, 7.3), (8.2, 7.4)), ((8.2, 7.4), (11, 8.2)))):
+        a, b = np.array(a), np.array(b); u = (b - a) / np.linalg.norm(b - a); block(f'low wall {i}', 'near', 0, np.linalg.norm(b - a), -.18, .18, z - .8, z + .78, o=a, u=u, n=[u[1], -u[0]]); block(f'low wall cap {i}', 'trim', 0, np.linalg.norm(b - a), -.24, .24, z + .78, z + .9, o=a, u=u, n=[u[1], -u[0]])
     tree_near(); trees(); stalls(); posts()
     lights(); camera()
     return PARTS
@@ -158,6 +158,8 @@ def bushy(name, x, y, h, w, seed, mat='leaf', trunk=True):
 def pine(name, x, y, h, w, seed):
     z = float(land(x, y)); q = [ring(x, y, w * (1 - i / 5.2), z + h * (.14 + i * .165), w * (1 - i / 5.2) * .3, z + h * (.14 + i * .165) + h * .27, 11) for i in range(5)]; put(name, 'pine', *join(*q), True, kind='pine', c=[x, y], z=[z, z + h], r=[w, w]); put(name + ' trunk', 'bark', *ring(x, y, .18, z - .3, .15, z + h * .2, 8), kind='round', c=[x, y], r=[.2, .2], z=[z, z + h])
 def trees():
+    if CAM['view'] == 'top':
+        for i, (x, y, h, w) in enumerate(((10.5, 35, 5.5, 1.5), (13.5, 38, 6.5, 1.7), (9.2, 40.5, 6, 1.6), (12.2, 43.5, 6.5, 1.8), (15.5, 33.5, 5.5, 1.5), (7.6, 36.5, 4.5, 1.3))): pine(f'pine {20 + i}', x, y, h, w, 20 + i)
     for i, (x, y, h, w) in enumerate(((-7.6, 20.5, 4.6, 1.7), (8.6, 17.5, 4.4, 1.6), (-12, 17, 5.4, 2.1), (12.5, 14, 5.2, 2.0))): bushy(f'tree {i}', x, y, h, w, 11 + i)
     for i, (x, y, h, w) in enumerate(((7.0, 21.2, 5.2, 1.25), (-10.2, 23.5, 6.4, 1.5), (-13, 24.5, 5.2, 1.3), (15.5, 18, 6, 1.5), (-16, 21, 6.2, 1.6))): pine(f'pine {i}', x, y, h, w, i)
     for i, (x, y, h, w) in enumerate(((-3.3, 9.2, .7, .65), (-5.4, 23.2, 1.1, 1.0), (4.6, 20.4, 1.0, .9), (5.2, 9.8, .8, .8), (-8.5, 12.5, 1.0, 1.0), (9, 11, 1.0, 1.0), (6.1, 22.6, 1.3, 1.0))): bushy(f'bush {i}', x, y, h, w, 40 + i, trunk=False)
@@ -170,6 +172,7 @@ def stalls():
     P = lambda s, t, zz: (*(np.array(o) + s * u + t * n), zz); put('awning', 'awning', [P(-1.35, .95, z + 1.75), P(1.35, .95, z + 1.75), P(1.35, -.7, z + 2.45), P(-1.35, -.7, z + 2.45), P(-1.35, .95, z + 1.52), P(1.35, .95, z + 1.52)], [[0, 1, 2, 3], [4, 5, 1, 0]], kind='flat', o=o, u=list(u), n=list(n)); LAMPS.append((x - .4, y - .9, z + 1.3))
     put('crates', 'wood', *join(slab([4.0, 15.6], u, n, -.3, .3, -.3, .3, float(land(4, 15.6)) - .1, float(land(4, 15.6)) + .55), slab([-3.3, 13.4], u, n, -.32, .32, -.3, .3, float(land(-3.3, 13.4)) - .1, float(land(-3.3, 13.4)) + .6)), kind='flat', o=[4, 15.6], u=list(u), n=list(n))
 def posts():
+    x, y = -2.22, 7.2; z = float(land(x, y)); put('near post', 'wood', *join(slab([x, y], [1, 0], [0, -1], -.05, .05, -.05, .05, z - .3, z + 2.86), slab([x, y], [1, 0], [0, -1], 0, .5, -.035, .035, z + 2.7, z + 2.79)), kind='flat', o=[x, y], u=[1, 0], n=[0, -1]); lantern('near lamp', x + .42, y, z + 2.29, .26)
     for i, (y, sg) in enumerate(((9.6, -1), (13.2, 1), (17.8, -1), (22.2, 1), (22.9, -1))):
         x = float(road(y)) + sg * (float(half(y)) + .35); z = float(land(x, y)); put(f'lamp post {i}', 'wood', *join(slab([x, y], [1, 0], [0, -1], -.06, .06, -.06, .06, z - .3, z + 2.35), slab([x, y], [1, 0], [0, -1], min(0, -sg * .5), max(0, -sg * .5), -.04, .04, z + 2.2, z + 2.3)), kind='flat', o=[x, y], u=[1, 0], n=[0, -1]); lantern(f'lamp {i}', x - sg * .42, y, z + 1.72, .3)
 PEGS = ((-1.02, 4.42), (1.18, 4.5), (-1.55, 6.9), (1.95, 7.4), (-.35, 6.75), (.45, 6.75), (-.35, 16.6), (4.05, 17), (-1.7, 12.), (3.7, 11.6), (-1.0, 20.5), (2.9, 20), (-3., 10.4), (-.5, 25.3), (.9, 25))
@@ -190,9 +193,20 @@ def lights():
     s = bpy.context.scene; vl = s.view_layers[0]
     for g in GROUPS: vl.lightgroups.add().name = g
     w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.; w.lightgroup = 'sky'
-    lamp('sun', 'SUN', 'sun', (0, 0, 40), 3.14, aim=SUNDIR); lamp('high', 'SUN', 'high', (0, 0, 40), 3.14, aim=(-.62, .42, -.66))
-    c = G - 7.2 * N; lamp('court', 'AREA', 'gate', (c[0], c[1], BASE + 2.6), 7000, (6., 5.), aim=(N[0], N[1], -.12)).visible_camera = False; put('court', 'court', *slab(G, U, N, -5, 6, -8.2, -8., BASE - .5, BASE + 7), kind='flat', o=list(G), u=list(U), n=list(N)); c = G - 3. * N; lamp('passage', 'POINT', 'gate', (c[0], c[1], BASE + 4.2), 260, .3)
+    lamp('sun', 'SUN', 'sun', (0, 0, 40), 3.14, aim=SUNDIR if CAM['view'] == 'front' else (.86, .12, -.62)); lamp('high', 'SUN', 'high', (0, 0, 40), 3.14, aim=(-.62, .42, -.66))
+    c = G - 7.2 * N; lamp('court', 'AREA', 'gate', (c[0], c[1], BASE + 2.6), 7000, (6., 5.), aim=(N[0], N[1], -.12)).visible_camera = False; put('court', 'court', *slab(G, U, N, *((-5, 6, -8.2, -8., BASE - .5, BASE + 7) if CAM['view'] == 'front' else (-2.9, 3.2, -8.2, -8., BASE - .5, BASE + 3.4))), kind='flat', o=list(G), u=list(U), n=list(N)); c = G - 3. * N; lamp('passage', 'POINT', 'gate', (c[0], c[1], BASE + 4.2), 260, .3)
     c = G + 2.0 * N; 
     for i, p in enumerate(LAMPS): lamp(f'l{i}', 'POINT', 'lamp', p, 42 if p[1] > 8 else 26, .12)
 def camera():
-    s = bpy.context.scene; c = bpy.data.cameras.new('eye'); o = bpy.data.objects.new('eye', c); bpy.context.collection.objects.link(o); s.camera = o; o.location = (0, 0, EYE); o.rotation_euler = (math.pi / 2, 0, 0); c.sensor_fit = 'HORIZONTAL'; c.sensor_width = 36; c.lens = F / W * 36; c.shift_y = (HOR - H / 2) / W; c.clip_end = 1000; c.clip_start = .05
+    s = bpy.context.scene; c = bpy.data.cameras.new('eye'); o = bpy.data.objects.new('eye', c); bpy.context.collection.objects.link(o); s.camera = o; c.sensor_fit = 'HORIZONTAL'; c.sensor_width = 36; c.clip_end = 1000; c.clip_start = .05; aim()
+def aim():
+    o = bpy.context.scene.camera; c = o.data; o.location = CAM['pos']; o.rotation_euler = (math.pi / 2 - CAM['pitch'], 0, 0); c.lens = CAM['f'] / W * 36; c.shift_y = (CAM['cy'] - H / 2) / W
+def body(name, art, col, x, y, size):
+    """A figure's own outline, dot row by dot row, blown up round: it throws the shadow and catches the light, and the drawing goes where it stands."""
+    z = float(land(x, y)); h, w = art.shape[:2]; m = art[..., 3] > 0; dw = 1 / size[0]; dh = 1 / size[1]; V, F_ = [], []; k = 12; t = np.arange(k) / k * 2 * math.pi
+    for r in range(h):
+        q = np.where(np.diff(np.concatenate([[0], m[r].astype(int), [0]])))[0]
+        for a, b in zip(q[::2], q[1::2]):
+            c, hw = ((a + b) / 2 - col) * dw, (b - a) / 2 * dw; hd = min(hw * .8, 9 * dw + hw * .25); z0, z1 = z + (h - r - 1) * dh - .02 * dh, z + (h - r) * dh; n = len(V)
+            V += [(x + c + hw * math.cos(s), y + hd * math.sin(s), zz) for zz in (z0, z1) for s in t]; F_ += [[n + i, n + (i + 1) % k, n + k + (i + 1) % k, n + k + i] for i in range(k)] + [[n + k + i for i in range(k)], [n + i for i in range(k)][::-1]]
+    o = put('body ' + name, 'body', V, F_, True, kind='body', at=[x, y, z]); return o

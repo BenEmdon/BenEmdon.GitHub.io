@@ -18,6 +18,19 @@ def land(x, y):
     d = np.abs(x - road(y)) - half(y)
     z = z + .16 * step(d / 1.2) * (y < 29) + .07 * np.sin(x * .7 + y * .2) * step(d / 2.5)
     return z
+# the eye: 'front' stands on the road; 'top' looks down on it like a model on a table, through a long lens
+CAM = dict(view='front', tx=0., f=F, pitch=0., pos=np.array([0., 0., EYE]), cy=HOR)
+def look(view='front', tx=0., dpm=16.4, dist=56., pitch=33., at=(.9, 21., 7.4)):
+    """Set the eye. tx: how far it has slid to the right. A slide never changes which row a thing is on, only its column."""
+    if view == 'front': CAM.update(view=view, tx=tx, f=F, pitch=0., pos=np.array([tx, 0., EYE]), cy=HOR)
+    else: a = np.radians(pitch); CAM.update(view=view, tx=tx, f=dpm * dist, pitch=a, pos=np.array(at, float) - dist * np.array([0, np.cos(a), -np.sin(a)]) + [tx, 0, 0], cy=H / 2)
+def deep(p):
+    """How far off a place is, as if through the front view's lens: F over it is dots to a metre."""
+    q = np.asarray(p, float) - CAM['pos']; a = CAM['pitch']; return (q[..., 1] * np.cos(a) - q[..., 2] * np.sin(a)) * F / CAM['f']
 def spot(x, y, z):
     """Where a place in the world lands on the picture."""
-    return W / 2 + F * x / y, HOR - F * (z - EYE) / y
+    q = np.array([x, y, z], float) - CAM['pos']; a = CAM['pitch']; d = q[1] * np.cos(a) - q[2] * np.sin(a); return W / 2 + CAM['f'] * q[0] / d, CAM['cy'] - CAM['f'] * (q[1] * np.sin(a) + q[2] * np.cos(a)) / d
+def slide(y, tx, pivot):
+    """How many whole dots a thing moves when the eye slides, with what's at `pivot` held still."""
+    return np.round(-CAM_F(tx) * (1 / np.asarray(y, float) - 1 / pivot)).astype(int)
+def CAM_F(tx): return F * tx

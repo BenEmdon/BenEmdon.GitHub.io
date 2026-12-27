@@ -26,12 +26,12 @@ def foliage(o, D, m, ramp, glow, seed, d, tone=None, spill=True, dark=1.3):
     P.sort(key=lambda q: q[0]); 
     for t, w, u, v, f, g in P:
         hot = w > max(1.5, t * .9); c = glow[int(np.clip(round(w - 1.4), 0, len(glow) - 1))] if hot else ramp[int(np.clip(round(t), 0, len(ramp) - 1))]; dab(o, (y, yy), u, v, STAMP[kinds[f]], c, flip=bool(g))
-def sky(o, m, hour='evening', seed=5):
+def sky(o, m, hour='evening', seed=5, stars=True):
     """Bands of evening, a dither only where two meet, a few clouds lit from the sun's side, first stars and a thin moon."""
     B = dict(evening=hx('1c1f4a 2b2a5e 41346f 5d3f7e 7f4c86 a45d86 c8747f e39277 f3b57c'), morning=hx('5f93c8 74a6d4 8cb9dd a5cae4 bfdaea d6e6ea ebeedd f7efd0'), night=hx('0b0f26 10163300 151d40 1b264d 233059 2c3a63'.replace('10163300', '101633')))[hour]
     Y, X = np.mgrid[:H, :W]; v = np.clip((Y + 10) / 330, 0, .999) ** (.92 if hour != 'night' else 1.2) * len(B); f = v - np.floor(v); by = np.tile(BAY, (H // 4 + 1, W // 4 + 1))[:H, :W]; i = np.floor(v) + ((f - .72) / .28 > by); c = B[np.clip(i, 0, len(B) - 1).astype(int)]
     r = np.random.default_rng(seed)
-    if hour != 'morning':
+    if hour != 'morning' and stars:
         for _ in range(46 if hour == 'evening' else 120):
             a, b = int(r.uniform(4, 190 if hour == 'evening' else 300)), int(r.uniform(3, W - 3)); c[a, b] = hx('e8dcf0 b8a8d8')[r.integers(2)]
             if r.random() < .14: c[a - 1:a + 2, b] = c[a, b - 1:b + 2] = hx('b8a8d8'); c[a, b] = hx('fffbe8')
@@ -74,20 +74,20 @@ def line(o, z, a, b, col, m=None):
         if 0 <= i < W and 0 <= j < H and (m is None or m[j, i]): o[j, i] = col
 def grille(o, D):
     """The raised grille in the arch, bar by bar."""
-    ids, P = D['id'], D['P']; inn = np.isin(ids, [k for k, a in P.items() if a['mat'] == 'court' or a['name'] in ('gatehouse',)]) & (D['y'] > 28.4); w, sp = 2.25, BASE + 3.
+    ids, P = D['id'], D['P']; inn = np.isin(ids, [k for k, a in P.items() if a['mat'] == 'court' or a['name'] in ('gatehouse',)]) & (D['p'][..., 1] > 28.4); w, sp = 2.25, BASE + 3.
     for s in np.arange(-1.8, 2, .6):
-        top = sp + np.sqrt(max(0, w * w - s * s)); a = at(s, .2); lo = sp + .55; q = spot(a[0], a[1], top), spot(a[0], a[1], lo); line(o, None, *q, hx('2a2434')[0], inn); c = spot(a[0], a[1], lo); line(o, None, c, (c[0], c[1] + 1), hx('5c4a50')[0], inn)
+        top = sp + np.sqrt(max(0, w * w - s * s)); a = at(s, .2); lo = sp + (.55 if CAM['view'] == 'front' else 1.25); q = spot(a[0], a[1], top), spot(a[0], a[1], lo); line(o, None, *q, hx('2a2434')[0], inn); c = spot(a[0], a[1], lo); line(o, None, c, (c[0], c[1] + 1), hx('5c4a50')[0], inn)
     for z in (sp + .75, sp + 1.35): b = np.sqrt(max(0, w * w - (z - sp) ** 2)) if z > sp else w; c, e = at(-b, .2), at(b, .2); line(o, None, spot(*c, z), spot(*e, z), hx('2a2434')[0], inn)
 def ivy(o, D, seed=9):
     """Ivy up a few walls: reaches higher in some places, hangs in tails."""
     P, ids, p = D['P'], D['id'], D['p']
     for i, a in P.items():
-        if a['name'] not in ('gate tower left', 'corner right', 'wall left', 'post', 'low wall 1', 'low wall 0', 'corner left', 'wall right', 'gate tower right foot'): continue
+        if a['name'] not in ('gate tower left', 'corner right', 'wall left', 'end post', 'low wall 1', 'low wall 0', 'corner left', 'wall right', 'gate tower right foot'): continue
         m = ids == i
         if m.sum() < 30: continue
         x, y, z = p[..., 0], p[..., 1], p[..., 2]; d = F / np.median(y[m])
         s = np.arctan2(y - a['c'][1], x - a['c'][0]) * a['r'][1] if a['kind'] == 'round' else (x - a['o'][0]) * a['u'][0] + (y - a['o'][1]) * a['u'][1]
-        k = .55 if d > 20 else .75; cl = np.floor(s / k); hi = {'gate tower left': 3.6, 'corner right': 6.5, 'wall left': 3.4, 'post': .5, 'low wall 1': .5, 'low wall 0': .35, 'corner left': 5., 'wall right': 3., 'gate tower right foot': 1.}[a['name']]; bot = z[m].min(); reach = hi * np.clip(np.sin(s * 1.1 + i) * .55 + .35 + (hsh(cl, i) - .4) * .9, 0, 1); g = m & (z - max(bot, 0) < reach)
+        k = .55 if d > 20 else .75; cl = np.floor(s / k); hi = {'gate tower left': 3.6, 'corner right': 6.5, 'wall left': 3.4, 'end post': .4, 'low wall 1': .5, 'low wall 0': .35, 'corner left': 5., 'wall right': 3., 'gate tower right foot': 1.}[a['name']]; bot = z[m].min(); reach = hi * np.clip(np.sin(s * 1.1 + i) * .55 + .35 + (hsh(cl, i) - .4) * .9, 0, 1); g = m & (z - max(bot, 0) < reach)
         if a['name'] in ('corner right',): g &= s < np.median(s[m]) + 9
         if g.sum() < 6: continue
         foliage(o, D, g, RAMP['leaf'], GLOW['grass'], seed + i, max(d * .9, 13), tone=D['cool'] - .5, spill=False, dark=1.)
@@ -114,11 +114,11 @@ def bunting(o, D):
     y = D['y']; X_ = lambda s, t, z: (*at(s, t), z); c0, c1 = at(-5.3, 1.5), at(5.3, 1.5); cr = at(13.6, .3); red, gold, cr_ = RAMP['red'], RAMP['gold'], hx('2a2038')[0]
     for a, b, sag, n in (((c0[0] + 2.15, c0[1] - .7, BASE + 8.1), (c1[0] - 2.2, c1[1] - .5, BASE + 8.1), 1.2, 12), ((c1[0] + 1.7, c1[1] - 1.7, BASE + 8.2), (cr[0] - 2.4, cr[1] - 1.8, BASE + 8.4), 2.0, 13)):
         P_ = [tuple(np.array(a) * (1 - t) + np.array(b) * t - np.array([0, 0, sag * 4 * t * (1 - t)])) for t in np.linspace(0, 1, 60)]; q = [spot(*v) for v in P_]
-        for (u, v), w in zip(zip(q, q[1:]), P_): line(o, None, u, v, cr_, y > w[1] - .3)
+        for (u, v), w in zip(zip(q, q[1:]), P_): line(o, None, u, v, cr_, y > deep(np.array(w)) - .3)
         for i in range(1, n):
             k = int(i * 59 / n); u, v = q[k]; u, v = int(u), int(v) + 1; lit = i % 3 == 0; g = PANE[D['hour']]
-            if lit: dab(o, (y, P_[k][1]), v + 1, u + 1, np.ones((3, 2), bool), g[5]); 
-            else: r = red if i % 3 == 1 else gold; dab(o, (y, P_[k][1]), v + 1, u + 1, np.array([[1, 1, 1], [1, 1, 0], [0, 1, 0]], bool), r[3]); dab(o, (y, P_[k][1]), v, u, np.array([[1]], bool), r[4])
+            if lit: dab(o, (y, deep(np.array(P_[k]))), v + 1, u + 1, np.ones((3, 2), bool), g[5]); 
+            else: r = red if i % 3 == 1 else gold; dab(o, (y, deep(np.array(P_[k]))), v + 1, u + 1, np.array([[1, 1, 1], [1, 1, 0], [0, 1, 0]], bool), r[3]); dab(o, (y, deep(np.array(P_[k]))), v, u, np.array([[1]], bool), r[4])
 def clean(o, keep=None, t=26):
     """A dot by itself, unlike all eight round it, takes the colour of the side it's most like."""
     a = o.astype(int); c = (a[..., 0] << 16) | (a[..., 1] << 8) | a[..., 2]; same = np.zeros((H, W), int); 
@@ -130,12 +130,14 @@ def clean(o, keep=None, t=26):
     q = o.copy()
     for y, x in zip(*np.where(lone[1:-1, 1:-1])): nb = [o[y + 1 + b, x + 1 + a_] for b, a_ in ((0, -1), (0, 1), (-1, 0), (1, 0))]; q[y + 1, x + 1] = min(nb, key=lambda v: np.abs(v - o[y + 1, x + 1]).sum())
     return q
-def finish(D, hour='evening', people=True, **k):
-    hour_(hour); D['hour'] = hour; o = paint(D, **k); ids, P = D['id'], D['P']; s = ids == 0; sky(o, s, hour); star_ = s.copy()
-    details(o, D); grille(o, D); ivy(o, D); grass(o, D); bunting(o, D)
+def finish(D, hour='evening', **k):
+    """The whole hand pass. Leaves in D['who'] which thing every dot belongs to in the end, and in D['bare'] the sky with nothing in front."""
+    hour_(hour); D['hour'] = hour; o = paint(D, **k); ids, P = D['id'], D['P']; s = ids == 0; bare_ = np.zeros((H, W, 3)); sky(bare_, np.ones((H, W), bool), hour); D['bare'] = bare_; o[s] = bare_[s]; who = ids.copy(); land_ = D['P_land']; ledge = [k_ for k_, a in P.items() if a['name'] == 'gatehouse'][0]
+    def own(was, i): who[(o != was).any(-1)] = i
+    details(o, D); CAM['view'] == 'front' and grille(o, D); ivy(o, D); was = o.copy(); grass(o, D); own(was, land_); was = o.copy(); bunting(o, D); own(was, ledge)
     for i, a in P.items():
-        if a['mat'] in ('leaf', 'pine'): m = ids == i; foliage(o, D, m, RAMP['leaf'], GLOW['leaf'], i, F / max(1, np.median(D['y'][m])) if m.any() else 10, tone=None if a['mat'] == 'leaf' else D['cool'] - .7)
-    return fewer(clean(o, keep=star_))
+        if a['mat'] in ('leaf', 'pine'): m = ids == i; was = o.copy(); foliage(o, D, m, RAMP['leaf'], GLOW['leaf'], i, F / max(1, np.median(D['y'][m])) if m.any() else 10, tone=None if a['mat'] == 'leaf' else D['cool'] - .7); own(was, i)
+    D['who'] = who; return clean(o, keep=s)
 def fewer(o, t=6.5):
     """Colours nobody could tell apart become one."""
     u, inv, n = np.unique(o.reshape(-1, 3), axis=0, return_inverse=True, return_counts=True); L = tolab(u); to = np.arange(len(u)); kept = []

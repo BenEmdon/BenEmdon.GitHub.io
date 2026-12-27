@@ -3,7 +3,7 @@ import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file_
 import numpy as np, OpenEXR
 from scipy import ndimage as nd
 from ground import *
-OUT = os.environ.get('OUT', '/home/claude/work/scene3d')
+OUT = os.environ.get('OUT', '/home/claude/work/people')
 hx = lambda s: np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in s.split()], float)
 # each thing's own ramp for the evening: cool in the shade, warm in the light
 RAMP = {k: hx(v) for k, v in dict(
@@ -18,12 +18,12 @@ def hsh(*k):
     v = 0.
     for i, a in enumerate(k): v = v + np.asarray(a, float) * (12.9898, 78.233, 37.719, 93.989)[i]
     return np.modf(np.abs(np.sin(v) * 43758.5453))[0]
-def load(tag=''):
+def load(tag='', parts=None):
     ch = {}
     for f in ('what', 'light'):
         for p in OpenEXR.File(f'{OUT}/{f}{tag}.exr').parts:
             for k, v in p.channels.items(): ch[(f, k.replace('ViewLayer.', ''))] = v.pixels
-    P = {int(k): v for k, v in json.load(open(f'{OUT}/parts{tag}.json')).items()}; I = np.round(ch[('what', 'Object Index.X')]).astype(int); z = I.shape[0] // H; pos = np.stack([ch[('what', 'Position.' + c)] for c in 'XYZ'], -1); nor = np.stack([ch[('what', 'Normal.' + c)] for c in 'XYZ'], -1)
+    P = {int(k): v for k, v in json.load(open(f'{OUT}/parts{parts or tag}.json')).items() if v['mat'] != 'body'}; I = np.round(ch[('what', 'Object Index.X')]).astype(int); z = I.shape[0] // H; pos = np.stack([ch[('what', 'Position.' + c)] for c in 'XYZ'], -1); nor = np.stack([ch[('what', 'Normal.' + c)] for c in 'XYZ'], -1)
     thin = {k for k, v in P.items() if v['mat'] in ('iron', 'lamp') or 'post' in v['name'] or v['name'] == 'stall'}
     cell = lambda a: a.reshape(H, z, W, z, *a.shape[2:]).swapaxes(1, 2).reshape(H, W, z * z, *a.shape[2:]); c = cell(I); w = 1 + .9 * np.isin(c, list(thin)); s = np.sort(c, -1); best = np.zeros((H, W)) - 1; ids = np.zeros((H, W), int)
     for j in range(z * z):
@@ -32,7 +32,7 @@ def load(tag=''):
     p, n = take(pos), take(nor); L = {}
     for g in ('sky', 'sun', 'high', 'gate', 'lamp'):
         a = ch[('light', 'Combined_' + g)][..., :3].mean(-1) * 2; q = a.shape[0] // H; b = a.reshape(H, q, W, q).swapaxes(1, 2).reshape(H, W, q * q); j = (pick // z) * q // z * q + (pick % z) * q // z; L[g] = np.take_along_axis(b, j[..., None], 2)[..., 0]
-    return dict(P=P, id=ids, p=p, n=n, L=L, y=np.where(ids > 0, p[..., 1], 1e4))
+    return dict(P=P, id=ids, p=p, n=n, L=L, y=np.where(ids > 0, deep(p), 1e4))
 def soften(D, r=2):
     """The light without its grain: the middle value among near dots on the same face."""
     for g, a in D['L'].items():
@@ -51,7 +51,7 @@ def patterns(D):
     for k, a in P.items():
         m = ids == k
         if m.sum() < 6 or a['mat'] in ('court', 'pane', 'lamp', 'iron', 'hill'): continue
-        x, y, z = p[..., 0], p[..., 1], p[..., 2]; far = np.median(y[m]); d = F / far; up1 = up(m) & m; lf1 = lf(m) & m
+        x, y, z = p[..., 0], p[..., 1], p[..., 2]; far = np.median(D['y'][m]); d = F / far; up1 = up(m) & m; lf1 = lf(m) & m
         if a['mat'] in ('wall', 'tower', 'near') or (a['mat'] == 'trim' and ('ledge' in a['name'] or 'cap' in a['name'])):
             if a['kind'] == 'round': s = np.arctan2(y - a['c'][1], x - a['c'][0]) * a['r'][1]
             else: o, u, nn = map(np.array, (a['o'], a['u'], a['n'])); s0 = (x - o[0]) * u[0] + (y - o[1]) * u[1]; s1 = (x - o[0]) * nn[0] + (y - o[1]) * nn[1]; side = np.abs(n[..., 0] * nn[0] + n[..., 1] * nn[1]) < .6; s = np.where(side, s1 + 50, s0)
@@ -72,7 +72,9 @@ def patterns(D):
             wide = nd.uniform_filter(run.astype(float), (1, 9)); g2 = run & (wide < .34); gap |= g1 | g2; r = hsh(b, c, k); add += m * ~(g1 | g2) * (np.where(r > .82, .8, 0) + np.where(r < .15, -.7, 0)); cap |= m & up(g1) & ~g2 & (h * d > 6); cell = put(m, b, c, k)
         elif a['mat'] == 'land':
             off = x - road(y); hw = half(y); wob = .16 * np.sin(y * 3.1) + .1 * np.sin(y * 7.3 + 1); on = m & (np.abs(off) < hw + wob * np.minimum(1, 8 / np.maximum(y, 1))); D['road'] = on
-            KS = .092; sz = lambda q: KS * np.sqrt(q); R = 2 * np.sqrt(np.maximum(y, .1)) / KS * .62; r_ = np.floor(R); yc = ((r_ + .5) / .62 * KS / 2) ** 2; w = sz(yc) * 1.2; cc = np.floor(off / w + .5 * (r_ % 2) + (hsh(r_) - .5) * .4); L1 = up(on) & on; g = on & ((L1 & (r_ != up(r_))) | (lf(on) & on & (cc != lf(cc)) & (r_ == lf(r_)))); gap |= g
+            KS = .092; sz = lambda q: KS * np.sqrt(q); R = 2 * np.sqrt(np.maximum(y, .1)) / KS * .62; r_ = np.floor(R); yc = ((r_ + .5) / .62 * KS / 2) ** 2; w = sz(yc) * 1.2
+            if CAM['view'] == 'top': R = y / .46; r_ = np.floor(R); w = .5     # from above the cobbles are all one size
+            cc = np.floor(off / w + .5 * (r_ % 2) + (hsh(r_) - .5) * .4); L1 = up(on) & on; g = on & ((L1 & (r_ != up(r_))) | (lf(on) & on & (cc != lf(cc)) & (r_ == lf(r_)))); gap |= g
             r = hsh(cc, r_); add += on * ~g * (np.where(r > .8, .8, 0) + np.where(r < .2, -.8, 0) + (hsh(cc, r_ + 9) - .5) * .6); hh = np.abs(R - up(R)); cell = put(on, cc, r_); hz = on & L1 & (r_ != up(r_)); vt = g & ~hz; tall = on & (np.abs(R - np.roll(R, 1, 0)) < .24); gap |= tall & ((np.roll(hz, 1, 0) & (lf(vt) | np.roll(vt, -1, 1) | np.roll(lf(vt), -1, 0) | np.roll(np.roll(vt, -1, 1), -1, 0))) | (np.roll(hz, -1, 0) & (lf(vt) | np.roll(vt, -1, 1)))); cap |= tall & (np.roll(hz, 1, 0) | lf(vt)) & ~g; D['low'] = tall & (np.roll(hz, -1, 0) | np.roll(vt, -1, 1)) & ~g
         elif a['mat'] in ('leaf',):
             B = np.array(a['balls']); q = p[m] + (hsh(np.floor(p[m] * (18 if 'near' in a else 9)).sum(-1))[:, None] - .5) * (.10 if 'near' in a else .16); e = ((q[:, None] - B[None, :, :3]) ** 2).sum(-1) - B[None, :, 3] ** 2; i = np.zeros((H, W), int); i[m] = e.argmin(1) + 1; alt += i * m; bz = np.zeros((H, W)); bz[m] = (q[:, 2] - B[e.argmin(1), 2]) / B[e.argmin(1), 3]
@@ -88,7 +90,7 @@ def edges(D):
     """The nearer thing's own rim, and the folds inside it."""
     y, ids, n = D['y'], D['id'], D['n']; mat = np.array([0] + [list(OF).index(D['P'][i]['mat']) + 1 if i in D['P'] else 0 for i in range(1, max(D['P']) + 1)])[ids]; out = np.zeros((H, W), bool); lit = np.zeros((H, W), bool); fold = np.zeros((H, W), bool)
     for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        q = np.roll(y, (dy, dx), (0, 1)); j = np.roll(ids, (dy, dx), (0, 1)); jump = (q - y) / np.minimum(y, 200); e = (j != ids) & (jump > .035); same = (j != ids) & ~e & (jump > -.035) & (np.roll(mat, (dy, dx), (0, 1)) != mat); out |= e
+        q = np.roll(y, (dy, dx), (0, 1)); j = np.roll(ids, (dy, dx), (0, 1)); jump = (q - y) / np.minimum(y, 200); J = .035 if CAM['view'] == 'front' else .006; e = (j != ids) & (jump > J); same = (j != ids) & ~e & (jump > -J) & (np.roll(mat, (dy, dx), (0, 1)) != mat); out |= e
         if (dy, dx) in ((1, 0), (0, 1)): lit |= e
         c = (np.roll(n, (dy, dx), (0, 1)) * n).sum(-1); fold |= (j == ids) & (c < .75) & ((dy, dx) in ((1, 0), (0, 1)))
         if (dy, dx) in ((1, 0),): D['under'] = same & (np.roll(D['p'][..., 2], (dy, dx), (0, 1)) > D['p'][..., 2])
@@ -96,7 +98,9 @@ def edges(D):
 LOOK = dict(evening=dict(sky=1.05, sun=2.6, gate=1., lamp=1., lo=.12, hi=1.7), )
 def tones(D, sky=2.5, sun=6.2, high=0., gate=9., lamp=11., base=.15, bow=.8):
     """How light each dot is, in steps, from the four lights; and how much of it is lamp light."""
-    L = D['L']; turf = np.where((D['P_land'] == D['id']) & ~D['road'], .55, np.where(D['P_land'] == D['id'], .8, 1.)); cool = turf * sky * np.clip(L['sky'], 0, 1.2) ** bow + sun * np.clip(L['sun'], 0, 1) ** .95 + high * np.clip(L['high'], 0, 1) ** .95; warm = 3.2 * np.log1p(gate * np.clip(L['gate'], 0, 9) * (np.abs((D['p'][..., :2] - G) @ U) < 7.6)) / np.log(12) * (D['y'] < 60) + 3.0 * np.log1p(lamp * np.clip(L['lamp'], 0, 9)) / np.log(12); warm_ = gate * np.clip(L['gate'], 0, 3) ** .6 * (D['y'] < 60) * .62 + lamp * np.clip(L['lamp'], 0, 3) ** .6 * .5; q = D['p'][..., :2] - G; ins = -(q @ N); inside = (D['y'] < 40) & (np.abs(q @ U) < 2.6) & (ins > -.68) & (ins < 7.5) & (D['p'][..., 2] < BASE + 5.4) & (D['p'][..., 2] > BASE - .2); warm = np.where(inside & (gate > 0), 1.25 + np.clip((ins + .7) / 4.6, 0, 1) * 2.3 + .7 * (np.abs(D['n'][..., 2]) < .3), np.minimum(warm, 5.2)); cool = np.where(inside, cool * .55, cool); cool = np.minimum(cool + base, 5.); c = D['cell']; lab_ = np.unique(c)[1:]
+    L = D['L']; turf = np.where((D['P_land'] == D['id']) & ~D['road'], .55, np.where(D['P_land'] == D['id'], .8, 1.)); cool = turf * sky * np.clip(L['sky'], 0, 1.2) ** bow + sun * np.clip(L['sun'], 0, 1) ** .95 + high * np.clip(L['high'], 0, 1) ** .95; warm = 3.2 * np.log1p(gate * np.clip(L['gate'], 0, 9) * (np.abs((D['p'][..., :2] - G) @ U) < 7.6)) / np.log(12) * (D['y'] < 60) + 3.0 * np.log1p(lamp * np.clip(L['lamp'], 0, 9)) / np.log(12); warm_ = gate * np.clip(L['gate'], 0, 3) ** .6 * (D['y'] < 60) * .62 + lamp * np.clip(L['lamp'], 0, 3) ** .6 * .5; q = D['p'][..., :2] - G; ins = -(q @ N); inside = (D['y'] < 40) & (np.abs(q @ U) < 2.6) & (ins > -.68) & (ins < 7.5) & (D['p'][..., 2] < BASE + 5.4) & (D['p'][..., 2] > BASE - .2); warm = np.where(inside & (gate > 0), 1.25 + np.clip((ins + .7) / 4.6, 0, 1) * 2.3 + .7 * (np.abs(D['n'][..., 2]) < .3), np.minimum(warm, 5.2)); cool = np.where(inside, cool * .55, cool)
+    if CAM['view'] == 'top': warm = np.where((ins > 2) & ~inside, np.minimum(warm * .45, 1.6), warm)       # from above you'd see the lamps in the yard: a glow, not a fire
+    cool = np.minimum(cool + base, 5.); c = D['cell']; lab_ = np.unique(c)[1:]
     if len(lab_):  # a stone, a slate or a cobble has one tone, unless a shadow's edge runs over it
         for a in (cool, warm):
             md = nd.median(a, c, lab_); lo = nd.minimum(a, c, lab_); hi = nd.maximum(a, c, lab_); i = np.searchsorted(lab_, c).clip(0, len(lab_) - 1); one = (c > 0) & ((hi - lo)[i] < 1.7); a[one] = md[i][one]
@@ -126,7 +130,7 @@ def paint(D, dith=.34, **k):
         m = (y >= lo) & (y < hi); o[m] = np.round(o[m] * (1 - q) + HAZE * q)
     return o
 DUSK = {k: v.copy() for k, v in RAMP.items()}; DUSKG = {k: v.copy() for k, v in GLOW.items()}
-HOURS = dict(evening=dict(sky=2.5, sun=6.2, high=0., gate=9., lamp=11., base=.15), morning=dict(sky=2.9, sun=0., high=5.2, gate=0., lamp=0., base=.35), night=dict(sky=1.7, sun=0., high=3.6, gate=10., lamp=14., base=-.1))
+HOURS = dict(evening=dict(sky=2.5, sun=6.2, high=0., gate=9., lamp=11., base=.15), morning=dict(sky=2.9, sun=0., high=5.2, gate=0., lamp=0., base=.35), night=dict(sky=2.2, sun=0., high=3.8, gate=10., lamp=20., base=.25))
 def hour_(h):
     """The same ramps at another hour: only the colours of the light change."""
     global HAZE
