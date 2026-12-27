@@ -173,8 +173,8 @@ def stalls():
     put('crates', 'wood', *join(slab([4.0, 15.6], u, n, -.3, .3, -.3, .3, float(land(4, 15.6)) - .1, float(land(4, 15.6)) + .55), slab([-3.3, 13.4], u, n, -.32, .32, -.3, .3, float(land(-3.3, 13.4)) - .1, float(land(-3.3, 13.4)) + .6)), kind='flat', o=[4, 15.6], u=list(u), n=list(n))
 def posts():
     x, y = -2.22, 7.2; z = float(land(x, y)); put('near post', 'wood', *join(slab([x, y], [1, 0], [0, -1], -.05, .05, -.05, .05, z - .3, z + 2.86), slab([x, y], [1, 0], [0, -1], 0, .5, -.035, .035, z + 2.7, z + 2.79)), kind='flat', o=[x, y], u=[1, 0], n=[0, -1]); lantern('near lamp', x + .42, y, z + 2.29, .26)
-    for i, (y, sg) in enumerate(((9.6, -1), (13.2, 1), (17.8, -1), (22.2, 1), (22.9, -1))):
-        x = float(road(y)) + sg * (float(half(y)) + .35); z = float(land(x, y)); put(f'lamp post {i}', 'wood', *join(slab([x, y], [1, 0], [0, -1], -.06, .06, -.06, .06, z - .3, z + 2.35), slab([x, y], [1, 0], [0, -1], min(0, -sg * .5), max(0, -sg * .5), -.04, .04, z + 2.2, z + 2.3)), kind='flat', o=[x, y], u=[1, 0], n=[0, -1]); lantern(f'lamp {i}', x - sg * .42, y, z + 1.72, .3)
+    for i, (y, sg, off) in enumerate(((14.6, -1, 2.95), (13.2, 1, .35), (22.2, 1, .35), (22.9, -1, .35))):      # none of them in front of the gate
+        x = float(road(y)) + sg * (float(half(y)) + off); z = float(land(x, y)); put(f'lamp post {i}', 'wood', *join(slab([x, y], [1, 0], [0, -1], -.06, .06, -.06, .06, z - .3, z + 2.35), slab([x, y], [1, 0], [0, -1], min(0, -sg * .5), max(0, -sg * .5), -.04, .04, z + 2.2, z + 2.3)), kind='flat', o=[x, y], u=[1, 0], n=[0, -1]); lantern(f'lamp {i}', x - sg * .42, y, z + 1.72, .3)
 PEGS = ((-1.02, 4.42), (1.18, 4.5), (-1.55, 6.9), (1.95, 7.4), (-.35, 6.75), (.45, 6.75), (-.35, 16.6), (4.05, 17), (-1.7, 12.), (3.7, 11.6), (-1.0, 20.5), (2.9, 20), (-3., 10.4), (-.5, 25.3), (.9, 25))
 def pegs():
     for i, (x, y) in enumerate(PEGS):

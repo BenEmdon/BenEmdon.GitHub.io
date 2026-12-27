@@ -28,7 +28,7 @@ def small(k):
     from lift import trim
     M.WHO.setdefault('bec_back', ('09', (1572, 165, 1767, 680), 165, 262, 1672, 1676, [(390, 12), (520, 22.5), (678, 33)], 7.4, 8)); o = trim(M.make(k, 'B')); m = o[..., 3] > 0; low = np.where(m[-3:].any(0))[0]; return o, int(round((low.min() + low.max()) / 2))
 def _one(a): return big(*a[1:]) if a[0] == 'big' else small(a[1])
-FRONT = [('back', 'her', 1.), ('back', 'becalyn', 1.), ('side', 'smith', 1.3), ('side', 'queen', 1.3), ('side', 'bard', 1.), ('side', 'cook', 1.), ('side', 'knight', 1.), ('side', 'maid', 1.), ('side', 'knight', .7), ('side', 'lamp', .7), ('side', 'wizard', 1.), ('side', 'lamp', 1.)]
+FRONT = [('back', 'her', 1.), ('back', 'becalyn', 1.), ('back', 'her', .8), ('back', 'becalyn', .8), ('back', 'her', .7), ('back', 'becalyn', .7), ('side', 'smith', 1.3), ('side', 'queen', 1.3), ('side', 'queen', 1.), ('side', 'bard', 1.), ('side', 'cook', 1.), ('side', 'knight', 1.), ('side', 'maid', 1.), ('side', 'knight', .7), ('side', 'lamp', .7), ('side', 'wizard', 1.), ('side', 'lamp', 1.)]
 MINI = ['her_back', 'bec_back', 'him_back', 'smith', 'bard', 'red', 'queen', 'knight', 'maid', 'lamp', 'pip', 'baker', 'wiz']
 def save():
     from concurrent.futures import ProcessPoolExecutor as E

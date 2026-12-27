@@ -78,7 +78,8 @@ def lordumber(o, at, X, Y, m):
     path(o, [(14, 14), (15, 24), (12, 32)], b, at, m); stamp(o, ['kkkkkkkkkkk', 'bbbbgGgbbbb', 'kkkkgkgkkkk', '....ggg....'], at[1] - 11, at[0] + 22, dict(k='1c100c', b='5c3420', g=b, G=a)); path(o, [(-5, 27), (-3, 34), (-3, 40)], b, at, m); stamp(o, ['.g.', 'gpg', '.g.'], at[1] - 4, at[0] + 40, dict(g=a, p='b48cc4'))
     stamp(o, ['gGGGGg', '.gkkg.'], at[1] - 6, at[0] - 1, dict(G=a, g=b, k='6c4014'))
 def asker(o, at, X, Y, m):
-    e = '100c10'; w = 'f8ecd0'; stamp(o, ['.wwwwwww.', '.kkwwwkk.', '.kkwwwkk.', '.kkwwwkk.', '.kkwwwkk.', '.kkwwwkk.', '.wwwwwww.'], at[1] - 7, at[0] - 14, dict(k=e, w=w))
+    """Two tall ovals, leaning a little the way his do, in a clean face."""
+    stamp(o, ['.wwwwwww', '.wwwwwwww', '.kawwwkaw', '.kkwwwkkk', '.kkwwwkkk', '.kkwwwkkk', '.akwwwakk', '.wwwwwwww', '..wwwww'], at[1] - 7, at[0] - 15, dict(k='100c10', w='f8ecd0', a='a89878'))
 def priest(o, at, X, Y, m):
     stamp(o, ['hhhhsmmmmsh', '.hhhhssssh.', '..hhsttts..', '..hhssss...'], at[1] - 6, at[0] - 1, dict(h='ecd0a4', m='f8d8b8', t='ecc09c', s='d8a47c', G='e0ac44', g='a87424')); path(o, [(-6, -9), (-6, -2)], 'c4a070', at); path(o, [(-7, -9), (-7, -1)], 'ecd0a4', at); path(o, [(5, -8), (5, -2)], 'c4a070', at)
 TOUCH = {'fisher': fisher, 'sand-merchant': merchant, 'net-mender': netman, 'hat-seller': purple, 'sweeper': sweeper, 'windblown-lord': lordwind, 'umber': lordumber, 'asker': asker, 'priestess': priest, 'moth-seller': lambda o, at, X, Y, m: lone(o[at[0] + 34:], 60)}
