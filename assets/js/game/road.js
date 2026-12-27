@@ -285,7 +285,7 @@ export function* floor(spec, { flip = false, exits = [], look, area, hour, way, 
     else if (k === "f") thing("brazier", { act: "lit" });
     else if (k === "r") thing("tray", { flat: true });
     else if (k === "e") thing("nest");
-    else if (k === "d") { t[y][x] = "."; (p.animals = p.animals || []).push({ who: ["maid", "old-lord", "cook", "gardener"][(x + y) % 4], x, y, fx: x, fy: y, go: 0, dir: "r", dance: "rdlu", at: (x * 3 + y) % 4, wait: 20 }); }
+    else if (k === "d") { t[y][x] = "."; (p.animals = p.animals || []).push({ who: ["old-lord", "maid", "nobleman", "hat-seller", "old-knight", "moth-seller"][p.animals.length % 6], x, y, fx: x, fy: y, go: 0, dir: "r", dance: "rdlu", at: (x * 3 + y) % 4, wait: 20 }); }
     else if (k === "E") { thing("eye"); p.eye = [x, y]; } else if (k === "/" || k === "\\") thing("mirror", { turn: k });
     else if (k === "*") { p.sun = { x, y, dir: flip ? turn[spec.sun || "d"] : spec.sun || "d", beam: !!spec.sun }; t[y][x] = "."; } else if (LINKS.includes(k)) { p.links[k] = { x, y, name: (spec.links || {})[k] || "ladder", shut: false }; t[y][x] = "L"; } else if (k === "x" || k === "B" || k === "c" || k === "9" || k === "Z" || whose(k)) { (p.marks[k] = p.marks[k] || []).push([x, y]); t[y][x] = k === "9" ? "," : k === "Z" ? ";" : "."; }
   }
@@ -399,7 +399,7 @@ export function* roomSlowly(run, road, stop) {
   if (stop.type === "lair") { const [x, y] = main.marks.B[0]; foe(main, x, y, [stop.boss], "boss", { boss: true, sight: 2, all: true, ...(stop.ending === "her" ? { seems: "becalyn" } : {}) }); main.exits.forEach((e) => { e.shut = true; }); main.start = [main.start[0], main.start[1]]; }
   if (road.odd === "asleep") for (const f of Object.values(floors)) f.foes.forEach((o, i) => { if (!o.boss && !o.still && o.state === "round" && (i + stop.row) % 2 === 0 && !inTheWay(f, o)) { o.state = "asleep"; } });
   yield;
-  if (stop.type === "danger" && road.odd === "washing") sheets(main, rng);
+  if (stop.type === "danger" && road.odd === "washing" && !stop.temple && stop.area !== "dawnspire") sheets(main, rng);
   if (stop.type === "danger" && road.odd === "goose" && !main.animals) { const at = spotFor(main, rng, 1, 1); if (at) main.animals = [{ who: "goose", x: at[0], y: at[1], fx: at[0], fy: at[1], go: 0, dir: "d", wait: 40 }]; }
   // The tower's lit, so the Wardens have come out to see you off. One each side, three times.
   if (stop.type === "homeward") for (let y = main.h - 6, n = 0; y > main.h - 18 && n < 3; y -= 1) {
@@ -417,11 +417,17 @@ export function* roomSlowly(run, road, stop) {
     const r = stream(seed, `finds/${stop.id}`);
     if (r() < 0.36) { const at = sideOf(main, r); if (at) { main.things.push({ name: (HOLDERS[stop.area] || ["crate"])[r.int((HOLDERS[stop.area] || ["crate"]).length)], x: at[0], y: at[1], w: 1, h: 1, has: true }); main.t[at[1]][at[0]] = "X"; } }
   }
+  // A chest stands on dry sand, not with its feet in the sea.
+  if (stop.area === "seaside") for (const o of main.things) if (o.name === "chest") {
+    const q = (x) => (main.t[o.y] || [])[x], wet = (x) => q(x) === "S" || q(x) === "~", to = wet(o.x - 1) || wet(o.x - 2) ? 1 : wet(o.x + 1) || wet(o.x + 2) ? -1 : 0;
+    if (to && ["w", "."].includes(q(o.x + to)) && [".", "w", ","].includes(q(o.x + to * 2)) && !main.foes.some((f) => onRound(f, o.x + to, o.y))) { main.t[o.y][o.x] = "w"; o.x += to; main.t[o.y][o.x] = "X"; }
+  }
   // Whatever the seed did, there's a way through. Anybody asleep across it
   // is woken up, and the goose stays at home.
   yield;
   if (!through(main)) { for (const f of main.foes) if (f.state === "asleep") f.state = "round"; main.animals = main.type === "danger" ? undefined : main.animals; }
   for (const f of Object.values(floors)) { yield; tidy(f); bare(f); yield; dress(f); }
+  if (stop.type === "home") for (const o of R.HALL.laid) { main.things.push({ ...o }); const s = o.name.startsWith("table") ? 1 : 0; for (let y = o.y; y < o.y + o.h; y += 1) for (let x = o.x - s; x <= o.x + s; x += 1) main.t[y][x] = "X"; }
   return { stop, floors, at: "main" };
 }
 

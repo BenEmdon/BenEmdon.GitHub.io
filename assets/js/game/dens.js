@@ -43,7 +43,7 @@ export const DENS = {
     { mood: "Shelves up to the roof, and one long gap where something's been pulling them out to sleep on.", map: [
       "...........",
       "...........",
-      "....o......",
+      "......o....",
       "........o..",
       ".o.........",
       "...........",
@@ -55,7 +55,7 @@ export const DENS = {
       "...........",
       "..........m",
       "...........",
-    ], put: [vault(1, 1)] },
+    ], put: [vault(3, 1)] },
   ] },
   cellarmother: { name: "The Good Room", maps: [
     { mood: "The one clean corner of the cellars. There's a rug, and a very large somebody knitting on it.", map: [

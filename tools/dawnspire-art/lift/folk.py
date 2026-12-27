@@ -52,7 +52,7 @@ class Kit:
     skin = SK; hair = 'wood:0-5'; style = 'short'; hat = None; hatc = None; band = None; beard = None; beardc = None; brow = None; cheek = 'skin:2'; eye = 'ink:0'; dark = False
     top = BLOUSE; vest = None; vneck = None; sleeve = None; arms = 'long'; glove = None; legs = 'wood:0-3'; boots = BOOT; cuff = None; skirt = None; hem = -10.4; flare = 8.8; folds = 2; panel = None; trim = None; split = None
     apron = None; bib = True; belt = 'wood:0-3'; buckle = 'gold:3'; scarf = None; collar = None; cape = None; capehem = -6; bag = None; pack = None; strap = None; bow = None; tie = None; frill = None
-    leg = 11; bodice = None; foot = None; lamp = False; torso = 1; head = 1; wide = 1; prop = None; far = None; extra = None; ears = True; chest = 0; nose = False
+    leg = 11; bodice = None; foot = None; lamp = False; torso = 1; head = 1; wide = 1; prop = None; far = None; extra = None; ears = True; chest = 0; nose = False; pin = None; sweat = None; pencil = False
     def __init__(k, **o): [setattr(k, a, b) for a, b in o.items()]
 def person(k):
     def draw(p, view):
@@ -314,7 +314,10 @@ def witch(d, M, S, T, dot, k, p, view):
     d.put(S(V3(view, [(-13.4, -35.4), (-6, -38.4), (0, -39), (6, -38.4), (13.4, -35.4), (8, -34), (0, -34.6), (-8, -34)], [(-12.6, -34.4), (-5, -38.2), (2, -38.6), (8, -37), (13.4, -34), (8, -33.4), (0, -34.4), (-7, -33)], [(-13.4, -35), (-6, -38.4), (6, -38.4), (13.4, -35), (7, -32), (0, -31.4), (-7, -32)])), c, base=.5, amp=.36)
     d.put(S([(-7, -37.4), (-5.4, -42), (-3, -47), (1.4 + b, -51.4), (5.6 + b, -52.6), (8.4 + b, -49.8), (5 + b, -49.6), (4.8, -46), (6.4, -41.4), (7.4, -37.4), (0, -36.4)] if not sd else [(-7.4, -37), (-6, -42), (-5, -47), (-6.6 - b, -51.4), (-10 - b, -52), (-6 - b, -53.6), (-.6, -51), (2.6, -46.6), (5.6, -41.4), (7.4, -37), (0, -36)]), c, base=.58, amp=.4)
     d.put(T([(-6.8, -40.2), (6.8, -40.2), (7.2, -37.8), (-7.2, -37.8)]), k.band or 'ink stone:0-1', base=.5); d.line(M([(-4, -42), (-2, -46), (1, -49)]), ramp(c)[-1])
-    if view != 'up': x = 3 if sd else 2; dot('gold:4', x, -40, 2, 2); dot('gold:2', x + 1, -39)
+    if view != 'up': # what's pinned to it: a crescent, or a star with one, as they are close up
+        x = 3 if sd else 2; g, m = ('stone:5', 'stone:3') if k.pin == 'moon' else ('gold:4', 'gold:2')
+        if k.pin == 'moon': [dot(g, x + a, y) for a, y in ((0, -42), (-1, -41), (-1, -40), (0, -39), (1, -39))]; dot(m, x + 1, -42); dot(m, x + 2, -40)
+        else: dot(g, x, -42, 1, 5); dot(g, x - 2, -40, 5, 1); dot('gold:5', x, -40)
 @hat
 def straw(d, M, S, T, dot, k, p, view):
     c = k.hatc or STRAW
@@ -440,6 +443,20 @@ def wind(d, M, S, T, dot, k, p, view):
     d.put(S(P), k.scarf, base=.6, amp=.36)
     q = -1 if view != 'down' else 1; c = 'stone:1'
     for x, y in (((-5, -36), (-1, -37), (4, -36)) if view == 'down' else ((-5, -40), (0, -41), (5, -39))) if view != 'side' else ((-5, -37.4), (-1, -38), (-8, -33)): dot(c, x, y - 1, 2, 1); dot(c, x + (2 if q > 0 else -1), y - 2, 1, 1); dot(c, x + (3 if q > 0 else -3), y - 2 + (w > 0), 2, 1)
+def gust(d, M, S, T, dot, k, p, view):
+    """The scarf and what hair he has, all going the way the wind goes."""
+    wind(d, M, S, T, dot, k, p, view); w = p.late * .8; c = k.hair; f = {'down': 1, 'up': -1, 'side': -1}[view]; L = lambda q: S([(x * f, y) for x, y in q])
+    if view == 'up': d.put(L([(-8.4, -31), (-9, -36), (-6, -41.6), (0, -43.4), (6, -41.4), (8.4, -36), (7.6, -28), (0, -26.4), (-6.4, -28)]), c, base=.6)
+    for y, n, a in ((-41.4, 8, -2.4), (-37.6, 11, -.6), (-33.4, 9, 1.2)): d.put(L([(1, y - 1.8), (7, y - 2 + a * .3), (8 + n * .6, y - 1 + a), (8 + n + w, y + a * 1.3 - 1.6), (8 + n * .5, y + 1.6 + a), (6.4, y + 1.8), (2, y + 1)]), c, base=.62, amp=.42)
+    if view != 'up': d.put(L([(-7, -37), (-6.4, -41.4), (-1, -43.8), (5, -42.8), (7.6, -39), (5, -39.6), (1, -40.6), (-3, -39.4)]), c, base=.64)
+def tufts(d, M, S, T, dot, k, p, view):
+    """Hair that nobody's told anything: points all round the top of it."""
+    w = p.late * .4; c = k.hair
+    for x, y, a, b in ((-8, -39, -4.6, -2.4), (-5, -42, -2.6, -4.4), (0, -43, .8, -4.6), (5, -42, 4, -3.4), (8, -38.6, 4.6, -1.2), (-9, -34, -3.4, 1.6), (9, -33.6, 3.4, 2)): d.put(T([(x - 3 * (abs(b) > abs(a)) , y - 2.4 * (abs(b) <= abs(a))), (x + a * .74 + w, y + b * .74), (x + 3 * (abs(b) > abs(a)), y + 2.4 * (abs(b) <= abs(a))), (x * .6, y * .92)]), c, base=.58, amp=.4)
+    HATS['sweat'](d, M, S, T, dot, k, p, view) if k.sweat else 0
+    if k.pencil and view != 'up': d.line(M([(5, -33), (11, -36)] if view == 'down' else [(-4, -33), (3, -34.6)]), 'gold:4'); dot('gold:5', 5 if view == 'down' else 3, -34 if view == 'down' else -35)
+def sweat(d, M, S, T, dot, k, p, view): d.put(T([(-9.4, -38.4), (0, -39.8), (9.4, -38.4), (9.2, -35.8), (0, -37), (-9.2, -35.8)]), k.sweat, base=.6); d.put(T([(8, -37.6), (12.4, -35.6), (11, -33.6), (8.4, -35.4)]) if view == 'down' else T([(-8.6, -37.4), (-12.4, -34.6), (-10.4, -33), (-8, -35.4)]), k.sweat, base=.5)
+HATS['sweat'] = sweat
 def turnip(d, M, S, T, dot, k, p, view):
     if view == 'up': return
     x = 1 if view == 'down' else 5; b = p.late * .3
@@ -465,23 +482,23 @@ add('osk', hair='wood:1 skin:0-2 sand:3', style='old', hat='feather', hatc='moss
 def plates(d, M, S, T, dot, k, p, view):
     pass
 add('old-knight', hair='stone:1-6', style='neat', beard='short', brow='stone:3', cheek=None, top=METAL, skirt='blue:0-4', hem=-8, flare=6, split=METAL, legs=METAL, boots=METAL, glove=METAL, collar=METAL, cape='blue:0-4', capehem=-4, belt='wood:0-3', prop=staffy(spearhead, 'wood:0-4', -46), wide=1.08)
-add('peddler', hair='plum:0-4', style='short', fringe='side', cheek='skin:2', top='sand:0-5', vest='slate:0-3', arms='roll', scarf='plum:0-4', legs='wood:0-3', boots='wood:0-4', pack='wood:0-5', strap='wood:0-4', belt='wood:0-3')
+add('peddler', hair='plum:0-2 rose:0-0', style='short', cheek='skin:2', extra=tufts, top='sand:0-5', vest='wood:0-3', arms='roll', scarf='plum:0-4', legs='wood:0-3', boots='wood:0-4', pack='wood:0-5', strap='wood:0-4', belt='wood:0-3')
 WD = dict(arms='bell', belt='gold:1-3', buckle=None, legs='plum:0-2', boots='wood:0-3', cuff=None)
 add('hat-seller', hair='plum:1-5', style='waves', hat='witch', hatc='plum:0 rose:0-2', top='rose:0-2', vneck=SK, skirt='rose:0-2', hem=-10, flare=9, frill='rose:2-3', prop=staffy(bristles, 'wood:1-5', -30), **WD)
-add('moth-seller', hair='stone:2-4 plum:5 stone:6', style='waves', hat='witch', hatc='ink stone:0-2', top='ink stone:0-2', vneck=SK, skirt='ink stone:0-2', hem=-1.2, flare=9.4, folds=4, **{**WD, 'belt': 'stone:2-5'})
+add('moth-seller', hair='stone:2-4 plum:5 stone:6', style='waves', hat='witch', hatc='ink stone:0-2', top='ink stone:0-2', vneck=SK, skirt='ink stone:0-2', hem=-1.2, flare=9.4, folds=4, pin='moon', **{**WD, 'belt': 'stone:2-5'})
 add('witch', hair='red:0-2 skin:1', style='waves', hat='witch', hatc='leaf:0-4', band='leaf:0-2', top='leaf:0-4', vneck=SK, skirt='leaf:0-4', hem=-1.2, flare=9.4, folds=4, prop=flask, **{**WD, 'arms': 'puff', 'belt': 'gold:1-4'})
 add('cook', hair='red:1-3 skin:1-2', style='waves', hat='witch', hatc='red:0-3', top='red:0-3', vneck=SK, skirt='red:0-3', hem=-9.4, flare=9.2, frill='red:2-3', prop=book, **{**WD, 'arms': 'bare'})
 add('gardener', hair='wood:0-3', style='bun', hat='ivy', top=GREEN, skirt=GREEN, hem=-4.4, flare=8.6, apron='sand:0-4', legs=GREEN, boots='wood:0-3', prop=shears)
 add('pip', hair='wood:0-4', style='braid', top='blue:1-5', arms='puff', skirt='blue:1-5', hem=-5, flare=8, apron='stone:3-6', legs='stone:4-6', boots='wood:0-3', leg=7, torso=.72, head=.84, wide=.88, prop=bucket)
 def nose(d, M, S, T, dot, k, p, view): pass
-add('old-lord', skin='stone:1-5', hair='stone:0-4', style='bald', beardc='stone:0-3', cheek=None, nose=2.0, ears=True, top='stone:0-3', legs='slate:0-3', boots='slate:0-2', scarf='moss:2-4 slate:6-6', cape='slate:0-5', capehem=-7, glove='stone:2-5', belt='wood:0-3', prop=cup('stone:0-3', True), extra=wind)
+add('old-lord', skin='stone:2-6', hair='stone:1-5', style='bald', beardc='stone:1-5', cheek=None, nose=2.0, ears=True, top='slate:0-4', legs='slate:0-3', boots='slate:0-2', scarf='moss:2-4 slate:6-6', cape='slate:0-5', capehem=-7, glove='stone:2-5', belt='wood:0-3', prop=cup('stone:0-3', True), extra=gust)
 add('fisher', hair='stone:2-6', style='old', beard='long', brow='stone:4', cheek='skin:2', hat='souwester', hatc='gold:0-4', top='gold:0-4', skirt='gold:0-4', hem=-6.4, flare=7, legs='gold:0-3', boots='slate:0-3', belt=None, wide=1.12, prop=staffy(rod, 'wood:1-5', -36))
 add('harbourmaster', hair='stone:2-6', style='neat', beard='tache', brow='stone:4', hat='peak', hatc='blue:0-3', top='blue:0-3', skirt='blue:0-3', hem=-7.4, flare=7.2, trim='gold:2-4', vneck='stone:4-6', legs='blue:0-2', boots='ink stone:0-2', wide=1.24, glove=None, extra=brass)
 add('sweeper', hair='stone:2-6', style='neat', brow='stone:4', beard='tache', hat='flat', hatc='slate:0-4', top='wood:0-4', scarf=GREEN, legs='slate:0-3', boots='wood:0-3', prop=staffy(bristles, 'wood:1-5', -30))
 add('net-mender', hair=SILVER, style='braid', hat='kerchief', hatc='red:0-4', top='moss:0-4', collar='wood:1-6', skirt='moss:0-4', hem=-2, flare=8.6, folds=3, apron='sand:0-4', bib=False, boots='wood:0-3', prop=netp, wide=1.06)
-add('bait-seller', hair='moss:0-4', style='short', hat='beret', hatc='skin:0-2', top='sand:0-5', vest='moss:0-3', arms='roll', scarf='skin:0-2', legs='wood:1-4', boots='wood:0-3', bag='wood:0-4', prop=bucket)
+add('bait-seller', hair='slate:2-6', style='short', extra=tufts, sweat='skin:0-1 red:3', top='sand:0-5', vest='moss:0-3', arms='roll', scarf='gold:0-3', legs='wood:1-4', boots='wood:0-3', bag='wood:0-4', prop=bucket)
 add('beekeeper', hair='gold:0-5', style='braid', hat='straw', top='sand:0-5', arms='roll', skirt='sand:0-4', hem=-5, flare=8, apron='gold:1-5', bib=True, legs='sand:1-4', boots='wood:0-4', prop=basket())
-add('carpenter', hair='wood:1-5', style='short', beard='short', brow='wood:1', cheek=None, top='blue:1-5', arms='roll', apron='wood:1-5', legs='slate:0-3', boots='wood:0-4', skin='skin:0-3', wide=1.14, prop=saw)
+add('carpenter', hair='wood:2-3 gold:2-4 sand:3-3', style='short', extra=tufts, pencil=True, beardc='wood:2-3 gold:1-3', beard='full', brow='wood:1', cheek=None, top='blue:1-5', arms='roll', apron='wood:1-5', legs='slate:0-3', boots='wood:0-4', skin='skin:0-3', wide=1.14, prop=saw)
 add('sand-merchant', skin='wood:1-4', hair='ink stone:0-2', style='neat', beard='goatee', brow='ink:0', cheek=None, hat='turban', scarf='sand:1-5', top='red:0-3', skirt='sand:0-5', hem=-1.6, flare=7.6, folds=3, belt='moss:0-4', arms='bell', trim=None, boots='wood:0-3', wide=1.12)
 add('maid', hair='blue:0-2 slate:3-4', style='bun', fringe='neat', hat='lace', top='blue:0-3', arms='puff', sleeve='stone:3-6', skirt='blue:0-3', hem=-6, flare=8.6, apron='stone:3-6', legs='stone:3-6', boots='ink stone:0-2')
 add('nobleman', hair=GREY, style='bald', beard='tache', beardc='stone:1-5', brow='stone:3', nose=1, top='plum:0-3', collar='stone:3-6', skirt='plum:0-3', hem=-7, flare=8, trim='gold:1-3', legs='plum:0-2', boots='ink stone:0-2', wide=1.4, prop=cup('red:1-5'))

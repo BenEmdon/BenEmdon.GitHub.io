@@ -45,6 +45,8 @@ export const HALL = {
     ".....::.....",
   ],
   put: [P("throne-blue", 1, 0, 2, 1), P("throne-blue", 9, 0, 2, 1), P("banner", 0, 0, 1, 1, flat), P("banner", 3, 0, 1, 1, flat), P("banner", 8, 0, 1, 1, flat), P("banner", 11, 0, 1, 1, flat)],
+  // Put in last of all, so nothing's moved out of the way for them. In the room's own squares; the chairs take up one more each side.
+  laid: [...[10, 16].flatMap((y) => [P("table-long-4", 3, y, 1, 4), P("table-long-4", 10, y, 1, 4)]), ...[9, 14, 20].flatMap((y) => [P("bollard", 5, y), P("bollard", 8, y)])],
   people: [["king", 2, 2, "d", "king"], ["queen", 9, 2, "d", "queen"]],
 };
 

@@ -55,22 +55,55 @@ for k in ('green', 'light', 'deep', 'olive', 'autumn', 'pink'):
     for n in range(3): art(f'bush-{k}-{n}', leafed(BUSH[n], k), src=(50,))
 for n in range(3): art(f'fir-{n}', fir(22 + n * 2, 38 + n * 5, 'deep', n + 1, 4 + n // 2), src=(46, 50))
 for n in range(2): art(f'bush-dry-{n}', leafed(BUSH[n], 'dry'), src=(44, 50))
-# ---------- boulders: his round ones from the desert (44), with their own facets, in three stones
-def round_(u, v): return abs(u) ** 2.3 + abs(v) ** 2.4 < 1.0
-B44 = [(143, 145, 170, 171), (131, 168, 157, 200), (214, 156, 240, 183), (180, 373, 206, 401), (204, 373, 229, 401), (252, 421, 276, 447), (324, 421, 348, 447), (333, 109, 359, 135)]
-boulders = [cut(44, *b, round_, only=('clay', 'wood', 'red'), line='wood:1') for b in B44]
-def stone_of(d, kind):
-    if kind == 'red': return d
-    k = d.k.copy(); L = LX[np.maximum(k, 0)][..., 0]; T = [q(t) for t in (('slate:1', 'slate:3', 'slate:4', 'slate:5', 'slate:6', 'slate:8') if kind == 'blue' else ('stone:1', 'stone:2', 'stone:3', 'stone:4', 'putty:4', 'putty:6'))]; edge = q('wood:1'); on = k >= 0; v = L[on & (k != edge)]; lo, hi = np.percentile(v, 3), np.percentile(v, 98)
-    o = np.array(T)[np.clip(((L - lo) / (hi - lo) * 6).astype(int), 0, 5)]; o[k == edge] = q('ink:1'); o[~on] = -1; return dd(calmer(np.maximum(o, 0), on) * on - (~on))
+# ---------- boulders, on the build of his (44): a chipped flat top that takes the sun, a front broken into faces that turn away from it, and a dark foot in scallops.
+ROCK = dict(red=['wood:1', 'red:2', 'clay:2', 'clay:3', 'clay:4', 'clay:5', 'clay:6', 'clay:7', 'clay:8', 'clay:9', 'clay:10'], blue=['ink:0', 'slate:1', 'slate:2', 'slate:3', 'slate:4', 'slate:4', 'slate:5', 'slate:6', 'slate:7', 'slate:8', 'slate:9'], brown=['ink:1', 'ink:2', 'putty:0', 'putty:1', 'putty:2', 'putty:3', 'putty:4', 'putty:5', 'putty:7', 'putty:8', 'putty:10'])
+def _h(t):
+    v = 7
+    for a in t: v = (v * 1000003 ^ int(a) * 7919) & 0xffffffff
+    return (v ^ v >> 13) * 31 >> 3
+def crag_(kind, w, h, seed, top=.31):
+    g = np.random.default_rng(seed); T = [q(t) for t in ROCK[kind]]; J = lambda a: (g.random() - .5) * a
+    from PIL import ImageDraw
+    def fill(pts): im = Image.new('1', (w, h)); ImageDraw.Draw(im).polygon([(x * (w - 1), y * (h - 1)) for x, y in pts], fill=1); return np.array(im)
+    a_, b_ = J(.14), J(.12)
+    m = fill([(.2 + a_, .09), (.4 + a_, 0), (.7 + b_, .02 + abs(b_) * .5), (.86 + b_ * .5, .17), (.95, .3 + J(.08)), (1, .62 + J(.1)), (.97, .88), (.86, .97), (.6, 1), (.36, 1), (.12, .97), (.02, .87), (0, .56 + J(.12)), (.06, .3 + J(.08))])
+    # where the top breaks over into the front: a few straight lines, never level
+    bx = np.array([0, .16 + J(.06), .38 + J(.08), .6 + J(.08), .82 + J(.06), 1]); by = top + np.array([-.1, .02, .16, .0, .09, -.12]) + (g.random(6) - .5) * .13
+    # and where one face of the front meets the next, leaning a little
+    cut_ = sorted([.24 + J(.08), .52 + J(.1), .76 + J(.08)]); lean = [J(.12) - .05, J(.14), J(.12) + .05]; base = [7, 5.4, 4, 2.7]; chip = [(g.random() * .7 + .12, g.random() * .28 + .5, g.random() * .12 + .08) for _ in range(3)]
+    k = np.full((h, w), -1)
+    for y in range(h):
+        for x in range(w):
+            if not m[y, x]: continue
+            u, v = x / (w - 1), y / (h - 1); b = np.interp(u, bx, by); f = sum(u > c + l * (v - .5) for c, l in zip(cut_, lean)); d = v - b
+            if d < 0: # the top: palest at the near left, with a chip or two out of it
+                t = 9.7 - u * 1.7 - max(0, .16 - v) * 5 - (1.5 if (x * 3 + y * 7 + seed) % 23 == 0 else 0) - (1 if _h((x // 4, y // 3, seed)) % 7 == 0 else 0)
+            elif d < .045: t = base[f] + 2.6 # the broken edge catches it
+            else:
+                t = base[f] - (v - .5) * 2.4 + (.9 if _h((x // 3, y // 4, f, seed)) % 5 == 0 else 0) - (.9 if _h((x // 4, y // 3, f, seed + 5)) % 5 == 0 else 0)
+                for c, l in zip(cut_, lean):
+                    e = (u - c - l * (v - .5)) * (w - 1)
+                    if 0 <= e < 1: t = base[f] + 1.4
+                    elif -1 <= e < 0: t -= 1.7
+                for a, c, r in chip:
+                    if abs(u - a) < r and 0 <= (v - c) * h - abs(u - a) * 5 < 1: t -= 2
+            foot = .8 + .045 * abs(np.sin(u * 11 + seed)) # the scallops
+            if v > foot: t = min(t, 2.6 - f * .35) + (1.4 if (v - foot) * h < 1.2 else 0)
+            a = int(np.floor(t)); k[y, x] = T[int(np.clip(a + (t - a > DITH[y & 3, x & 3]), 1, 10))]
+    if (k[0] >= 0).sum() < 5: k = k[1:]
+    return dd(k).line(T[0])
+
 def less(d, w, h):
-    """The same boulder smaller, drawn again on the dots and its rim put back."""
-    k = d.k; H, W = k.shape; o = np.array([[k[min(H - 1, int((j + .5) * H / h)), min(W - 1, int((i + .5) * W / w))] for i in range(w)] for j in range(h)]); return dd(o)
+    """The same drawing smaller, put down again on the dots."""
+    k = d.k; H, W = k.shape; return dd(np.array([[k[min(H - 1, int((j + .5) * H / h)), min(W - 1, int((i + .5) * W / w))] for i in range(w)] for j in range(h)]))
+boulders = list(range(8))
+def stone_of(i, kind): return crag_(kind, 25 + i % 3, 28 + i % 4, i + 21)
 for kind in ('red', 'blue', 'brown'):
-    for n, i in enumerate((0, 2, 3, 6)): art(f'boulder-{kind}-{n}', stone_of(boulders[i], kind), src=(44,) if kind == 'red' else (44, 45, 49))
-    for n, (i, w, h) in enumerate(((5, 23, 19), (7, 21, 17), (4, 22, 18))): d = less(boulders[i], w, h); d.rim('wood:1'); art(f'rock-{kind}-{n}', stone_of(d, kind), src=(44, 45, 49))
-    for n in range(2): # one stood on another's shoulders
-        a, b, e = [stone_of(boulders[j], kind) for j in ((1, 0, 6), (3, 5, 2))[n]]; d = D(44, 52).on(b, 14, 2).on(a, 0, 17).on(e, 17, 25); art(f'crag-{kind}-{n}', d, src=(44, 49))
+    S44 = (44,) if kind == 'red' else (44, 45, 49)
+    for n, (w, h) in enumerate(((26, 30), (27, 33), (26, 27), (28, 32), (25, 29))): art(f'boulder-{kind}-{n}', crag_(kind, w, h, n + 3), src=S44)
+    for n, (w, h) in enumerate(((22, 19), (20, 18), (23, 20))): art(f'rock-{kind}-{n}', crag_(kind, w, h, n + 8), src=S44)
+    for n, L3 in enumerate((((24, 28, 9, 2), (25, 28, 1, 19), (22, 24, 21, 24)), ((25, 30, 12, 0), (23, 24, 0, 23), (25, 27, 18, 22)))): # one stood behind another's shoulders
+        d = D(48, 52); [d.on(crag_(kind, w, h, n * 5 + m + 11), x, y) for m, (w, h, x, y) in enumerate(L3)]; art(f'crag-{kind}-{n}', d, src=S44)
 # cacti (44): his round ones cut out, the tall ones drawn on his pattern
 def ribs(d, x, y0, y1, w, T):
     """A ribbed column with a round top."""
@@ -122,7 +155,7 @@ LILY = "....g.... ...hgg... ...hgs... .g..g..g. hgg.g.hgs .ggggggs. ..gghgs.. ..
 SUN = "....g.... .g..g..g. ..g...g.. ...ghg... gg.ggs.gg ...gss... ..g...g.. .g..g..g. ....g...."
 TOWER = "...h.... ..hgs... .hgggs.. ...gs... ...gs... ...gs... ..hggs.. .hggggs. hggggggs"
 art('banner-red', hung(None, 20, 40, ('red:2', 'red:3', 'red:4', 'gold:4', 'gold:7'), LILY), src=(47, 48)); art('banner-plum', hung(None, 20, 40, ('plum:1', 'plum:2', 'plum:3', 'sand:2', 'sand:5'), SUN), src=(47,)); art('banner-blue', hung(None, 20, 40, ('blue:1', 'blue:2', 'blue:3', 'blue:5', 'frost:0'), TOWER), src=(39,))
-art('sconce', D(12, 9).map(0, 0, ".kkkkkkkk. .kyhhyyok. ..kyyyok.. ...kook... ...kyok... ....kk....", k='wood:1', y='gold:6', h='gold:9', o='gold:4'), ay=5, src=(47,))
+art('sconce', D(12, 13).map(0, 0, "kkkkkkkkkk khhyyyyyok .kooyyook. ..kyyyok.. ...kyok... ....kk.... ...kiik... ..kihjk... ..kijk.... ...kk.....", k='wood:0', y='gold:6', h='gold:9', o='gold:4', i='slate:4', j='slate:2'), ay=1, src=(47,))
 # windows: a pointed arch of pale stone, two lights of small panes, a sill
 def window(panes, sill=True):
     d = D(28, 48); 

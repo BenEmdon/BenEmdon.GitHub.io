@@ -11,7 +11,7 @@ import { css, dith } from "./tiles.js?v=k3";
 const FLAGS = [["red:5", "red:3"], ["sand:9", "sand:6"], ["blue:5", "blue:3"], ["gold:8", "gold:5"], ["mead:5", "mead:3"]], LINE = "ink:1";
 const kept = new Map(), once = (key, f) => { if (!kept.has(key)) kept.set(key, f()); return kept.get(key); };
 const SHAPE = ["...kkkk...", "..kaaack..", ".kaaabbbk.", "kaaabbbbck", "kbbbbbbcck", "kaabbbbbck", "kaaabbbcck", ".kaabbbck.", "..kbbcck..", "...kkkk..."];
-const lantern = (n, on) => once(`l${n}${on}`, () => drawn(SHAPE, on ? { k: "clay:4", a: "gold:12", b: "gold:9", c: "gold:7" } : { k: LINE, a: "stone:11", b: FLAGS[n][0], c: FLAGS[n][1] }));
+const lantern = (n, on) => once(`l${n}${on}`, () => drawn(SHAPE, on ? { k: "clay:4", a: "gold:10", b: "gold:9", c: "gold:7" } : { k: LINE, a: "stone:11", b: FLAGS[n][0], c: FLAGS[n][1] }));
 const flag = (n, up) => once(`f${n}${up}`, () => fine(11, 11, (i, j) => { const w = 4.6 - j * 0.45, m = 5 + (up * j) / 9, u = i - m; return Math.abs(u) > w || j > 9 ? 0 : Math.abs(u) > w - 1 || j === 9 ? FLAGS[n][1] : FLAGS[n][0]; }));
 const halo = (r) => once(`h${r}`, () => fine(r * 2 + 1, r * 2 + 1, (i, j) => { const d = Math.hypot(i - r, j - r) / r; return d < 1 && (1 - d) * 0.56 > dith(i, j) ? "gold:9" : 0; }));
 

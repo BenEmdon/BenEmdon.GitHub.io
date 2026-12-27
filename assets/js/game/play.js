@@ -401,7 +401,7 @@ export class Game {
     if (p.glim) this.soon(next.area === "dawnspire" ? "glim" : "candles");
     if (p.things.some((o) => o.name === "tray")) this.soon("tray");
     if (p.wet) this.soon("levers");
-    if (p.lamps) this.soon(p.order ? "order" : "lamps");
+    if (p.lamps && this.run && this.run.torch) this.soon(p.order ? "order" : "lamps");
     if (next.way === "barley") this.soon("barley");
     if (next.type === "danger" && !Road.SIMPLE && ["caravan", "cliffs", "treetops", "river", "arches", "shore"].includes(next.way)) this.soon(next.way);
     if (p.exits.length > 1 && !p.chimes) this.soon("fork");
@@ -640,7 +640,7 @@ export class Game {
     if (H0 + low <= h) return [cx, Math.round((H0 + low - h) / 2)];
     const top = this.stop && this.stop.type !== "side" && !this.place.under ? -44 : -14;
     // Up and down there's some slack, so a step or two doesn't move the whole place under your finger.
-    const at = Math.round((h - low) * 0.68);
+    const at = Math.round((h - low) * (p.look === "palace" ? 0.8 : 0.68)); // at home there are two people to look up at
     const slack = snap ? 0 : Math.round((h - low) * 0.09);
     const want = Math.max(y - at - slack, Math.min(y - at + slack, this.cam.y));
     const past = p.way === "garden" && p.type === "garden" ? 44 : 0; // so you can see it's a castle you've come out of

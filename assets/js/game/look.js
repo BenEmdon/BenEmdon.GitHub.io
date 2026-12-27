@@ -29,7 +29,7 @@ function standIn(name) {
   return { w, h, ax: a === "pic" ? 0 : w >> 1, ay: a === "pic" ? 0 : h - 2 };
 }
 // ---- painting grounds, in another thread where there is one
-const plan = (room) => ({ area: room.look || room.area, seed: room.seed || room.id, grid: room.kinds || room.grid, w: room.w, h: room.h, hour: room.hour || "day", weather: room.weather || "", shell: room.shell || null, garden: room.garden || null });
+const plan = (room) => ({ area: room.look || room.area, seed: room.seed || room.id, grid: room.kinds || room.grid, w: room.w, h: room.h, hour: room.hour || "day", weather: room.weather || "", shell: room.shell || null, garden: room.garden || null, bare: !!room.bare, hollow: !!room.hollow, cliffs: room.cliffs || null });
 function laid(room, p) {
   const c = canvas(p.W, p.H); c.getContext("2d").putImageData(new ImageData(p.d, p.W, p.H), 0, 0);
   c.dots = true; // twenty-four to a square, put down as they are (land.js)
@@ -86,7 +86,7 @@ function snowSheet(sheet) {
         run = on(i, j) ? (on(i, j - 1) ? run + 1 : 0) : 99; if (run === 99) continue;
         const n = (j * w + i) * 4, r = old[n], g = old[n + 1], b = old[n + 2], green = leafy && Math.max(r, g) > b + 12 && lit(n) > 58, B = BAYER[((j & 3) << 2) | (i & 3)] / 16;
         // leaves: the lit ones, most of all near the top; anything else: a cap on whatever has sky above it
-        let v = green ? (lit(n) - 78) / 34 + (0.55 - j / h) * 1.7 : run && run < 5 && j < h * 0.7 ? (4.4 - run) * 0.9 : -1;
+        let v = leafy ? (green || run < 3 ? (0.42 + Math.sin(i * 0.8 + w) * 0.045 - j / h) * 9 + (lit(n) - 84) / 30 : -1) : run && run < 5 && j < h * 0.7 ? (4.4 - run) * 0.9 : -1;
         v = Math.min(3, Math.floor(v + B)); if (v < 0) continue;
         const q = SNOW[v]; d[n] = q[0]; d[n + 1] = q[1]; d[n + 2] = q[2];
       }
@@ -270,7 +270,7 @@ export const Look = {
       own.save(); ctx.globalCompositeOperation = "multiply"; 
       if (!hot.length) { ctx.fillStyle = H; own.fillRect(0, 0, W, h); } else {
         const x = veil(0, W, h); x.globalCompositeOperation = "source-over"; x.fillStyle = H; x.fillRect(0, 0, W, h);
-        for (const l of hot) for (const [r, c] of [[1.15, "#c89a94"], [0.86, "#f0c49c"], [0.5, "#fff0d0"]]) { const p = pool(Math.round(l.R * r + Math.sin(t / 170 + l.x)), c); x.drawImage(p, l.X - (p.width >> 1), l.Y - (p.height >> 1)); }
+        for (const l of hot) for (const [r, c] of [[1.15, "#b0889c"], [0.86, "#d89880"], [0.5, "#ffb88c"]]) { const p = pool(Math.round(l.R * r + Math.sin(t / 170 + l.x)), c); x.drawImage(p, l.X - (p.width >> 1), l.Y - (p.height >> 1)); }
         own.drawImage(x.canvas, 0, 0);
       }
       own.restore();
@@ -292,7 +292,7 @@ export const Look = {
     const H = HOURS[room.hour || "day"], dark = room.dark; if (!H && !dark) return;
     const all = (r, by, c) => { for (let k = Math.round(r - by); k <= Math.round(r + by); k += 1) if (!pools.has(`${k}${c}`)) { spare(); pool(k, c); } };
     for (const l of around(room, lights)) { const R = l.r * MAP;
-      if (H && l.k) { all(R * 1.15, 1, "#c89a94"); all(R * 0.86, 1, "#f0c49c"); all(R * 0.5, 1, "#fff0d0"); }
+      if (H && l.k) { all(R * 1.15, 1, "#b0889c"); all(R * 0.86, 1, "#d89880"); all(R * 0.5, 1, "#ffb88c"); }
       if (dark) all(R * 1.18, 1.6, "dark");
       if (!l.c || l.r > 60 || l.k) all(R * 0.9, 1.4, (l.c || "rgba(255,176,84,A)").replace("A", l.k ? 0.1 : l.r > 64 ? 0.17 : 0.15));
       if (l.c && l.r > 64 && !l.k) all(R * 0.55, 1.2, l.c.replace("A", 0.1)); }
@@ -365,7 +365,7 @@ function shadows(ctx, room, L, o, top, end, news) {
   // What stays put is cast once, on the ground's own picture, and again only when something's changed. Whoever moves is cast as they go.
   const live = [], was = g.casts || [], set = []; let i = 0, odd = false;
   for (const [at, q, k] of L) {
-    if (k < 2 || !q.name || (k === 3 && q.up > 20) || (q.z || 0) < -10 || flat(q.name)) continue;
+    if (k < 2 || !q.name || (k === 3 && q.up > 20) || (q.z || 0) < -10 || flat(q.name) || q.grounded) continue;
     const b = atlas[q.name]; if (!b || !sheets[b.s] || (b.k === "p" && !b.d)) continue;
     const stays = k === 2 || q.name.startsWith("prop/"); if (!stays && (at < top - 60 || at > end + 60)) continue;
     let kx = H.x * 0.8 * H.long, ky = 0.2 + H.y * 0.35;
@@ -464,7 +464,7 @@ function standing(g, L, news_) {
     for (const e of L) {
       const s = fixed(e[1], e[2]); if (!s) continue; const k = `${s.key},${s.x},${s.y},${s.f},${s.flip},${s.tint}`, was = left.get(k);
       if (was) { left.delete(k); e[3] = was; list.push(was); continue; }
-      const n = (young.get(k) || 0) + 1; if (n < 8 && odd < 40) { next.set(k, n); continue; }
+      const n = (young.get(k) || 0) + 1; if (n < 8 && odd < 40 && !e[1].pic) { next.set(k, n); continue; }
       e[3] = s; list.push(s); fresh.push(s);
     }
     now.young = next;

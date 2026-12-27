@@ -134,7 +134,7 @@ function outdoors(room, L, out) {
   // ---- by the sea, the grass comes down to the sand under the trees
   if (L.mass === "verge") { const G = L.grass, Ga = c(G.a), Gb = c(G.b), Gl = c(G.lo), v = field((k, x, y) => k === "edge" && !thin(x, y), 0.3, 14, 0.2); p.each(0, 0, W, H, (x, y, k) => { const q = at(v, x, y); if (q < 0.33) return k; if (q < 0.37) return c("clay:9"); if (q < 0.4) return c("mead:5"); const d = (x + y * 2) % 7 === 0 && hash(x >> 2, y >> 1, Z + 3) > 0.45; return patch(x, y) > 0.5 ? (d ? c(G.hi) : Gb) : d ? Gl : Ga; }); }
   // A strip of it with ground above and below isn't a wood, it's a step in the ground.
-  function thin(x, y) { let u = 0, d = 0; while (u < 4 && solid(x, y - u)) u += 1; while (d < 4 && solid(x, y + d)) d += 1; return u + d - 1 <= 2 && y > 2 && y < room.h - 3; }
+  function thin(x, y) { let u = 0, d = 0; while (u < 4 && solid(x, y - u)) u += 1; while (d < 4 && solid(x, y + d)) d += 1; return u + d - 1 <= (L.mass === "verge" ? 3 : 2) && y > 2 && y < room.h - 3; }
   // ---- wet sand
   p.each(0, 0, W, H, (x, y, k) => { const v = at(wet, x, y); if (v < 0.24 || at(water, x, y) > 0.5) return k; return dith(x, y) < (v - 0.24) * 5 ? (L.kind === "sand" ? (hash(x >> 1, y, Z) > 0.9 ? c("clay:8") : c("clay:9")) : step(k, -1)) : k; });
   // ---- the path: trodden earth with a ragged edge and grass hanging over it
@@ -161,29 +161,44 @@ function outdoors(room, L, out) {
     });
     if (L.water === "pond" || L.water === "oasis") for (let n = 0; n < room.w * room.h; n += 1) { const gx = n % room.w, gy = Math.floor(n / room.w); if (kind(gx, gy) !== "water" || hash(gx, gy, Z + 40) > 0.16) continue; const x = gx * S + 6 + Math.floor(hash(gx, gy, 41) * 12), y = gy * S + 8 + Math.floor(hash(gx, gy, 42) * 10); if (at(water, x - 9, y) > 0.8 && at(water, x + 9, y) > 0.8 && at(water, x, y - 6) > 0.8) p.put(hash(gx, gy, 43) > 0.5 ? "lily" : "lily-flower", x, y); }
   }
+  const snow = room.weather === "snow"; if (snow) snowed(p, L, at, path, water, Z);
   // ---- small things growing or lying about, in families
   const bare = (x, y) => at(path, x, y) < 0.4 && at(water, x, y) < 0.24 && at(wet, x, y) < 0.3 && at(hide, x, y) < 0.3 && !solid(Math.floor(x / S), Math.floor(y / S)) && !solid(Math.floor(x / S), Math.floor((y - 8) / S)) && ["floor"].includes(kind(Math.floor(x / S), Math.floor(y / S)));
   for (let gy = 0; gy < room.h; gy += 1) for (let gx = 0; gx < room.w; gx += 1) {
     const g = hash(gx, gy, Z + 50); if (kind(gx, gy) !== "floor" || g > (L.kind === "grass" ? 0.4 : 0.2)) continue;
     const name = L.decor[Math.floor(hash(gx, gy, Z + 51) * L.decor.length)], x = gx * S + 5 + Math.floor(hash(gx, gy, Z + 52) * 15), y = gy * S + 9 + Math.floor(hash(gx, gy, Z + 53) * 13), a = art(name === "tuft" ? `tuft-${room.area === "field" ? "field" : room.area === "forest" ? "forest" : "wick"}-${Math.floor(g * 997) % 3}` : name);
-    if (a && bare(x - 5, y) && bare(x + 5, y) && bare(x, y - 6)) { if (name.startsWith("shell") || name.startsWith("star") || name.startsWith("peb") || name.startsWith("bone")) shadeUnder(p, x, y, a.w); p.put(a, x, y, { flip: g * 1e4 % 2 > 1 }); }
+    if (a && bare(x - 5, y) && bare(x + 5, y) && bare(x, y - 6)) { if (name.startsWith("shell") || name.startsWith("star") || name.startsWith("peb") || name.startsWith("bone")) shadeUnder(p, x, y, a.w); if (snow && name === "twig") continue; grow(p, a, x, y, g * 1e4 % 2 > 1, snow); }
   }
   // ---- what can't be walked on
-  const fronts = [], lights = [];
+  const fronts = [], lights = []; if (room.bare) { hill(p, { mass, at, Z }); planks(p, room, kind); Object.assign(out, { p, rows: {}, wmask, still: [], blades: L.blades }); return; }
   const light = hourly(room.hour, room.weather);
   // the shade of it on the ground, away from the light
   const [sx, sy] = [light.x * 9, light.y * 7 + 3];
   p.light((x, y) => { const m0 = at(mass, x, y); if (m0 > 0.5) return -1.2; const s = Math.max(at(mass, x - sx, y - sy), at(mass, x - sx * 0.5, y - sy * 0.5)); return s > 0.44 ? -Math.min(light.deep, (s - 0.44) * 9) : 0; });
-  if (L.mass === "wood" || L.mass === "verge") woods(p, room, L, { solid, thin, Z, W, H });
+  if (room.hollow && L.mass !== "rock") rocks(p, room, { ...L, rocks: [L.kind === "sand" ? "red" : "brown"] }, { solid, Z, W, H });
+  else if (L.mass === "wood" || L.mass === "verge") woods(p, room, L, { solid, thin, Z, W, H });
   else rocks(p, room, L, { solid, Z, W, H });
   planks(p, room, kind);
   pits(p, room, kind, P);
   // ---- a slow change of light over the whole of it
   p.light((x, y) => (noise(x / 110, y / 90, Z + 60) - 0.5) * 1.5 - 0.1);
   if (room.weather === "rain") out.pools = puddles(p, room, kind, Z);
-  if (room.weather === "snow") snowed(p, L, at, path, water, Z);
   const rows = {}; for (let gy = 0; gy < room.h; gy += 1) for (let gx = 0; gx < room.w; gx += 1) if (kind(gx, gy) === "hide") for (let r = 0; r < 3; r += 1) for (let q = 0; q < 2; q += 1) { const v = hash(gx * 2 + q, gy * 3 + r, Z), bx = gx * 16 + q * 8 + 4 + (r % 2) * 4 + Math.round((v - 0.5) * 3), by = gy * 16 + 8 + r * 5; (rows[by] ||= []).push([bx, by, Math.floor(v * 3)]); }
   Object.assign(out, { p, rows, wmask, still: fronts, blades: room.weather === "snow" ? [L.blades[0], L.blades[1], L.blades[2], L.blades[4], "slate:12"] : L.blades });
+}
+// The top of a hill with nothing on it: the grass comes to an edge, goes over in a bank, and there's the whole dark country underneath, with a lamp lit here and there.
+function hill(p, { mass, at, Z }) {
+  const V = run("ink:1 slate:0 blue:0 slate:1 blue:1 moss:0 slate:2 moss:1"), B = run("wood:1 wood:2 leaf:3 leaf:5 leaf:6");
+  p.light((x, y) => { const v = at(mass, x, y); return v > 0.3 && v <= 0.5 ? (y % 3 === 0 ? 0.6 : 0) : (noise(x / 60 + y / 200, y / 16, Z + 71) - 0.5) * 1.6; });
+  p.each(0, 0, p.w, p.h, (x, y, k) => {
+    const m = at(mass, x, y); if (m <= 0.5) return m > 0.46 ? c("leaf:12") : k;
+    let up = 0; for (let n = 1; n <= 30; n += 1) if (at(mass, x, y - n) <= 0.5) { up = n; break; }
+    if (up || m < 0.62) { const v = up ? up / 30 : (m - 0.5) * 3, t = 3.8 - v * 3.6 + (noise(x / 5, y / 11, Z + 72) - 0.5) * 1.6; if (!up || v < 0.8 + noise(x / 9, 3, Z) * 0.3) { const f = Math.floor(t); return B[Math.max(0, Math.min(4, f + (t - f > dith(x, y) ? 1 : 0)))]; } }
+    // woods and fields a long way down
+    const row = Math.floor(y / 6), o = x + (row % 2) * 5 + Math.floor(hash(row, 3, Z) * 9), n = Math.floor(o / 10), u = (o % 10) - 4.5, w = (y % 6) - 2.5, far = noise(x / 70, y / 40, Z + 73), wood = far > 0.46, t = wood ? 3 - (u * u) / 9 - w * 0.55 + (hash(n, row, Z) - 0.5) * 1.6 : 4.6 + (noise(x / 22, y / 9, Z + 74) - 0.5) * 2 - ((x + y * 3) % 31 < 1 ? 1.6 : 0), f = Math.floor(t);
+    return V[Math.max(0, Math.min(7, f + (t - f > dith(x, y) ? 1 : 0)))];
+  });
+  for (let n = 0; n < (p.w * p.h) / 5200; n += 1) { const x = Math.floor(hash(n, 1, Z + 75) * p.w), y = Math.floor(hash(n, 2, Z + 75) * p.h); if ([[0, 0], [-6, 0], [6, 0], [0, -34], [0, 8]].some(([i, j]) => at(mass, x + i, y + j) < 0.9)) continue; p.rect(x - 1, y, 4, 2, c("clay:4")).rect(x, y - 1, 2, 4, c("clay:4")).rect(x, y, 2, 2, c("gold:9")); }
 }
 function shadeUnder(p, x, y, w) { for (let i = -(w >> 1); i <= (w >> 1) + 1; i += 1) { p.shade(x + i, y + 1, -1); if (Math.abs(i) < w / 3) p.shade(x + i + 1, y + 2, -1); } }
 // Where the light comes from at each hour: how far a shadow's thrown, and how dark it is.
@@ -195,19 +210,36 @@ const some = new Map(); const pick = (start, v) => { if (!some.has(start)) some.
 // The wood: a round tree to a square, tall ones where there's wood behind them, bushes where somebody could be stood behind.
 function woods(p, room, L, { solid, thin, Z }) {
   const palms = L.mass === "verge", stand = [];
+  const faces = new Set(room.cliffs || []), step_ = (x, y) => faces.has(`${x},${y}`);
   for (let y = -1; y <= room.h + 2; y += 1) for (let x = -1; x <= room.w; x += 1) {
     if (!solid(x, y)) continue;
     let u = 0; while (u < 3 && solid(x, y - 1 - u)) u += 1;
     const l = solid(x - 1, y), r = solid(x + 1, y), g = hash(x, y, Z + 70), h = hash(y, x, Z + 71), roomy = l && r && solid(x - 1, y - 1) && solid(x + 1, y - 1), foot = !solid(x, y + 1), j = (l && r ? (g - 0.5) * 9 + (y % 2 ? 6 : -6) * (roomy ? 1 : 0.3) : l ? -2 : r ? 2 : 0);
     const X = x * S + 12 + j, Y = (y + 1) * S - 2 - Math.floor(h * 3), t = L.trees, k = (list) => list[Math.floor(h * 991) % list.length];
-    if (palms && thin(x, y)) { stand.push([Y, X, pick(`rock-${L.rocks[0]}-`, g), g > 0.5]); continue; }
-    if (u === 0) { stand.push([Y, X, pick(`bush-${k(t.bush)}-`, g), g > 0.5]); continue; }
+    if (palms && step_(x, y)) { cliff(p, x, y, { thin: step_, Z }); continue; }
+    if (u === 0) { // one row of round bushes is a string of beads: a smaller one behind each side, and now and then a small tree
+      if (g < 0.24) stand.push([Y, X, pick(`small-${k(t.small)}-`, h * 7), h > 0.5]); else stand.push([Y, X, pick(`bush-${k(t.bush)}-`, g * 7), g > 0.5]);
+      if (r) stand.push([Y - 5 - Math.floor(h * 3), x * S + 24, pick(`bush-${k(t.bush)}-`, h * 11), h > 0.5]); if (solid(x, y + 1)) stand.push([Y + 7, X + (g > 0.5 ? 8 : -8), pick(`bush-${k(t.bush)}-`, h * 5), g > 0.5]); continue; }
     if (u >= 2 && roomy && g < 0.42) stand.push([Y, X, t.firs && h < t.firs ? pick("fir-", g) : pick(`tall-${k(t.tall)}-`, g), h > 0.5]);
     else if (palms && foot && g > 0.62) stand.push([Y, X, pick("palm-", g), h > 0.5]);
     else stand.push([Y, X, t.firs && h < t.firs * 0.6 ? pick("fir-", h) : pick(`small-${k(t.small)}-`, g), h > 0.5]);
   }
   stand.sort((a, b) => a[0] - b[0]);
-  for (const [Y, X, a, flip] of stand) { if (!a) continue; const w = a.w * 0.42; p.each(Math.round(X - w), Y - 3, Math.round(w * 2) + 3, 7, (i, j, k) => (((i - X - 1) / (w + 1)) ** 2 + ((j - Y) / 3.6) ** 2 < 1 ? step(k, -2) : k)); p.put(a, X, Y, { flip }); }
+  for (const [Y, X, a, flip] of stand) { if (!a) continue; const w = a.w * 0.42; p.each(Math.round(X - w), Y - 3, Math.round(w * 2) + 3, 7, (i, j, k) => (((i - X - 1) / (w + 1)) ** 2 + ((j - Y) / 3.6) ** 2 < 1 ? step(k, -2) : k)); grow(p, a, X, Y, flip, room.weather === "snow"); }
+}
+// A step in the ground: the upper sand comes to a pale broken edge, and under it the rock goes down in faces to a dark foot.
+function cliff(p, x, y, { thin, Z }) {
+  let u = 0, d = 0; while (thin(x, y - u - 1)) u += 1; while (thin(x, y + d + 1)) d += 1;
+  const top = (y - u) * S, end = (y + d + 1) * S, X = x * S, T = run("wood:1 clay:1 clay:2 clay:3 clay:4 clay:5 clay:7 clay:9"), l = thin(x - 1, y), r = thin(x + 1, y);
+  p.each(X, y * S, S, S + (d ? 0 : 6), (i, j) => {
+    const lip = top + 5 + Math.round((noise(i / 9, 1, Z + 31) - 0.5) * 9), foot = end - 3 + Math.round((noise(i / 7, 2, Z + 32) - 0.5) * 5);
+    if (j > foot + 3) return j < foot + 8 && dith(i, j) > (j - foot - 3) / 5 ? step(p.get(i, j), -2) : 0;
+    if ((!l && i - X < 2 + (j - top) / 14) || (!r && X + S - 1 - i < 2 + (j - top) / 14)) return j > lip ? T[0] : 0;
+    if (j < lip) return j > lip - 2 ? c("clay:12") : j > lip - 4 ? c("sand:10") : 0;
+    if (j === lip) return T[0]; if (j > foot) return T[0];
+    const n = Math.floor((i + noise(3, j / 17, Z + 33) * 12) / 13), w = i + noise(3, j / 17, Z + 33) * 12 - n * 13, h = hash(n, Math.floor((j + hash(n, 4, Z) * 20) / 22), Z + 34), v = (j - lip) / (foot - lip), q = (j + Math.floor(hash(n, 4, Z) * 20)) % 22;
+    if (w < 1 || q === 0) return T[1]; const t = 5.4 - v * 2.9 + (h - 0.5) * 2 + (w < 3 ? 1.1 : w > 10 ? -1 : 0) + (q === 1 ? 1 : 0), f = Math.floor(t); return T[Math.max(1, Math.min(7, f + (t - f > dith(i, j) ? 1 : 0)))];
+  });
 }
 // Boulders the same way, bigger ones further in.
 function rocks(p, room, L, { solid, Z }) {
@@ -215,12 +247,11 @@ function rocks(p, room, L, { solid, Z }) {
   for (let y = -1; y <= room.h + 2; y += 1) for (let x = -1; x <= room.w; x += 1) {
     if (!solid(x, y)) continue;
     let u = 0; while (u < 3 && solid(x, y - 1 - u)) u += 1;
-    const l = solid(x - 1, y), r = solid(x + 1, y), g = hash(x, y, Z + 70), h = hash(y, x, Z + 71), roomy = l && r && solid(x - 1, y - 1) && solid(x + 1, y - 1), j = l && r ? (g - 0.5) * 6 + (y % 2 ? 6 : -6) * (roomy ? 1 : 0.3) : l ? -1 : r ? 1 : 0;
-    const X = x * S + 12 + j, Y = (y + 1) * S - 1 - Math.floor(h * 2);
-    if (n === "red" && u >= 1 && g < 0.1) stand.push([Y, X, pick(u >= 2 ? "cactus-tall-" : "cactus-low-", h), h > 0.5]);
-    else if (n === "red" && g > 0.91) stand.push([Y, X, pick("bush-dry-", h), h > 0.5]);
-    else if (u >= 2 && roomy && g < 0.4) stand.push([Y, X, pick(`crag-${n}-`, h), g > 0.2]);
-    else stand.push([Y, X, pick(u ? `boulder-${n}-` : `rock-${n}-`, h), g > 0.5]);
+    const l = solid(x - 1, y), r = solid(x + 1, y), g = hash(x, y, Z + 70), h = hash(y, x, Z + 71), roomy = l && r && solid(x - 1, y - 1) && solid(x + 1, y - 1), j = l && r ? (g - 0.5) * 3 + (y % 2 ? 6 : -6) * (roomy ? 1 : 0.4) : l ? -1 : r ? 1 : 0;
+    const X = x * S + 12 + j, Y = (y + 1) * S - 1 - Math.floor(h * 2), m = Math.floor(g * 977);
+    if (n === "red" && m % 6 === 0) stand.push([Y, X, h > 0.45 ? pick("bush-dry-", h * 7) : pick(u >= 2 ? "cactus-tall-" : "cactus-low-", h * 7), h > 0.5]);
+    else if (u >= 2 && roomy && m % 5 === 1) stand.push([Y, X, pick(`crag-${n}-`, h), false]);
+    else stand.push([Y, X, pick(u || !(l && r) ? `boulder-${n}-` : `rock-${n}-`, h * 7), false]);
   }
   stand.sort((a, b) => a[0] - b[0]);
   for (const [Y, X, a, flip] of stand) { if (!a) continue; const w = a.w * 0.48; p.each(Math.round(X - w), Y - 3, Math.round(w * 2) + 3, 7, (i, j, k) => (((i - X - 1) / (w + 1)) ** 2 + ((j - Y) / 3.6) ** 2 < 1 ? step(k, -2) : k)); p.put(a, X, Y, { flip: false }); }
@@ -241,19 +272,30 @@ function pits(p, room, kind, P) {
   for (let gy = 0; gy < room.h; gy += 1) for (let gx = 0; gx < room.w; gx += 1) if (kind(gx, gy) === "hole") p.each(gx * S, gy * S, S, S, (x, y, k) => { const u = (x % S - 11.5) / 11, v = (y % S - 12) / 9.6, d = u * u + v * v + (noise(x / 4, y / 4, 9) - 0.5) * 0.2; return d > 1 ? k : d > 0.82 ? (v < 0 ? step(P[0], -2) : P[3]) : v + dith(x, y) * 0.5 < -0.2 ? c("wood:1") : c("ink:0"); });
 }
 function puddles(p, room, kind, Z) {
-  const pools = [];
+  const pools = [], some_ = room.grid.some((r) => r.includes("path")), on = (x, y) => kind(x, y) === (some_ ? "path" : "floor");
   for (let gy = 2; gy < room.h - 2; gy += 1) for (let gx = 1; gx < room.w - 2; gx += 1) {
-    if (hash(gx, gy, Z + 80) < 0.955 || !["floor", "path"].includes(kind(gx, gy)) || !["floor", "path"].includes(kind(gx + 1, gy))) continue;
-    const cx = (gx + 1) * S, cy = gy * S + 13, rx = 17 + hash(gx, gy, 81) * 9, ry = 6 + hash(gx, gy, 82) * 3; pools.push([cx / 1.5, cy / 1.5, rx / 1.9, ry / 1.9]);
-    p.each(Math.round(cx - rx * 1.5), Math.round(cy - ry * 1.6), Math.round(rx * 3), Math.round(ry * 3.2), (x, y, k) => { const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (noise(x / 8, y / 5, Z + 83) - 0.5) * 1.1; if (d > 1.15) return k; if (d > 1) return step(k, -2); if (d > 0.86) return y < cy ? c("slate:4") : c("slate:11"); const s = noise(x / 19, y / 4, Z + 84) + (y - cy) / ry * 0.16; return s > 0.68 ? c("slate:11") : s > 0.42 ? c("slate:9") : c("slate:7"); });
+    if (hash(gx, gy, Z + 80) < 0.86 || !on(gx, gy) || !on(gx + 1, gy) || pools.some(([a, b]) => Math.abs(a * 1.5 - gx * S) < 70 && Math.abs(b * 1.5 - gy * S) < 60)) continue;
+    const cx = (gx + 1) * S, cy = gy * S + 13, rx = 15 + hash(gx, gy, 81) * 8, ry = 5 + hash(gx, gy, 82) * 3; pools.push([cx / 1.5, cy / 1.5, rx / 1.9, ry / 1.9]);
+    // Wet earth, soft at the edge, with the sky in one streak of it.
+    p.each(Math.round(cx - rx * 1.6), Math.round(cy - ry * 1.8), Math.round(rx * 3.2), Math.round(ry * 3.6), (x, y, k) => { const d = Math.sqrt(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2) + (noise(x / 9, y / 6, Z + 83) - 0.5) * 0.5; if (d > 1.35) return k; if (d > 0.95) return (1.35 - d) / 0.4 > dith(x, y) ? step(k, -1) : k; if (d > 0.84) return y < cy ? c("wood:3") : step(k, -1); const v = (y - cy) / ry, u = (x - cx) / rx, line = Math.abs(v + 0.18 + u * 0.12); return line < 0.2 && u > -0.62 && u < 0.4 ? c("slate:9") : v < -0.5 ? c("wood:3") : dith(x, y) < 0.35 + v * 0.3 ? c("stone:5") : c("putty:2"); });
   }
   return pools;
 }
 // Snow on everything that grows, with its own shade; what's trodden or wet stays as it is.
 function snowed(p, L, at, path, water, Z) {
   const K = run("blue:3 blue:5 slate:8 slate:10 slate:12 stone:12"), green = new Set(["mead", "turf", "leaf", "moss"]);
-  p.each(0, 0, p.w, p.h, (x, y, k) => { const [r, n] = kin(k); if (!green.has(r) && !(["gold", "sand", "clay"].includes(r) && L.kind === "grass" && at(path, x, y) < 0.5)) return k; if (at(water, x, y) > 0.4) return k; const top = !green.has(kin(p.get(x, y - 1))[0]) || kin(p.get(x, y - 1))[1] < 2, v = (r === "moss" ? n * 0.5 : r === "leaf" ? n * 0.45 : n * 0.55) + (noise(x / 40, y / 26, Z + 90) - 0.5) * 1.4 + (top ? 1.4 : 0) - 0.4, f = Math.floor(v); return K[Math.max(0, Math.min(5, f + (v - f > dith(x, y) ? 1 : 0)))]; });
+  p.each(0, 0, p.w, p.h, (x, y, k) => { const [r, n] = kin(k), lie = (noise(x / 58 + y / 90, y / 13, Z + 92) - 0.5) * 1.8; if (!green.has(r) && !(["gold", "sand", "clay"].includes(r) && L.kind === "grass" && at(path, x, y) < 0.5)) return k; if (at(water, x, y) > 0.4) return k; const top = !green.has(kin(p.get(x, y - 1))[0]) || kin(p.get(x, y - 1))[1] < 2, v = (r === "moss" ? n * 0.5 : r === "leaf" ? n * 0.45 : n * 0.55) + (noise(x / 40, y / 26, Z + 90) - 0.5) * 2.2 + lie + (top ? 0.5 : 0) - 0.5, f = Math.floor(v); return K[Math.max(0, Math.min(5, f + (v - f > dith(x, y) ? 1 : 0)))]; });
 }
+
+// Something growing: as it is, or cold, with snow on the top of it and its leaves showing underneath.
+function grow(p, a, X, Y, flip, snow) {
+  if (!snow) { p.put(a, X, Y, { flip }); return; }
+  p.put(a, X, Y, { flip, map: FROSTED });
+  const x0 = Math.round(X) - (flip ? a.w - 1 - a.ax : a.ax), y0 = Math.round(Y) - a.ay, K = SNOWS, small = a.h < 12, at = (i, j) => (i >= 0 && i < a.w && j >= 0 && j < a.h ? a.k[j * a.w + (flip ? a.w - 1 - i : i)] : 0);
+  for (let i = 0; i < a.w; i += 1) { let run = 99; for (let j = 0; j < a.h; j += 1) { const k = at(i, j); if (!k) { run = -1; continue; } run = run === -1 || !at(i, j - 1) ? 0 : run + 1; if (run < 1 && !small) continue; const u = (i / a.w - 0.5) * 2, deep = small ? 2 : a.h * (a.h > 30 ? 0.36 : 0.44) - Math.abs(u) ** 2 * a.h * 0.05 + Math.sin(i * 0.9 + a.w) * 1.7; const v = (small ? run : j); if (v > deep) { if (a.h > 30 && kin(k)[1] > 5 && hash((X + i) >> 2, (Y + j) >> 1, 8) > 0.6) p.set(x0 + i, y0 + j, K[1]); continue; } const t = 3.4 - (v / deep) * 1.5 - (u > 0.2 ? (u - 0.2) * 1.6 : 0) + (kin(k)[1] - 6) * 0.12, f = Math.floor(t); p.set(x0 + i, y0 + j, K[Math.max(0, Math.min(3, f + (t - f > dith(i, j) ? 1 : 0)))]); } }
+}
+const SNOWS = run("blue:7 slate:10 slate:12 stone:12");
+const FROSTED = new Uint8Array(256); for (let i = 1; i < 256; i += 1) FROSTED[i] = i; { const to = run("moss:0 moss:1 moss:2 moss:3 moss:4 moss:5"); for (const r of ["mead", "turf", "leaf", "moss"]) for (let n = 0; n < 15; n += 1) { const i = c(`${r}:0`) + n; if (i < 256 && kin(i)[0] === r) FROSTED[i] = to[Math.min(5, Math.floor(n * (r === "moss" ? 0.9 : 0.5)))]; } }
 
 /* ---------- indoors ---------- */
 // Walls that follow the squares: cellars and ruins under the ground. A top of blocks, and a front you can see.
@@ -360,10 +402,43 @@ export function door(p, L, x, foot, w, { shut, garden, look } = {}) {
     p.each(x + 9, foot - 3, w - 18, 3, (i, j, k) => step(k, 1)); return;
   }
   if (shut) { p.rect(x, top, w, H, c("ink:0")); for (let i = 3; i < w; i += 8) { p.rect(x + i, top, 4, H, c("ink:2")).rect(x + i, top, 3, H, c("slate:5")).rect(x + i, top, 1, H, c("slate:8")); for (let j = 0; j < 3; j += 1) p.rect(x + i + 1, foot - j - 1, 1, 1, c("slate:9")); } for (const j of [8, 26]) p.rect(x, top + j, w, 4, c("ink:2")).rect(x, top + j, w, 3, c("slate:6")).rect(x, top + j, w, 1, c("slate:9")); return; }
-  const G = [F[0], step(F[1], -1), F[1], F[2], F[3], K[2], K[3]];
-  for (let n = 0, y = top; y < foot; n += 1, y += 7) { const t = Math.min(6, Math.floor((n / (H / 7)) * 7)), k = G[t], hgt = Math.min(7, foot - y); p.rect(x, y, w, hgt, k).rect(x, y, w, 1, step(k, 2)).rect(x, y + hgt - 2, w, 2, step(k, -2)); }
-  p.each(x, top, w, H, (i, j, k) => { const u = Math.min(i - x, x + w - 1 - i); return u < 6 && dith(i, j) > u / 6 ? step(k, -2) : k; });
+  stairs(p, x, top, w, H, [F[0], step(F[1], -1), F[1], F[2], F[3], F[4]], K);
   void look;
+}
+// A dark arch, and steps going up through it: five of them, each narrower and dimmer than the last, with the walls stepping in beside them.
+// lit: there's daylight at the top of them.
+export function stairs(p, x, top, w, H, F, K, { lit = false } = {}) {
+  const foot = top + H, mid = x + w / 2, R = Math.min(15, w * 0.36), black = c("ink:0"), D = [step(F[0], -1), F[0], F[1]];
+  const over = (i) => { const u = Math.max(0, Math.abs(i + 0.5 - mid) - (w / 2 - R)); return top + Math.round(R * 0.8 * (1 - Math.sqrt(Math.max(0, 1 - (u / R) ** 2)))); };
+  p.each(x, top, w, H, (i, j, k) => { const o = over(i); if (j < o) return step(K[2], -1); if (j < o + 2) return K[0]; return black; });
+  let y = foot; const n = 5, ins = (q) => Math.round(q * w * 0.052 + (q ? 1 : 0)), rise = [7, 7, 6, 5, 5], C = lit ? [2, 3, 3, 4, 4] : [4, 3, 2, 1, 0];
+  for (let q = 0; q < n; q += 1) { // the walls each side of a step come in with it, as high as the arch lets them
+    const a = x + ins(q), b = x + w - ins(q), h = rise[q], t = q < 3 ? 3 : 2, f = F[Math.max(1, Math.min(5, C[q]))], next = ins(q + 1);
+    for (const s of [0, 1]) for (let i = 0; i < next - ins(q); i += 1) { const X = s ? b - 1 - i : a + i, o = over(X) + 2; for (let j = o; j < y; j += 1) { const g = (y - j) % 9 === 0 || (i === 0 && q > 0); p.set(X, j, g ? D[0] : j < o + 9 + q * 4 ? (dith(X, j) < (j - o) / (9 + q * 4) ? D[1] : black) : s || q > 2 ? D[1] : dith(X, j) < 0.5 - q * 0.12 ? D[2] : D[1]); } }
+    const l = a + (next - ins(q)), r = b - (next - ins(q)); y -= h;
+    p.each(l, y, r - l, h, (i, j) => { const v = j - y, u = (i - l) / (r - l); if (v === 0) return step(f, lit || q < 3 ? 2 : 1); if (v < t) return hash(i >> 2, j, 7) > 0.86 ? f : step(f, u < 0.62 + dith(i, j) * 0.2 ? 1 : 0); if (v === t) return step(f, -1); if (v === h - 1) return step(F[0], -1); return (i - l + q * 11) % 23 === 0 ? F[0] : step(f, -2); });
+  }
+  if (lit) p.each(x + ins(n), top + 2, w - ins(n) * 2, y - top - 2, (i, j, k) => (j < over(i) + 2 ? k : (j - over(i)) / (y - top) > 0.3 - dith(i, j) * 0.3 ? c("sand:9") : c("sand:6")));
+  else p.each(x + ins(n), y - 6, w - ins(n) * 2, 6, (i, j, k) => (dith(i, j) < (j - y + 6) / 12 ? D[0] : k));
+}
+// The ways out that aren't in a hall's back wall: the stair out of a cellar, with a rail and the day coming down it, and the hole in the rock at the end of a cave, with bars in it till it's opened.
+export function wayOut(kind, w, shut) {
+  const W = w * S + 28, x = 14, H = 74, foot = H - 1, p = new Plate(W, H);
+  if (kind === "cave") {
+    const T = run("slate:1 slate:3 slate:5 slate:7 slate:9"), w0 = w * S, mid = W / 2, tall = 54, R = w0 / 2;
+    const inside = (i, j, g = 0) => { const u = Math.abs(i + 0.5 - mid) / (R + g), v = (foot - j) / (tall + g), z = u ** 2.6 + v ** 2.6 + (noise(i / 5, j / 5, 4) - 0.5) * 0.12; return z < 1; };
+    p.each(0, 0, W, H, (i, j) => { if (inside(i, j)) { const v = (foot - j) / tall, u = Math.abs(i + 0.5 - mid) / R, q = Math.hypot(u * 1.15, (v - 0.36) * 1.5); return q + (dith(i, j) - 0.5) * 0.3 < 0.14 ? c("slate:5") : q + (dith(i, j) - 0.5) * 0.34 < 0.38 ? c("slate:3") : q + (dith(i, j) - 0.5) * 0.3 < 0.7 ? c("slate:1") : c("ink:0"); } return 0; });
+    if (shut) { for (let i = x + 3; i < x + w0 - 3; i += 8) for (let j = 8; j < foot; j += 1) if (inside(i + 1, j)) p.rect(i, j, 4, 1, c("ink:0")).rect(i, j, 3, 1, c("slate:4")).rect(i, j, 1, 1, c("slate:9")); for (const j of [foot - 32, foot - 12]) for (let i = x; i < x + w0; i += 1) if (inside(i, j, 2)) p.rect(i, j, 1, 4, c("ink:0")).rect(i, j, 1, 3, c("slate:5")).rect(i, j, 1, 1, c("slate:9")); p.rect(x, foot - 1, w0, 2, c("ink:0")); }
+    // stones set round it, big and flat faced, each lit from above on its left
+    const n = 9; for (let q = 0; q <= n; q += 1) { const a = Math.PI * (q / n), X = Math.round(mid - Math.cos(a) * (R + 5)), Y = Math.round(foot - 6 - Math.sin(a) * (tall + 1)), rx = 8 + (q * 5) % 3, ry = 7 + (q * 7) % 3; p.each(X - rx - 1, Y - ry - 1, rx * 2 + 3, ry * 2 + 3, (i, j, k) => { const u = (i - X) / rx, v = (j - Y) / ry, d = Math.abs(u) ** 3 + Math.abs(v) ** 3; if (d > 1.22) return k; if (d > 0.86) return T[0]; const t = 2.6 - u * 1 - v * 1.5 + (u + v * 0.6 > 0.35 ? -0.7 : 0) + (noise(i / 4, j / 4, q) - 0.5) * 0.8, f = Math.floor(t); return T[Math.max(1, Math.min(4, f + (t - f > dith(i, j) ? 1 : 0)))]; }); }
+    return p.canvas();
+  }
+  const L = HALLS.cellars, F = [c("slate:1"), ...run("slate:3 slate:5 slate:6 slate:8 slate:10")], K = L.cap.map(c), w0 = w * S, top = foot - 56;
+  bricks(p, x - 9, top - 8, w0 + 18, foot - top + 8, L.face, { base: foot, seed: 12, tall: 8, lit: () => 0.3 });
+  p.rect(x - 1, top - 1, w0 + 2, foot - top + 1, c("ink:0")); for (let i = 0; i < w0 + 18; i += 11) { const m = Math.min(11, w0 + 18 - i); p.rect(x - 9 + i, top - 9, m, 9, K[0]).rect(x - 9 + i, top - 8, m - 1, 7, K[3]).rect(x - 9 + i, top - 8, m - 1, 2, K[4]).rect(x - 9 + i, top - 2, m - 1, 1, K[1]); }
+  stairs(p, x, top, w0, 56, F, K, { lit: true });
+  for (const s of [0, 1]) { const at = (q) => (s ? x + w0 - 5 - q : x + 2 + q); for (let q = 0; q < 12; q += 1) { const y = foot - 21 - q * 2; p.rect(at(q), y, 3, 4, c("wood:1")).rect(at(q), y, 3, 2, c("wood:7")).rect(at(q), y, 3, 1, c("wood:9")); } for (const q of [0, 6, 11]) { const y = foot - 21 - q * 2; p.rect(at(q) - 1, y - 2, 5, q ? 14 : 23, c("wood:1")).rect(at(q), y - 1, 3, q ? 12 : 21, c("wood:5")).rect(at(q), y - 1, 1, q ? 12 : 21, c("wood:8")); } }
+  return p.canvas();
 }
 // A gap in the side wall with the floor going on through it.
 function gap(p, L, edge, y, h, left) {
@@ -420,8 +495,25 @@ function garden(room, L, out) {
   for (let x = Math.round(cx) % 27 - 27; x < W; x += 27) { capstones(p, x + 4, end - 4, 18, 14, K, x, 18); }
   capstones(p, 0, end + 10, W, 9, K, 7); bricks(p, 0, end + 19, W, 26, HALLS.palace.cap, { base: end + 45, seed: 4, lit: (i, j) => -0.8 + (j - end - 19) / 26 }); capstones(p, 0, end + 45, W, 9, K, 8);
   tilesDown(p, 0, end + 54, W, room.h * S - end - 54);
-  carpet(p, Math.round(cx) - 24, end - 22, 48, 26, HALLS.palace.cloth); p.rect(Math.round(cx) - 42, end + 2, 84, 26, c(K[0])); capstones(p, Math.round(cx) - 41, end + 3, 82, 12, K, 3, 20); capstones(p, Math.round(cx) - 41, end + 15, 82, 12, K.map((k) => step(c(k), -1)), 5, 20);
+  gatehouse(p, Math.round(cx), end, K);
   for (const s of [-1, 1]) p.put("spire-top", cx + s * 72, end + 82);
+}
+// The top of the gate you came out of, from behind and above: a tower each side, a walk between them with notches, the arch's crown under it, two steps and the carpet running out.
+function gatehouse(p, cx, end, T) {
+  const K = T.map(c), y0 = end - 8, w = 116, x0 = cx - (w >> 1);
+  // the shade it lies in, the two steps, and the carpet over them
+  p.light((x, y) => (dith(x, y) < 1 - (y0 - y) / 9 ? -1 : 0), x0 + 8, y0 - 9, w - 16, 9);
+  for (const [q, m] of [[0, 78], [1, 70]]) { const y = y0 - 18 + q * 9; p.rect(cx - (m >> 1) - 1, y - 1, m + 2, 11, K[0]); capstones(p, cx - (m >> 1), y, m, 5, T, 4 + q, 15); p.rect(cx - (m >> 1), y + 5, m, 4, K[1]); }
+  carpet(p, cx - 22, y0 - 42, 44, 42, HALLS.palace.cloth); for (const y of [y0 - 14, y0 - 5]) p.each(cx - 22, y, 44, 4, (i, j, k) => step(k, -2)); p.each(cx - 22, y0 - 42, 44, 3, (i, j, k) => (j === y0 - 42 && (i & 1) ? c("putty:8") : j < y0 - 40 ? c("gold:7") : k));
+  // the walk over it
+  p.rect(x0, y0, w, end - y0 + 46, K[0]); slabs(p, x0 + 1, y0 + 9, w - 2, 18, { a: ["tile:7", "tile:8", "tile:9", "tile:10"], b: ["tile:8", "tile:9", "tile:9", "tile:10"], joint: "tile:5" }, { seed: 14 });
+  p.light((x, y) => (y < y0 + 13 ? -2 : 0), x0 + 1, y0 + 9, w - 2, 5);
+  for (let x = x0 + 24; x < x0 + w - 24; x += 17) { p.rect(x - 1, y0 - 5, 13, 15, K[0]); capstones(p, x, y0 - 4, 11, 7, T, x, 12); p.rect(x, y0 + 3, 11, 6, K[1]); }
+  capstones(p, x0 + 1, y0 + 27, w - 2, 9, T, 3, 15); bricks(p, x0 + 1, y0 + 36, w - 2, 44, T, { base: y0 + 80, seed: 6, lit: (i, j) => -0.6 - (j - y0 - 36) / 40 });
+  // the arch, dark, with its stones round it
+  const R = 25, ay = y0 + 70; p.each(cx - R - 8, y0 + 40, R * 2 + 16, 40, (i, j, k) => { const u = i + 0.5 - cx, v = Math.max(0, ay - j), r = Math.hypot(u, v); if (r < R - 1) { const e = Math.abs(u) < 17; return e && j > ay + 2 - Math.sqrt(Math.max(0, 289 - u * u)) * 0.75 ? ((i - cx + 60) % 7 === 0 ? c("wood:1") : c("wood:4")) : c("ink:0"); } if (r > R + 7) return k; const a = Math.floor((v ? Math.atan2(v, u) : u > 0 ? -(j - ay) / R : 3.14 + (j - ay) / R) * 4.4 + 20), b = Math.floor((Math.atan2(v, u + 1) || 0) * 4.4 + 20); return r > R + 6 || r < R || (v && a !== b) ? K[0] : r > R + 4 && u < 14 ? K[4] : u > 10 ? K[2] : K[3]; });
+  // and a tower at each end
+  for (const s of [-1, 1]) { const x = cx + s * 57, r = 15; p.each(x - r - 2, y0 - 12, r * 2 + 5, end - y0 + 60, (i, j, k) => { const u = (i - x) / r, d = u * u + ((j - y0 + 1) / (r * 0.62)) ** 2; if (Math.abs(u) > 1.03) return k; if (d < 1) { if (d > 0.86) return K[0]; if (d > 0.5) { const n = Math.floor((Math.atan2((j - y0 + 1) / 0.62, i - x) + 3.2) * 2.6); return n % 2 ? K[4] : K[2]; } return j < y0 - 3 ? K[1] : K[2]; } if (j < y0) return k; const row = Math.floor((j - y0) / 9), o = Math.asin(Math.max(-1, Math.min(1, u))) * 11 + (row % 2) * 4 + 40, t = 3 - u * 1.4 + (hash(Math.floor(o / 9), row, 5) - 0.5) - (j - y0) / 60; if (Math.abs(u) > 0.97 || (j - y0) % 9 === 0 || o % 9 < 0.8) return K[0]; const f = Math.floor(t); return K[Math.max(1, Math.min(4, f + (t - f > dith(i, j) ? 1 : 0)))]; }); p.each(x - 3, y0 + 22, 6, 13, (i, j) => (i === x - 3 || j === y0 + 22 ? K[1] : c("ink:0"))); }
 }
 // Blue slates, each course over the one below.
 export function tilesDown(p, x, y, w, h, T = "blue") { const K = run(`${T}:0 ${T}:2 ${T}:4 ${T}:5 ${T}:6 ${T}:8`); p.each(x, y, w, h, (i, j) => { const row = Math.floor((j - y) / 11), v = (j - y) % 11, o = i + (row % 2) * 7 + 700, u = o % 14, g = hash(Math.floor(o / 14), row, 9); if (v === 10 || (v === 9 && (u < 1 || u > 12)) || u === 0) return K[0]; const t = 2.2 + (g - 0.5) * 1.4 + (v < 2 ? 1 : -v * 0.09), f = Math.floor(t); return K[Math.max(1, Math.min(5, f + (t - f > dith(i, j) ? 1 : 0)))]; }); }

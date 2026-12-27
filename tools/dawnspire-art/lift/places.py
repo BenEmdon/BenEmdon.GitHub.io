@@ -117,6 +117,30 @@ def table(n):
         else: d.map(x + 1, 4, "...f... ...F... ...w... ...w... .g.w.g. .ggwgg. ...g... ..ggg..", f='gold:9', F='clay:8', w='stone:12', g='gold:6').r(x + 10, 9, 7, 5, 'stone:11').r(x + 13, 9, 1, 5, 'stone:7').r(x + 10, 13, 7, 1, 'blue:4')
     return d.line('wood:0')
 prop('table', table(1), src=(47,)); [prop(f'table-{n}', table(n), src=(47,)) for n in range(2, 8)]
+def longtable(n, seed=0):
+    """His hall's tables (47): the long way up the room, laid all along, with chairs pushed in down both sides."""
+    H = n * 24; w = 50; d = D(w, H + 14); g = np.random.default_rng(seed)
+    def chair(y, right):
+        x = 36 if right else 1; d.r(x, y + 5, 13, 11, 'clay:7').r(x, y + 5, 13, 1, 'clay:9').r(x, y + 15, 13, 4, 'wood:5').r(x, y + 16, 2, 5, 'wood:4').r(x + 11, y + 16, 2, 5, 'wood:4'); b = x + 9 if right else x; d.r(b, y - 3, 4, 19, 'clay:6').r(b, y - 3, 4, 2, 'clay:9').r(b, y - 1, 1, 15, 'clay:8').r(b + 3, y, 1, 16, 'wood:4'); e = D(w, H + 14); e.k[:, x:x + 13] = d.k[:, x:x + 13]; m = np.zeros(d.k.shape, bool); m[max(0, y - 4):y + 22, max(0, x - 1):x + 14] = 1; e.k[~m] = -1; d.on(e.copy().line('wood:0').k[1:-1, 1:-1], 0, 0)
+    for i in range(n * 2 - 1): [chair(8 + i * 12 * 2 * (n / (n * 1.0)) if False else 7 + i * (H - 22) // max(1, n * 2 - 2), s) for s in (0, 1)]
+    t = D(w, H + 14); t.r(12, 1, 26, H + 1, 'clay:8')
+    for x in range(12, 38): b_ = (x - 12) // 5; t.r(x, 1, 1, H + 1, ['clay:9', 'clay:8', 'clay:9', 'clay:8', 'clay:8', 'clay:7'][b_] if (x - 12) % 5 < 4 else 'clay:6')
+    for i in range(H // 7): x, y = int(g.integers(13, 33)), int(g.integers(3, H)); t.r(x, y, 1, int(g.integers(3, 9)), 'clay:7')
+    t.r(12, 1, 26, 1, 'clay:11').r(12, 1, 1, H + 1, 'clay:10').r(37, 1, 1, H + 1, 'clay:5').r(12, H + 2, 26, 6, 'wood:5').r(12, H + 2, 26, 1, 'clay:10').r(12, H + 7, 26, 1, 'wood:3')
+    for x in (13, 33): t.r(x, H + 8, 4, 5, 'wood:5').r(x, H + 8, 1, 5, 'wood:7')
+    t.line('wood:0'); d.on(t.k[1:-1, 1:-1], 0, 0)
+    for i in range(n * 2 - 1):
+        y = 8 + i * (H - 22) // max(1, n * 2 - 2)
+        for x in (17.5, 32.5): d.ball(x, y + 6, 4.4, 3.8, ['stone:6', 'stone:9', 'stone:11', 'stone:12'], sq=2.2).ball(x, y + 5.6, 2.4, 2, [['clay:5', 'clay:7', 'gold:7'], ['mead:3', 'mead:5', 'turf:9'], ['red:3', 'red:5', 'gold:7']][(i + int(x)) % 3])
+        c = i % 3
+        if c == 0: d.map(22, y, "gGg gGg .g. .g. gGg", g='gold:5', G='gold:9').map(26, y + 5, "gGg gGg .g. gGg", g='gold:5', G='gold:9')
+        elif c == 1: d.map(20, y - 4, "...f... ...F... ...w... .f.w.f. .F.w.F. .w.w.w. .ggwgg. ...g... ..ggg..", f='gold:9', F='clay:8', w='stone:12', g='gold:6')
+        else: d.ball(25, y + 5, 4.6, 3.2, ['clay:4', 'clay:6', 'clay:8', 'gold:8']).p('gold:9', (23, y + 3), (25, y + 2), (27, y + 4))
+    return d
+def bollard():
+    """The round-topped posts along his carpet."""
+    T = ['tile:2', 'tile:5', 'tile:7', 'tile:9', 'tile:11', 'tile:13']; d = D(20, 34); d.r(1, 24, 18, 8, T[2]).r(1, 24, 18, 3, T[4]).r(1, 24, 18, 1, T[5]).r(15, 27, 4, 5, T[1]).r(3, 12, 14, 12, T[3]).r(3, 12, 4, 12, T[4]).r(13, 12, 4, 12, T[2]).r(16, 12, 1, 12, T[1]).r(2, 10, 16, 3, T[4]).r(2, 12, 16, 1, T[1]).ball(10, 6.5, 6.5, 5.5, T[1:]); return d.line('tile:1')
+[prop(f'table-long-{n}', longtable(n, n), src=(47,)) for n in (3, 4)]; prop('bollard', bollard(), src=(47,))
 def knight(plinth, cloth, big=True):
     """A suit of armour stood to attention, both hands on its sword (47's hall asked for them; his 48 has the helmets)."""
     d = D(34, 64); S_ = ['ink:2', 'slate:3', 'slate:5', 'slate:7', 'slate:9', 'slate:11', 'slate:12']; c = C5[cloth]
@@ -193,7 +217,20 @@ def lit_(d, x, y, n): return d.map(x - 4, y - 11, FL[n % 4], **FK)
 def stand(f):
     d = D(17, 34); tube(d, 7, 16, 3, 13, 'iron'); d.r(3, 29, 11, 3, 'slate:4').r(3, 29, 11, 1, 'slate:8').r(4, 12, 9, 4, 'slate:4').r(4, 12, 9, 1, 'slate:8').line('ink:0')
     return lit_(d, 9, 13, f) if f >= 0 else d
-prop('torch', [stand(n) for n in range(4)], src=(47,)); prop('torch-stand', [stand(-1), stand(0)], src=(47,))
+def found(n):
+    """What you find in the cave: a round brass lantern (57, 61) somebody stood on a flat stone."""
+    d = D(28, 38); B = ['wood:2', 'gold:3', 'gold:5', 'gold:7', 'gold:9']; k = q('wood:1')
+    for y in range(24, 37):
+        for x in range(1, 27):
+            u, v = (x - 13.5) / 12.6, (y - 29) / 4.6
+            if u * u + v * v < 1: d.k[y, x] = q('slate:9' if v < -.55 else 'slate:8' if (x * 5 + y * 3) % 11 else 'slate:6')
+            elif abs(u) < 1 and y >= 29 and u * u + ((y - 33) / 3.6) ** 2 < 1: d.k[y, x] = q(['slate:5', 'slate:4', 'slate:3'][min(2, int((u + 1) * 1.5))])
+    d.line('ink:1'); e = D(28, 38)
+    for a in np.linspace(0, np.pi, 40): e.k[int(round(8 - np.sin(a) * 6.4)), int(round(13.5 + np.cos(a) * 6))] = q('gold:6' if a > 1.4 else 'gold:4')
+    e.r(11, 6, 6, 3, B[2]).r(11, 6, 6, 1, B[4]).r(9, 9, 10, 2, B[1]).r(9, 9, 9, 1, B[3]).ball(14, 17, 7.6, 7.6, [('clay:7', 'gold:7', 'gold:9'), ('clay:7', 'gold:8', 'gold:10')][n & 1] + ('gold:12',), lx=0, ly=0).ball(14, 17 - (n > 1), 3.6, 4.4, ['gold:9', 'gold:11', 'gold:12'])
+    for x in (8, 14, 20): e.r(x, 11 if x == 14 else 13, 1, 12 if x == 14 else 8, B[2 if x < 20 else 1])
+    e.r(9, 23, 10, 2, B[3]).r(9, 23, 4, 1, B[4]).r(8, 25, 12, 3, B[2]).r(8, 25, 12, 1, B[4]).r(17, 26, 3, 2, B[0]).line('wood:0'); return d.on(e, 0, 2)
+prop('torch', [found(n) for n in range(4)], src=(57, 61)); prop('torch-stand', [stand(-1), stand(0)], src=(47,))
 b0, b1 = bowl(0, 0), bowl(0, 1); b1 = D(20, 28).on(b1, 0, 10); lit_(b1, 10, 13, 0); prop('brazier', [b0, b1], src=(47,))
 lamp = cut(50, 123, 307, 137, 341, [(130, 307), (135, 312), (135, 316), (133, 318), (133, 322), (131, 323), (131, 332), (133, 334), (133, 340), (127, 340), (127, 334), (129, 332), (129, 323), (127, 322), (127, 318), (125, 316), (125, 312)], only=('wood', 'ink', 'slate', 'clay', 'gold')).rim('ink:1')
 def lamp_(n):
@@ -251,9 +288,9 @@ def big(kind, w=62, h=88, seed=1, fruit=None, r=5.2):
         for i in range(9): x, y = int(W * (.2 + .6 * g.random())), int((h - 20) * (.2 + .6 * g.random())); o.ball(x, y, 2.6, 2.6, [st(q(fruit), -2), fruit, st(q(fruit), 2)])
     return o.crop()
 for n, k, s, f in (('tree', 'green', 3, None), ('tree-deep', 'deep', 4, None), ('tree-autumn', 'autumn', 5, None), ('tree-pink', 'pink', 6, None), ('fruit', 'light', 7, 'red:5')): prop(n, big(k, seed=s, fruit=f), src=T48)
-prop('tree2', big('light', 48, 68, 9, r=4.8), src=T48); prop('bush', leafed(BUSH[0], 'green'), src=(50,)); prop('bush-dry', leafed(BUSH[1], 'dry'), src=(44, 50)); b2 = D(44, 26).on(leafed(BUSH[1], 'light'), 0, 5).on(leafed(BUSH[2], 'green'), 25, 4).on(leafed(BUSH[0], 'light'), 11, 6); prop('bush2', b2, src=(50,)); prop('palm', PALMS[1], src=(44,))
+prop('tree2', big('light', 48, 68, 9, r=4.8), src=T48); prop('bush', leafed(BUSH[0], 'green'), src=(50,)); [prop(f'bush-olive-{n}', leafed(BUSH[n], k_), src=(50,)) for n, k_ in ((0, 'olive'), (1, 'autumn'), (2, 'olive'))]; prop('bush-dry', leafed(BUSH[1], 'dry'), src=(44, 50)); b2 = D(44, 26).on(leafed(BUSH[1], 'light'), 0, 5).on(leafed(BUSH[2], 'green'), 25, 4).on(leafed(BUSH[0], 'light'), 11, 6); prop('bush2', b2, src=(50,)); prop('palm', PALMS[1], src=(44,))
 rs = [cut(48, 120, 119, 144, 141, [(131, 121), (136, 123), (141, 131), (143, 139), (121, 139), (122, 131), (126, 126)], only=('stone', 'plum', 'putty', 'ink')).rim('ink:1'), cut(48, 290, 118, 316, 141, [(302, 119), (306, 120), (311, 129), (315, 139), (291, 139), (292, 131), (297, 123)], only=('stone', 'plum', 'putty', 'ink')).rim('ink:1')]
-prop('rock-grey', rs[0], src=(48,)); prop('bigrock', D(52, 34).on(rs[1], 4, 10).on(rs[0], 24, 11).on(less(rs[0], 15, 12).rim('ink:1'), 18, 21), src=(48,)); prop('rock', stone_of(boulders[6], 'brown'), src=(44, 45)); prop('rock-pink', boulders[2], src=(44,))
+prop('rock-grey', rs[0], src=(48,)); prop('bigrock', D(52, 34).on(rs[1], 4, 10).on(rs[0], 24, 11).on(less(rs[0], 15, 12).rim('ink:1'), 18, 21), src=(48,)); prop('rock', stone_of(boulders[6], 'brown'), src=(44, 45)); prop('rock-pink', stone_of(2, 'red'), src=(44,))
 prop('well', well(), src=(41,)); prop('pebble', D(13, 9).ball(6.5, 5, 5.5, 3.6, ['stone:3', 'stone:5', 'stone:7', 'putty:8']).line('ink:2'), src=(41, 48)); prop('sandheap', blob(46, 20, ['clay:7', 'clay:9', 'clay:10', 'clay:11', 'clay:12'], line='clay:6'), src=(44,)); prop('haystack', hay(), src=(50,))
 sp_ = cut(49, 178, 492, 202, 513, [(184, 493), (193, 493), (197, 500), (201, 505), (200, 510), (179, 510), (180, 504), (182, 498)], only=('mead', 'leaf', 'turf', 'moss', 'wood', 'clay')).rim('wood:0')
 stm = D(26, 22); tube(stm, 3, 6, 20, 12, ['wood:1', 'wood:3', 'wood:4', 'wood:6', 'wood:7']); stm.ball(13, 6, 10, 5, ['clay:6', 'clay:8', 'clay:10', 'gold:9']).ball(13, 6, 5.6, 2.6, ['clay:6', 'clay:7']).ball(13, 6, 3, 1.3, ['clay:9']); [stm.r(x, 17, 4, 3, 'wood:3') for x in (0, 9, 21)]; prop('stump', stm.line('wood:0'), src=(49,))
@@ -266,7 +303,7 @@ def glowcap(f):
     return d.line('ink:1')
 prop('glowcap', [glowcap(0), glowcap(1)], src=(46,), acts=dict(idle=[0, 2, 2]))
 def dead_tree():
-    d = D(74, 84); T = ['plum:0', 'stone:1', 'stone:2', 'stone:4', 'stone:6']; g = np.random.default_rng(5)
+    d = D(74, 84); T = ['wood:0', 'putty:0', 'putty:2', 'putty:4', 'putty:7']; g = np.random.default_rng(5)
     def limb(x, y, a, n, w):
         while n > 0:
             half = max(1, w / 2)
@@ -274,8 +311,9 @@ def dead_tree():
             x += np.sin(a); y -= np.cos(a); n -= 1; w *= .982; a += (g.random() - .5) * .13
             if w < 5.4 and g.random() < .075 and n > 5: limb(x, y, a + (.7 if g.random() < .5 else -.7), n * .72, w * .66)
     limb(37, 80, 0, 26, 12); limb(35, 56, -.55, 34, 6.5); limb(39, 56, .6, 32, 6.5); limb(37, 56, .05, 40, 5.5)
-    for x, a in ((30, -1.2), (44, 1.2), (37, .2)): d.r(int(x) - 4, 78, 9, 3, 'stone:2')
-    return d.line('ink:0').crop()
+    for x0, x1, y1, w in ((33, 21, 81, 5), (41, 55, 81, 5), (35, 28, 83, 4), (39, 46, 83, 4)): # roots, going out over the ground and into it
+        for i in range(24): t = i / 23; x, y, h = x0 + (x1 - x0) * t, 74 + (y1 - 74) * t ** .6, max(1, w * (1 - t)); [d.r(int(x), int(y - h / 2 + j), 2, 1, T[int(np.clip(4 - j / h * 3 - (x1 > x0) * .8, 0, 4))]) for j in range(int(np.ceil(h)))]
+    return d.line('wood:0').crop()
 prop('tree-dead', dead_tree(), src=(48, 49)); hs = D(28, 34); hs.f(1, 1, 26, 31, lambda u, v: (['stone:3', 'stone:5', 'stone:7', 'stone:9', 'stone:10'], .9 - u * .6 - v * .15) if v > .4 or (u - .5) ** 2 + (v - .4) ** 2 * 1.5 < .25 else None, dither=False); [hs.r(8, y, w, 1, 'stone:3').r(8, y + 1, w, 1, 'stone:10') for y, w in ((11, 12), (15, 9), (19, 11))]; prop('headstone', mossy(hs, 3, .22).line('ink:1'), src=(46,))
 # ---------- wood: fences, boxes, boats (45, 48, 50)
 prop('fence', cut(50, 136, 393, 186, 408, lambda u, v: 1, only=('wood', 'clay')).rim('wood:0') if 0 else (lambda d: ([tube(d, x, 0, 5, 18, 'wood') for x in (1, 18)], [d.r(0, y, 24, 4, 'wood:6').r(0, y, 24, 1, 'wood:8').r(0, y + 3, 24, 1, 'wood:3') for y in (4, 10)], [d.r(x, 0, 5, 1, 'clay:8') for x in (1, 18)], d.line('wood:0'))[-1])(D(24, 18)), src=(50,))

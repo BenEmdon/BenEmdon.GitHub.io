@@ -10,7 +10,7 @@ const POSES = [
   ["...a.....", "...a.....", "...ba..a.", "..abba...", "..abcb...", ".abbccb..", ".abcddcb.", "abcdddcba", "bcddeddcb", "bcdeeedcb", ".bcdeedb.", "..bcddb.."],
   ["....a....", "....a....", "...aba...", "a..abb...", "...bccb..", "..abccba.", ".abcddcb.", ".bcdddcba", "abcdedddb", "bcddeeedb", ".bcdeecb.", "..bcddb.."],
 ];
-const TONES = ["red:5", "clay:7", "gold:7", "gold:9", "gold:12"], made = new Map();
+const TONES = ["red:5", "clay:7", "gold:7", "gold:9", "gold:10"], made = new Map();
 function pose(n, size) {
   const k = `${n}.${size}`; if (made.has(k)) return made.get(k);
   const R = size === 2 ? POSES[n].flatMap((r, j) => (j % 2 ? [r, r] : [r])).map((r) => [...r].flatMap((q, i) => (i % 2 ? [q, q] : [q])).join("")) : POSES[n], c = document.createElement("canvas"); c.width = R[0].length; c.height = R.length; c.dots = true;

@@ -18,7 +18,7 @@ export function shellOf(p, { PX, PY }) {
   const out = { look: p.look, px: PX, py: PY, w: p.w, h: p.h, dim: !!(p.under || p.glim || p.look === "temple-wardens"), exits: home ? [] : p.exits.map((e) => ({ x: e.x, w: wide(e), shut: !!e.shut })), gaps: Object.values(p.links).filter((l) => l.name === "gap").map((l) => ({ left: l.x <= 1, y: l.y, h: l.h || 1 })), start: s && p.type !== "side" ? mid : null, doorW: 2, panes: p.panes || [], windows: p.things.filter((o) => o.name === "window").map((o) => o.x), tall: p.things.filter((o) => o.y <= 3 && !["window", "rug", "plate"].includes(o.name)).map((o) => [o.x - 0.2, o.x + (o.w || 1) + 0.2]), busy: p.foes.map((f) => f.home).filter(Boolean) };
   // One carpet, from the door you came in by up to the stairs. It stops at anything in the way.
   if (!temple && !home && main && s) {
-    let y0 = p.h - 1; for (let y = p.h - 2; y >= (straight ? 2 : p.h - 3); y -= 1) { if ("#oS~%b".includes(row(y))) break; y0 = y; }
+    let y0 = p.h - 1; for (let y = p.h - 2; y >= (straight ? 2 : p.h - 3); y -= 1) { if ("#oS~%b".includes(row(y)) || p.things.some((o) => o.name === "torch-stand" && o.x === s[0] && o.y === y)) { y0 = Math.min(p.h - 2, y0 + 1); break; } y0 = y; }
     if (p.h - 1 - y0 >= 1) out.carpet = [mid - 1, 2, y0, p.h - 1, y0 > 2];
   }
   // In a temple it's slabs, and they stop at the foot of the steps and go on from the top of them.
