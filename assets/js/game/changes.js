@@ -7,7 +7,7 @@ import { kit, dotFor } from "./kit.js?v=k3";
 
 const root = document.body;
 const sky = root.querySelector("[data-sky]");
-const NIGHT = ["#0b0e26", "#121739", "#1c2a64", "#2c4c9c", "#5c88d4"];
+const NIGHT = ["#201830", "#18203c", "#26345c", "#3a5282", "#587aa8"];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const HIGH = 132; // dots
 let was = "";
@@ -30,9 +30,9 @@ function paint(w, dot) {
   for (let i = 0; i < w / 5; i += 1) {
     const x = Math.floor(roll() * w);
     const y = Math.floor(roll() ** 1.5 * 84);
-    c.fillStyle = roll() < 0.25 ? "#fff2d2" : "#6c9cec";
+    c.fillStyle = roll() < 0.25 ? "#f6ecd0" : "#86a6c8";
     c.fillRect(x, y, 1, 1);
-    if (roll() < 0.12) { c.fillStyle = "#6c9cec"; c.fillRect(x - 1, y, 3, 1); c.fillRect(x, y - 1, 1, 3); c.fillStyle = "#fff2d2"; c.fillRect(x, y, 1, 1); }
+    if (roll() < 0.12) { c.fillStyle = "#86a6c8"; c.fillRect(x - 1, y, 3, 1); c.fillRect(x, y - 1, 1, 3); c.fillStyle = "#f6ecd0"; c.fillRect(x, y, 1, 1); }
   }
 }
 

@@ -5,50 +5,51 @@
 */
 @font-face { font-family: "Dawnspire Small"; src: url("../fonts/dawnspire-small.woff2?v=k3") format("woff2"); font-display: block; }
 @font-face { font-family: "Dawnspire Big"; src: url("../fonts/dawnspire-big.woff2?v=k3") format("woff2"); font-display: block; }
+@font-face { font-family: "Dawnspire Huge"; src: url("../fonts/dawnspire-huge.woff2?v=k3") format("woff2"); font-display: block; }
 
-.kit { --d: 2px; --ink: #0c0e20; --cream: #fff2d2; font: calc(var(--d) * 10)/calc(var(--d) * 10) "Dawnspire Small", ui-monospace, monospace; letter-spacing: 0; font-synthesis: none; font-variant-ligatures: none; -webkit-font-smoothing: none; -webkit-tap-highlight-color: transparent; }
+.kit { --d: 2px; --ink: #17131c; --cream: #f6ecd0; font: calc(var(--d) * 12)/calc(var(--d) * 13) "Dawnspire Small", ui-monospace, monospace; letter-spacing: 0; font-synthesis: none; font-variant-ligatures: none; text-rendering: geometricPrecision; -webkit-font-smoothing: none; -webkit-tap-highlight-color: transparent; }
 .kit *, .kit *::before, .kit *::after { box-sizing: border-box; font-weight: 400; }
 .kit [hidden] { display: none !important; }
 .kit canvas { image-rendering: pixelated; }
 :where(.kit) button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 .kit button:disabled { cursor: default; }
-.k-big, .kit h2 { font: calc(var(--d) * 12)/calc(var(--d) * 13) "Dawnspire Big", ui-monospace, monospace; }
-.k-small { font: calc(var(--d) * 10)/calc(var(--d) * 9) "Dawnspire Small", ui-monospace, monospace; }
+.k-big, .kit h2 { font: calc(var(--d) * 15)/calc(var(--d) * 16) "Dawnspire Big", ui-monospace, monospace; }
+.k-small { font: calc(var(--d) * 12)/calc(var(--d) * 12) "Dawnspire Small", ui-monospace, monospace; }
 
 /* Boxes: 4 dots of edge for a panel, 3 for a button, 2 for a tag. */
 .k-box, .k-btn, .lf-btn, .k-tag { border: 0 solid transparent; background-color: var(--face); background-clip: padding-box; image-rendering: pixelated; color: var(--cream); }
-.k-box { border-width: calc(var(--d) * 4); border-image: var(--b4) 96 / calc(var(--d) * 8) stretch; }
-.k-btn, .lf-btn { display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--d) * 3); min-height: calc(var(--d) * 22); padding: 0 calc(var(--d) * 5) calc(var(--d) * 1); border-width: calc(var(--d) * 3); border-image: var(--b3) 72 / calc(var(--d) * 6) stretch; font: calc(var(--d) * 12)/calc(var(--d) * 13) "Dawnspire Big", ui-monospace, monospace; }
-.k-btn:active:not(:disabled), .lf-btn:active:not(:disabled) { border-image-source: var(--p3); padding: calc(var(--d) * 1) calc(var(--d) * 5) 0; }
+.k-box { border-width: calc(var(--d) * 5); border-image: var(--b4) 120 / calc(var(--d) * 10) stretch; }
+.k-btn, .lf-btn { display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--d) * 4); min-height: calc(var(--d) * 28); padding: 0 calc(var(--d) * 6) calc(var(--d) * 1); border-width: calc(var(--d) * 4); border-image: var(--b3) 96 / calc(var(--d) * 8) stretch; font: calc(var(--d) * 15)/calc(var(--d) * 16) "Dawnspire Big", ui-monospace, monospace; }
+.k-btn:active:not(:disabled), .lf-btn:active:not(:disabled) { border-image-source: var(--p3); padding: calc(var(--d) * 1) calc(var(--d) * 6) 0; }
 .k-btn:disabled, .lf-btn:disabled { filter: saturate(0.4) brightness(0.7); }
-.k-tag { display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--d) * 2); min-height: calc(var(--d) * 11); padding: 0 calc(var(--d) * 2); border-width: calc(var(--d) * 2); border-image: var(--b2) 24 / calc(var(--d) * 2) stretch; line-height: calc(var(--d) * 7); white-space: nowrap; }
-.k-sun, .k-cream, .lf-btn--go, .lf-tabs .is-on { --cream: #24142a; }
-.k-box.k-cream { background-image: var(--k-paper); background-size: calc(var(--d) * 24) calc(var(--d) * 24); }
+.k-tag { display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--d) * 2); min-height: calc(var(--d) * 14); padding: 0 calc(var(--d) * 2); border-width: calc(var(--d) * 2); border-image: var(--b2) 24 / calc(var(--d) * 2) stretch; line-height: calc(var(--d) * 9); white-space: nowrap; }
+.k-sun, .k-cream, .lf-btn--go, .lf-tabs .is-on { --cream: #2b1a18; }
+.k-box.k-cream { background-image: var(--k-paper); background-size: calc(var(--d) * 30) calc(var(--d) * 30); }
 /* A heading has a rule under it, with a stone in the middle. */
-:is(.lf-sheet, .dw-sheet) h2 { padding-bottom: calc(var(--d) * 9); background: var(--k-rule) 50% 100% / calc(var(--d) * 61) calc(var(--d) * 7) no-repeat; image-rendering: pixelated; text-shadow: 0 calc(var(--d) * 1) 0 var(--ink), calc(var(--d) * 1) 0 0 var(--ink), calc(var(--d) * -1) 0 0 var(--ink), 0 calc(var(--d) * -1) 0 var(--ink); }
+:is(.lf-sheet, .dw-sheet) h2 { padding-bottom: calc(var(--d) * 11); background: var(--k-rule) 50% 100% / calc(var(--d) * 77) calc(var(--d) * 9) no-repeat; image-rendering: pixelated; text-shadow: 0 calc(var(--d) * 1) 0 var(--ink), calc(var(--d) * 1) 0 0 var(--ink), calc(var(--d) * -1) 0 0 var(--ink), 0 calc(var(--d) * -1) 0 var(--ink); }
 .kit .k-cream h2 { text-shadow: none; }
-.kit :focus-visible { outline: calc(var(--d) * 1) solid #ffd98a; outline-offset: calc(var(--d) * 1); }
+.kit :focus-visible { outline: calc(var(--d) * 1) solid #e8c878; outline-offset: calc(var(--d) * 1); }
 
 /* A bar: <span class="k-bar k-mint"><i style="width: 60%"></i><em></em><b>12/20</b></span> */
-.k-bar { position: relative; display: block; height: calc(var(--d) * 11); border: calc(var(--d) * 2) solid transparent; border-image: var(--k-frame) 24 / calc(var(--d) * 2) stretch; background: #0a0c1e; background-clip: padding-box; }
+.k-bar { position: relative; display: block; height: calc(var(--d) * 14); border: calc(var(--d) * 2) solid transparent; border-image: var(--k-frame) 24 / calc(var(--d) * 2) stretch; background: #17131c; background-clip: padding-box; }
 .k-bar i { position: absolute; left: 0; top: 0; bottom: 0; box-sizing: border-box; border: solid; border-width: calc(var(--d) * 1) 0; border-color: var(--hi) transparent var(--lo); background: var(--face); transition: width 0.2s; }
 .k-bar em { position: absolute; top: 0; bottom: 0; width: 0; background: var(--k-bite) 0 0 / calc(var(--d) * 4) calc(var(--d) * 4); image-rendering: pixelated; }
-.k-bar b { position: absolute; inset: 0; text-align: center; line-height: calc(var(--d) * 8); color: #fff; }
+.k-bar b { position: absolute; inset: 0 0 auto; text-align: center; line-height: calc(var(--d) * 12); color: #f6ecd0; }
 /* The number beside it, on plain ground: always the easier one to read. */
-.k-bar.is-out { margin-right: calc(var(--d) * 20); }
-.k-bar.is-out b { inset: auto; left: 100%; top: calc(var(--d) * -2); margin-left: calc(var(--d) * 5); font: calc(var(--d) * 12)/calc(var(--d) * 12) "Dawnspire Big", ui-monospace, monospace; text-align: left; }
+.k-bar.is-out { margin-right: calc(var(--d) * 25); }
+.k-bar.is-out b { inset: auto; left: 100%; top: calc(var(--d) * -2); margin-left: calc(var(--d) * 6); font: calc(var(--d) * 15)/calc(var(--d) * 15) "Dawnspire Big", ui-monospace, monospace; text-align: left; }
 
 .is-kick { animation: k-kick 0.22s; }
 @keyframes k-kick { 35% { transform: scale(1.45) rotate(-4deg); } }
 
 /* Somebody talking: <div class="k-box k-cream k-say">, with its tail under the left.
    k-say--right puts it on the right, k-say--none takes it off. */
-.k-say { position: relative; padding: calc(var(--d) * 3) calc(var(--d) * 5) calc(var(--d) * 4); line-height: calc(var(--d) * 11); color: var(--ink); text-align: left; }
-.k-say.k-night, .k-say.k-cobalt { color: #fff2d2; }
-.k-say::after { content: ""; position: absolute; left: calc(var(--d) * 12); bottom: calc(var(--d) * -11); width: calc(var(--d) * 10); height: calc(var(--d) * 8); background: var(--tail) 0 0 / calc(var(--d) * 10) calc(var(--d) * 8) no-repeat; image-rendering: pixelated; }
-.k-say--right::after { left: auto; right: calc(var(--d) * 12); transform: scaleX(-1); } .k-say--none::after { content: none; }
-.k-say > b { display: block; font: calc(var(--d) * 12)/calc(var(--d) * 13) "Dawnspire Big", ui-monospace, monospace; color: #a63446; }
-.k-say.k-night > b, .k-say.k-cobalt > b { color: #ffd98a; }
+.k-say { position: relative; padding: calc(var(--d) * 4) calc(var(--d) * 6) calc(var(--d) * 5); line-height: calc(var(--d) * 14); color: var(--ink); text-align: left; }
+.k-say.k-night, .k-say.k-cobalt { color: #f6ecd0; }
+.k-say::after { content: ""; position: absolute; left: calc(var(--d) * 15); bottom: calc(var(--d) * -14); width: calc(var(--d) * 13); height: calc(var(--d) * 10); background: var(--tail) 0 0 / calc(var(--d) * 13) calc(var(--d) * 10) no-repeat; image-rendering: pixelated; }
+.k-say--right::after { left: auto; right: calc(var(--d) * 15); transform: scaleX(-1); } .k-say--none::after { content: none; }
+.k-say > b { display: block; font: calc(var(--d) * 15)/calc(var(--d) * 16) "Dawnspire Big", ui-monospace, monospace; color: #8e2f32; }
+.k-say.k-night > b, .k-say.k-cobalt > b { color: #e8c878; }
 
 /* What data-tip turns into (tips(root) in kit.js). */
-.k-tip { position: absolute; z-index: 60; display: block; max-width: calc(var(--d) * 150); padding: calc(var(--d) * 2) calc(var(--d) * 3) calc(var(--d) * 3); line-height: calc(var(--d) * 10); white-space: normal; text-align: left; pointer-events: none; }
+.k-tip { position: absolute; z-index: 60; display: block; max-width: calc(var(--d) * 188); padding: calc(var(--d) * 2) calc(var(--d) * 4) calc(var(--d) * 4); line-height: calc(var(--d) * 13); white-space: normal; text-align: left; pointer-events: none; }

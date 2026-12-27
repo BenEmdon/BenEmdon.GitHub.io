@@ -11,7 +11,7 @@ const V = "k3";
 const NEW = ["n-people", "n-foes", "n-bosses", "n-pals", "n-fighters", "n-busts", "n-props", "n-gear", "n-icons", "n-cards", "n-scenes"];
 // How many dots there are to one of the game's units: on the map, in a fight (it depends on the screen), and close up.
 export const FINE = { map: MAP, wee: 2, bust: 1 };
-const fine = (name) => { const f = name.split("/")[0]; return f === "wee" || f === "wee-gear" || f === "big" ? FINE.wee : f === "bust" ? FINE.bust : FINE.map; };
+const fine = (name) => { const f = name.split("/")[0]; return f === "wee" || f === "wee-gear" || f === "big" ? FINE.wee : f === "bust" || f === "fight" ? FINE.bust : FINE.map; };
 let atlas = {}, sheets = {}, ready = null;
 const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const image = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });

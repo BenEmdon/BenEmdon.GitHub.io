@@ -18,7 +18,7 @@ import * as Log from "./log.js?v=k3";
 
 const Fights = F.Fights || F.default || F;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-export const NECKS = [["#d9594c", "Rust"], ["#e8a63a", "Mustard"], ["#5f9e6e", "Moss"], ["#4f86c6", "Harbour"], ["#8a6bc0", "Plum"], ["#e58aa8", "Rose"]];
+export const NECKS = [["#d9594c", "Rust"], ["#d4a24c", "Mustard"], ["#567a48", "Moss"], ["#587aa8", "Harbour"], ["#7c6290", "Plum"], ["#d8a0a0", "Rose"]];
 
 export class UI {
   constructor(game, root) {
@@ -86,9 +86,9 @@ export class UI {
       const x = c.getContext("2d");
       const big = c.dataset.look.startsWith("fight/");
       // Head to toe where there's room. On a short phone, head to knee.
-      const room = Math.floor(this.el.sheetin.parentElement.clientHeight / (this.scale || 2)) - (c.closest(".kit.is-tall") ? 208 : 62);
-      [c.width, c.height] = big ? [78, Math.max(100, Math.min(158, room))] : [34, 38];
-      const put = () => Look.draw(x, c.dataset.look, c.width >> 1, big ? 155 : c.height - 4, { flip: "flip" in c.dataset, dir: c.dataset.dir || "down", neck: c.dataset.neck, act: big ? "idle" : "stand", t: 0 });
+      const room = Math.floor(this.el.sheetin.parentElement.clientHeight / (this.scale || 2)) - (c.closest(".kit.is-tall") ? 250 : 78);
+      [c.width, c.height] = big ? [104, Math.max(110, Math.min(166, room))] : [34, 44];
+      const put = () => Look.draw(x, c.dataset.look, c.width >> 1, big ? 162 : c.height - 4, { flip: "flip" in c.dataset, dir: c.dataset.dir || "down", neck: c.dataset.neck, act: big ? "idle" : "stand", t: 0 });
       if (big) Look.want([c.dataset.look]).then(put); else put();
       // One of its dots to one of everybody else's.
       c.style.width = `calc(var(--d) * ${c.width})`;
@@ -97,7 +97,7 @@ export class UI {
     // Pip can't draw, but he tries.
     this.el.sheetin.querySelectorAll("canvas[data-him]").forEach((c) => {
       const x = c.getContext("2d");
-      x.fillStyle = "#5b4790";
+      x.fillStyle = "#57406e";
       ["........##.............", ".......#.#.............", "........#..............", "......#######..........", "....##.......##........", "...#...........#.......", "..#...#....#....#......", "..#..............#.####", ".#................#....", ".#....######......#....", ".#................#....", "#..................#...", "###################....", "....#.........#........", "....##........##......."].forEach((r, y) => [...r].forEach((k, i) => { if (k === "#") x.fillRect(i, y, 1, 1); }));
     });
   }
@@ -270,8 +270,8 @@ export class UI {
     this.el.torch.hidden = !r.torch || !g.place || !g.dim();
     this.el.torch.setAttribute("aria-pressed", String(!!r.torchUp));
     this.el.torch.classList.toggle("lf-btn--go", !!r.torchUp);
-    this.el.torch.textContent = r.torchUp ? "hide torch" : "light torch";
-    this.el.torch.setAttribute("aria-label", r.torchUp ? "put the torch away" : "take the torch out");
+    this.el.torch.textContent = r.torchUp ? "hide lantern" : "light lantern";
+    this.el.torch.setAttribute("aria-label", r.torchUp ? "put the lantern away" : "take the lantern out");
   }
 
   /* ---------- small screens ---------- */
@@ -344,7 +344,7 @@ export class UI {
     const draw = () => {
       this.sheet(`<h2>Who's going?</h2>
         <div class="dw-pair" role="radiogroup" aria-label="Him or her">${["her", "him"].map((w, i) => `<button type="button" role="radio" aria-checked="${pick.who === w}" class="dw-who k-box k-${pick.who === w ? "sun" : "night"}" data-act="${i}"><canvas data-look="fight/hero-${w}"${i ? "" : " data-flip"} data-neck="${pick.neck}"></canvas><b>${w === "her" ? "Her" : "Him"}</b></button>`).join("")}</div>
-        <div class="dw-necks" role="radiogroup" aria-label="Neckerchief">${NECKS.map(([c, n], i) => `<button type="button" role="radio" aria-checked="${pick.neck === c}" aria-label="${n}" title="${n}" class="${pick.neck === c ? "is-on" : ""}" style="--c:${c}" data-act="${i + 2}"></button>`).join("")}</div>
+        <div class="dw-necks" role="radiogroup" aria-label="Neckerchief">${NECKS.map(([c, n], i) => `<button type="button" role="radio" aria-checked="${pick.neck === c}" aria-label="${n}" title="${n}" class="${pick.neck === c ? "is-on" : ""}" style="--c:${i ? c : "#b44a40"}" data-act="${i + 2}"></button>`).join("")}</div>
         <p class="dw-level">Level <b>${past.level}</b>${past.level > 1 ? ` <button type="button" class="dw-again" data-act="11">${this.sure ? "Sure? Tap again" : "Start from level 1"}</button>` : ""}</p>
         <label class="dw-seed"><span>Same road as a friend? Type their word.</span><input type="text" maxlength="22" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="or leave it" value="${esc(this.seedWord ?? word)}" data-seed /></label>
         <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="10" data-first>Choose a bag</button></div>
@@ -370,7 +370,7 @@ export class UI {
       ${F.levelBar(o.won)}
       <dl class="dw-stats">${rows.map(([k, v]) => `<div class="k-box k-night"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       <p class="dw-hint">This road's word is <b>${esc(o.word)}</b>.${o.odd ? ` ${esc(o.odd)}, that day.` : ""}</p>
-      <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>${lost ? "Try again" : "New run"}</button><button type="button" class="lf-btn" data-act="1">Same road again</button><button type="button" class="lf-btn lf-btn--quiet" data-act="2">Copy a link to it</button><button type="button" class="lf-btn lf-btn--quiet" data-act="3">Copy log</button><button type="button" class="lf-btn lf-btn--quiet" data-act="4">Title</button></div>`, null, "is-over");
+      <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>${lost ? "Try again" : "New run"}</button><button type="button" class="lf-btn" data-act="1">Same road again</button><button type="button" class="lf-btn lf-btn--sm" data-act="2">Copy a link</button><button type="button" class="lf-btn lf-btn--sm" data-act="3">Copy log</button><button type="button" class="lf-btn lf-btn--sm" data-act="4">Title</button></div>`, null, "is-over");
     const g = this.game;
     // One tap and you're choosing a bag again.
     this.acts = [() => { this.shut(); g.begin({ who: g.past.who, neck: g.past.neck, mode: o.mode, seed: "" }); }, () => { this.shut(); g.begin({ who: g.past.who, neck: g.past.neck, mode: o.mode, seed: o.word }); }, (b) => { const said = () => { b.textContent = "Copied"; }; if (navigator.clipboard) navigator.clipboard.writeText(link).then(said, () => { b.textContent = link; }); else b.textContent = link; }, () => Log.open(), () => { this.shut(); g.title(); }];

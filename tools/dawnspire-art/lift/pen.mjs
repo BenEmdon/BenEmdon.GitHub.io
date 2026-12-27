@@ -5,14 +5,14 @@ const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
 const R = (s) => s.split(" ").map((x) => hex(`#${x}`));
 // dark line, then five tones
 export const TONE = {
-  steel: R("141826 343c4e 5a6474 8791a0 b6c0ca eef4f6"), silver: R("1c2036 4a5470 7a88a2 aab8c8 d6e0e8 ffffff"), stone: R("20222c 454a56 6b707a 92959a b8b8b2 e2deca"),
-  gold: R("3a1608 7c3e10 b8741a e8a82a ffd84e fff6b8"), copper: R("34100e 6e2c1a a4502a d27e42 f0ae6a ffe0aa"), bark: R("1e0e10 43241c 6c3e22 965c30 c08548 e6b878"),
-  leaf: R("0a1f16 1c4620 2f6e28 4c9632 80bf42 c6e67a"), moss: R("0c1a14 233a20 3d5a28 627f32 90a648 c4cc7c"), red: R("2a0614 6a0f20 a81c28 dc3a34 f6705a ffb898"), wine: R("1c0616 460e2a 721c3a 9e3450 c95c6c eea09a"),
-  blue: R("0a1034 16287a 2348b4 3a74de 6ca8f4 c2e4ff"), ice: R("0c2460 1c58b0 2f8ee0 66bff2 b0e6fc ffffff"), teal: R("06202c 0f4650 1a7070 36a08a 74cca4 c8f2cc"), purple: R("170a30 38206a 5c38a0 8658cc b48aec e6ccff"),
-  shade: R("06050e 14101e 241c34 382e4c 544868 84789a"), paper: R("3c2620 7c5c40 b28e60 dcbe88 f4e2b4 fffae0"), orange: R("341006 84300c c45a18 ee8a2c ffbc54 ffecaa"), pink: R("360c26 86284e c04a72 ea7e94 ffb2b2 ffe6da"),
-  bone: R("32242a 7a6460 ae9886 d8c8aa f4ead0 fffef2"), skin: R("3a1418 90483a c67a56 eaa67a fccfa2 ffeed4"), tan: R("3a1418 90483a c67a56 eaa67a fccfa2 ffeed4"), ember: R("5a0e08 b42c0c ee5c10 ff9420 ffcc44 fffbd0"), glow: R("0e4a7c 2288cc 4cc4f4 92ecff d4fcff ffffff"),
-  cloak: R("0a1034 16287a 2348b4 3a74de 6ca8f4 c2e4ff"),
-  trim: R("33201a 755234 a87e4c d2ac72 eed29c fff4d0"), cloth: R("101a34 26406c 3c62a0 5c8ac8 90b8e8 d4ecff"), night: R("05081c 0c1438 142254 203674 345298 5a7ec4"), lilac: R("201638 4a3a6c 7460a0 a08ccc ccbcec f4ecff"), khaki: R("2a2418 585038 837a54 aca278 d0c89c f2eccc"), iron: R("0c0e16 20242e 363c48 525a68 78828e aab4bc"),
+  steel: R("17131c 3d4b60 566680 7789a0 a0b0c0 cad6dc"), silver: R("2a3548 566680 7789a0 a0b0c0 cad6dc e4e0d2"), stone: R("241f2b 4b4a58 656674 84868f a5a6a6 c7c5bb"),
+  gold: R("2b1a18 8a5424 b57c34 d4a24c e8c878 f4e2ae"), copper: R("2b1a18 63402c 855a3a a67a50 c49c70 dcc096"), bark: R("17131c 452b22 63402c 855a3a a67a50 c49c70"),
+  leaf: R("18261f 3a5a38 567a48 7c9c5c a4ba7a ccd4a0"), moss: R("18261f 263d2c 3a5a38 567a48 7c9c5c a4ba7a"), red: R("3c141c 64202a 8e2f32 b44a40 cf7460 e2a48c"), wine: R("201830 3c141c 64202a 86485e b47080 d8a0a0"),
+  blue: R("18203c 26345c 3a5282 587aa8 86a6c8 b8cfde"), ice: R("26345c 3a5282 587aa8 86a6c8 b8cfde e4e0d2"), teal: R("1c3434 2c504c 44746a 6c9a8a 9ec0ac cad6dc"), purple: R("201830 38284c 57406e 7c6290 a68cb0 ccb8cc"),
+  shade: R("17131c 17131c 201830 241f2b 38284c 57406e"), paper: R("452b22 8f7a5e b59c78 d3bd94 ead9b4 f6ecd0"), orange: R("3c141c 8e2f32 b44a40 cf7460 dc9a74 f0c09c"), pink: R("5a2c44 86485e b47080 d8a0a0 f0ccc0 f6ecd0"),
+  bone: R("35323f 84868f a5a6a6 c7c5bb e4e0d2 f6ecd0"), skin: R("452b22 8a4a38 b87050 dc9a74 f0c09c fbe0c4"), tan: R("452b22 8a4a38 b87050 dc9a74 f0c09c fbe0c4"), ember: R("3c141c 8e2f32 b44a40 ff9a30 ffd048 fff4b0"), glow: R("26345c 3a5282 587aa8 58c8f0 b8f0ff e4e0d2"),
+  cloak: R("18203c 26345c 3a5282 587aa8 86a6c8 b8cfde"),
+  trim: R("452b22 8f7a5e b59c78 d3bd94 ead9b4 f6ecd0"), cloth: R("18203c 3a5282 587aa8 86a6c8 b8cfde cad6dc"), night: R("17131c 18203c 26345c 3a5282 587aa8 86a6c8"), lilac: R("201830 57406e 7c6290 a68cb0 ccb8cc e4e0d2"), khaki: R("2b1a18 6b5a48 8f7a5e b59c78 d3bd94 ead9b4"), iron: R("0c0e16 20242e 363c48 525a68 78828e aab4bc"),
 };
 const LAMP = new Set(["ember", "glow"]);
 const hashed = (x, y, k) => { let h = Math.imul(x + 374761, 668265263) ^ Math.imul(y + 1274126, 1103515245) ^ Math.imul(k + 7, 69069); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -49,7 +49,7 @@ export class Pen {
       const f = q - Math.floor(q); q = Math.floor(q); if (f > 0.8 && (X + Y) % 2 && q < 5 && w * h > 90) q += 1; // turn about, where two tones meet
       const up = !on(x, y - 1), dn = !on(x, y + 1), lf = !on(x - 1, y), rt = !on(x + 1, y), thin = (up && dn) || (lf && rt);
       if (!thin && !lamp && lit >= 0) { if ((up || lf) && !(dn || rt)) q = Math.min(5, q + 1); else if (dn || rt) q = Math.max(1, q - 1); }
-      if (lamp) q = Math.max(2, Math.min(5, q + 1));
+      if (lamp) q = Math.max(2, Math.min(5, q));
       if (q === 5 && shine > 1) q = 4;
       let col = T[q];
       // a line where it lies on something else, on the side away from the light

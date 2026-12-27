@@ -1,8 +1,8 @@
 """The small marks: nine dots inside a dark line of their own colour. 1 to 5 is dark to light of the first paint, A to E of the second."""
 import numpy as np
 from keeps import rim, smaller
-T = dict(steel='343c4e 5a6474 8791a0 b6c0ca eef4f6', gold='7c3e10 b8741a e8a82a ffd84e fff6b8', red='6a0f20 a81c28 dc3a34 f6705a ffb898', ember='8c1c0c dc4410 ff8420 ffc040 fff8c8', ice='1c58b0 2f8ee0 66bff2 b0e6fc ffffff', leaf='1c4620 2f6e28 4c9632 80bf42 c6e67a',
-         purple='38206a 5c38a0 8658cc b48aec e6ccff', bark='43241c 6c3e22 965c30 c08548 e6b878', stone='454a56 6b707a 92959a b8b8b2 e2deca', bone='7a6460 ae9886 d8c8aa f4ead0 fffef2', blue='16287a 2348b4 3a74de 6ca8f4 c2e4ff', wine='460e2a 721c3a 9e3450 c95c6c eea09a', shade='14101e 241c34 382e4c 544868 84789a', pink='86284e c04a72 ea7e94 ffb2b2 ffe6da')
+T = dict(steel='566680 7789a0 a0b0c0 cad6dc e4e0d2', gold='8a5424 b57c34 d4a24c e8c878 f4e2ae', red='64202a 8e2f32 b44a40 cf7460 e2a48c', ember='8e2f32 b44a40 ff9a30 ffd048 fff4b0', ice='26345c 587aa8 86a6c8 b8cfde e4e0d2', leaf='263d2c 3a5a38 567a48 7c9c5c a4ba7a',
+         purple='38284c 57406e 7c6290 a68cb0 ccb8cc', bark='452b22 63402c 855a3a a67a50 c49c70', stone='4b4a58 656674 84868f a5a6a6 c7c5bb', bone='8f7a5e b59c78 d3bd94 ead9b4 f6ecd0', blue='26345c 3a5282 587aa8 86a6c8 b8cfde', wine='3c141c 5a2c44 86485e b47080 d8a0a0', shade='14101e 241c34 382e4c 544868 84789a', pink='86284e c04a72 ea7e94 ffb2b2 ffe6da')
 M = {
   'crush': ('stone', 'bark', '.33444443. 3444444432 3344444322 .222CC221. ....DC.... ....DB.... ....DB.... ....CB.... ....CB....'),
   'pierce': ('steel', 'bark', '....55554 ....45554 ....44553 ....B4443 ...DB.333 ..DB..... .DB...... DB....... C........'),
@@ -24,6 +24,7 @@ M = {
   'eye': ('bone', 'leaf', '......... ..45554.. .4555544. 455CDD444 45CDAAD43 455CDDC43 .4455433. ..34433.. .........'),
   'ult': ('ember', 'red', '5...4...5 .4..4..4. ..44444.. ..45554.. 444555444 ..45554.. ..44444.. .4..4..4. 5...4...5'),
   'light': ('ember', 'gold', '....4.... .4..4..4. ..45554.. ..55555.. 445555544 ..55555.. ..45554.. .4..4..4. ....4....'),
+  'lantern': ('ember', 'gold', '...CCC... ..C...C.. .DDDDDDD. ..B343B.. ..B454B.. ..B555B.. ..B454B.. .DDDDDDD. .CBBBBBC.'),
   'attack': ('steel', 'gold', '.......55 ......545 .....545. ....545.. A..545... .CB45.... ..DB..... .CDAB.... CB..A....'),
   'card': ('blue', 'bone', 'EEEEEEE.. E44444D.. E43334D.. E43534D.. E45554D.. E43534D.. E43334D.. E44444D.. DDDDDDD..'),
   'energy': ('gold', 'gold', '..55554.. .5544443. 554444433 544555433 544554433 544554333 444444333 .4433332. ..33332..'),

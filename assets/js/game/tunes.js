@@ -800,7 +800,7 @@ const cave = () => {
   const DRIP = ["-/6 4/2 -/8", "-/16", "-/10 6/2 -/4", "-/2 5/2 -/12"];
   const M = { b: "bb" };
   return song({
-    name: "Blue", settled: true, where: "The cave, before the torch", by: "New", tempo: 66, bar: 16, mode: "A B C D E F G", hall: 1.6, soft: -9, fight: "fight", calm: true,
+    name: "Blue", settled: true, where: "The cave, before the lantern", by: "New", tempo: 66, bar: 16, mode: "A B C D E F G", hall: 1.6, soft: -9, fight: "fight", calm: true,
     dark: { parts: [[bend(A, M), "Amadd9 Am Gm7 Gm7 Bbmaj7 Bbmaj7 Am Am"], [bend(B, M), "Fmaj7 Gm Am7 Am7 Fmaj7 Am7/E Dm Am"]], mode: "A Bb C D E F G",
       step: ["R/2' -/14"], creep: ["R/2' -/6 R/2' -/6"], heart: "K--K------------", colour: ["marimba", 4, play(DRIP)] },
     simple: [
@@ -832,9 +832,9 @@ const lit = () => {
 
 /* ================ short ones, played over the top ================ */
 
-// You found a torch. It's on fire. That's the good part.
+// You found a lantern. It's still lit. That's the good part.
 const torch = () => jingle({
-  name: "It's on Fire", where: "The torch", by: "New", tempo: 116, bar: 16, mode: "D E F# G A B C#", hall: 1.3,
+  name: "Somebody Left It On", where: "The lantern", by: "New", tempo: 116, bar: 16, mode: "D E F# G A B C#", hall: 1.3,
   form: [{ chords: "Gmaj7,A6 D/F#,G6 Em7,A7 D D", band: {
     trumpet: [10, "d5/2 d/2 g/4 a/6 e/2 | f#/4 a/4 b/4 a/4 | g/4 f#/2 e/2 a/4 c#6/4 | d/16 | -/16"], horn: [7, pad(55, 69)], strings: [7, pad(57, 76, 4)], fiddle: [6, under(4)],
     harp: [8, play(["0/1 1/1 2/1 3/1 4/1 5/1 6/1 7/1 0/1 1/1 2/1 3/1 4/1 5/1 6/1 7/1", "0/2 2/2 4/2 6/2 0/2 2/2 4/2 6/2"], { 5: "-/16" })], glass: [5, play("-/16", { 4: "4/2 5/2 6/2 7/2 -/8" })],

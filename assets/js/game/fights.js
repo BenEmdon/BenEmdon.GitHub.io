@@ -43,13 +43,20 @@ const tell = (name, ...a) => { try { if (sound && typeof sound[name] === "functi
 const wait = (ms) => new Promise((r) => setTimeout(r, still() ? Math.min(ms, 120) : ms));
 
 // Paint whatever's been asked for since last time.
+// Only what's drawn, without the empty room round it.
+function snug(c) {
+  const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let [l, t, r, b] = [c.width, c.height, -1, -1];
+  for (let y = 0; y < c.height; y += 1) for (let x = 0; x < c.width; x += 1) if (d[(y * c.width + x) * 4 + 3]) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = y; }
+  if (r < 0) return c;
+  const o = document.createElement("canvas"); o.width = r - l + 1; o.height = b - t + 1; o.getContext("2d").drawImage(c, -l, -t); return o;
+}
 export function hang() {
   if (!fresh.length) return;
   const e = document.createElement("style");
   e.className = "lf-pics";
   e.textContent = fresh.splice(0).map((id) => {
     if (id.startsWith("frame:")) { const [, k, t, n] = id.split(":"); return `.${frameClass(k, t, n)}{${frame(k, t, Number(n))}}`; }
-    const c = id.startsWith("wee:") ? portrait({ kind: "foe", id: id.slice(4) }, 84, 66) : id.startsWith("foe:") ? portrait({ kind: "foe", id: id.slice(4) }, 120, 120) : id.startsWith("hero:") ? portrait({ kind: "hero", id: "hero", who: id.slice(5) }, 100, 124) : id.startsWith("face:") ? somebody(id.slice(5)) : picture(id);
+    const c = id.startsWith("wee:") ? snug(portrait({ kind: "foe", id: id.slice(4) }, 84, 66)) : id.startsWith("foe:") ? portrait({ kind: "foe", id: id.slice(4) }, 120, 120) : id.startsWith("hero:") ? portrait({ kind: "hero", id: "hero", who: id.slice(5) }, 100, 124) : id.startsWith("face:") ? somebody(id.slice(5)) : picture(id);
     return `.p-${id.replace(/[^a-z0-9]/gi, "-")}{--w:${c.width};--h:${c.height};background-image:url(${c.toDataURL("image/png")})}`;
   }).join("\n");
   document.head.append(e);
@@ -615,7 +622,7 @@ class Screen {
     this.root = el("div", `lf${boss ? " lf--boss" : ""}`, `
       <div class="lf-stage"><canvas aria-hidden="true"></canvas><div class="lf-plates"></div><div class="lf-pops" aria-hidden="true"></div>
         <button type="button" class="lf-sky k-tag k-glass" tabindex="-1" hidden></button><div class="lf-works" role="group" aria-label="In play"></div></div>
-      <div class="lf-tools"><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="throw" hidden>Throw everything</button><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="holdup" hidden>Hold the roof</button><button type="button" class="lf-btn lf-btn--sm" data-do="pay" hidden>Pay him 60</button><button type="button" class="lf-btn lf-btn--sm" data-do="torch" hidden>${pic("small:light")}Torch</button><button type="button" class="lf-btn lf-btn--sm" data-do="bag">Bag</button><button type="button" class="lf-btn lf-btn--sm" data-do="run">Run</button></div>
+      <div class="lf-tools"><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="throw" hidden>Throw everything</button><button type="button" class="lf-btn lf-btn--sm lf-btn--go" data-do="holdup" hidden>Hold the roof</button><button type="button" class="lf-btn lf-btn--sm" data-do="pay" hidden>Pay him 60</button><button type="button" class="lf-btn lf-btn--sm" data-do="torch" hidden>${pic("small:lantern")}Lantern</button><button type="button" class="lf-btn lf-btn--sm" data-do="bag">Bag</button><button type="button" class="lf-btn lf-btn--sm" data-do="run">Run</button></div>
       <div class="lf-desk">
         <div class="lf-note"></div>
         <div class="lf-hand" role="group" aria-label="Your hand"></div><div class="lf-up" aria-hidden="true"></div>
@@ -664,19 +671,20 @@ class Screen {
 
   // One size of dot for the monsters, the cards and every word (kit.js).
   fit() {
-    const { k, dot } = kit(host);
+    // The picture in a fight is drawn at half this size, so it has to halve evenly: the biggest phones take the size below.
+    let { k, dot } = kit(host); if (k > 3 && k & 1) ({ k, dot } = kit(host, { k: k - 1 }));
     // The picture gets the top, and the cards get the rest.
     const box = host.getBoundingClientRect();
     const all = Math.floor((box.height || 844) / dot);
-    const wideOne = Math.floor((box.width || 390) / dot) > 340;
-    let stage = Math.max(146, Math.min(wideOne ? 270 : 260, Math.round(all * 0.5)));
-    if (wideOne) stage = Math.max(130, Math.min(stage, all - 160)); // a short window still has room for the button under the cards
+    const wideOne = Math.floor((box.width || 390) / dot) > 425;
+    let stage = Math.max(182, Math.min(wideOne ? 336 : 324, Math.round(all * 0.5)));
+    if (wideOne) stage = Math.max(150, Math.min(stage, all - 200)); // a short window still has room for the button under the cards
     // On a computer with a plain screen nobody likes to step back, so the picture grows downwards for the biggest ones.
     this.huge = this.huge || GIANT(this.m.foes) || this.m.foes.some((o) => o.id === "twokings");
     const low = this.huge && k <= 4 && wideOne;
-    if (low) stage = Math.max(stage, Math.min(255, all - 160));
+    if (low) stage = Math.max(stage, Math.min(318, all - 200));
     this.root.style.setProperty("--stage", `${stage * dot}px`);
-    this.high = Math.max(100, Math.min(wideOne ? 112 : 126, all - stage - 60));
+    this.high = Math.max(116, Math.min(wideOne ? 140 : 156, all - stage - 72));
     this.root.style.setProperty("--high", `${this.high * dot}px`);
     this.root.classList.toggle("is-wide", wideOne);
     const r = this.e.stage.getBoundingClientRect();
@@ -702,7 +710,7 @@ class Screen {
     const h = Math.max(100, Math.ceil(((r.height || 440) * real) / (k - back)));
     this.view.size(w, h, D);
     this.m.under = Math.round((low && this.back === 0 ? 46 : 50) * z);
-    this.root.style.setProperty("--mine", `${(4 + (wideOne ? Math.round(Math.max(0, w / z - 420) / 2) : 0)) * dot}px`);
+    this.root.style.setProperty("--mine", `${(4 + (wideOne ? Math.round(Math.max(0, w / z - 525) / 2) : 0)) * dot}px`);
     this.view.canvas.style.width = `${(this.view.canvas.width * px) / real}px`;
     this.view.canvas.style.height = `${(this.view.canvas.height * px) / real}px`;
     for (const f of this.m.foes) f.shown = undefined;
@@ -758,7 +766,7 @@ class Screen {
       this.root.classList.toggle("is-aiming", !!u);
       // The card comes with you, tucked under your finger so you can see who you're over.
       if (!d.lean) { const h = this.e.up.getBoundingClientRect(); d.home = [h.left, h.bottom]; d.lean = new Lean(this.e.up, HELD); }
-      d.lean.to(e.clientX - d.home[0], e.clientY + this.k * (32 + (this.high + 8) * HELD) - d.home[1]);
+      d.lean.to(e.clientX - d.home[0], e.clientY + this.k * (40 + (this.high + 10) * HELD) - d.home[1]);
     });
     const drop = (e, play = true) => {
       const d = this.drag;
@@ -870,8 +878,8 @@ class Screen {
     const q = f.aim ? this.guess(c, f.aim) : null;
     const w = K.wordsOf(c).filter((x) => !(this.run.told || []).includes(x))[0];
     const n = f.hand.length;
-    const step = this.slot || 48;
-    const x = Math.max(54, Math.min(this.wideness - 54, this.wideness / 2 + (this.picked - (n - 1) / 2) * step));
+    const step = this.slot || 60;
+    const x = Math.max(60, Math.min(this.wideness - 60, this.wideness / 2 + (this.picked - (n - 1) / 2) * step));
     const x2 = q ? q.x : 1;
     const badge = x2 === 1 ? "" : `<span class="lf-card__x k-tag ${x2 > 1 ? "k-mint" : "k-grey"}">${x2 > 1 ? `×${x2}` : x2 === 0 ? "×0" : "½"}</span>`;
     const was = this.e.up.dataset.uid === `${c.uid}`;
@@ -1247,7 +1255,7 @@ class Screen {
   swing(uid, foe) { if (!uid) return; const o = foe(uid); if (o.anim && o.anim.act === "ult") return; o.anim = { act: "attack", age: 0, long: long(o.id, "attack") }; }
 
   // The card you played goes up in the middle of the table and away.
-  throwCard(c, from, o) { const h = el("div", "lf-thrown"); const at = this.thrown; this.thrown = null; if (at) { [from] = at; h.style.bottom = "auto"; h.style.top = `${at[1]}px`; } h.style.left = `${from}px`; h.style.setProperty("--tx", `${o ? Math.round((o.x || 0) * this.v - from) : 0}px`); h.style.setProperty("--ty", `${o ? Math.round((o.mid || 60) * this.v - (at ? at[1] + 44 * this.k : this.view.h * this.v)) : -110}px`); h.innerHTML = cardHtml(c, { tag: "div", q: null }); hang(h); this.e.stage.append(h); setTimeout(() => h.remove(), 340); }
+  throwCard(c, from, o) { const h = el("div", "lf-thrown"); const at = this.thrown; this.thrown = null; if (at) { [from] = at; h.style.bottom = "auto"; h.style.top = `${at[1]}px`; } h.style.left = `${from}px`; h.style.setProperty("--tx", `${o ? Math.round((o.x || 0) * this.v - from) : 0}px`); h.style.setProperty("--ty", `${o ? Math.round((o.mid || 60) * this.v - (at ? at[1] + 55 * this.k : this.view.h * this.v)) : -110}px`); h.innerHTML = cardHtml(c, { tag: "div", q: null }); hang(h); this.e.stage.append(h); setTimeout(() => h.remove(), 340); }
   curse(id) { const h = el("div", "lf-cursed"); h.innerHTML = `${cardHtml({ id }, { tag: "div" })}<b>Into your deck</b>`; hang(h); this.e.stage.append(h); setTimeout(() => h.remove(), 1500); this.e.live.textContent = `${K.CARDS[id].name} gets into your deck`; }
 
   /* ---------- the words round the edge ---------- */
@@ -1277,13 +1285,13 @@ class Screen {
         this.plates.set(o.uid, p);
       }
       const [ax, y] = at.foes[Math.min(i, at.foes.length - 1)]; const x = o.heap ? o.heap.x - 24 : ax;
-      const wide = (m.boss && FOES[o.id].boss ? (FOES[o.id].pair ? 50 : 96) : 34) * this.k; // two of them have to share
+      const wide = (m.boss && FOES[o.id].boss ? (FOES[o.id].pair ? 62 : 120) : 42) * this.k; // two of them have to share
       const deep = o.up && o.id === "eel"; // only its back fin showing
       const tall = (deep ? 26 : o.tall || 40) * this.v;
       p.style.width = `${wide}px`;
-      p.style.left = `${Math.min(this.view.w * this.v - wide / 2 - this.k * (wide > 50 * this.k ? 14 : 1), x * this.v)}px`;
-      p.style.top = `${(y + 3) * this.v - Math.max(tall, 20 * this.k)}px`;
-      p.style.setProperty("--body", `${Math.max(tall, 20 * this.k)}px`);
+      p.style.left = `${Math.min(this.view.w * this.v - wide / 2 - this.k * (wide > 62 * this.k ? 18 : 1), x * this.v)}px`;
+      p.style.top = `${(y + 3) * this.v - Math.max(tall, 25 * this.k)}px`;
+      p.style.setProperty("--body", `${Math.max(tall, 25 * this.k)}px`);
       p.classList.toggle("is-aim", m.many && m.target === o.uid);
       const real = f.foe(o.uid);
       const plan = calm && real ? f.planOf(real) : null;
@@ -1291,15 +1299,15 @@ class Screen {
       this.put(p.children[0], plan ? `${pic(icon === "attack" ? "kit:attack" : `small:${icon}`)}<b>${esc(plan.icon === "sleep" ? "zzz" : plan.short)}</b>` : "");
       p.children[0].className = `lf-plan k-tag ${plan && ["charge", "ult"].includes(plan.icon) ? "k-coral" : "k-cream"} lf-plan--${plan ? plan.icon : "none"}`;
       if (plan) {
-        const half = Math.max(p.children[0].offsetWidth / 2, (16 + String(plan.icon === "sleep" ? "zzz" : plan.short).length * 6.5) / 2 * this.k);
+        const half = Math.max(p.children[0].offsetWidth / 2, (20 + String(plan.icon === "sleep" ? "zzz" : plan.short).length * 8) / 2 * this.k);
         const mid = parseFloat(p.style.left);
         // Somebody whose head's nearly out of the picture has it beside his head and not over his eyes.
-        const beside = BESIDE[o.id] && parseFloat(p.style.top) < 36 * this.k;
+        const beside = BESIDE[o.id] && parseFloat(p.style.top) < 45 * this.k;
         const x = beside ? Math.max(half + 2 * this.k, mid - BESIDE[o.id] * this.v - half) : Math.min(this.view.w * this.v - half - 2 * this.k, mid);
         // Never so high that the sign, or the marker on top of it, runs off the picture or in behind the buttons.
-        const base = Math.max((x + half > this.view.w * this.v - 72 * this.k ? 46 : 33) * this.k, parseFloat(p.style.top) - (o.up && !deep ? 27 * this.v : 0));
+        const base = Math.max((x + half > this.view.w * this.v - (this.e.torch.hidden ? 90 : 165) * this.k ? 58 : 41) * this.k, parseFloat(p.style.top) - (o.up && !deep ? 27 * this.v : 0));
         let y = base;
-        for (const s of signs) if (Math.abs(s.x - x) < s.half + half + this.k && Math.abs(s.y - y) < 25 * this.k) y = s.y - 25 * this.k; // room between them for the marker
+        for (const s of signs) if (Math.abs(s.x - x) < s.half + half + this.k && Math.abs(s.y - y) < 31 * this.k) y = s.y - 31 * this.k; // room between them for the marker
         signs.push({ x, y, half });
         p.style.setProperty("--lift", `${parseFloat(p.style.top) - y}px`);
         p.sign = [x, y]; // where its sign is, so the marker can sit on top
@@ -1326,7 +1334,7 @@ class Screen {
         (o.jam > 0 && real && (real.def.jams || (real.def.clockwork && real.def.turns.length - (real.gone || []).length > 1)) ? chip(`${real.def.jams ? "jam" : "break"}: ${o.jam}`, real.def.jams ? `${o.jam} more damage this turn jams the sails. It stops, and starts slowly again.` : `${o.jam} more damage this turn and the part it's about to use comes off for good.`, "k-coral") : "") +
         (o.ripples > 0 ? chip(`${o.ripples} ${o.ripples === 1 ? "ripple" : "ripples"}`, "Every card you play makes one, and they all come back.") : "") +
         (o.stage ? chip(`${o.stage} of 3`, ["", "Arms folded. They don't unfold by themselves: Crush and Pierce are good at them.", "Arms loose. It hits harder every time round.", "Becalyn's in there, pulling back. Hit it while the eye's open."][o.stage]) : "") +
-        (o.front ? chip(o.front === "her" ? "eye shut" : "eye open", o.front === "her" ? "That's Becalyn holding it. Hits don't count now. 12 block, healing or the torch gets through to her." : "Now. Hit it.", o.front === "her" ? "k-glass" : "k-mint") : "") +
+        (o.front ? chip(o.front === "her" ? "eye shut" : "eye open", o.front === "her" ? "That's Becalyn holding it. Hits don't count now. 12 block, healing or the lantern gets through to her." : "Now. Hit it.", o.front === "her" ? "k-glass" : "k-mint") : "") +
         (o.open ? chip("open", "Takes a lot more this turn.", "k-mint") : "") +
         (o.faded ? chip("faded", "Half there. Takes half, until it charges.") : "") + (o.charge > 0 ? `<span class="lf-mark k-tag k-coral lf-mark--charge">break: ${o.charge}</span>` : "") + (o.coat ? `<span class="lf-mark k-tag k-glass" data-tip="${o.coat === "lit" ? "He takes half as much again and hits softly" : "He takes a quarter less and hits hard"}">${o.coat === "lit" ? "lit side: hit him" : "dark side: block"}</span>` : "") + (o.wary ? `<span class="lf-mark k-tag k-glass" data-tip="He takes half from this type until you hit him with another">ready for ${K.TYPES[o.wary].name}</span>` : "") + (o.holding ? `<span class="lf-mark k-tag k-glass" data-tip="Hurt him enough and you get it back">has ${o.holding} ${o.holding === 1 ? "card" : "cards"}</span>` : ""));
       p.setAttribute("aria-label", `${o.name}, ${o.hp} of ${o.max} HP. ${plan ? plan.text : ""}${about}`);
@@ -1381,10 +1389,10 @@ class Screen {
     this.picked = -1;
     this.lifted = false;
     // Whole dots each, and they overlap when there are a lot.
-    const wide = Math.min(56, Math.max(50, Math.floor((this.wideness - 8) / n))) & ~1; // even, so the picture sits on whole dots
-    this.slot = Math.min(wide + 2, Math.floor((this.wideness - 8 - wide) / Math.max(1, n - 1)));
+    const wide = Math.min(70, Math.max(62, Math.floor((this.wideness - 10) / n))) & ~1; // even, so the picture sits on whole dots
+    this.slot = Math.min(wide + 2, Math.floor((this.wideness - 10 - wide) / Math.max(1, n - 1)));
     this.e.hand.style.setProperty("--wide", `${wide * this.k}px`);
-    this.e.hand.classList.toggle("is-tight", this.slot < 38); // so many that they cover each other: the numbers move to the side that shows
+    this.e.hand.classList.toggle("is-tight", this.slot < 47); // so many that they cover each other: the numbers move to the side that shows
     this.e.hand.style.setProperty("--lap", `${(this.slot - wide) * this.k}px`);
     this.e.hand.innerHTML = f.hand.map((c, i) => {
       const d = K.CARDS[c.id];
@@ -1393,7 +1401,7 @@ class Screen {
       const mid = i - (n - 1) / 2;
       const badge = x === 1 ? "" : `<span class="lf-card__x k-tag ${x > 1 ? "k-mint" : "k-grey"}">${x > 1 ? `×${x}` : x === 0 ? "×0" : "½"}</span>`;
       void d;
-      return cardHtml(c, { q, cost: f.costNow(c), badge, ready: K.readyNow(c, f, aim), attrs: `data-hand="${i}" ${seen.has(c.uid) ? "" : 'data-new="1"'} style="--i:${i};--r:${(mid * Math.min(2.4, 12 / Math.max(1, n))).toFixed(1)}deg;--y:calc(var(--d) * ${Math.round(Math.min(4, mid * mid * 0.5))})" ${f.canPlay(c) ? "" : 'data-dear="1"'}` });
+      return cardHtml(c, { q, cost: f.costNow(c), badge, ready: K.readyNow(c, f, aim), attrs: `data-hand="${i}" ${seen.has(c.uid) ? "" : 'data-new="1"'} style="--i:${i};--r:${(mid * Math.min(2.4, 12 / Math.max(1, n))).toFixed(1)}deg;--y:calc(var(--d) * ${Math.round(Math.min(5, mid * mid * 0.6))})" ${f.canPlay(c) ? "" : 'data-dear="1"'}` });
     }).join("");
     this.seen = new Set(f.hand.map((c) => c.uid));
     hang();
@@ -1417,7 +1425,7 @@ class Screen {
     e.hidden = !p || !p.sign || o.climb < 1 || (o.id === "becalyn" && !(o.grow >= 1));
     if (e.hidden) return;
     e.style.left = `${p.sign[0]}px`;
-    e.style.top = `${p.sign[1] - 20 * this.k}px`;
+    e.style.top = `${p.sign[1] - 25 * this.k}px`;
   }
 
   // What the lifted card would do: the number over their head, and the piece it'd take out of their HP.

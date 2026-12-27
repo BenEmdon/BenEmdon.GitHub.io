@@ -1872,7 +1872,7 @@ export class Game {
     this.tune();
     this.soon("torch");
     this.ui.refresh();
-    Log.found("the torch");
+    Log.found("the lantern");
     this.shine();
     this.save();
   }

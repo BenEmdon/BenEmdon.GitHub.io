@@ -100,7 +100,7 @@ export const CARDS = {
 
   // fire
   match: { name: "Struck Match", type: "fire", kind: "spell", cost: 1, rare: 1, icon: "match", ops: [hit([7, 10])] },
-  torch: { name: "Torch Swing", type: "fire", kind: "strike", cost: 2, rare: 1, icon: "swing", ops: [hit([12, 16]), give("burn", [2, 3])] },
+  torch: { name: "Burning Stick", type: "fire", kind: "strike", cost: 2, rare: 1, icon: "swing", ops: [hit([12, 16]), give("burn", [2, 3])] },
   coals: { name: "Hot Coals", type: "fire", kind: "spell", cost: 1, rare: 1, icon: "coals", ops: [give("burn", [5, 7])] },
   flare: { name: "Flare", type: "fire", kind: "spell", cost: 1, rare: 1, icon: "allatonce", ops: [hit([5, 7], { all: true })] },
   kindling: { name: "Kindling", type: "fire", kind: "spell", cost: 0, rare: 2, icon: "kindling", ops: [hit([4, 6]), { do: "fx", text: () => "If the enemy is burning, draw a card.", go: (f, c, t) => { if (t && t.burn > 0) f.draw(1); } }] },
@@ -192,7 +192,7 @@ export const CARDS = {
   creep: { name: "Creeping Dark", type: "dark", kind: "spell", cost: 1, rare: 2, icon: "creep", ops: [hit((f, c, t) => (c.up ? 8 : 6) + (t ? ((t.burn > 0) + (t.chill > 0) + (t.shock > 0)) * (c.up ? 6 : 5) : 0), { nText: (c) => `${c.up ? 8 : 6} Dark damage, and ${c.up ? 6 : 5} more for each of burn, chill and shock on it` })] },
   bargain: { name: "Bad Bargain", type: "dark", kind: "spell", cost: 0, rare: 2, icon: "bargain", ops: [{ do: "fx", text: () => "Lose 4 HP.", go: (f) => f.lose(4, "bargain") }, give("draw", [2, 3]), give("energy", 1)] },
   nightfall: { name: "Nightfall", type: "dark", kind: "spell", cost: 2, rare: 2, icon: "night", ops: [hit([11, 15], { all: true }), give("shock", [2, 3], { all: true }), { do: "fx", text: () => "Lose 3 HP.", go: (f) => f.lose(3, "bargain") }] },
-  urn: { name: "Dark Lantern", type: "dark", kind: "artifact", cost: 1, rare: 3, icon: "darklamp", ops: [{ do: "place", n: [2, 3], text: (n) => `Whenever an enemy falls, gain 1 energy and draw ${n} cards.` }] },
+  urn: { name: "Shuttered Lamp", type: "dark", kind: "artifact", cost: 1, rare: 3, icon: "darklamp", ops: [{ do: "place", n: [2, 3], text: (n) => `Whenever an enemy falls, gain 1 energy and draw ${n} cards.` }] },
   bat: { name: "Duskwing", type: "dark", kind: "summon", cost: 1, rare: 2, icon: "ally:bat", once: true, ops: [give("ally", "bat")] },
 
   // traps
@@ -558,7 +558,7 @@ export const KEEPS = {
   pocket: { name: "Hole in the Pocket", tier: 2, icon: "pocket", text: "While your deck is 12 cards or fewer, have 1 more energy every turn." },
   heart: { name: "Glass Heart", tier: 2, icon: "glassheart", text: "All your damage goes up by half. You have a third less max HP." },
   key: { name: "Skeleton Key", tier: 2, icon: "skeleton", text: "Nothing shrugs off your hits any more." },
-  lantern: { name: "Second Lantern", tier: 2, icon: "pilot", text: "Artifacts cost 1 less, and you draw a card when you play one." },
+  lantern: { name: "Reading Lamp", tier: 2, icon: "pilot", text: "Artifacts cost 1 less, and you draw a card when you play one." },
   rosethorn: { name: "Angry Rose", tier: 2, icon: "rose", text: "Whenever you lose HP to a hit, every enemy takes 6." },
   wick: { name: "Spare Wick", tier: 2, icon: "candles", text: "The first time you'd fall, get back up with half your HP. Then it's used up." },
   drum: { name: "Tin Drum", tier: 2, icon: "drum", text: "If you play 5 cards in a turn, every enemy takes 9." },

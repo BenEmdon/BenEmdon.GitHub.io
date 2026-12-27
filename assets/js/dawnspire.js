@@ -10,7 +10,7 @@ import * as F from "./game/fights.js?v=k3";
 import { Look } from "./game/look.js?v=k3";
 import { Sound } from "./game/sound.js?v=k3";
 import { Sfx } from "./game/sfx.js?v=k3";
-import { kit } from "./game/kit.js?v=k3";
+import { kit, grain, wordsOn } from "./game/kit.js?v=k3";
 
 const Fights = F.Fights || F.default || F;
 const root = document.querySelector("[data-game]");
@@ -33,6 +33,7 @@ const game = new Game(root, { band, sfx });
 // eleven tiles across and twelve down. One size of dot, everywhere.
 const painted = () => game.mode === "title" || !!game.cut;
 let was = null;
+let mine = 0; // the size of a dot on the map
 const fit = () => {
   was = painted();
   // The dot's size comes from the whole page, never from what the bar leaves: the bar is
@@ -40,13 +41,13 @@ const fit = () => {
   let [w, h] = [root.clientWidth, root.clientHeight];
   if (!w || !h || !stage.clientHeight) return;
   const dpr = window.devicePixelRatio || 1;
-  // A big window shows more of the place, not bigger dots: about a whole room.
-  const big = w > 900 && h > 600 && !was;
-  // The picture has three dots where the words have two, so its dots stay whole on the screen too.
-  const n = 1.5 * Math.max(1, Math.floor(0.05 + (1 / 1.5) * (big ? Math.max((w * dpr) / 584, Math.min((w * dpr) / 352, (h * dpr) / 256)) : Math.min((w * dpr) / 180, (h * dpr) / 192))));
-  const scale = n / dpr, k = Math.max(1, Math.floor(n + 0.01));
-  // The words are made of the same dots. A fight has its own, so they come back after it.
-  if (!root.querySelector(".lf") && root.style.getPropertyValue("--d") !== `${k / dpr}px`) kit(root, { k });
+  // A big window shows more of the place, not bigger dots: about a whole room (grain() in kit.js).
+  // The picture has three dots to two of the code's units, so a unit is one and a half of them, and the words are made of the very same dots.
+  const p = grain(w, h, { real: dpr, whole: was }), n = 1.5 * p;
+  const scale = n / dpr, k = wordsOn(p, dpr);
+  // A fight can pick its own size, so it comes back after it.
+  mine = k / dpr;
+  if (!root.querySelector(".lf") && root.dot !== mine) kit(root, { k });
   [w, h] = [stage.clientWidth, stage.clientHeight];
   game.ui.wide = w;
   game.ui.tall = h;
@@ -124,7 +125,7 @@ let owed = 0;
 const loop = (now) => {
   requestAnimationFrame(loop);
   if (document.hidden) { last = now; return; }
-  if (painted() !== was) fit();
+  if (painted() !== was || (root.dot !== mine && !root.querySelector(".lf"))) fit();
   owed = Math.min(owed + now - (last || now), FRAME * 6);
   last = now;
   let moved = false;

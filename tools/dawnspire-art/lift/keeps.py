@@ -45,13 +45,13 @@ def his_keeps():
 def pack():
     """Everything small: keepsakes (and the bags), what's on the table, and the marks. Written with the cards' own palette rule."""
     import os
-    from cards import drawn, few_colours, twice
+    from cards import drawn, few_colours, twice, snap
     from lift import Pack, OUT
     from icons import marks, OURS
     z = Pack('n-icons'); H_ = his_keeps(); D = drawn([k for k in OURS if k not in H_], 60, 60, .42)
-    put = lambda key, o: z.add(key, [o], 0, 0, 's')
+    put = lambda key, o: z.add(key, [snap(o)], 0, 0, 's')
     for k in OURS: put('pic/keep-' + k, H_[k] if k in H_ else trim(D[k]))
-    a = twice(dotted('63', (2 * 224, 2 * 62, 2 * 364, 2 * 330), 16.0))[14:66]; m = lum(a) > 34; l, c = nd.label(m, np.ones((3, 3))); m = nd.binary_fill_holes(l == int(np.argmax(nd.sum(m, l, range(c + 1))))); put('pic/keep-ally-hedgehog', rim(np.dstack([a, np.where(m, 255, 0).astype(np.uint8)]), True))
+    from cards import ours; put('pic/keep-ally-hedgehog', trim(ours('hedgehog')))
     for k, o in marks(H_).items(): put(k, o)
     z.write(509); few_colours(OUT + 'n-icons.png'); print(os.path.getsize(OUT + 'n-icons.png') // 1024, 'KB')
 if __name__ == '__main__':

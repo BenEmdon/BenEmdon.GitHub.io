@@ -1097,7 +1097,7 @@ export class Fight {
     if (f.stun) return { icon: "stun", short: "skips", text: `${f.name} skips this turn.` };
     if (f.hatch) return { icon: "sleep", short: `${f.hatch}`, text: `It hatches in ${f.hatch} ${f.hatch === 1 ? "turn" : "turns"}. Break it first.` };
     // Every third turn he's got the light, and you can't see what he's up to.
-    if (f.def.dims && this.turn % 3 === 0 && this.lit !== this.turn) return { icon: "odd", short: "?", hidden: true, text: `${f.name} has put the lights out. ${this.run.torch ? "The torch would show you what's coming." : "You can't see what's coming."}` };
+    if (f.def.dims && this.turn % 3 === 0 && this.lit !== this.turn) return { icon: "odd", short: "?", hidden: true, text: `${f.name} has put the lights out. ${this.run.torch ? "The lantern would show you what's coming." : "You can't see what's coming."}` };
     if (f.def.clockwork && f.dealt >= this.breaksAt(f) && f.def.turns.length - (f.gone || []).length > 1) return { icon: "stun", short: "broken", text: `That part's coming off. ${f.name} won't do it again.` };
     if (f.def.jams && f.dealt >= f.jamAt) return { icon: "stun", short: "jammed", text: `${f.name}'s sails are jammed. It stops, and starts slowly again.` };
     const p = this.plan(f);

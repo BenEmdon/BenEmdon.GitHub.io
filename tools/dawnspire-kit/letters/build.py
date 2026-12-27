@@ -4,7 +4,7 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 U = 100  # one dot
-SIZES = {"small": dict(em=10, bold=False), "big": dict(em=12, bold=True)}
+SIZES = {"small": dict(em=12, bold=False), "big": dict(em=15, bold=True), "huge": dict(em=30, bold=False)}
 
 def outlines(dots):
     """Every edge between a dot and nothing, joined up into loops."""
@@ -47,7 +47,7 @@ def build(name, spec, out):
     s = SIZES[name]; em = s["em"] * U; cap = spec["cap"]
     order = [".notdef", "space", "nbsp"]; cmap = {32: "space", 160: "nbsp"}; pens = {}; wide = {}
     blank = TTGlyphPen(None).glyph()
-    space = 3 if name == "small" else 4
+    space = {"small": 4, "big": 5, "huge": 10}[name]
     for g in order: pens[g] = blank; wide[g] = (space * U, 0)
     for ch, (first, rows) in spec["glyphs"].items():
         g = f"u{ord(ch):04X}"; order.append(g); cmap[ord(ch)] = g
@@ -64,7 +64,7 @@ def build(name, spec, out):
             pen.moveTo(tuple(v * U for v in loop[0]))
             for p in loop[1:]: pen.lineTo(tuple(v * U for v in p))
             pen.closePath()
-        pens[g] = pen.glyph(); wide[g] = ((w + 1) * U, 0)
+        pens[g] = pen.glyph(); wide[g] = ((w + (2 if name == "huge" else 1)) * U, 0)
     up, down = (cap + 1) * U, (s["em"] - cap - 1) * U
     fb = FontBuilder(em, isTTF=True); fb.setupGlyphOrder(order); fb.setupCharacterMap(cmap); fb.setupGlyf(pens)
     fb.setupHorizontalMetrics({g: (wide[g][0], pens[g].xMin if hasattr(pens[g], "xMin") else 0) for g in order})
@@ -78,5 +78,25 @@ def build(name, spec, out):
     f.flavor = "woff2"; f.save(f"{out}/dawnspire-{name}.woff2"); f.flavor = None; f.save(f"/tmp/dawnspire-{name}.ttf")
     print(name, len(order) - 3, "letters")
 
+def twice(spec):
+    """Every letter of big, twice as many dots each way, with the corners of its curves cut off."""
+    out = dict(cap=spec["cap"] * 2, glyphs={})
+    for ch, (first, rows) in spec["glyphs"].items():
+        w = max(map(len, rows)); g = [[False] * (w + 1) for _ in rows]
+        for j, row in enumerate(rows):
+            for i, c in enumerate(row):
+                if c == "#": g[j][i] = g[j][i + 1] = True
+        at = lambda x, y: 0 <= y < len(g) and 0 <= x < w + 1 and g[y][x]; new = []
+        for y in range(len(g)):
+            a, b = [], []
+            for x in range(w + 1):
+                p, u, l, r, d = at(x, y), at(x, y - 1), at(x - 1, y), at(x + 1, y), at(x, y + 1)
+                a += [u if l == u and l != d and u != r else p, r if u == r and u != l and r != d else p]
+                b += [l if d == l and d != r and l != u else p, r if r == d and r != u and d != l else p]
+            new += [a, b]
+        out["glyphs"][ch] = (first * 2, ["".join("#" if v else "." for v in q) for q in new])
+    return out
+
 if __name__ == "__main__":
     for n, sp in read(__file__.replace("build.py", "letters.txt")).items(): build(n, sp, sys.argv[1])
+    build("huge", twice(read(__file__.replace("build.py", "letters.txt"))["big"]), sys.argv[1])

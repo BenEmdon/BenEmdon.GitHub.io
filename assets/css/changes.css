@@ -3,30 +3,30 @@
   game's own dots and boxes (kit.css). The sky at the top is drawn by
   assets/js/game/changes.js.
 */
-html { background: #0b0e26; overflow-x: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { background: #201830; overflow-x: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .ch { position: relative; overflow-x: clip; margin: 0; min-height: 100vh; color: var(--cream); }
 .ch-sky { position: absolute; left: 0; top: 0; }
-.ch main { position: relative; max-width: calc(var(--d) * 250); margin: 0 auto; padding: calc((var(--d) * 8) + env(safe-area-inset-top)) calc(var(--d) * 8) calc((var(--d) * 16) + env(safe-area-inset-bottom)); }
+.ch main { position: relative; max-width: calc(var(--d) * 313); margin: 0 auto; padding: calc((var(--d) * 10) + env(safe-area-inset-top)) calc(var(--d) * 10) calc((var(--d) * 20) + env(safe-area-inset-bottom)); }
 .ch h1, .ch h2, .ch h3, .ch p, .ch ul, .ch ol { margin: 0; padding: 0; list-style: none; }
 .ch a.lf-btn { text-decoration: none; }
-.ch h1 { margin-top: calc(var(--d) * 22); font: calc(var(--d) * 24)/calc(var(--d) * 24) "Dawnspire Big", monospace; color: #ffd98a; text-shadow: 0 calc(var(--d) * 1) #a4541c, 0 calc(var(--d) * 2) #4e1c1e, 0 calc(var(--d) * 3) var(--ink); }
+.ch h1 { margin-top: calc(var(--d) * 28); font: calc(var(--d) * 30)/calc(var(--d) * 30) "Dawnspire Huge", monospace; color: #e8c878; text-shadow: 0 calc(var(--d) * 1) #8a5424, 0 calc(var(--d) * 2) #3c141c, 0 calc(var(--d) * 4) var(--ink); }
 .ch h1 + p { color: var(--cream); }
-.ch h1 small { display: block; font: calc(var(--d) * 12)/calc(var(--d) * 14) "Dawnspire Big", monospace; color: var(--cream); }
-.ch p { margin-top: calc(var(--d) * 4); color: #cfd6ff; text-wrap: pretty; }
-.ch section { margin-top: calc(var(--d) * 22); }
-.kit.ch h2 { font: calc(var(--d) * 24)/calc(var(--d) * 22) "Dawnspire Big", monospace; color: #9fb0ff; }
+.ch h1 small { display: block; font: calc(var(--d) * 15)/calc(var(--d) * 17) "Dawnspire Big", monospace; color: var(--cream); }
+.ch p { margin-top: calc(var(--d) * 5); color: #cad6dc; text-wrap: pretty; }
+.ch section { margin-top: calc(var(--d) * 28); }
+.kit.ch h2 { font: calc(var(--d) * 30)/calc(var(--d) * 30) "Dawnspire Huge", monospace; color: #a0b0c0; }
 
 /* The road: one dot wide each way, with a stop for every version. */
-.ch section > ol { position: relative; margin-top: calc(var(--d) * 10); }
-.ch section > ol::before { content: ""; position: absolute; left: calc(var(--d) * 3); top: calc(var(--d) * 4); bottom: 0; width: calc(var(--d) * 2); background: repeating-linear-gradient(#456cb8 0 calc(var(--d) * 2), transparent 0 calc(var(--d) * 4)); }
-.ch section > ol > li { position: relative; padding: 0 0 calc(var(--d) * 12) calc(var(--d) * 16); scroll-margin-top: calc(var(--d) * 8); }
-.ch section > ol > li::before { content: ""; position: absolute; left: calc(var(--d) * 1); top: calc(var(--d) * 3); width: calc(var(--d) * 6); height: calc(var(--d) * 6); background: #c4862a; box-shadow: 0 0 0 calc(var(--d) * 1) #0b0e26; }
-.ch section > ol > li.is-big::before { left: 0; top: calc(var(--d) * 2); width: calc(var(--d) * 8); height: calc(var(--d) * 8); background: #ffd98a; }
-.ch h3 { display: inline; font: calc(var(--d) * 12)/calc(var(--d) * 13) "Dawnspire Big", monospace; color: #ffd98a; }
-.ch time { margin-left: calc(var(--d) * 4); color: #a9a2cf; white-space: nowrap; }
-.ch li ul { margin: calc(var(--d) * 4) 0 0; padding: calc(var(--d) * 6) calc(var(--d) * 6) calc(var(--d) * 7); color: #24142a; }
-.ch li li { position: relative; padding-left: calc(var(--d) * 7); line-height: calc(var(--d) * 11); text-wrap: pretty; }
-.ch li li + li { margin-top: calc(var(--d) * 3); }
-.ch li li::before { content: ""; position: absolute; left: 0; top: calc(var(--d) * 5); width: calc(var(--d) * 2); height: calc(var(--d) * 2); background: #a4541c; }
-.ch li a { color: #1c4a9c; }
-.ch-you { margin-left: calc(var(--d) * 4); vertical-align: middle; }
+.ch section > ol { position: relative; margin-top: calc(var(--d) * 13); }
+.ch section > ol::before { content: ""; position: absolute; left: calc(var(--d) * 4); top: calc(var(--d) * 5); bottom: 0; width: calc(var(--d) * 2); background: repeating-linear-gradient(#587aa8 0 calc(var(--d) * 2), transparent 0 calc(var(--d) * 5)); }
+.ch section > ol > li { position: relative; padding: 0 0 calc(var(--d) * 15) calc(var(--d) * 20); scroll-margin-top: calc(var(--d) * 10); }
+.ch section > ol > li::before { content: ""; position: absolute; left: calc(var(--d) * 1); top: calc(var(--d) * 4); width: calc(var(--d) * 8); height: calc(var(--d) * 8); background: #b57c34; box-shadow: 0 0 0 calc(var(--d) * 1) #201830; }
+.ch section > ol > li.is-big::before { left: 0; top: calc(var(--d) * 2); width: calc(var(--d) * 10); height: calc(var(--d) * 10); background: #e8c878; }
+.ch h3 { display: inline; font: calc(var(--d) * 15)/calc(var(--d) * 16) "Dawnspire Big", monospace; color: #e8c878; }
+.ch time { margin-left: calc(var(--d) * 5); color: #a68cb0; white-space: nowrap; }
+.ch li ul { margin: calc(var(--d) * 5) 0 0; padding: calc(var(--d) * 8) calc(var(--d) * 8) calc(var(--d) * 9); color: #2b1a18; }
+.ch li li { position: relative; padding-left: calc(var(--d) * 9); line-height: calc(var(--d) * 13); text-wrap: pretty; }
+.ch li li + li { margin-top: calc(var(--d) * 4); }
+.ch li li::before { content: ""; position: absolute; left: 0; top: calc(var(--d) * 6); width: calc(var(--d) * 2); height: calc(var(--d) * 2); background: #8a5424; }
+.ch li a { color: #3a5282; }
+.ch-you { margin-left: calc(var(--d) * 5); vertical-align: middle; }

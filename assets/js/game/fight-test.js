@@ -52,7 +52,7 @@ async function main() {
       if (result === "lost") { await note("That's as far as you got", `Seed: ${seed}. Try it again with another bag.`, "Again"); location.reload(); return; }
       if (i === 0 && stop <= 3) await Fights.shop(run);
     }
-    if (stop === TORCH_AT) { run.torch = true; await note("A torch", "Shadows are easier to hit when you can see them. Raise it in a fight, every third turn.", "Take it"); }
+    if (stop === TORCH_AT) { run.torch = true; await note("A lantern", "Shadows are easier to hit when you can see them. Raise it in a fight, every third turn.", "Take it"); }
     if (run.hp < run.max * 0.7) L.heal(run, MODES[mode].rest); else await Fights.post(run);
     const { result } = await Fights.start({ run, foes: [s.boss], boss: true, name: `boss${stop}` });
     if (result === "lost") { await note("That's as far as you got", `Seed: ${seed}. Try it again with another bag.`, "Again"); location.reload(); return; }

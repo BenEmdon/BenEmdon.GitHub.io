@@ -15,17 +15,19 @@
   drawn twice.
 */
 
-const INK = "#0c0e20";
+const INK = "#17131c";
+// Every colour here is one of the game's own (tools/dawnspire-art/lift/palette.py). The bright ones are kept for magic, light and the rarest cards.
 // face, light edge, dark edge
 export const PAINT = {
-  cobalt: ["#20429e", "#6c9cec", "#10245c"], night: ["#1a2148", "#4a62aa", "#0e1230"], deep: ["#121a42", "#33509c", "#0b1030"],
-  sun: ["#eab038", "#ffeaa0", "#9a5c1c"], cream: ["#efdcb0", "#fff4d6", "#c09a60"], coral: ["#c8423a", "#ff9c7c", "#741a2c"], mint: ["#429c52", "#a2e07c", "#1c5c3e"], grey: ["#6e747e", "#aab0b4", "#3e444e"], glass: ["#11152e", "#3c4c80", "#0a0c1e"],
-  fire: ["#c84a1c", "#ffa850", "#7a1e12"], frost: ["#2f78c8", "#a8dcf8", "#1a4488"], storm: ["#7a54bc", "#c0a0f0", "#46307e"], root: ["#43882e", "#a0d060", "#215028"], stone: ["#6e747e", "#b4b8b6", "#3e444e"], light: ["#d09a2c", "#ffe078", "#8a5a1c"], shadow: ["#4c367e", "#9a7ed4", "#281a4c"], crush: ["#6e747e", "#b4b8b6", "#3e444e"], pierce: ["#5c4c46", "#c89868", "#322a2c"], ice: ["#2f78c8", "#a8dcf8", "#1a4488"], lightning: ["#d8a828", "#fff08c", "#8c5c14"], dark: ["#4c367e", "#9a7ed4", "#281a4c"], growth: ["#43882e", "#a0d060", "#215028"], plain: ["#5a5860", "#a8a48c", "#36343c"], bad: ["#7c2c50", "#c87498", "#451430"],
+  cobalt: ["#3a5282", "#86a6c8", "#26345c"], night: ["#2a3548", "#566680", "#1b2433"], deep: ["#18203c", "#3a5282", "#17131c"],
+  sun: ["#d4a24c", "#f4e2ae", "#8a5424"], cream: ["#ead9b4", "#f6ecd0", "#b59c78"], coral: ["#b44a40", "#e2a48c", "#64202a"], mint: ["#567a48", "#a4ba7a", "#263d2c"], grey: ["#656674", "#a5a6a6", "#35323f"], glass: ["#1b2433", "#3d4b60", "#17131c"],
+  fire: ["#8e2f32", "#cf7460", "#3c141c"], frost: ["#587aa8", "#b8cfde", "#26345c"], storm: ["#7c6290", "#ccb8cc", "#38284c"], root: ["#3a5a38", "#a4ba7a", "#18261f"], stone: ["#656674", "#a5a6a6", "#35323f"], light: ["#b57c34", "#e8c878", "#5c3418"], shadow: ["#57406e", "#a68cb0", "#201830"], crush: ["#656674", "#a5a6a6", "#35323f"], pierce: ["#63402c", "#c49c70", "#2b1a18"], ice: ["#587aa8", "#b8cfde", "#26345c"], lightning: ["#b57c34", "#f4e2ae", "#5c3418"], dark: ["#57406e", "#a68cb0", "#201830"], growth: ["#3a5a38", "#a4ba7a", "#18261f"], plain: ["#4b4a58", "#a5a6a6", "#241f2b"], bad: ["#5a2c44", "#b47080", "#201830"],
 };
 // What a box is edged with: the dark of it, the metal, its lit side, and the brightest dot of it.
-const METAL = { cream: ["#5c3a20", "#96643a", "#d8a468", "#ffe0a8"], sun: ["#7a4614", "#c4862a", "#ffe694", "#fffbdc"], night: ["#1c3474", "#456cb8", "#9cc4f0", "#ffffff"], deep: ["#1c3474", "#456cb8", "#9cc4f0", "#ffffff"], glass: ["#1c3474", "#3c5ca0", "#86acdc", "#e8f4ff"], cobalt: ["#7a4614", "#d09a34", "#ffd970", "#fff6c0"] };
+const IRON = ["#1b2433", "#566680", "#a0b0c0", "#cad6dc"];
+const METAL = { cream: ["#63402c", "#855a3a", "#c49c70", "#ead9b4"], sun: ["#5c3418", "#b57c34", "#f4e2ae", "#f6ecd0"], night: IRON, deep: IRON, glass: ["#1b2433", "#3d4b60", "#7789a0", "#a0b0c0"], cobalt: ["#5c3418", "#b57c34", "#e8c878", "#f4e2ae"] };
 // Better cards get a second line round them.
-const LINES = { 2: ["#a9d4ff", "#4c84cc"], 3: ["#ffdf7a", "#c98a26"], 4: ["#ffae6a", "#8a3a9c"], 5: ["#9cecff", "#ff8fc0"] };
+const LINES = { 2: ["#cad6dc", "#7789a0"], 3: ["#e8c878", "#b57c34"], 4: ["#ffd048", "#b57c34"], 5: ["#b8f0ff", "#a68cb0"] };
 
 const BIG = 12; // drawn this much bigger, so it stays sharp even where a browser smooths it
 const made = {};
@@ -39,31 +41,31 @@ function draw(w, h, put) {
 }
 
 /* A box, carved like the cards: a dark line, a lit edge, and a piece of metal on each corner.
-   n is how many dots of edge, 4 for a panel, 3 for a button, 2 for anything tiny. CORNER is how far in its corners reach. */
-const CORNER = { 4: 8, 3: 6, 2: 2 };
+   n is what it's for: 4 a panel (five dots of edge), 3 a button (four), 2 anything tiny. CORNER is how far in its corners reach. */
+const CORNER = { 4: 10, 3: 8, 2: 2 };
 export function box(name, n = 3, { ring = 0, down = false } = {}) {
   const id = `${name}${n}${ring}${down}`;
   if (made[id]) return made[id];
-  const [face, hi, lo] = PAINT[name], [dim, metal, lit, spark] = METAL[name] || [lo, face, hi, "#ffffff"], better = LINES[ring];
+  const [face, hi, lo] = PAINT[name], [dim, metal, lit, spark] = METAL[name] || [lo, face, hi, hi], better = LINES[ring];
   const s = CORNER[n] * 2 + 2, m = s - 1;
   return (made[id] = draw(s, s, (dot) => {
     for (let y = 0; y < s; y += 1) for (let x = 0; x < s; x += 1) {
-      const u = Math.min(x, m - x), v = Math.min(y, m - y), d = Math.min(u, v), k = u + v, low = y > m / 2, far = x > m / 2, side = low ? v <= u || !far : far && u < v;
+      const u = Math.min(x, m - x), v = Math.min(y, m - y), d = Math.min(u, v), k = u + v, low = y > m / 2, far = x > m / 2, dim2 = low || (far && u < v);
       let c = null;
       if (n === 2) c = k < 1 ? null : d === 0 ? INK : d === 1 ? (low && v === 1 ? lo : v === 1 ? hi : face) : null;
-      else if (n === 3) {
-        if (k < 2) continue;
-        c = d === 0 || k === 2 ? INK : d === 1 ? (down ? (v === 1 && !low ? lo : face) : v === 1 ? (low ? lo : hi) : far ? lo : hi) : d === 2 ? (low && v === 2 && !down ? lo : face) : null;
-        if (u > 2 && u < 5 && v > 2 && v < 5 && k < 8) c = METAL[name] ? (u === 3 && v === 3 ? (down ? metal : spark) : k === 7 ? metal : null) : null; // a stud
-        if (k === 3) c = METAL[name] ? (low || far ? metal : lit) : c;
+      else if (n === 3) { // ink, metal, the edge of the face, and its shade
+        if (k < 3) continue;
+        const M = METAL[name];
+        if (d === 0 || k === 3) c = INK; else if (d === 1) c = down ? (low ? metal : dim) : dim2 ? (M ? dim : lo) : M ? metal : hi; else if (d === 2) c = down ? (v === 2 && !low ? lo : face) : v === 2 ? (low ? lo : hi) : face; else if (d === 3 && low && v === 3 && !down) c = lo;
+        if (M && u < 6 && v < 6 && k > 3 && k < 9 && d > 0) c = k === 8 ? dim : u === 2 && v === 2 ? spark : (k < 6 && !dim2) || (d === 1 && !dim2) ? lit : metal; // the piece on the corner
+        if (M && k === 4 && d > 0) c = low || far ? metal : lit;
       } else {
-        if (k < 2) continue;
-        if (d === 0 || k === 2) c = INK; else if (d === 1) c = low || (far && u < v) ? metal : lit; else if (d === 2) c = dim; else if (d === 3) c = name === "cream" ? hi : lo;
-        if (name === "cream" && d > 3 && k > 9 && k < 14 && (x + y) % 2) c = lo; // the paper's gone dark in the corners
-        if (u < 7 && v < 7 && k > 2 && k < 10 && d > 0) c = k === 9 || u === 6 || v === 6 ? INK : u === 1 && v === 1 ? metal : (low ? k > 4 && k < 7 : k < 6) && u < 5 && v < 5 ? (k < 5 && !low && !far ? spark : lit) : metal;
-        if (u > 6 && v > 6) c = null;
+        if (k < 3) continue;
+        if (d === 0 || k === 3) c = INK; else if (d === 1) c = dim2 ? metal : lit; else if (d === 2) c = dim2 ? dim : metal; else if (d === 3) c = INK; else if (d === 4) c = name === "cream" ? (low ? lo : hi) : lo;
+        if (name === "cream" && d > 4 && k > 11 && k < 17 && (x + y) % 2) c = lo; // the paper's gone dark in the corners
+        if (u < 9 && v < 9 && k > 3 && k < 13 && d > 0) c = k === 12 || u === 8 || v === 8 ? INK : k === 11 ? dim : (u === 4 && v === 4) ? spark : (u === 5 && v === 4) || (u === 4 && v === 5) || (u === 5 && v === 5) ? dim : d === 1 || k < 6 ? (dim2 ? metal : lit) : metal; // with a rivet in it
       }
-      if (better && d === 1) c = low || (far && u < v) ? better[1] : better[0];
+      if (better && d === 1) c = dim2 ? better[1] : better[0];
       if (c) dot(x, y, c);
     }
   }));
@@ -73,46 +75,47 @@ export function box(name, n = 3, { ring = 0, down = false } = {}) {
    foot), carved in a colour of its own for every sort of hurt, with a piece on each corner.
    line, rail, the rail's lit side, corner piece, its lit side, name bar, name, panel, the panel's shaded corners, a better card's name */
 const CARVED = {
-  fire: ["#1c0808", "#8c2a12", "#d8581c", "#ee8a2c", "#ffd070", "#5a160e", "#ffeccc", "#f6e0ba", "#dcae7c", "#ffd84e"],
-  ice: ["#081030", "#1c3c92", "#4a86e0", "#a8d0f4", "#ffffff", "#142a6c", "#eef8ff", "#e2ecf6", "#b0c8e4", "#b0ffd0"],
-  lightning: ["#0a1026", "#1c4c9c", "#4a86cc", "#f2cc2c", "#fff6a0", "#c6ccd2", "#141a30", "#f2f4e0", "#ccd2b8", "#1a6c34"],
-  growth: ["#160e0a", "#44361c", "#7c7440", "#8a9a44", "#c8cc7c", "#26441e", "#f6f0c8", "#eee4b8", "#ccb87c", "#c6ff8a"],
-  dark: ["#0a0612", "#382460", "#6c50a4", "#8e74c8", "#ccb4f0", "#201238", "#ecdcff", "#cabcd6", "#9c86b2", "#b0ffd0"],
-  crush: ["#12161c", "#4c525a", "#80868c", "#a4a8a8", "#dcdcd0", "#50575e", "#f8f2d8", "#dcd6b8", "#b2aa88", "#d0ffa8"],
-  pierce: ["#0c0c12", "#38343c", "#7a583e", "#a87850", "#dcae80", "#28272f", "#f4e4c8", "#dcc49c", "#b4986c", "#c6ff9a"],
-  plain: ["#121016", "#48464e", "#74727a", "#a8986a", "#e4d8a0", "#36343c", "#f0ecdc", "#d2c8a0", "#a0946a", "#c6ff9a"],
-  bad: ["#0a0408", "#3a182a", "#6c2846", "#8e3e5c", "#c47490", "#200a16", "#f6d6de", "#c2a6ac", "#8e6a76", "#ffd0a0"],
+  fire: ["#17131c", "#64202a", "#b44a40", "#b57c34", "#e8c878", "#3c141c", "#f6ecd0", "#ead9b4", "#d3bd94", "#e8c878"],
+  ice: ["#17131c", "#26345c", "#587aa8", "#86a6c8", "#cad6dc", "#18203c", "#e4e0d2", "#cad6dc", "#a0b0c0", "#f4e2ae"],
+  lightning: ["#17131c", "#3a5282", "#86a6c8", "#d4a24c", "#f4e2ae", "#a0b0c0", "#17131c", "#e4e0d2", "#c7c5bb", "#5c3418"],
+  growth: ["#17131c", "#452b22", "#855a3a", "#7c9c5c", "#ccd4a0", "#263d2c", "#f6ecd0", "#ead9b4", "#ccd4a0", "#e8c878"],
+  dark: ["#17131c", "#38284c", "#7c6290", "#a68cb0", "#ccb8cc", "#201830", "#e4e0d2", "#ccb8cc", "#a68cb0", "#e8c878"],
+  crush: ["#17131c", "#4b4a58", "#84868f", "#a5a6a6", "#e4e0d2", "#4b4a58", "#f6ecd0", "#c7c5bb", "#a5a6a6", "#f4e2ae"],
+  pierce: ["#17131c", "#35323f", "#855a3a", "#a67a50", "#dcc096", "#241f2b", "#ead9b4", "#d3bd94", "#b59c78", "#e8c878"],
+  plain: ["#17131c", "#35323f", "#656674", "#8f7a5e", "#d3bd94", "#35323f", "#e4e0d2", "#e4e0d2", "#c7c5bb", "#e8c878"],
+  bad: ["#17131c", "#38284c", "#86485e", "#86485e", "#d8a0a0", "#241f2b", "#f0ccc0", "#a5a6a6", "#84868f", "#f0ccc0"],
 };
-const BAD = [[7, 1], [8, 1], [14, 1], [1, 8], [1, 13], [2, 9], [6, 2], [15, 2]];
+const BAD = [[9, 1], [10, 1], [17, 1], [1, 10], [1, 16], [2, 11], [11, 2], [18, 2]];
 const url = (w, h, put) => { const c = document.createElement("canvas"); c.width = w * FINE; c.height = h * FINE; const x = c.getContext("2d"); put((a, b, k, n = 1, m = 1) => { if (k) { x.fillStyle = k; x.fillRect(a * FINE, b * FINE, n * FINE, m * FINE); } else x.clearRect(a * FINE, b * FINE, n * FINE, m * FINE); }); return `url(${c.toDataURL("image/png")})`; };
 const FINE = 8;
-export const EDGE = 9; // dots of corner on the frame, six on what's inside it
+export const EDGE = 11; // dots of corner on the frame, eight on what's inside it
 export function frame(kind, tone, ring = 0) {
   const id = `f${kind}${tone}${ring}`;
   if (made[id]) return made[id];
   const [ink, rail, lit, piece, shine, bar, name, page, shade, up] = CARVED[tone] || CARVED.plain, S = EDGE * 2 + 1, better = LINES[ring];
-  const brass = kind === "artifact" ? ["#b08c3c", "#f4dc8c"] : [piece, shine];
+  const brass = kind === "artifact" ? ["#b57c34", "#e8c878"] : [piece, shine];
   const out = url(S, S, (dot) => {
     for (let y = 0; y < S; y += 1) for (let x = 0; x < S; x += 1) {
       const [u, v] = [Math.min(x, S - 1 - x), Math.min(y, S - 1 - y)], d = Math.min(u, v), k = u + v, low = y > EDGE, far = x > EDGE;
-      if (k < 2) continue;
+      if (k < 3) continue;
+      const dim2 = low || (far && u < v);
       let c = null;
-      if (d === 0 || k === 2) c = ink; else if (d === 1) c = better ? (low || (far && u < v) ? better[1] : better[0]) : low || (far && u < v) ? rail : lit; else if (d === 2) c = better ? rail : ink;
+      if (d === 0 || k === 3) c = ink; else if (d === 1) c = better ? (dim2 ? better[1] : better[0]) : dim2 ? rail : lit; else if (d === 2) c = rail; else if (d === 3) c = ink;
       if (kind === "junk" || kind === "curse") { if (BAD.some(([p, q]) => (p === x && q === y) || (S - 1 - p === x && S - 1 - q === y))) c = d === 1 ? ink : c; }
-      // the piece on the corner: a square of its own metal, stepped off on the inside
-      if (u < 7 && v < 7 && k > 2 && k < 9 && d > 0) c = k === 8 || (u === 6 || v === 6) ? ink : (low ? k > 5 : k < 5) && !(u > 4 || v > 4) ? brass[1] : u === 1 && v === 1 ? brass[1] : brass[0];
+      // the piece on the corner: a square of its own metal with a rivet, stepped off on the inside
+      if (u < 9 && v < 9 && k > 3 && k < 12 && d > 0) c = k === 11 || u === 8 || v === 8 ? ink : u === 3 && v === 3 ? brass[1] : (u === 4 && v === 3) || (u === 3 && v === 4) || (u === 4 && v === 4) ? rail : (d === 1 || k < 5) && !dim2 ? brass[1] : k === 10 ? rail : brass[0];
       if (c) dot(x, y, c);
     }
   });
-  const inner = (fill, gilt) => url(13, 13, (dot) => {
-    for (let y = 0; y < 13; y += 1) for (let x = 0; x < 13; x += 1) {
-      const [u, v] = [Math.min(x, 12 - x), Math.min(y, 12 - y)], d = Math.min(u, v), k = u + v;
-      if (fill) dot(x, y, k < 2 ? ink : k === 2 ? rail : v === 0 ? ink : k === 3 || (k < 7 && k > 2 && (x + y) % 2 && d < 3 && d > 0) || (v === 1 && y > 6) ? (gilt ? "#e0a838" : shade) : gilt && k > 3 && (d === 1) ? "#e0a838" : gilt ? "#ffe8a4" : page);
-      else if (v === 0 || k < 2) dot(x, y, ink); else if (k === 2) dot(x, y, d ? rail : lit); else if (k === 3) dot(x, y, ink);
+  const inner = (fill, gilt) => url(17, 17, (dot) => {
+    for (let y = 0; y < 17; y += 1) for (let x = 0; x < 17; x += 1) {
+      const [u, v] = [Math.min(x, 16 - x), Math.min(y, 16 - y)], d = Math.min(u, v), k = u + v;
+      if (fill) dot(x, y, k < 3 ? ink : k === 3 ? rail : v === 0 ? ink : k === 4 || (k < 9 && k > 3 && (x + y) % 2 && d < 4 && d > 0) || (v === 1 && y > 8) ? (gilt ? "#d4a24c" : shade) : gilt && k > 4 && d === 1 ? "#d4a24c" : gilt ? "#f4e2ae" : page);
+      else if (v === 0 || k < 3) dot(x, y, ink); else if (k === 3) dot(x, y, d ? rail : lit); else if (k === 4) dot(x, y, ink);
     }
   });
-  const gem = kind === "summon" ? [lit, piece, shine] : ring > 3 ? ["#8a3a9c", "#ff8fc0", "#fff0fa"] : ring === 3 ? ["#a86414", "#f6c54a", "#fff6c0"] : null;
-  const jewel = gem ? url(9, 9, (dot) => { for (let y = 0; y < 9; y += 1) for (let x = 0; x < 9; x += 1) { const z = Math.abs(x - 4) + Math.abs(y - 4); if (z < 5) dot(x, y, z === 4 ? ink : z === 3 && (y > 4 || x > 4) ? gem[0] : z < 2 && y < 4 ? gem[2] : x < 4 && y < 5 ? gem[2] : gem[1]); } }) : "none";
+  const gem = kind === "summon" ? [lit, piece, shine] : ring > 3 ? ["#b57c34", "#ffd048", "#fff4b0"] : ring === 3 ? ["#8a5424", "#d4a24c", "#f4e2ae"] : null;
+  const jewel = gem ? url(11, 11, (dot) => { for (let y = 0; y < 11; y += 1) for (let x = 0; x < 11; x += 1) { const z = Math.abs(x - 5) + Math.abs(y - 5); if (z < 6) dot(x, y, z === 5 ? ink : z > 2 && (y > 5 || x > 5) ? gem[0] : z === 4 || (x === 4 && y === 4) ? gem[2] : gem[1]); } }) : "none";
   return (made[id] = `--fo:${out};--fa:${inner(false)};--fp:${inner(true)};--fg:${inner(true, true)};--gem:${jewel};--ink:${ink};--rail:${rail};--lit:${lit};--bar:${bar};--nm:${name};--page:${page};--up:${up};--shade:${shade}`);
 }
 
@@ -128,7 +131,7 @@ export function disc(name, w) {
       const z = Math.hypot(a, b);
       if (z > r - 0.1) continue;
       const lit = b < -a * 0.4;
-      dot(x, y, z > r - 1.15 ? INK : z > r - 2.4 ? (lit ? hi : lo) : w > 20 && z > r - 3.5 ? face : w > 20 && z > r - 4.6 ? (lit ? lo : hi) : (b + a * 0.4 > r * 0.36 && (x + y) % 2) ? lo : b + a * 0.8 < -r * 0.62 && (x + y) % 2 ? hi : face);
+      dot(x, y, z > r - 1.15 ? INK : z > r - 2.6 ? (lit ? hi : lo) : w > 20 && z > r - 4.2 ? face : w > 20 && z > r - 5.3 ? (lit ? lo : hi) : (b + a * 0.4 > r * 0.36 && (x + y) % 2) ? lo : b + a * 0.8 < -r * 0.62 && (x + y) % 2 ? hi : face);
     }
   }));
 }
@@ -136,21 +139,21 @@ export function disc(name, w) {
 // The little tail under a speech box.
 function tail(name) {
   const [face, , lo] = PAINT[name];
-  return draw(10, 8, (dot) => { for (let y = 0; y < 8; y += 1) { const w = 10 - y; const x = y >> 1; dot(x, y, INK, w > 2 ? w : 2, 1); if (y < 6) dot(x + 1, y, y ? face : lo, w - 2, 1); if (y < 2) dot(x + 1, y, face, w - 2, 1); } });
+  return draw(13, 10, (dot) => { for (let y = 0; y < 10; y += 1) { const w = 13 - y; const x = y >> 1; dot(x, y, INK, w > 2 ? w : 2, 1); if (y < 9) dot(x + 1, y, face, w - 2, 1); if (y > 1 && y < 8) dot(x + w - 2, y, lo); } });
 }
 
 // Patterns that repeat.
 function tiles() {
   return {
-    bite: draw(4, 4, (dot) => { dot(0, 0, "#7a2550", 4, 4); for (let i = 0; i < 4; i += 1) { dot(i, 3 - i, "#d4506a"); dot((i + 1) % 4, 3 - i, "#d4506a"); } }),
-    fade: draw(4, 6, (dot) => { for (const [x, y] of [[0, 0], [2, 1], [0, 2], [2, 2], [1, 3], [3, 3], [0, 4], [1, 4], [2, 4], [0, 5], [1, 5], [2, 5], [3, 5]]) dot(x, y, "#0b0f28"); }),
-    // dark blue stone, for what's behind everything
-    veil: draw(26, 16, (dot) => { for (let y = 0; y < 16; y += 1) for (let x = 0; x < 26; x += 1) { const r = y >> 3, u = (x + r * 13) % 26, v = y % 8; dot(x, y, v === 7 || u === 25 ? "#0b0e26" : v === 0 || u === 0 ? "#1a2150" : (u > 17 || v > 4) && (x + y) % 2 ? "#121739" : "#151b42"); } }),
-    paper: draw(24, 24, (dot) => { for (const [x, y, w] of [[2, 3, 3], [4, 4, 2], [15, 1, 2], [19, 8, 4], [20, 9, 2], [9, 12, 3], [1, 16, 2], [13, 18, 4], [14, 19, 2], [6, 21, 2], [21, 20, 2]]) dot(x, y, "#e6d0a0", w); }),
-    back: draw(12, 12, (dot) => { for (let y = 0; y < 12; y += 1) for (let x = 0; x < 12; x += 1) { const z = Math.abs(x - 5.5) + Math.abs(y - 5.5); dot(x, y, z < 2 ? (y < 6 ? "#ffe694" : "#c4862a") : z > 4.5 && z < 6.5 ? "#0e1a4c" : z >= 6.5 && (x + y) % 2 ? "#2c4ca8" : "#1c3280"); } }),
-    rule: draw(61, 7, (dot) => { for (let x = 0; x < 61; x += 1) { const z = Math.abs(x - 30); if (z > 6 && (z < 24 || x % 2)) { dot(x, 3, z < 16 ? "#ffd970" : "#c4862a"); dot(x, 4, "#0b0e26"); } } for (let y = 0; y < 7; y += 1) for (let x = 27; x < 34; x += 1) { const z = Math.abs(x - 30) + Math.abs(y - 3); if (z < 4) dot(x, y, z === 3 ? "#7a4614" : z < 2 && y < 4 ? "#fff6c0" : y < 4 ? "#ffd970" : "#d09a34"); } }),
-    foil: draw(16, 16, (dot) => { dot(0, 0, "#ffe9a8", 16, 16); for (const [x, y] of [[2, 3], [10, 11]]) { dot(x, y - 1, "#fffbe6"); dot(x - 1, y, "#fffbe6", 3, 1); dot(x, y + 1, "#fffbe6"); } dot(13, 2, "#f6c54a"); dot(5, 9, "#f6c54a"); }),
-    ray: draw(4, 4, (dot) => { dot(0, 0, "#f6c54a"); dot(2, 2, "#f6c54a"); }),
+    bite: draw(4, 4, (dot) => { dot(0, 0, "#64202a", 4, 4); for (let i = 0; i < 4; i += 1) { dot(i, 3 - i, "#b44a40"); dot((i + 1) % 4, 3 - i, "#b44a40"); } }),
+    fade: draw(4, 8, (dot) => { for (const [x, y] of [[0, 0], [2, 1], [0, 2], [2, 2], [1, 3], [3, 3], [0, 4], [2, 4], [1, 5], [3, 5], [0, 5], [0, 6], [1, 6], [2, 6], [0, 7], [1, 7], [2, 7], [3, 7]]) dot(x, y, "#17131c"); }),
+    // dark blue stone, for what's behind everything: big blocks, laid crosswise, each a little worn
+    veil: draw(48, 24, (dot) => { for (let y = 0; y < 24; y += 1) for (let x = 0; x < 48; x += 1) { const r = Math.floor(y / 12), u = (x + r * 12) % 24, v = y % 12, n = Math.floor((x + r * 12) / 24) % 2; dot(x, y, v === 11 || u === 23 ? "#17131c" : (v === 0 && u < 22) || (u === 0 && v < 10) ? "#26345c" : (u > (n ? 18 : 15) || v > 8) && (x + y) % 2 ? "#1b2433" : "#18203c"); } for (const [x, y] of [[5, 4], [6, 4], [6, 5], [31, 7], [32, 7], [20, 17], [20, 18], [41, 15], [42, 16]]) dot(x, y, "#1b2433"); }),
+    paper: draw(30, 30, (dot) => { for (const [x, y, w] of [[3, 4, 3], [5, 5, 2], [19, 1, 2], [24, 10, 4], [25, 11, 2], [11, 15, 3], [1, 20, 2], [16, 23, 4], [17, 24, 2], [8, 27, 2], [26, 25, 2]]) dot(x, y, "#d3bd94", w); }),
+    back: draw(14, 14, (dot) => { for (let y = 0; y < 14; y += 1) for (let x = 0; x < 14; x += 1) { const z = Math.abs(x - 6.5) + Math.abs(y - 6.5); dot(x, y, z < 2 ? (y < 7 ? "#f4e2ae" : "#b57c34") : z < 3 ? "#8a5424" : z > 5.5 && z < 7.5 ? "#18203c" : z >= 7.5 && (x + y) % 2 ? "#3a5282" : "#26345c"); } }),
+    rule: draw(77, 9, (dot) => { for (let x = 0; x < 77; x += 1) { const z = Math.abs(x - 38); if (z > 8 && (z < 30 || x % 2)) { dot(x, 4, z < 20 ? "#e8c878" : "#b57c34"); dot(x, 5, "#17131c"); } } for (let y = 0; y < 9; y += 1) for (let x = 34; x < 43; x += 1) { const z = Math.abs(x - 38) + Math.abs(y - 4); if (z < 5) dot(x, y, z === 4 ? "#5c3418" : z < 2 && y < 5 ? "#f6ecd0" : y < 4 || (y === 4 && x < 38) ? "#e8c878" : "#b57c34"); } }),
+    foil: draw(20, 20, (dot) => { dot(0, 0, "#f4e2ae", 20, 20); for (const [x, y] of [[3, 4], [13, 14]]) { dot(x, y - 1, "#f6ecd0"); dot(x - 1, y, "#f6ecd0", 3, 1); dot(x, y + 1, "#f6ecd0"); } dot(16, 3, "#e8c878"); dot(6, 12, "#e8c878"); }),
+    ray: draw(4, 4, (dot) => { dot(0, 0, "#e8c878"); dot(2, 2, "#e8c878"); }),
   };
 }
 
@@ -158,7 +161,7 @@ function tiles() {
 function sheet() {
   if (document.getElementById("kit-boxes")) return;
   const t = tiles();
-  const rules = [`:root{${Object.entries({ ...t, frame: box("glass", 2) }).map(([k, v]) => `--k-${k}:${v}`).join(";")};${["sun", "night", "cobalt", "coral"].map((n) => `--o-${n}:${disc(n, 26)};--c-${n}:${disc(n, 13)}`).join(";")}}`];
+  const rules = [`:root{${Object.entries({ ...t, frame: box("glass", 2) }).map(([k, v]) => `--k-${k}:${v}`).join(";")};${["sun", "night", "cobalt", "coral"].map((n) => `--o-${n}:${disc(n, 32)};--c-${n}:${disc(n, 16)}`).join(";")}}`];
   for (const n of ["cobalt", ...Object.keys(PAINT).filter((x) => x !== "cobalt")]) rules.push(`${{ cobalt: ".lf-btn,", sun: ".lf-btn--go,.lf-btn[aria-pressed='true'],.lf-tabs .is-on," }[n] || ""}.k-${n}{--b4:${box(n, 4)};--b3:${box(n, 3)};--b2:${box(n, 2)};--p3:${box(n, 3, { down: true })};--face:${PAINT[n][0]};--hi:${PAINT[n][1]};--lo:${PAINT[n][2]}}`);
   for (const n of ["cream", "night", "cobalt"]) rules.push(`.k-${n}.k-say{--tail:${tail(n)}}`);
   for (const r of Object.keys(LINES)) for (const n of ["crush", "pierce", "fire", "ice", "lightning", "dark", "growth", "plain", "bad"]) rules.push(`.k-${n}.k-ring${r}{--b3:${box(n, r > 3 ? 4 : 3, { ring: r })};--b4:${box(n, 4, { ring: r })}}`);
@@ -168,13 +171,21 @@ function sheet() {
   document.head.append(s);
 }
 
-/* How big a dot is here. Tall screens get about 210 to 260 across, wide ones
-   at least 460 by 310. Always whole screen dots, so nothing's ever uneven. */
+/* How big a dot is. One rule for the whole game: the map's dots and the interface's are the same,
+   and a fight's picture uses that size or one that goes into it a whole number of times.
+   grain: real screen dots to one of the map's. A phone shows about eleven squares, 24 dots each; a big window about a whole room. */
+export function grain(w, h, { real = window.devicePixelRatio || 1, whole = false } = {}) {
+  const big = w > 900 && h > 600 && !whole;
+  return Math.max(1, big ? Math.floor(0.05 + Math.max((w * real) / 876, Math.min((w * real) / 528, (h * real) / 384))) : Math.floor(0.25 + Math.min((w * real) / 270, (h * real) / 288)));
+}
+/* The interface's: the map's own, or twice that where it would be too small to read. */
+export const wordsOn = (p, real = window.devicePixelRatio || 1) => p * Math.max(1, Math.ceil((1.25 * real) / p));
+/* And in a fight, where a low window needs smaller ones to fit the cards under the picture. */
 export function dotFor(w, h) {
   const real = window.devicePixelRatio || 1;
-  const k = w < h * 1.05 ? Math.floor((w * real) / 212) : Math.floor(Math.min((h * real) / 310, (w * real) / 460));
-  const least = real < 1.5 && w >= 360 ? 2 : 1; // an old screen's own dots are too small to read one by one
-  return { k: Math.max(least, k), dot: Math.max(least, k) / real };
+  let k = wordsOn(grain(w, h, { real }), real);
+  if (w >= h * 1.05) while (k > 1 && (h * real) / k < 320 && (k - 1) / real >= 1) k -= 1;
+  return { k, dot: k / real };
 }
 
 export function kit(root, { k } = {}) {
@@ -183,10 +194,12 @@ export function kit(root, { k } = {}) {
   const real = window.devicePixelRatio || 1;
   const it = k ? { k, dot: k / real } : dotFor(r.width || 390, r.height || 780);
   root.classList.add("kit");
-  root.style.setProperty("--d", `${it.dot}px`);
+  // A hair over, never under: some browsers round a letter's width down, and 7.9999 would lose a whole pixel.
+  root.style.setProperty("--d", `${it.dot + 0.00003}px`);
   // Three things side by side, in whole dots.
-  root.style.setProperty("--third", `${(Math.min(76, Math.floor(((r.width || 390) / it.dot - 18) / 3)) & ~1) * it.dot}px`);
+  root.style.setProperty("--third", `${(Math.min(94, Math.floor(((r.width || 390) / it.dot - 20) / 3)) & ~1) * it.dot}px`);
   root.classList.toggle("is-tall", (r.width || 390) < (r.height || 780) * 1.05);
+  root.dot = it.dot;
   return it;
 }
 
