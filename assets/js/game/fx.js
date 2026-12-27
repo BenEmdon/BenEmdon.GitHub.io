@@ -130,9 +130,9 @@ export const ULTS = {
     const f = m.foes.find((o) => o.id === "umber") || { x: buf.w / 2, mid: buf.h * 0.4 };
     const [fx, fy] = f.fire || [f.x, f.mid], [hx, hy] = [m.hx || 0, (m.hy || buf.h) - 26 * k], u = lim((t - 0.54) / 0.1), out = lim((t - 0.72) / 0.24);
     // the dark comes in as far as the light he's holding; when it's thrown, the only light there is goes over to you
-    const R = Math.max(0, 1 - t / 0.42) ** 1.4 * buf.w * 0.9 + 34 * k, big = u * 74 * k;
+    const R = Math.max(0, 1 - t / 0.42) ** 1.4 * buf.w * 0.9 + 34 * k, big = (20 + u * 58) * k; // and you're never quite in the dark
     for (let y = 0; y < buf.h; y += 1) for (let x = 0; x < buf.w; x += 1) {
-      const d = Math.min((Math.hypot(x - fx, y - fy) - R * (1 - u * 0.7)) / (30 * k), (Math.hypot(x - hx, y - hy) - big) / (30 * k)), b = at(x, y); if (d * (1 - out) - out * 0.9 > b) buf.px[y * buf.w + x] = IDX[d > 0.6 + b * 0.9 ? "ink" : "shade0"];
+      const d = Math.min((Math.hypot(x - fx, y - fy) - R * (1 - u * 0.55)) / (13 * k), (Math.hypot(x - hx, y - hy) - big) / (13 * k)), b = at(x, y); if (d * (1 - out) - out * 0.9 > b) buf.px[y * buf.w + x] = IDX[d > 0.6 + b * 0.9 ? "ink" : "shade0"];
     }
   },
   // Sits Down. The sky goes green, and then it lands.
