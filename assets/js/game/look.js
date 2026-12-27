@@ -1,7 +1,7 @@
 // The Long Road to Dawnspire: everything you can see goes through here.
 // Drawings live in assets/img/game (n-*.png, with a list beside each). A name with no drawing yet gets a plain stand-in.
 import { MAP, dense } from "./dense.js?v=k3";
-import { enough, rest, spare } from "./slack.js?v=k3";
+import { enough, rest, spare, bits, ahead } from "./slack.js?v=k3";
 import * as Places from "./places.js?v=k3";
 import { PAINT, back } from "./backs.js?v=k3";
 import { painted, hourly } from "./land.js?v=k3";
@@ -192,6 +192,7 @@ export const Look = {
     const { top = -1e4, end = 1e4 } = o, new_ = [], sheet = standing(g, L, new_), live = shadows(ctx, room, L, o, top, end, new_);
     g.low ||= room.low ? room.low().map((q) => fixed(q, 3)).filter(Boolean) : [];
     if (new_.length || !g.full) whole(g, room, new_);
+    if (ahead() && g.glints.length) bits(g.drying ||= wet(g));
     const own = ctx.own, W = ctx.canvas.width, H = ctx.canvas.height, [ox, oy] = ctx.at(0, 0);
     // What stands still is already on the ground's picture. Whatever happens on the floor says which bits it touched, and there the standing things go back on top.
     const cw = Math.ceil(W / CELL), ch = Math.ceil(H / CELL); if (!spots || spots.length !== cw * ch) spots = new Uint8Array(cw * ch); spots.fill(0);
@@ -248,7 +249,7 @@ export const Look = {
     if (k >= 0) waiting.splice(k, 1)[0].ok();
     const g = room._look;
     if (!g) return;
-    for (const c of [g.c, g.full, g.stands && g.stands.c]) if (c) { c.width = 0; c.height = 0; }
+    for (const c of [g.c, g.full, g.stands && g.stands.c, g.raising && g.raising.c, g.putting && g.putting.F]) if (c) { c.width = 0; c.height = 0; }
     room._look = null;
   },
   // Things in front of people when you sort yourself. scene() already does it.
@@ -279,6 +280,16 @@ export const Look = {
     own.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.c || l.r > 60 || l.k) put(pool(Math.round(l.R * 0.9 + Math.sin(t / 170 + l.x) * 1.4), (l.c || "rgba(255,176,84,A)").replace("A", l.k ? 0.1 : l.r > 64 ? 0.17 : 0.15)), l);
       for (const l of all) if (l.c && l.r > 64 && !l.k) put(pool(Math.round(l.R * 0.55 + Math.sin(t / 230) * 1.2), l.c.replace("A", 0.1)), l); // nearest the lantern it's warmest
       own.restore();
+  },
+  // Every size of pool a room's lamps go through as they flicker, painted ahead of time.
+  kindle(room, lights) {
+    const H = HOURS[room.hour || "day"], dark = room.dark; if (!H && !dark) return;
+    const all = (r, by, c) => { for (let k = Math.round(r - by); k <= Math.round(r + by); k += 1) if (!pools.has(`${k}${c}`)) { spare(); pool(k, c); } };
+    for (const l of around(room, lights)) { const R = l.r * MAP;
+      if (H && l.k) { all(R * 1.15, 1, "#c89a94"); all(R * 0.86, 1, "#f0c49c"); all(R * 0.5, 1, "#fff0d0"); }
+      if (dark) all(R * 1.18, 1.6, "dark");
+      if (!l.c || l.r > 60 || l.k) all(R * 0.9, 1.4, (l.c || "rgba(255,176,84,A)").replace("A", l.k ? 0.1 : l.r > 64 ? 0.17 : 0.15));
+      if (l.c && l.r > 64 && !l.k) all(R * 0.55, 1.2, l.c.replace("A", 0.1)); }
   },
   // Backdrops for fights and scenes, painted at the size asked for (backs.js).
   // o: { w, h, floor } is the window, and where the ground should start in it.
@@ -319,7 +330,7 @@ function veil(n, W, h) { let v = veils[n]; if (!v || v.canvas.width !== W || v.c
 // A pool of light in dots: whole in the middle, thinning out through the check. "dark" is what a lamp takes off the dark, a step at a time.
 const pools = new Map();
 function pool(r, c) {
-  const k = `${r}${c}`; if (pools.has(k)) return pools.get(k); if (pools.size > 90) pools.clear();
+  const k = `${r}${c}`; if (pools.has(k)) return pools.get(k); if (pools.size > 140) pools.clear();
   const n = r * 2 + 2, m = canvas(n, n), x = m.getContext("2d"), I = x.createImageData(n, n), d = I.data, step = c === "dark" ? [0, 0.34, 0.66, 1] : null, q = step ? null : /^#/.test(c) ? [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16), 1] : c.match(/[\d.]+/g).map(Number);
   for (let j = 0; j < n; j += 1) for (let i = 0; i < n; i += 1) {
     const v = 1 - Math.hypot(i - r - 0.5, (j - r - 0.5) * 1.12) / r, o = (j * n + i) * 4; if (v <= 0) continue;
@@ -381,8 +392,8 @@ let round = 0;
 function shine(ctx, g, t) {
   round += 1;
   const out = [], [ox, oy] = ctx.at(0, 0), W = ctx.canvas.width, H = ctx.canvas.height, c = (g.shine ||= ["sea:11", "sea:12"].map(tone)), F = g.full && g.fx;
-  const lines = (g.sparks ||= beside([...g.glints].sort((a, b) => a[1] - b[1]).map(([x, y, ph]) => ({ x, u: Math.round(y * MAP), d: Math.round((y + 1) * MAP), ph: ph + x * 0.05, i: 0, j: 0, k: -1, free: null, by: null }))));
-  let l = 0, r = lines.length; { const u = -oy - 3; while (l < r) { const m = (l + r) >> 1; if (lines[m].u < u) l = m + 1; else r = m; } } const now = t / 900, new_ = [], clear = (e) => (e.free ??= free(g, Math.round((e.x - 5) * MAP), e.u, Math.round((e.x + 5) * MAP), e.d));
+  const lines = sparks(g), clear = (e) => clears(g, e);
+  let l = 0, r = lines.length; { const u = -oy - 3; while (l < r) { const m = (l + r) >> 1; if (lines[m].u < u) l = m + 1; else r = m; } } const now = t / 900, new_ = [];
   for (; l < lines.length; l += 1) {
     const e = lines[l], { x, u, d } = e; if (u + oy >= H) break; if (e.free && e.by.every((q) => q.free) && ((round + l) & 3) && !globalThis.__exact) continue; // a quarter of them at a time: nobody sees a glint grow three frames late
     const s = Math.sin(now + e.ph), n = s > 0.35 ? Math.round((s - 0.2) * 6) : 0, i = Math.round((x - n) * MAP), j = Math.round((x + n) * MAP), k = !n ? -1 : s > 0.9 ? 1 : 0;
@@ -393,6 +404,8 @@ function shine(ctx, g, t) {
   let had = -1; for (let n = 0; n < new_.length; n += 3) { const e = new_[n], a = new_[n + 1], w = new_[n + 2] - a; F.own.drawImage(g.c, a, e.u, w, e.d - e.u, a, e.u, w, e.d - e.u); for (const q of e.by) { if (q.k < 0) continue; const i = Math.max(a, q.i), j = Math.min(a + w, q.j), u = Math.max(e.u, q.u), d = Math.min(e.d, q.d); if (i < j && u < d) { if (q.k !== had) F.fillStyle = c[had = q.k]; F.own.fillRect(i, u, j - i, d - u); } } }
   return out;
 }
+const sparks = (g) => (g.sparks ||= beside([...g.glints].sort((a, b) => a[1] - b[1]).map(([x, y, ph]) => ({ x, u: Math.round(y * MAP), d: Math.round((y + 1) * MAP), ph: ph + x * 0.05, i: 0, j: 0, k: -1, free: null, by: null })))), clears = (g, e) => (e.free ??= free(g, Math.round((e.x - 5) * MAP), e.u, Math.round((e.x + 5) * MAP), e.d));
+function* wet(g) { sparks(g); yield; let n = 0; for (const e of g.sparks) { clears(g, e); if ((n += 1) % 300 === 0) yield; } }
 // For each, everybody that could ever touch it, itself among them, in the order they're drawn.
 function beside(L) { L.forEach((e, n) => { e.by = [e]; for (let m = n - 1; m >= 0 && L[m].d > e.u; m -= 1) if (Math.abs(L[m].x - e.x) < 10.7) e.by.unshift(L[m]); for (let m = n + 1; m < L.length && L[m].u < e.d; m += 1) if (Math.abs(L[m].x - e.x) < 10.7) e.by.push(L[m]); }); return L; }
 // Two boxes that nearly make one are one: whatever's in front gets put back once and not twice.
@@ -455,11 +468,12 @@ function standing(g, L, news_) {
       const x = now.x; for (const d of dirty) { const b = (d.b ||= spread(x, d)); x.own.clearRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); for (const s of list) laying(x, s, b); news_.push([b[0] - EDGE[0], b[1] - EDGE[1], b[2] - EDGE[0], b[3] - EDGE[1]]); }
       return now.c;
     }
-  } else { for (const [e, s] of news) e[3] = s; now = { list: news.map((n) => n[1]), young: new Map() }; for (const s of now.list) { rest(); frameOf(s); } }
-  if (!now.c) { now.c = canvas(g.W + EDGE[0] * 2, g.H + EDGE[1] + 64); now.x = dense(now.c.getContext("2d"), MAP); } else now.x.own.clearRect(0, 0, now.c.width, now.c.height);
-  now.x.home(); now.x.setTransform(1, 0, 0, 1, EDGE[0] / MAP, EDGE[1] / MAP); for (const s of now.list) laying(now.x, s, null);
+  } else { for (const [e, s] of news) e[3] = s; now = { list: news.map((n) => n[1]), young: new Map() }; for (const s of now.list) { rest(); frameOf(s); } const up = g.raising; if (up && up.list.length === now.list.length && up.list.every((s, n) => same(s, now.list[n]))) { now = up; let n = 0; for (const e of L) if (e[3]) e[3] = up.list[n++]; } else g.raising = now; }
+  if (now.it) { /* gone on with below */ } else if (!now.c) { now.c = canvas(g.W + EDGE[0] * 2, g.H + EDGE[1] + 64); now.x = dense(now.c.getContext("2d"), MAP); } else now.x.own.clearRect(0, 0, now.c.width, now.c.height);
+  now.x.home(); now.x.setTransform(1, 0, 0, 1, EDGE[0] / MAP, EDGE[1] / MAP); if (g.raising === now) { bits(now.it ||= few(now)); g.raising = now.it = null; } else for (const s of now.list) laying(now.x, s, null);
   now.map = null; g.stands = now; news_.push(ALL); return now.c;
 }
+function* few(now) { let n = 0; for (const s of now.list) { laying(now.x, s, null); if ((n += 1) % 16 === 0) yield; } }
 // Which parts of the sheet have anything on them, a square of thirty-two dots at a time.
 const ALL = [-1e5, -1e5, 1e5, 1e5], CELL = 32; let spots = null;
 function busy(st, x, y) { // x, y: the corner of a square of the screen, in the room's own dots
@@ -470,16 +484,22 @@ function busy(st, x, y) { // x, y: the corner of a square of the screen, in the 
 function bit(x, im, sx, sy, dx, dy, w, h) { const a = Math.max(0, -sx), b = Math.max(0, -sy); w = Math.min(w, im.width - sx) - a; h = Math.min(h, im.height - sy) - b; if (w > 0 && h > 0) x.drawImage(im, sx + a, sy + b, w, h, dx + a, dy + b, w, h); }
 // The ground, everything's shade, and what stands on it, in one picture. Only the boxes that changed are put together again.
 function whole(g, room, boxes) {
-  const first = !g.full, F = (g.full ||= canvas(g.W, g.H)), x = (g.fx ||= dense(F.getContext("2d", { alpha: false }), MAP)), y = x.own, q = room.shell; F.dots = true;
+  if (g.full) { for (const b of put(g, room, boxes)) void b; return; }
+  if (!g.putting || boxes.length) { g.putting = { F: canvas(g.W, g.H), it: null }; g.putting.it = put(g, room, [ALL], g.putting.F); g.fx = null; }
+  bits(g.putting.it); g.full = g.putting.F; g.putting = null;
+}
+function* put(g, room, boxes, F = g.full) {
+  const x = (g.fx ||= dense(F.getContext("2d", { alpha: false }), MAP)), y = x.own, q = room.shell; F.dots = true;
   const [l0, u0, w0, v0] = q ? [(1 + q.px) * 24, (2 + q.py) * 24, (q.w - 2) * 24, (q.h - 3) * 24] : [0, 0, g.W, g.H];
-  for (const [l1, u1, r1, d1] of first || boxes.includes(ALL) || boxes.length > 24 ? [ALL] : boxes) {
+  for (const [l1, u1, r1, d1] of boxes.includes(ALL) || boxes.length > 24 ? [ALL] : boxes) {
     const l = Math.max(0, l1), u = Math.max(0, u1), w = Math.min(g.W, r1) - l, h = Math.min(g.H, d1) - u; if (w <= 0 || h <= 0) continue;
-    y.drawImage(g.c, l, u, w, h, l, u, w, h);
+    y.drawImage(g.c, l, u, w, h, l, u, w, h); yield;
     if (g.casts && g.casts.length) {
       const s = soft(g.W, g.H, l, u, w, h); for (const c of g.casts) { const a = Math.max(l, c.X), b = Math.max(u, c.Y), i = Math.min(l + w, c.X + c.m.width) - a, j = Math.min(u + h, c.Y + c.m.height) - b; if (i > 0 && j > 0) s.drawImage(c.m, a - c.X, b - c.Y, i, j, a, b, i, j); }
       // inside, it stays on the floor
       const a = Math.max(l, l0), b = Math.max(u, u0), i = Math.min(l + w, l0 + w0) - a, j = Math.min(u + h, u0 + v0) - b; if (i > 0 && j > 0) { x.globalAlpha = g.deep; y.drawImage(s.canvas, a, b, i, j, a, b, i, j); x.globalAlpha = 1; }
     }
+    yield;
     for (const s of g.low || []) laying(x, s, [l, u, l + w, u + h]);
     if (g.stands) bit(y, g.stands.c, l + EDGE[0], u + EDGE[1], l, u, w, h);
     if (g.sparks) for (const e of g.sparks) if (e.d > u && e.u < u + h && (e.x + 5) * MAP > l && (e.x - 5) * MAP < l + w) for (const q of e.by) { if (q.k >= 0) y.drawImage(g.c, q.i, q.u, q.j - q.i, q.d - q.u, q.i, q.u, q.j - q.i, q.d - q.u); q.k = -1; q.free = null; }
