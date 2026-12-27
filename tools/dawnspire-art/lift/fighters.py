@@ -43,6 +43,8 @@ def fillwith(o, m, ink, check=.35):
     for i, c in enumerate(ink): o[m & (t == i)] = hexc(c)
     return o
 def blouse(o, m):
+    return o   # as he drew it
+def blouse_(o, m):
     """Up a bit."""
     r, g, b = (o[..., i].astype(int) for i in range(3)); s = m & (o[..., 3] > 0) & (r > 150) & (r - g > 38) & (b < 175); fillwith(o, s, BLOUSE[1:]); return o
 def split(o, m):
@@ -110,17 +112,19 @@ def hat():
     y, x = np.mgrid[0:60, 0:44]; m = (o[..., 3] > 0) & (y >= 23) & (y <= 25) & (x > 14) & (x < 30); o[m] = hexc('8c2c34'); o[m & (y == 25)] = hexc('5c1824'); o[m & (y == 23) & (x > 18) & (x < 23)] = hexc('c8504c'); return px(o, 24, 22, '.g.', 'ggg', '.g.', ink={'g': 'f0c050'})
 def crown():
     o = np.zeros((60, 44, 4), np.uint8); return px(o, 14, 21, 'k......k......k.'[:15], 'wk....kwk....kw', 'wwk..kwwwk..kww', 'wwwkkwwpwwkkwww', 'wpwwwwwpwwwwwpw', 'wpwwwwppwwwwwpg', 'ggpwwwwwwwwwpgg', 'kkggggggggggkkk'[:15], ink={'k': '6c6460', 'w': 'fff8e4', 'p': 'e8dcc0', 'g': 'b8ac98'})
-def veil(face):
+def veil(face, side=False):
     o = np.zeros((60, 44, 4), np.uint8); y, x = np.mgrid[0:60, 0:44]; b = np.tile(BAYER, (15, 11)) / 16; u = np.hypot((x - 22) / 12.2, (y - 38) / 14.); body_ = (u < 1) & (y < 40) | (y >= 38) & (y < 57 - 2 * np.abs(np.sin(x * .9))) & (np.abs(x - 22) < 12 + (y - 38) * .16); fx, fy = face; hole = np.hypot((x - 22 - fx) / 6.6, (y - 26 - fy) / 7.4) < 1; hole |= (np.abs(x - 22 - fx) < 6) & (y > 26 + fy)
+    if side: hole |= (x - 22 - fx < 3) & (y > 25 + fy - 6)
     m = body_ & ~hole; v = .62 - .5 * u.clip(0, 1) ** 2 + .16 * np.sin(x * .8 + y * .1) - (x - 22) * .012 + (y < 34) * .12; t = np.clip(np.floor((v + (b - .5) * .3) * 5), 0, 4).astype(int)
     for i, c in enumerate(NAVY): o[m & (t == i)] = hexc(c)
-    o = ring(o, NAVY[0]) if False else o; e = m & ~nd.binary_erosion(m); o[e] = hexc(NAVY[0]); sheer = hole & (y < 26 + fy - 3) & ((x + y) % 2 == 0); o[sheer] = hexc(NAVY[1]); return o
+    o = ring(o, NAVY[0]) if False else o; e = m & ~nd.binary_erosion(m); o[e] = hexc(NAVY[0]); sheer = (not side) & hole & (y < 26 + fy - 3) & ((x + y) % 2 == 0); o[sheer] = hexc(NAVY[1]); return o
 def cape(H, W, pts, kind, ph=0., drag=1.):
     """What hangs behind you, with the wind in its hem."""
     P0 = [(x, y) if j < 2 or j == len(pts) - 1 else (x + 1.8 * drag * sin(ph + j * .17), y + 1.2 * drag * cos(ph + j * .23)) for j, (x, y) in enumerate(pts)]; m = poly((H, W), *[(R(x), R(y)) for x, y in P0]); y, x = np.mgrid[0:H, 0:W]; b = np.tile(BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W] / 16 - .5; ink = {'cloak': CLOAK, 'bramble-cape': BRAM, 'moth-cape': MOTH}[kind]
     cx, cy = (pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2 - 12; far = np.hypot(x - cx, y - cy); an = np.degrees(np.arctan2(x - cx, y - cy)); edge_ = nd.distance_transform_edt(m)
     if kind == 'bramble-cape': m &= ~((edge_ < 4) & (np.sin(an * .55 + far * .2 + 2) > .25) & (far > 30))
     if kind == 'moth-cape': m &= ~((edge_ < 2.4) & (np.sin(an * .8) > .5) & (far > 34))
+    m = nd.binary_opening(m, np.ones((3, 3))); lb, nn = nd.label(m); m = lb == (1 + np.argmax([(lb == q + 1).sum() for q in range(nn)])) if nn else m   # nothing hanging loose
     v = .6 + .3 * np.sin(an * (.33 if kind != 'moth-cape' else .24) + 1.4 * sin(ph) + far * .02) - .1 * (edge_ < 3); n = len(ink); o = np.zeros((H, W, 4), np.uint8)
     if kind == 'cloak': t = np.where(v + b * .5 > .56, 2, 1)
     else: t = np.clip(np.floor((v + b * .34) * n), 1, n - 1).astype(int)
@@ -165,14 +169,22 @@ def over_(o, at):
     W = o.shape[1]; f = lambda x: W - 1 - x; bx = lambda b: tuple((W - x - w, y, w, h) for x, y, w, h in b); (a, b), c = (at['cape'][0], at['cape'][1]), at['cape'][2:]
     return o[:, ::-1].copy(), dict(head=(f(at['head'][0]), at['head'][1], -at['head'][2]), face=(f(at['face'][0]), at['face'][1]), lamp=(f(at['lamp'][0]), at['lamp'][1], -at['lamp'][2]), scarf=bx([at['scarf']])[0], hands=bx(at['hands']), feet=bx(at['feet']), cape=tuple((f(x), y) for x, y in (b, a) + c[::-1]), foot=f(at['foot']))
 PL, PT, PR = 40, 34, 48
+def side_(who):
+    import stance as S_
+    b = (1128, 62, 1294, 548) if who == 'her' else (1040, 72, 1222, 621); f_ = f'/tmp/lift-side-{who}.npy'
+    try: return np.load(f_)
+    except Exception: o = unpink(rimfix(redot('01' if who == 'her' else '08', b, size=5.33 if who == 'her' else 6.0, k=44), PINK)); o = o if who == 'her' else o[:, ::-1].copy(); np.save(f_, o); return o
 def stack(who):
     """Every pose with everything it could have on, each on a layer, all the same size with the feet on one line."""
-    P = her() if who == 'her' else him(); S = {}; Hh = 100
+    import stance as S_
+    P = her() if who == 'her' else him(); S = {}; Hh = 100; sd = side_(who); P['swing'] = S_.strike(who, sd, P['swing'])[:, ::-1].copy(); N = {}
+    for k, (o, at) in S_.poses(who, sd).items(): P[k], N[k] = over_(o, at)
+    sw_ = AT[who]['swing']; AT[who]['swing'] = dict(sw_, head=(sw_['head'][0] + 4, *sw_['head'][1:]))
     for k, o in P.items():
-        at = AT[who][k]; H0, W0 = o.shape[:2]
+        at = N.get(k) or AT[who][k]; H0, W0 = o.shape[:2]
         if k == 'hurt': o, at = over_(o, at) # knocked back, with their feet toward whoever did it
         o = neck(o, at['scarf'], 78 if who == 'her' else 122); T = PT + Hh - H0; L = PL + 25 - at['foot']; W = PL + 60 + PR; H = PT + Hh; big = np.zeros((H, W, 4), np.uint8); big[T:T + H0, L:L + W0] = o; mv = lambda b: (b[0] + L, b[1] + T, *b[2:]); x, y, d = at['head']; hd = (x + L, y + T, d); pts = [(a + L, b + T) for a, b in at['cape']]; lx, ly, ld = at['lamp']
-        l = {'body': big, 'hat': onhead(H, W, hd, hat(), 0), 'crown': onhead(H, W, hd, crown(), 3), 'veil': onhead(H, W, hd, veil((at['face'][0] - x, at['face'][1] - y)), 0), 'gloves': dyed(big, [mv(b) for b in at['hands']], [GLOVE]), 'odd-gloves': dyed(big, [mv(b) for b in at['hands']], [BLUE, YELL]), 'slippers': dyed(big, [mv(b) for b in at['feet']], [SLIP], skin=False), 'torch': lamp(H, W, lx + L, ly + T, ld)}
+        l = {'body': big, 'hat': onhead(H, W, hd, hat(), 0), 'crown': onhead(H, W, hd, crown(), 3), 'veil': onhead(H, W, hd, veil((at['face'][0] - x, at['face'][1] - y), k in N or k == 'swing'), 0), 'gloves': dyed(big, [mv(b) for b in at['hands']], [GLOVE]), 'odd-gloves': dyed(big, [mv(b) for b in at['hands']], [BLUE, YELL]), 'slippers': dyed(big, [mv(b) for b in at['feet']], [SLIP], skin=False), 'torch': lamp(H, W, lx + L, ly + T, ld)}
         for c in ('cloak', 'bramble-cape', 'moth-cape'): l[c] = collar(H, W, pts, c)
         S[k] = dict(l, pts=pts, lamp=(lx + L, ly + T, ld), H=H, W=W, head=hd)
     return S
@@ -192,8 +204,8 @@ def made(who):
         b = L['body'].copy()
         if blink and k == 'a': b = shut(b, *[(ex + PL + 25 - AT[who]['a']['foot'], ey + G_ - (91 if who == 'her' else 91), w, h) for ex, ey, w, h in EYES[who]])
         if touch: b = touch(b, s)
-        if who == 'her' and k in ('a', 'up'):
-            hy = s['head'][1]; hx = s['head'][0]; r, g, bl = (b[..., i].astype(int) for i in range(3)); yy, xx = np.mgrid[0:H, 0:W]; hair = (r > 130) & (g > 70) & (bl < 120) & (g > bl * 1.35) & (yy > hy + 18) & (yy < hy + 40) & (np.abs(xx - hx) > 9)
+        if who == 'her' and k in ('ready', 'shut', 'coil', 'guard', 'cast', 'up'):
+            hy = s['head'][1]; hx = s['head'][0]; r, g, bl = (b[..., i].astype(int) for i in range(3)); yy, xx = np.mgrid[0:H, 0:W]; hair = (r > 130) & (g > 70) & (bl < 120) & (g > bl * 1.35) & (yy > hy + 18) & (yy < hy + 40) & ((np.abs(xx - hx) > 9) if k == 'up' else (xx - hx > 3))
             b = wave(b, hair, 1.3, 26, -ph, hy + 16, hy + 36)
         L['body'] = b
         for g, o in L.items():
@@ -205,14 +217,17 @@ def made(who):
         for k, ops, kw in fr: add(k, *ops, **kw)
     smile = lambda b, s: px(b, s['head'][0] - R(AT[who]['up']['head'][0]) + (17 if who == 'her' else 23), s['head'][1] - AT[who]['up']['head'][1] + (16 if who == 'her' else 14), *(('ssssssssss', 'sskssssksS', 'skskssksks', 'ssssssssss', 'gssssssssg', 'gdsRRRRsdg', 'ggdsrrsdgg') if who == 'her' else ('sbbsssbbs', 'sssssssss', 'skkssskks', 'sssssssss', 'sssssssss', 'ssRRRRsss', 'sssrrssss')), ink=FINK)
     E = lambda *o, **k: (o, k)
-    act('idle', *[('a', *E(low(R(.5 - .5 * cos(i / 8))), ph=i / 8, lampdeg=5 * sin(i / 8 + .1), blink=i == 6)) for i in range(8)], fps=6)
+    # everything here is still turned round, so nought and up is toward whoever they're fighting when it's less than nought
+    act('idle', *[('shut' if i == 6 else 'ready', *E(low(R(.5 - .5 * cos(i / 8))), ph=i / 8, lampdeg=5 * sin(i / 8 + .1))) for i in range(8)], fps=6)
     # the game-over page asks for frame 18: the last of the fall
-    act('rise', ('kneel', *E(sl(3), lambda o: drop(o, 3, G_ - 24, G_ - 14), ph=.3)), ('kneel', *E(sl(3), ph=.4)), ('a', *E(knees(9), ln(-5), sl(2), ph=.6, blink=True)), ('a', *E(knees(4), ln(-2), sl(1), ph=.8)), ('a', *E(ph=.95)))
+    act('rise', ('kneel', *E(sl(3), lambda o: drop(o, 3, G_ - 24, G_ - 14), ph=.3)), ('kneel', *E(sl(3), ph=.4)), ('guard', *E(knees(7), ln(5), sl(2), ph=.6)), ('coil', *E(knees(1), sl(1), ph=.8)), ('ready', *E(ph=.95)))
     act('fall', ('hurt', *E(sl(6, -8), ph=.1, drag=2.)), ('hurt', *E(sl(8, 0), ph=.4, drag=1.6)), ('sit', *E(sl(4, 0), lambda o: drop(o, 3, G_ - 26, G_ - 16), ph=.6)), ('sit', *E(sl(4), ph=.8)), ('kneel', *E(sl(3), ph=.1)), ('kneel', *E(sl(3), lambda o: drop(o, 3, G_ - 24, G_ - 14), ph=.3, drag=.4)))
-    act('wind', ('a', *E(knees(3), ln(3), ph=.2, lampdeg=-18)), ('up', *E(ln(4), knees(1), ph=.45, lampdeg=-10, drag=1.6)))
+    act('wind', ('ready', *E(knees(2), ln(1), ph=.2, lampdeg=-10)), ('coil', *E(sl(3), ph=.45, lampdeg=14, drag=1.6)))
     sw = lambda s: arc(s['H'], s['W'], s['lamp'][0] + 34, s['lamp'][1] + 2, 38, 120, 262)
-    act('cast', ('swing', *E(knees(1), sl(-5), ph=.1, lampdeg=24, drag=2., extra=sw)), ('swing', *E(sl(-6), ph=.3, lampdeg=10, drag=2.)), ('swing', *E(knees(2), sl(-4), ph=.5, lampdeg=-8, drag=1.5)), ('a', *E(knees(2), ln(-2), ph=.7, lampdeg=8)))
-    act('hurt', ('hurt', *E(sl(5, -7), ph=.1, drag=2.)), ('hurt', *E(sl(8, -2), ph=.3, drag=1.6)), ('a', *E(knees(4), ln(5), sl(3), ph=.6, blink=True, lampdeg=-14)))
+    act('swing', ('coil', *E(sl(3), knees(1), ph=.4, lampdeg=20, drag=1.6)), ('swing', *E(knees(1), sl(-6), ph=.1, lampdeg=24, drag=2., extra=sw)), ('swing', *E(sl(-8), ph=.3, lampdeg=10, drag=2.)), ('swing', *E(knees(2), sl(-5), ph=.5, lampdeg=-8, drag=1.5)), ('ready', *E(knees(3), ln(-2), ph=.7, lampdeg=8)))
+    act('cast', ('coil', *E(sl(1), ph=.1, lampdeg=8)), ('cast', *E(sl(-2), ln(-2), ph=.3, lampdeg=-12, drag=1.8)), ('cast', *E(sl(-3), knees(1), ph=.5, lampdeg=8, drag=1.6)), ('cast', *E(knees(1), ph=.6, lampdeg=4)), ('ready', *E(knees(1), ph=.8)))
+    act('guard', ('guard', *E(knees(3), ln(3), ph=.1, lampdeg=-8)), ('guard', *E(knees(1), ph=.3, lampdeg=4)), ('guard', *E(ph=.5)), ('ready', *E(knees(1), ph=.7)))
+    act('hurt', ('hurt', *E(sl(5, -7), ph=.1, drag=2.)), ('hurt', *E(sl(8, -2), ph=.3, drag=1.6)), ('shut', *E(knees(4), ln(6), sl(3), ph=.6, lampdeg=-14)))
     act('win', ('up', *E(knees(4), ph=0, touch=smile)), ('up', *E(sl(0, -7), ph=.2, lampdeg=8, touch=smile, drag=1.6)), ('up', *E(sl(0, -11), ph=.4, lampdeg=-6, touch=smile, drag=1.6)), ('up', *E(sl(0, -7), ph=.6, lampdeg=-10, touch=smile, drag=1.6)), ('up', *E(knees(3), ph=.8, touch=smile)), ('up', *E(ph=.9, touch=smile)), fps=8)
     W = F['body'][0].shape[1]; return F, A, W - 1 - (PL + 25), foot
 if __name__ == '__main__':
@@ -231,6 +246,6 @@ if __name__ == '__main__':
     else:
         I = {}
         for who in ('her', 'him'):
-            F, A, ax, ay = made(who); b = AT[who]['a']; I['wee/hero-' + who] = (F['body'], ax, ay, A, {'b': [20, 20, 90]})
+            F, A, ax, ay = made(who); b = AT[who]['a']; I['wee/hero-' + who] = (F['body'], ax, ay, A, {'b': [20, 22, 88]})
             for g in GEAR + BACK: I[f'wee-gear/{who}-{g}'] = (F[g], ax, ay, A, None)
         sheets('n-fighters', I, own=('wee/', 'wee-gear/'))

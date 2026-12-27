@@ -85,7 +85,7 @@ export async function want(who, foes = [], area = "") {
 }
 
 // How long each act runs, in ms, and what the old drawings make of it.
-const LONG = { idle: 1600, wind: 260, attack: 420, swing: 420, cast: 420, guard: 380, hurt: 380, trick: 560, fall: 700, ult: 1700, win: 1600, low: 1600 };
+const LONG = { idle: 1600, wind: 260, attack: 420, swing: 480, cast: 460, guard: 400, hurt: 380, trick: 560, fall: 700, ult: 1700, win: 1600, low: 1600 };
 export const long = (id, act) => (has(artName(id)) && Look.long ? Look.long(artName(id), act) || LONG[act] : LONG[act] || 500);
 function pose(act, t, more) {
   const u = t / (LONG[act] || 500);
@@ -158,8 +158,8 @@ export function body(kind, id, who, more = 0) {
 }
 
 // The light they're standing in (light.js), while a fight's being drawn. Nobody else is lit.
-let LIGHT = null;
-export const standIn = (L) => { LIGHT = L; };
+let LIGHT = null, SIDE = 1;
+export const standIn = (L, side = 1) => { LIGHT = L; SIDE = side; };
 const raw = new Map(); // the drawings as they came, to be put through the light
 function came(s) {
   if (!raw.has(s)) { const im = new Image(), p = { im, ok: false }; im.src = new URL(`../../img/game/${s}.png?v=k3`, import.meta.url).href; im.decode().then(() => { p.ok = true; }, () => raw.delete(s)); raw.set(s, p); if (raw.size > 40) raw.delete(raw.keys().next().value); }
@@ -167,15 +167,35 @@ function came(s) {
 }
 const ONCE = { rise: 1, wind: 1, attack: 1, cast: 1, swing: 1, hurt: 1, fall: 1, trick: 1, ult: 1, split: 1, spot: 1 }, FPS = { idle: 5, stand: 2, walk: 8, wind: 7, attack: 12, swing: 12, cast: 10, hurt: 10, fall: 8, trick: 8, ult: 9, sleep: 2, up: 6, split: 9 };
 const over = (g) => (g === "slippers" ? 0 : /cloak|cape/.test(g) ? 1 : /gloves/.test(g) ? 2 : g === "torch" ? 3 : 4); // what goes on over what
-// The same frame look.js would pick, out of the sheet as it looks in this light. No if something isn't here yet.
-function lit(ctx, name, a, x, y, act, t, gear, neck) {
-  const own = a.acts.cast && a.acts.wind && (act === "swing" ? [a.acts.wind[0], a.acts.wind[1] + a.acts.cast[1]] : act === "guard" ? a.acts.wind : null);
+// The same frame look.js would pick, and everything they have on, back to front. No if something isn't here yet.
+function layers(name, a, act, t, gear) {
+  const own = a.acts.cast && a.acts.wind && !a.acts[act] && (act === "swing" ? [a.acts.wind[0], a.acts.wind[1] + a.acts.cast[1]] : act === "guard" ? a.acts.wind : null);
   const r = own || a.acts[act] || a.acts[act === "stand" ? "idle" : act === "idle" ? "stand" : act === "swing" || act === "cast" ? "attack" : act === "walk" ? "stand" : "idle"] || [0, a.f];
   const n = Math.floor((t / 1000) * (r[2] || FPS[act] || 6)), fr = r[0] + (ONCE[act] ? Math.min(r[1] - 1, n) : n % r[1]), pre = name.startsWith("wee/hero-") ? `wee-gear/${name.slice(9)}-` : "gear/";
   const list = [...(gear || [])].sort((g, h) => over(g) - over(h)), put = [...list.map((g) => `${pre}${g}-back`), name, ...list.map((g) => pre + g)].filter(has).map((q) => Look.size(q).d);
-  if (put.some((b) => !b || !came(b.s).ok)) return false;
-  for (const b of put) { const [qx, qy, qw, qh, ox, oy] = b.q[Math.min(fr, b.q.length - 1)]; if (qw && qh) ctx.stamp(litSheet(b, came(b.s).im, LIGHT, neck && (b === a || /-cloak$/.test(b.s)) ? neck : null), qx, qy, qw, qh, x, y, ox - b.ax, oy - b.ay); }
+  return put.some((b) => !b || !came(b.s).ok) ? null : [fr, put];
+}
+// That frame out of the sheet as it looks in this light.
+function lit(ctx, name, a, x, y, act, t, gear, neck) {
+  const all = layers(name, a, act, t, gear); if (!all) return false; const [fr, put] = all;
+  for (const b of put) { const [qx, qy, qw, qh, ox, oy] = b.q[Math.min(fr, b.q.length - 1)]; if (qw && qh) ctx.stamp(litSheet(b, came(b.s).im, LIGHT, neck && (b === a || /-cloak$/.test(b.s)) ? neck : null, SIDE), qx, qy, qw, qh, x, y, ox - b.ax, oy - b.ay); }
   return true;
+}
+// Their shadow on the ground: the same frame laid down flat, leaning away from the light, and thinner the further it gets from their feet.
+const cast$ = new Map();
+let page$ = null;
+export function castBy(o, way, dark) {
+  const name = nameOf(o.kind, o.id, o.who, o.more), a = has(name) && Look.size(name).d; if (!a || !a.acts) return null;
+  const all = layers(name, a, o.act || "idle", o.t || 0, o.gear); if (!all) return null; const [fr, put] = all, key = `${name}|${fr}|${put.length}${(o.gear || []).join()}|${way.skew.toFixed(2)}|${way.near.toFixed(2)}|${dark}`;
+  let c = cast$.get(key); if (c) return c;
+  if (cast$.size > 260) cast$.clear();
+  const W = a.w, H = a.ay + 1; if (!page$ || page$.width < W || page$.height < H) page$ = make(Math.max(W, page$ ? page$.width : 0), Math.max(H, page$ ? page$.height : 0));
+  const x = page$.getContext("2d", { willReadFrequently: true }); x.clearRect(0, 0, page$.width, page$.height);
+  for (const b of put) { const [qx, qy, qw, qh, ox, oy] = b.q[Math.min(fr, b.q.length - 1)]; if (qw && qh) x.drawImage(came(b.s).im, qx, qy, qw, qh, ox - b.ax + a.ax, oy - b.ay + a.ay, qw, qh); }
+  const d = x.getImageData(0, 0, W, H).data, S = Math.ceil(H * Math.abs(way.skew)) + 1, N = Math.ceil(H * Math.abs(way.near)) + 2; let top = 0; find: for (; top < H; top += 1) for (let i = 0; i < W; i += 1) if (d[(top * W + i) * 4 + 3] > 200) break find;
+  const tall = Math.max(1, H - top); c = make(W + S * 2, N * 2 + 2); c.ox = a.ax + S; c.oy = N; const q = c.getContext("2d"); q.fillStyle = dark;
+  for (let j = H - 1; j >= top; j -= 1) { const up = H - 1 - j, dx = S + Math.round(up * way.skew), dy = N + Math.round(up * way.near), thin = 13.5 - (up / tall) * 9; for (let i = 0; i < W; i += 1) if (d[(j * W + i) * 4 + 3] > 200 && bayer(i + dx, dy) + 0.5 < thin) q.fillRect(i + dx, dy, 1, 1); }
+  cast$.set(key, c); return c;
 }
 // Where the feet are: how far to the left and right of the middle the lowest part of somebody goes, in units.
 const soles = new Map();

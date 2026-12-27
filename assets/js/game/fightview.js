@@ -11,7 +11,7 @@ import { Surface, IDX, bayer, grain } from "./pixels.js?v=k3";
 import { boom, ULTS, HUES } from "./fx.js?v=k3";
 import { curtain, edges, fade, fill, flame, soft } from "./dots.js?v=k3";
 import { dense } from "./dense.js?v=k3";
-import { one, body, place, long, fresh, make, bigUlt, feet, standIn, finer, LIT, TALL } from "./figures.js?v=k3";
+import { one, body, place, long, fresh, make, bigUlt, feet, standIn, castBy, finer, LIT, TALL } from "./figures.js?v=k3";
 import { STAGE } from "./backs.js?v=k3";
 import { lightOf } from "./light.js?v=k3";
 import { CARDS } from "./cards.js?v=k3";
@@ -200,18 +200,24 @@ export class FightView {
   dot(x, y, n, k) { const z = n / this.D; this.ctx.fillStyle = col(k); this.ctx.fillRect(x, y, z, z); } // n dots across, whatever they're worth
 
   // Under everybody's feet, in a check that thins out towards the edge. up: how far off the ground they are.
-  // In the ground's own dark colour, dark where they touch it and longer on the side away from the light.
+  // In the ground's own dark colour. This is only the dark where they touch it. The shadow that lies away from the light is castBy's.
   shade(x, y, l, r, up = 0) {
     const { ctx, D } = this, k = Math.max(0.5, 1 - up / 80), A = Math.max(4, Math.round(((l + r) / 2 + 5) * k * D)), B = Math.max(3, Math.round(A * 0.26)), key = `${A}|${up > 6}|${this.lamp.dark}`;
     this.shades = this.shades || new Map(); if (this.shades.size > 60) this.shades.clear();
     if (!this.shades.has(key)) {
-      const c = make(A * 2 + Math.round(A * 0.3) + 2, B * 2 + 2), q = c.getContext("2d"); c.dots = true; q.fillStyle = this.lamp.dark;
-      for (let j = 0; j < c.height; j += 1) for (let i = 0; i < c.width; i += 1) { const v = (j - B) / B, u = (i - A) / (i > A ? A * 1.3 : A), d = Math.hypot(u, v), n = up > 6 ? (1 - d) * 9 : d < 0.62 ? 16 : (1 - (d - 0.62) / 0.38) * 11; if (d < 1 && n > bayer(i, j) + 0.5) q.fillRect(i, j, 1, 1); }
+      const c = make(A * 2 + 2, B * 2 + 2), q = c.getContext("2d"); c.dots = true; q.fillStyle = this.lamp.dark;
+      for (let j = 0; j < c.height; j += 1) for (let i = 0; i < c.width; i += 1) { const v = (j - B) / B, u = (i - A) / A, d = Math.hypot(u, v), n = up > 6 ? (1 - d) * 9 : d < 0.62 ? 16 : (1 - (d - 0.62) / 0.38) * 11; if (d < 1 && n > bayer(i, j) + 0.5) q.fillRect(i, j, 1, 1); }
       this.shades.set(key, c);
     }
     const c = this.shades.get(key); ctx.stamp(c, 0, 0, c.width, c.height, x + (r - l) / 2, y, -A, -B);
   }
-  under(kind, o, id, x, y, up = 0) { if (!fresh(kind, id, o.who, o.more)) return; const f = feet(kind, id, o.who, o.more), b = body(kind, id, o.who, o.more), [l, r, off] = f || [b.l * 0.8, b.r * 0.8, 0]; this.shade(x, y - 1.5, l, r, Math.max(up, off)); }
+  under(kind, o, id, x, y, up = 0) { if (!fresh(kind, id, o.who, o.more)) return; const f = feet(kind, id, o.who, o.more), b = body(kind, id, o.who, o.more), [l, r, off] = f || [b.l * 0.8, b.r * 0.8, 0]; const way = this.lamp.from((x - this.w / 2) * this.D);
+    if (!way.soft && !o.flat) { const c = castBy({ kind, id, who: o.who, more: o.more, gear: o.gear, act: o.now ? o.now[0] : "idle", t: o.now ? o.now[1] : 0 }, way, this.lamp.dark); if (c) { const lift = Math.max(up, off); this.ctx.stamp(c, 0, 0, c.width, c.height, x + lift * way.skew, y - 1 + lift * way.near, -c.ox, -c.oy); } }
+    this.shade(x, y - 1.5, l, r, Math.max(up, off)); }
+  // Turned to the light where they're standing, not where they've jumped to.
+  facing(x) { standIn(this.lamp, this.lamp.from((x - this.w / 2) * this.D).side); }
+  // A flash of fire or lightning is on everybody for a moment, on the side it comes from.
+  flash(m, o, x, y, tall) { for (const e of m.fx) if (e.age < 6 && !e.small && (e.type === "fire" || e.type === "lightning")) { const n = 6 - e.age; this.over$(o, x, y, tall, e.type === "fire" ? "gold4" : "bone4", (v) => (v > 0.25 ? n : n * 0.5)); return; } }
   // What grows or lies in front of their feet, so they stand in the place and not on top of it.
   tuck(kind, o, id, x, y) {
     const t = this.lamp.tuck; if (!t || !fresh(kind, id, o.who, o.more)) return; const f = feet(kind, id, o.who, o.more); if (!f || f[2] > 3) return;
@@ -246,6 +252,10 @@ export class FightView {
     if (m.gloom > 0.03) for (let j = 0; j < 8; j += 1) fill(ctx, "shade0", m.gloom * 16 * (1.35 - j * 0.1), -8, Math.round((j * (h + 16)) / 32) * 4 - 8, w + 16, Math.round(((j + 1) * (h + 16)) / 32) * 4 - Math.round((j * (h + 16)) / 32) * 4); // darkest overhead
     if (m.water > 0) this.tide(m, tick, at);
 
+    // What you do: a spell leaves your hand, and a blow you take over there yourself.
+    if (!m.anim || m.anim.act !== "swing") m.dash = null;
+    for (const b of m.beams) if (!b.seen) { b.seen = true; if (b.y0 > h) { if (m.anim && m.anim.act === "swing") { b.hide = true; const o = m.foes.reduce((a, c) => (Math.abs((c.x || 0) - b.x1) < Math.abs((a.x || 0) - b.x1) ? c : a), m.foes[0]); m.dash = m.dash || { x: o.x - body("foe", drawnAs(o)).l * 0.72 - 34 / this.D, y: o.y || at.me[1] }; } else { b.x0 = at.me[0] + 44 / this.D; b.y0 = at.me[1] - 66 / this.D; } } }
+    for (const e of m.fx) if (e.type === "frost" && !e.seen) { e.seen = true; if (Math.abs(e.x - (m.hx || 0)) < 4) { e.x += 24 / this.D + 4; if (!m.anim) m.anim = { act: "guard", age: 0, long: long("hero", "guard") }; } } // what's stopped is stopped in front of you
     // Whoever's further back first.
     const order = m.foes.map((_, i) => i).sort((a, c) => at.foes[Math.min(a, at.foes.length - 1)][1] - at.foes[Math.min(c, at.foes.length - 1)][1]);
     for (const i of order) this.foe(m, m.foes[i], i, at, tick);
@@ -254,7 +264,7 @@ export class FightView {
     m.pals.map((o, i) => [o, i]).sort((p, q) => (p[0].at || at.me)[1] - (q[0].at || at.me)[1]).forEach(([o, i]) => this.pal(o, o.at || at.me, tick, i));
     this.you(m, tick);
 
-    for (const b of m.beams) { // something thrown, and what it leaves behind it
+    for (const b of m.beams) { if (b.hide) continue; // something thrown, and what it leaves behind it
       const t = 1 - b.left / b.for;
       for (let n = 11; n >= 0; n -= 1) { const u = Math.max(0, t - n * 0.035); const x = b.x0 + (b.x1 - b.x0) * u; const y = b.y0 + (b.y1 - b.y0) * u - Math.sin(u * Math.PI) * b.arc; if (n) soft(ctx, x, y, 9 - n * 0.55, b.k[Math.min(b.k.length - 1, 1 + (n >> 2))], 1 - n * 0.07); else { soft(ctx, x, y, 14, b.k[Math.min(b.k.length - 1, 2)], 0.6); soft(ctx, x, y, 5.5, b.k[1] || b.k[0], 1.6); soft(ctx, x, y, 3.6, b.k[0], 2); this.bead(x - 1, y - 1, 5, "bone4"); } }
     }
@@ -364,12 +374,10 @@ export class FightView {
     let lift = deep ? 0 : f.up ? -16 - Math.sin(tick / 16 + i) * 3 : 0;
     if (a) {
       const u = Math.min(1, ms / (a.long || 1));
-      if (act === "wind") push = 5 * u;
-      if (act === "attack") {
-        const go = (1 - Math.max(0, (u - 0.4) / 0.6)) * (u < 0.12 ? u / 0.12 : 1);
-        push = Math.max(-70, (at.hero[0] + 14 - x0) * 0.72) * go * (HEAVY[f.id] ?? 1); lift -= 5 * Math.sin(Math.min(1, u * 1.4) * Math.PI); // across the gap, at whoever's in front
-      }
-      if (act === "hurt") push = 6 * (1 - u) + (u < 0.5 && (tick >> 1) % 2 ? 2 : 0);
+      const far = Math.min(0, at.hero[0] + 20 + body("foe", drawnAs(f)).l * 0.7 - x0) * (HEAVY[f.id] ?? 1), down = (at.hero[1] - by) * (HEAVY[f.id] ?? 1); // across the gap, at whoever's in front
+      if (act === "wind") { const v = Math.max(0, Math.min(1, (a.age - 6) / 5)); push = 6 * Math.min(1, a.age / 5) * (1 - v) + far * 0.55 * v * v; lift += down * 0.55 * v * v; }
+      if (act === "attack") { const go = (1 - Math.max(0, (u - 0.38) / 0.62) ** 1.6) * (u < 0.1 ? 0.6 + 4 * u : 1); push = far * go; lift += down * go - 6 * Math.sin(Math.min(1, u * 1.4) * Math.PI); }
+      if (act === "hurt") push = 13 * (1 - u) ** 2 * (HEAVY[f.id] ? 0.4 : 1) + (u < 0.4 && (tick >> 1) % 2 ? 1 : 0);
       if (act === "ult") push = -10 * Math.sin(u * Math.PI);
       if (f.up) lift *= act === "attack" ? 0.3 : 1;
     }
@@ -380,7 +388,9 @@ export class FightView {
     const will = !f.dying && !(f.climb < 1) && !(f.id === "becalyn" && !(f.grow >= 1)) && (m.pick === "all" ? !f.gentle : m.pick === "one" && m.target === f.uid);
     const can = !f.dying && !(f.climb < 1) && m.pick === "one";
     if (will && !m.calm) lift -= Math.abs(Math.sin(tick / 10)) * 3;
-    if (!f.gone && !(f.grow < 1) && !(f.climb < 1)) this.under("foe", f, drawnAs(f), x0 + push, by, -lift);
+    this.facing(x0);
+    const clock = a ? ms : still ? 0 : tick * 16.67 + i * 400;
+    if (!f.gone && !(f.grow < 1) && !(f.climb < 1)) this.under("foe", { now: [act, clock], flat: deep }, drawnAs(f), x0 + push, by, Math.max(0, -lift));
     if (will || can) {
       const n = will ? 2 : 1;
       const o = { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "bone4", alpha: will ? 1 : 0.75 };
@@ -425,6 +435,7 @@ export class FightView {
     if (!f.up && lift > -1 && Math.abs(push) < 6) this.tuck("foe", f, drawnAs(f), x0, by);
     if (glass && act === "attack" && Math.abs(push) > 5) this.inside(m, x0, by, push, tick); // out of the frame, wearing your face
     this.coat(f, body$, x0 + push + sway, by + lift, f.tall || tall, tick);
+    this.flash(m, body$, x0 + push + sway, by + lift, f.tall || tall);
     if (can && !will) one(ctx, { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "ink", alpha: 0.35 }, x0 + push + sway, by + lift);
     if (a && a.act === "hurt" && a.age < 5) one(ctx, { kind: "foe", id: drawnAs(f), act, t: ms, mad: f.raging, type: f.type, tint: f.tint || "bone4" }, x0 + push + sway, by + lift);
     f.tall = f.tall || body("foe", f.id).tall || tall;
@@ -483,11 +494,18 @@ export class FightView {
     const a = m.anim;
     const ms = a ? a.age * 16.67 : 0;
     const u = a ? Math.min(1, ms / (a.long || 1)) : 0;
-    const push = !a ? 0 : a.act === "hurt" ? -5 * (1 - u) : a.act === "swing" ? 9 * Math.sin(u * Math.PI) : a.act === "cast" || a.act === "guard" ? 3 * Math.sin(u * Math.PI) : 0;
+    let [push, up] = [0, 0];
+    if (a && a.act === "hurt") push = -12 * (1 - u) ** 2;
+    if (a && (a.act === "cast" || a.act === "guard")) push = 3 * Math.sin(u * Math.PI);
+    if (a && a.act === "swing") { // over there, hit them, and back
+      const d = m.dash || { x: x + 9, y }, go = (v, p, q) => { const n = Math.max(0, Math.min(1, (v - p) / (q - p))); return n * n * (3 - 2 * n); }, n = go(ms, 45, 165) * (1 - go(ms, 300, 470)) * (m.calm ? 0.2 : 1);
+      push = Math.max(9, d.x - x) * n; up = (d.y - y) * n - Math.sin(go(ms, 45, 165) * Math.PI) * 7 - Math.sin(go(ms, 300, 470) * Math.PI) * 9;
+    }
     m.hx = x; m.hy = y; m.tall = tall;
-    this.under("hero", { who: m.who }, "hero", x + push, y);
-    one(this.ctx, { kind: "hero", id: "hero", who: m.who, gear: m.gear, neck: m.neck, act: a ? a.act : "idle", t: a ? ms : tick * 16.67, blink: tick % 170 < 6, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y);
-    this.tuck("hero", { who: m.who }, "hero", x, y);
+    const now = [a ? a.act : "idle", a ? ms : tick * 16.67]; this.facing(x);
+    this.under("hero", { who: m.who, gear: m.gear, now }, "hero", x + push, y + Math.max(0, up), Math.max(0, -up));
+    one(this.ctx, { kind: "hero", id: "hero", who: m.who, gear: m.gear, neck: m.neck, act: now[0], t: now[1], blink: tick % 170 < 6, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y + up);
+    if (Math.abs(push) < 5) this.tuck("hero", { who: m.who }, "hero", x, y);
     if (m.lit) for (let n = 0; n < 22; n += 1) { const v = ((tick + n * 9) % 46) / 46; this.bead((n * 47) % w + Math.sin(v * 6 + n) * 3, h - v * 40, v < 0.3 ? 5 : v < 0.6 ? 4 : 2, v < 0.3 ? "glow4" : v < 0.6 ? "ember4" : "ember2"); }
     const me = m.me || {};
     for (const [n, k1, k2, up] of [[me.burn, "ember4", "ember2", 1], [me.chill, "ice4", "ice3", 0], [me.shock, "gold4", "purple4", 1], [me.power, "red4", "red3", 1]]) {
@@ -507,13 +525,13 @@ export class FightView {
     if (a && a.act === "attack") {
       const go = Math.sin(Math.min(1, u * 1.15) * Math.PI);
       const way = a.way || "leap";
-      if (way === "leap" || way === "slam") { push = (a.tx - x) * 0.7 * go; drop = (a.ty - y) * 0.7 * go - (way === "slam" ? 34 : 14) * Math.sin(Math.min(1, u * 2) * Math.PI); }
+      if (way === "leap" || way === "slam") { push = (a.tx - x - 16) * 0.92 * go; drop = (a.ty - y) * 0.92 * go - (way === "slam" ? 34 : 14) * Math.sin(Math.min(1, u * 2) * Math.PI); }
       if (way === "roll") { push = (a.tx - x) * 0.8 * go; drop = (a.ty - y) * 0.8 * go - Math.abs(Math.sin(u * 14)) * 6; }
       if (way === "swoop") { push = (a.tx - x) * 0.85 * go + Math.sin(u * 9) * 8; drop = (a.ty - y) * 0.85 * go; }
       if (way === "throw") { push = -4 * go; drop = -8 * go; }
     }
-    o.x = x; o.y = y;
-    if (!o.gone) this.under("pal", o, o.id, x + push, y + Math.max(0, drop), Math.max(0, -drop));
+    o.x = x; o.y = y; this.facing(x);
+    if (!o.gone) this.under("pal", { ...o, now: [a && a.act !== "join" ? a.act : "idle", a ? ms : tick * 16.67 + i * 300] }, o.id, x + push, y + Math.max(0, drop), Math.max(0, -drop));
     if (o.gone) { this.crumble(o, { kind: "pal", id: o.id, more: o.more, act: "idle", t: 0 }, x + push, y + drop, o.tall || 40, null); return; }
     const tall = one(this.ctx, { kind: "pal", id: o.id, more: o.more, act: a && a.act !== "join" ? a.act : "idle", t: a ? ms : tick * 16.67 + i * 300, blink: (tick + i * 50) % 160 < 6, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y + drop);
     if (!a && drop === 0) this.tuck("pal", o, o.id, x, y);

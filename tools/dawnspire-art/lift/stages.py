@@ -282,7 +282,7 @@ CANDLE = lambda: thing('37', (138, 262, 162, 292), lambda L, a, b: (L > 62) & (b
 PLANT = lambda: thing('47', (238, 46, 262, 84), lambda L, a, b: (a < -3) | (b > 6) | (a > 5), 1, .1)
 def great():
     like = light(rm('47', 116, 30, 170, 58), (1.08, 1.08, 1.08)); w = bricks(W_, 374, like); o = room(even(w, 10, .5)); dusk_up(o, ((110, .8), (50, .75))); win = shape(rm('47', 82, 14, 110, 62), [(1, 47), (1, 40), (2, 38), (2, 14), (6, 5), (13, 1), (20, 5), (25, 14), (25, 38), (27, 40), (27, 47)]); ban = thing('47', (194, 0, 238, 56), warm, 1, .1)
-    for x in range(-560, 561, 160):
+    for x in range(-640, 641, 160):
         for d in (-56, 56): stick(o, win, 640 + x + d - 14, 236)
         if x % 320 == 0: foot(o, ban, 640 + x, 318)
         else: foot(o, ban, 640 + x, 300)
@@ -428,4 +428,4 @@ def sky_night():
 def sky_rain(): return taller(fill_to([light(pict('88')[:120, :158], (.74, .84, .96), .5), light(pict('88')[:120, 330:448], (.74, .84, .96), .5)]), SKY, '3c4660')
 if __name__ == '__main__':
     for n in sys.argv[1:]:
-        o = globals()[n.replace('-', '_')](); o = quiet_sky(o, n[4:]) if n[:3] == 'sky' else o; np.save(f'/tmp/stage-{n}.npy', o); save(o, n if n[:3] == 'sky' else 'stage-' + n, 48 if n[:3] == 'sky' else 72 if n in ('arches', 'dunes', 'shore', 'barley', 'hedges', 'hill', 'roof') else 52)
+        o = globals()[n.replace('-', '_')](); o = quiet_sky(o, n[4:]) if n[:3] == 'sky' else o; np.save(f'/tmp/stage-{n}.npy', o); import lightup; o = lightup.seams(lightup.lit(n, o)); save(o, n if n[:3] == 'sky' else 'stage-' + n, 48 if n[:3] == 'sky' else 72 if n in ('arches', 'dunes', 'shore', 'barley', 'hedges', 'hill', 'roof') else 52)

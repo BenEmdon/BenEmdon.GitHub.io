@@ -45,30 +45,34 @@ export function settle(px, w, h) {
 
 /* ---------- the light in each place ---------- */
 
+// sun: which way a shadow lies: dots to the right for each dot of height, and dots towards you (away, if it's less than nought).
+// lamps: where the lights are, across, counted from the middle: whoever's in a place like that is lit by the nearest one. near: how far towards you such a shadow falls.
 // tint: what everybody's colours are multiplied by. edge, k: the light on their lit side, and how much of it. dark: their shadow on this ground.
 // tuck: what stands in front of their feet: [kind, light, middle, dark].
 const G = ["grass", "7c9c5c", "567a48", "263d2c"];
 const PLACES = {
-  arches: { tint: [0.94, 0.97, 0.92], edge: "ccd4a0", k: 0.42, dark: "2b1a18", tuck: G },
-  barley: { tint: [1, 1, 0.98], edge: "f4e2ae", k: 0.35, dark: "452b22", tuck: ["grass", "a4ba7a", "7c9c5c", "3a5a38"] },
-  hedges: { tint: [1, 1, 1], edge: "f6ecd0", k: 0.32, dark: "35323f" },
-  shore: { tint: [1, 0.98, 0.98], edge: "f6ecd0", k: 0.35, dark: "8f7a5e", tuck: ["sand", "ead9b4", "d3bd94", "b59c78"] },
-  dunes: { tint: [1.02, 0.98, 0.94], edge: "f6ecd0", k: 0.42, dark: "8f7a5e", tuck: ["sand", "f6ecd0", "ead9b4", "b59c78"] },
-  great: { tint: [0.98, 0.97, 0.98], edge: "f4e2ae", k: 0.32, dark: "35323f" },
-  vault: { tint: [0.84, 0.84, 0.92], edge: "d4a24c", k: 0.45, dark: "17131c", tuck: ["dust", "656674", "4b4a58", "35323f"] },
-  wall: { tint: [0.84, 0.88, 0.98], edge: "d4a24c", k: 0.42, dark: "17131c" },
-  spire: { tint: [0.9, 0.94, 1.02], edge: "a0b0c0", k: 0.45, dark: "1b2433" },
-  blue: { tint: [0.74, 0.86, 1.06], edge: "b8cfde", k: 0.55, dark: "18203c", tuck: ["dust", "566680", "3d4b60", "26345c"] },
-  roof: { tint: [0.74, 0.82, 1.02], edge: "a0b0c0", k: 0.45, dark: "17131c" },
-  "temple-wardens": { tint: [0.84, 0.9, 1.04], edge: "86a6c8", k: 0.5, dark: "17131c" },
-  "temple-forest": { tint: [0.82, 0.9, 0.94], edge: "a4ba7a", k: 0.42, dark: "1b2433", tuck: ["grass", "567a48", "3a5a38", "18261f"] },
-  "temple-desert": { tint: [1.02, 0.96, 0.9], edge: "f4e2ae", k: 0.42, dark: "6b5a48", tuck: ["dust", "f6ecd0", "d3bd94", "8f7a5e"] },
-  "temple-seaside": { tint: [0.82, 0.96, 0.96], edge: "9ec0ac", k: 0.48, dark: "1c3434" },
-  "temple-field": { tint: [1.02, 0.94, 0.84], edge: "f4e2ae", k: 0.45, dark: "452b22" },
-  hill: { tint: [0.74, 0.8, 0.98], edge: "e8c878", k: 0.42, dark: "17131c" },
+  arches: { sun: [-0.5, -0.16], tint: [0.94, 0.97, 0.92], edge: "ccd4a0", k: 0.42, dark: "2b1a18", tuck: G },
+  barley: { sun: [0.5, -0.16], tint: [1, 1, 0.98], edge: "f4e2ae", k: 0.35, dark: "452b22", tuck: ["grass", "a4ba7a", "7c9c5c", "3a5a38"] },
+  hedges: { sun: [0.62, -0.15], tint: [1, 1, 1], edge: "f6ecd0", k: 0.32, dark: "35323f" },
+  shore: { sun: [0.66, -0.14], tint: [1, 0.98, 0.98], edge: "f6ecd0", k: 0.35, dark: "8f7a5e", tuck: ["sand", "ead9b4", "d3bd94", "b59c78"] },
+  dunes: { sun: [0.34, -0.13], tint: [1.02, 0.98, 0.94], edge: "f6ecd0", k: 0.42, dark: "8f7a5e", tuck: ["sand", "f6ecd0", "ead9b4", "b59c78"] },
+  great: { sun: [0.52, 0.12], tint: [0.98, 0.97, 0.98], edge: "f4e2ae", k: 0.32, dark: "35323f" },
+  vault: { lamps: [-190, 60, 230], near: 0.13, tint: [0.84, 0.84, 0.92], edge: "d4a24c", k: 0.45, dark: "17131c", tuck: ["dust", "656674", "4b4a58", "35323f"] },
+  wall: { lamps: [-240, -120, 0, 120, 240], near: 0.14, tint: [0.84, 0.88, 0.98], edge: "d4a24c", k: 0.42, dark: "17131c" },
+  spire: { lamps: [-160, 160], near: 0.12, tint: [0.9, 0.94, 1.02], edge: "a0b0c0", k: 0.45, dark: "1b2433" },
+  blue: { lamps: [-160, 215], near: 0.12, tint: [0.74, 0.86, 1.06], edge: "b8cfde", k: 0.55, dark: "18203c", tuck: ["dust", "566680", "3d4b60", "26345c"] },
+  roof: { lamps: [-233, 231], near: 0.1, tint: [0.74, 0.82, 1.02], edge: "a0b0c0", k: 0.45, dark: "17131c" },
+  "temple-wardens": { lamps: [0], near: 0.16, tint: [0.84, 0.9, 1.04], edge: "86a6c8", k: 0.5, dark: "17131c" },
+  "temple-forest": { sun: [0.5, -0.14], tint: [0.82, 0.9, 0.94], edge: "a4ba7a", k: 0.42, dark: "1b2433", tuck: ["grass", "567a48", "3a5a38", "18261f"] },
+  "temple-desert": { sun: [0.46, 0.08], tint: [1.02, 0.96, 0.9], edge: "f4e2ae", k: 0.42, dark: "6b5a48", tuck: ["dust", "f6ecd0", "d3bd94", "8f7a5e"] },
+  "temple-seaside": { lamps: [0], near: 0.14, tint: [0.82, 0.96, 0.96], edge: "9ec0ac", k: 0.48, dark: "1c3434" },
+  "temple-field": { lamps: [0], near: 0.17, tint: [1.02, 0.94, 0.84], edge: "f4e2ae", k: 0.45, dark: "452b22" },
+  hill: { lamps: [-78, 76], near: 0.12, tint: [0.74, 0.8, 0.98], edge: "e8c878", k: 0.42, dark: "17131c" },
 };
 const HOURS = { dawn: [0.98, 0.9, 0.92], sunset: [1.02, 0.86, 0.78], dusk: [0.94, 0.84, 0.86], night: [0.62, 0.7, 0.98], gloom: [0.72, 0.78, 0.98], deep: [0.52, 0.58, 0.9] };
 const WET = { rain: [0.82, 0.88, 0.98], fog: [0.95, 0.98, 1.0], snow: [0.94, 0.98, 1.04] };
+// The lower the sun the longer the shadows. Under cloud there are none to speak of, only the dark under somebody's feet.
+const LONG = { dawn: 2.3, sunset: 2.7, dusk: 2.5, night: 1.2, gloom: 1.4, deep: 1.2 };
 const RIM = { sunset: ["e2a48c", 0.6], dusk: ["d8a0a0", 0.5], dawn: ["f0ccc0", 0.45], night: ["86a6c8", 0.5], gloom: ["86a6c8", 0.4], deep: ["587aa8", 0.5] };
 const made = new Map();
 export function lightOf(name, sky, inside) {
@@ -76,7 +80,12 @@ export function lightOf(name, sky, inside) {
   if (!made.has(key)) {
     const p = PLACES[name] || { tint: [1, 1, 1], edge: "f6ecd0", k: 0.3, dark: "35323f" }, H = HOURS[hour] || [1, 1, 1], W = WET[wet] || [1, 1, 1], tint = p.tint.map((v, i) => v * H[i] * W[i]), [edge, k] = RIM[hour] || [p.edge, wet === "rain" || wet === "fog" ? p.k * 0.6 : p.k];
     const through = (h) => near(rgb(h).map((v, i) => Math.min(255, v * H[i] * W[i])));
-    made.set(key, { key, tint, edge: rgb(edge), k, dark: `rgb(${through(p.dark)})`, tuck: p.tuck ? [p.tuck[0], ...p.tuck.slice(1).map((h) => `rgb(${through(h)})`)] : null });
+    const long = out ? LONG[hour] || 1 : 1, soft = !!wet && wet !== "wind", sun = p.sun || [0.4, -0.14], low = long > 2 ? 0.6 : 1;
+    const way = (side, skew, near) => ({ side, soft, skew: Math.max(-1.35, Math.min(1.35, skew * long)), near: near * low });
+    const all = p.lamps && !(out && false) ? null : way(sun[0] < 0 ? -1 : 1, sun[0], sun[1]);
+    // Which way the light falls on somebody this many dots to the right of the middle.
+    const from = (x) => { if (all) return all; const l = p.lamps.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)), d = x - l; return way(d < 0 ? -1 : 1, Math.max(-0.7, Math.min(0.7, d / 90)), p.near); };
+    made.set(key, { from, key, tint, edge: rgb(edge), k, dark: `rgb(${through(p.dark)})`, tuck: p.tuck ? [p.tuck[0], ...p.tuck.slice(1).map((h) => `rgb(${through(h)})`)] : null });
   }
   return made.get(key);
 }
@@ -85,8 +94,9 @@ export function lightOf(name, sky, inside) {
 
 const lit = new Map();
 // a: the drawing's own entry (its frames), im: its sheet. Gives back the sheet as it looks here.
-export function litSheet(a, im, L, neck = null) {
-  const key = `${a.s}|${L.key}|${neck || ""}`; if (lit.has(key)) return lit.get(key);
+// side: 1 with the light on their left, -1 on their right.
+export function litSheet(a, im, L, neck = null, side = 1) {
+  const key = `${a.s}|${L.key}|${neck || ""}|${side}`; if (lit.has(key)) return lit.get(key);
   if (lit.size > 60) lit.clear();
   const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0);
   const data = x.getImageData(0, 0, c.width, c.height), was = new Uint32Array(data.data.buffer.slice(0)), px = new Uint32Array(data.data.buffer), W = c.width, to = new Map(), rim = new Map();
@@ -96,7 +106,7 @@ export function litSheet(a, im, L, neck = null) {
   const lift = (v) => { let q = rim.get(v); if (q === undefined) { const c$ = [v & 255, (v >> 8) & 255, (v >> 16) & 255]; q = pack(near(c$.map((n, i) => n + (L.edge[i] - n) * L.k))); rim.set(v, q); } return q; };
   for (let i = 0; i < px.length; i += 1) if (was[i] >>> 24) px[i] = tinted(was[i]);
   for (const [sx, sy, sw, sh] of a.q) for (let j = 0; j < sh; j += 1) for (let i = 0; i < sw; i += 1) {
-    const at = (b, d) => (i + b < 0 || j + d < 0 || i + b >= sw || j + d >= sh ? 0 : was[(sy + j + d) * W + sx + i + b]), v = at(0, 0); if (!(v >>> 24) || GLOW.has(v)) continue;
+    const at = (b0, d) => { const b = b0 * side; return (i + b < 0 || j + d < 0 || i + b >= sw || j + d >= sh ? 0 : was[(sy + j + d) * W + sx + i + b]); }, v = at(0, 0); if (!(v >>> 24) || GLOW.has(v)) continue;
     const L0 = !(at(-1, 0) >>> 24), U0 = !(at(0, -1) >>> 24); if (!(L0 || U0) || !(at(2, 1) >>> 24) || !(at(1, 2) >>> 24) || !(at(3, 2) >>> 24)) continue;
     if (!(U0 && L0) && !(L0 ? at(0, -1) >>> 24 && !(at(-1, 1) >>> 24) && (j & 1) === 0 : !(at(1, -1) >>> 24) && !(at(-1, -1) >>> 24))) continue; // all of a slope, the top of a flat, every other dot of a side
     let inner = at(1, 1); if (light(at(2, 2) || inner) > light(inner)) inner = at(2, 2) || inner;
