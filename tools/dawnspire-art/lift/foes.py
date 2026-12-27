@@ -403,10 +403,17 @@ def barrel():
     p.wind = lambda: [p.low(shut(lid(p, p.o), *p.eyes), 1), p.low(shut(lid(p, p.o), *p.eyes), 1)]
     def strike(s): b = s.o; jaw = lambda n: grow(b, n, s.T + 8, s.T + 14) if n else b; return [slide(turn(jaw(3), -8, *s.at(10, 56)), -3, -2), slide(turn(jaw(7), -30, *s.at(8, 56)), -9, -3), slide(turn(b, -26, *s.at(8, 56)), -8, -1), turn(b, -6, *s.at(10, 56))]
     p.attack = lambda: strike(p); p.tricks = lambda: [turn(p.o, 8, *p.at(44, 56)), slide(p.o, 0, -5), turn(p.o, -8, *p.at(8, 56))]; p.fall = lambda: topple(p, 1); return p, dict(ax=26)
+def rats(o):
+    """The heap he sits on: the dark of it goes back, and three more heads look out of it, taken from the one Ben drew at the front."""
+    H, W = o.shape[:2]; Y, X = np.mgrid[0:H, 0:W]; on = o[..., 3] > 0; pinky = (o[..., 0].astype(int) - o[..., 1] > 40); o = o.copy(); o[37, 10] = hexc('f6ecd0'); mine = poly(o.shape, (-1, 46), (0, 40), (8, 34), (8, 29), (22, 29), (24, 34), (24, 43), (14, 47)); hd = part(o, mine & on); q = o.copy(); heap = on & (Y > 29) & ~mine & ~(pinky & (X > 57))
+    q[heap, :3] = (q[heap, :3] * np.where(pinky[heap], .62, .56)[:, None]).astype(np.uint8); e = edge(hd[..., 3] > 0) & (light(hd) > 14); hd[e] = hexc('1c1018'); hd[37:41, 9:14] = 0 if False else hd[37:41, 9:14]; hd = hd[28:49, 0:26]
+    def put_(q, x, y, f, flip):
+        h = hd[:, ::-1] if flip else hd; h = h.copy(); m = h[..., 3] > 0; h[m, :3] = (h[m, :3] * f).astype(np.uint8); w = q[y:y + h.shape[0], x:x + h.shape[1]]; m = m[:w.shape[0], :w.shape[1]]; w[m] = h[:w.shape[0], :w.shape[1]][m]; return q
+    q = put_(q, 46, 33, .82, True); q = put_(q, 5, 51, .9, False); q = put_(q, 41, 53, 1., True); return q
 @who
 def ratking():
-    o = fetch('ratking'); top = lambda s: s.poly((3, -2), (40, -2), (62, 8), (64, 26), (58, 30), (14, 29), (14, 26), (3, 26)); mid = lambda s: s.poly((-2, 30), (22, 29), (26, 46), (14, 49), (-2, 48)); pink = lambda o: (o[..., 0].astype(int) - o[..., 1] > 50) & (o[..., 0] > 150)
-    def parts(s, o, ph): o = wave(o, s.poly((58, 24), (80, 24), (80, 82), (50, 82), (56, 50)) & pink(o), 1.5, 15, ph, s.T + 24, s.T + 40); o = shift(o, mid(s), R(-.6 - .6 * sin(ph + .3)), 0); return shift(o, top(s), 0, R(.5 + .5 * sin(ph)), fill=False)
+    o = rats(fetch('ratking')); top = lambda s: s.poly((3, -2), (40, -2), (62, 8), (64, 26), (58, 30), (14, 29), (14, 26), (3, 26)); mid = lambda s: s.poly((-2, 30), (22, 29), (26, 46), (14, 49), (-2, 48)); pink = lambda o: (o[..., 0].astype(int) - o[..., 1] > 50) & (o[..., 0] > 150)
+    def parts(s, o, ph): o = wave(o, s.poly((58, 24), (80, 24), (80, 82), (50, 82), (56, 50)) & pink(o), 1.5, 15, ph, s.T + 24, s.T + 40); return shift(o, top(s), 0, R(.5 + .5 * sin(ph)), fill=False)
     cap = lambda s: s.poly((20, -2), (34, -2), (34, 8), (28, 12), (20, 10))
     def strike(s): b = s.base(.3); k = s.k; g = lambda dx, dy: bend(b, s.poly((3, -2), (36, -2), (38, 26), (3, 28)), dx, dy, -dx * .8, s.at(40, 20), 22); return [slide(lean(g(3, 1), k * .4), 1), slide(lean(g(-10, 4), -k), -7), slide(lean(g(-8, 5), -k * .8), -6), lean(b, -k * .3)]
     p = Pup(o, [(20, 14, 4, 4), (9, 38, 4, 3)], (36, 66), parts=parts, strike=strike, breath=2); p.tricks = lambda: [p.low(p.o, 4), slide(bend(p.o, p.box(0, -2, 70, 24), 0, -4, 0, (0, 0), 12), 0, -3), p.low(p.o, 2)]; return p, dict(ax=40)
@@ -615,10 +622,10 @@ MAPS = {
  'toadstool': own_(lambda: toad(k=.58), lambda: toad(k=.58, shut_=1), (26, 36)), 'stag': own_(m_stag, lambda: m_stag(1), (34, 50)), 'acorns': own_(lambda: acorn(k=.62), lambda: acorn(k=.62, shut_=1), (22, 36)), 'idol': own_(lambda: idol(k=.56), lambda: idol(.2, k=.56), (28, 44)), 'night-watch': m_watch, 'long-shadow': m_shadow, 'lamp-moths': m_moths,
  'goose': lambda: m_bird(k=.68), 'gull': lambda: m_bird(k=.52, gull=1), 'watcher': m_eye,
 }
-def pack():
+def pack(only=None):
     I = {}
-    for n in WHO: p, m, F, A = strip(n); I['wee/' + n] = (F, p.L + m.get('ax', p.w // 2), p.T + p.h - 1 + m.get('foot', 0), A, dict(b=m['b']) if 'b' in m else None)
-    for n, f in MAPS.items(): p, F, A = f(); I['map/' + n] = (F, p.L + p.w // 2, p.T + p.h - 1, A, None)
+    for n in only or WHO: p, m, F, A = strip(n); I['wee/' + n] = (F, p.L + m.get('ax', p.w // 2), p.T + p.h - 1 + m.get('foot', 0), A, dict(b=m['b']) if 'b' in m else None)
+    for n, f in ({} if only else MAPS).items(): p, F, A = f(); I['map/' + n] = (F, p.L + p.w // 2, p.T + p.h - 1, A, None)
     sheets('n-foes', I)
 
 def strip(name, n=None):
@@ -627,6 +634,7 @@ if __name__ == '__main__' and sys.argv[1:] == ['maps']:
     from PIL import ImageDraw
     show([f for n, g in MAPS.items() for f in (lambda r: [r[1][i] for i in (0, 5, 8, 9)])(g())], '/tmp/foes_maps.png', 2, cols=16)
 elif __name__ == '__main__' and not sys.argv[1:]: pack()
+elif __name__ == '__main__' and sys.argv[1] == 'pack': pack(sys.argv[2:])
 elif __name__ == '__main__':
     names = sys.argv[1:] or list(WHO); rows = []; 
     for n in names:
