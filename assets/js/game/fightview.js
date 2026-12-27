@@ -51,6 +51,8 @@ const SENDS = { asker: "sand", becalyn: "arm", gloam: "dark" };
 export const LANDS = (id) => (SENDS[id] ? 9 : 3);
 // The whole of somebody in one colour, for the first moment of a hit and no longer, even while everything hangs.
 const flat = (a, tick) => { if (!a || a.act !== "hurt") return false; if (a.at === undefined) a.at = tick; return tick - a.at < 3; };
+// Where the eye is in each picture of their biggest attack, and what he's holding, in dots from where they stand.
+const SPOTS = { umber: { eye: [[-19, -151], [-15, -162], [-16, -162], [-21, -153]], fire: [[-33, -148], [-22, -172], [-22, -172], [-41, -140]] }, becalyn: { eye: [[0, -173]] } };
 const lanky = (o) => o.tall > 70 && o.tall < 99;
 function side(list, z, badges) {
   const flip = badges && list.length > 0 && list.length < 4 && lanky(list[list.length - 1]); // a tall one at the edge stands at the front, or his head's behind the buttons
@@ -326,7 +328,7 @@ export class FightView {
       const { buf } = this.fx;
       buf.px.fill(0);
       const { D } = this;
-      const big = (o) => ({ id: o.id, x: o.x * D, mid: o.mid * D, top: o.top === undefined ? undefined : o.top * D });
+      const big = (o) => ({ id: o.id, x: o.x * D, mid: o.mid * D, top: o.top === undefined ? undefined : o.top * D, eye: o.eye && o.eye.map((n) => n * D), fire: o.fire && o.fire.map((n) => n * D) });
       for (const e of m.fx) boom(this.fx, { ...e, x: e.x * D, y: e.y * D, k: e.k * D }, tick);
       if (m.ult && ULTS[m.ult.id]) ULTS[m.ult.id](this.fx, m.ult.age / m.ult.for, tick, { foes: m.foes.map(big), hx: (m.hx || 0) * D, hy: (m.hy || 0) * D });
       // Only the part of it that has anything on it goes any further.
@@ -340,7 +342,8 @@ export class FightView {
         this.octx.putImageData(this.img, 0, 0, l, u, r - l + 1, d - u + 1);
         ctx.stamp(this.over, l, u, r - l + 1, d - u + 1, 0, 0, l, u);
       }
-      if (m.ult) bigUlt(ctx, m.ult.id, { t: m.ult.age / m.ult.for, tick, w, h, hx: Math.round(m.hx || w * 0.15), hy: Math.round(m.hy || h - 50), floor: at.floor || h - 80 });
+      if (m.ult) bigUlt(ctx, m.ult.id, { t: m.ult.age / m.ult.for, tick, w, h, hx: Math.round(m.hx || w * 0.15), hy: Math.round(m.hy || h - 50), floor: at.floor || h - 80, foe: m.foes.find((f) => f.id === m.ult.id) });
+      if (m.ult && m.ult.id === "gloam") this.shadowed(m, tick, m.ult.age / m.ult.for);
     }
     standIn(null);
     this.front(m, tick, at);
@@ -451,20 +454,23 @@ export class FightView {
     }
     if (f.stun || f.solid) act = "idle";
     const still = f.stun || f.solid;
+    const mine = m.ult && m.ult.id === f.id && !f.gone ? m.ult.age / m.ult.for : -1; let held = -1;
+    if (mine >= 0 && f.id === "umber") { held = mine < 0.12 ? 0 : mine < 0.5 ? 1 + ((tick >> 3) & 1) : mine < 0.88 ? 3 : 0; act = "ult"; push = 0; }
+    if (mine >= 0 && f.id === "pondman") { const go = Math.min(1, Math.max(0, (mine - 0.05) / 0.15)), land = Math.min(1, Math.max(0, (mine - 0.86) / 0.1)); lift -= (go ** 1.6 - land ** 2 * (go ? 1 : 0)) * (by + 40); } // up and out of the picture, and back when it's done
     const sway = still || a ? 0 : Math.round(Math.sin(tick / 26 + i * 1.7) * 0.8);
     // With a card up: whoever it can hit has a thin edge, whoever it will hit has a thick one and hops, and the rest step back.
     const will = !f.dying && !(f.climb < 1) && !(f.id === "becalyn" && !(f.grow >= 1)) && (m.pick === "all" ? !f.gentle : m.pick === "one" && m.target === f.uid);
     const can = !f.dying && !(f.climb < 1) && m.pick === "one";
     if (will && !m.calm) lift -= Math.abs(Math.sin(tick / 10)) * 3;
     this.facing(x0);
-    const clock = a ? ms : still ? 0 : tick * 16.67 + i * 400;
+    const clock = held >= 0 ? held * 111 + 8 : a ? ms : still ? 0 : tick * 16.67 + i * 400;
     if (!f.gone && !(f.grow < 1) && !(f.climb < 1)) this.under("foe", { now: [act, clock], flat: deep }, drawnAs(f), x0 + push, by, Math.max(0, -lift));
     if (will || can) {
       const e = 1 / this.D, n = will ? 2 * e : e; // in the picture's own dots
-      const o = { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "bone4", alpha: will ? 1 : 0.75 };
+      const o = { kind: "foe", id: drawnAs(f), act, t: clock, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "bone4", alpha: will ? 1 : 0.75 };
       for (const [dx, dy] of will ? [[n, 0], [-n, 0], [0, n], [0, -n], [e, e], [-e, e], [e, -e], [-e, -e]] : [[n, 0], [-n, 0], [0, n], [0, -n]]) one(ctx, o, x0 + push + sway + dx, by + lift + dy);
     }
-    const body$ = { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat } };
+    const body$ = { kind: "foe", id: drawnAs(f), act, t: clock, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat } };
     // It starts out her size.
     if (f.id === "becalyn" && !(f.grow >= 1)) {
       const was = f.grow || 0; f.grow = m.calm || f.hp < f.max ? 1 : Math.min(1, was + 1 / 170);
@@ -509,6 +515,7 @@ export class FightView {
     this.flash(m, body$, x0 + push + sway, by + lift, f.tall || tall);
     if (can && !will) one(ctx, { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "ink", alpha: 0.35 }, x0 + push + sway, by + lift);
     if (flat(a, tick)) one(ctx, { kind: "foe", id: drawnAs(f), act, t: ms, mad: f.raging, type: f.type, tint: f.tint || "bone4" }, x0 + push + sway, by + lift);
+    const S = SPOTS[f.id]; if (S && mine >= 0) for (const k of Object.keys(S)) { const [p, q] = S[k][Math.max(0, held) % S[k].length]; f[k] = [Math.round(x0 + push + sway) + p / this.D, Math.round(by + lift) + q / this.D]; }
     f.tall = f.tall || body("foe", f.id).tall || tall;
     f.top = by + lift - (deep && !a ? Math.round(f.tall * 0.34) : f.tall);
     f.mid = by + lift - Math.round(f.tall * (deep && !a ? 0.12 : 0.5));
@@ -558,6 +565,16 @@ export class FightView {
 
 
   // You, at the back of your own side. What lands on you lands here.
+  // He's read the light out of you: your own outline, as dark as he is, and a thin violet edge round it.
+  shadowed(m, tick, t) {
+    const v = Math.min(1, Math.max(0, (t - 0.42) * 9)) * Math.min(1, Math.max(0, (0.9 - t) * 9)); if (!v) return;
+    const a = m.anim, o = { kind: "hero", id: "hero", who: m.who, gear: m.gear, act: a ? a.act : "idle", t: a ? a.age * 16.67 : 0 }, e = 1 / this.D, [x, y] = m.at.me;
+    soft(this.ctx, x, y - m.tall * 0.5, 46 * v, "#b060f0", 0.42 * v, 1.1); const page = this.spare(1);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) one(page, { ...o, tint: "ink" }, x + dx * e, y + dy * e);
+    page.globalCompositeOperation = "source-in"; page.fillStyle = "#b060f0"; page.fillRect(0, 0, this.w, this.h); page.globalCompositeOperation = "source-over";
+    one(page, { ...o, tint: "ink" }, x, y); if (v < 1) { page.globalCompositeOperation = "destination-out"; fill(page, "ink", 16 - v * 16, 0, 0, this.w, this.h); page.globalCompositeOperation = "source-over"; } this.ctx.drawImage(page.canvas, 0, 0);
+  }
+
   you(m, tick) {
     const { w, h } = this;
     const [x, y] = m.at.me;

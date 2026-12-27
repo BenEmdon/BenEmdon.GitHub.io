@@ -81,14 +81,14 @@ const seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 export async function want(who, foes = [], area = "") {
   await loadLook();
   if (!Look || !Look.want) return;
-  const names = [`wee/hero-${who || "her"}`, `wee-gear/${who || "her"}-torch`, ...foes.map(artName), ...foes.filter((id) => BIG[id]).map((id) => `big/${BIG[id]}`)];
+  const names = [`wee/hero-${who || "her"}`, `wee-gear/${who || "her"}-torch`, ...foes.map(artName), ...foes.flatMap((id) => BIG[id] || []).map((n) => `big/${n}`)];
   const ready = Promise.all([Look.want(names).then(() => Promise.all(names.filter(has).map((n) => Look.size(n).d).filter(Boolean).map((d) => came(d.s).come))), area && Look.wantBack ? Look.wantBack(area) : 0]);
   try { await Promise.race([ready, new Promise((r) => { setTimeout(r, 2000); })]); } catch { /* the stand-ins will do */ }
   if (Look.flashes) Look.flashes(names.slice(2).filter((n) => n[0] === "w"));
 }
 
 // What a fight with these ones will want, to be fetched while you're still on your way there.
-export const drawingsOf = (foes) => [...foes.map(artName), ...foes.filter((id) => BIG[id]).map((id) => `big/${BIG[id]}`)].filter(has);
+export const drawingsOf = (foes) => [...foes.map(artName), ...foes.flatMap((id) => BIG[id] || []).map((n) => `big/${n}`)].filter(has);
 
 // How long each act runs, in ms, and what the old drawings make of it.
 const LONG = { idle: 1600, wind: 260, attack: 420, swing: 480, cast: 460, guard: 400, hurt: 380, trick: 560, fall: 700, ult: 1700, win: 1600, low: 1600 };

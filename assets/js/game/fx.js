@@ -102,46 +102,46 @@ export const ULTS = {
   landlord({ buf, k }, t) {
     const { w, h } = buf;
     for (let i = 0; i < 28; i += 1) { const u = lim(t * 2.4 - r(i, 1) * 0.8); if (u <= 0) continue; const z = (15 + r(i, 4) * 5) * k; sheet(buf, w * r(i, 2) + (1 - u) * 60 * k - z / 2, h * (0.06 + r(i, 3) * 0.86) - (1 - u) * 120 * k, z, z * 1.3, i * 13, true); }
-    if (t > 0.45 && t < 0.52) wash(buf, "bone4", (0.52 - t) * 170);
+    if (t > 0.46 && t < 0.5) wash(buf, "bone4", (0.5 - t) * 160);
   },
   // The Whole Wood. It comes up through the floor.
   tangle({ buf, k }, t) {
     const { w, h } = buf;
     if (t > 0.1 && t < 0.9) for (let i = 0; i < 40; i += 1) { const u = (t * 2 + r(i, 1)) % 1, x = Math.round(w * r(i, 2) + Math.sin(u * 9 + i) * 8 * k), y = Math.round(h * (1.05 - u * (0.6 + r(i, 3) * 0.6))), z = Math.round((1 + r(i, 4) * 1.6) * k); for (let a = -z; a <= z; a += 1) for (let b = -z; b <= z; b += 1) if (Math.abs(a + b * Math.sin(u * 12 + i)) + Math.abs(b) * 1.6 < z) buf.set(x + a, y + b, a + b < 0 ? "leaf3" : "leaf1"); } // leaves, going up
-    if (t > 0.42 && t < 0.52) wash(buf, "leaf4", (0.52 - t) * 150);
+    if (t > 0.42 && t < 0.48) wash(buf, "leaf2", (0.48 - t) * 100);
   },
   // Thirty Years of Service. One cut, the width of the world.
-  captain({ buf, k }, t) {
+  captain({ buf, k }, t, tick, m) {
     const { w, h } = buf;
-    if (t < 0.42) { wash(buf, "ink", Math.min(11, t * 44)); return; }
-    const u = (t - 0.42) / 0.58;
-    if (u < 0.12) wash(buf, "bone4", 16 - u * 110);
-    for (let i = 0; i < 9; i += 1) slash(buf, w + 10, h * (0.04 + i * 0.045), -10, h * (0.7 + i * 0.045), (i % 3 ? 1.6 : 3.4) * k * (1 - u), ["bone4", "steel4", "steel2"], lim(u * 0.9 + (i % 3) * 0.06), 1);
+    if (t < 0.42) { wash(buf, "ink", Math.min(9, t * 40)); return; }
+    if (t > 0.46 && t < 0.51) wash(buf, "steel4", (0.51 - t) * 200);
+    const u = lim((t - 0.46) / 0.3); if (u > 0 && u < 1) for (let i = 0; i < 26; i += 1) { const a = Math.PI * (1.08 + r(i, 1) * 0.84), v = (40 + r(i, 2) * 90) * k, x = (void w, void h, (m.hx || 0) + 10 * k) + Math.cos(a) * v * u, y = (m.hy || h) + Math.sin(a) * v * u + u * u * 60 * k; buf.rect(Math.round(x), Math.round(y), u < 0.5 ? 3 : 2, 2, i % 3 ? "gold4" : "bone4"); }
   },
   // High Tide. It goes dark blue first, from the top, with the rain in it.
   undertow({ buf, k }, t) {
     const { w, h } = buf;
     if (t < 0.46) { const v = Math.min(1, t * 4); for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) if ((1.1 - y / h) * v > at(x, y)) buf.px[y * w + x] = IDX.blue0; }
     for (let i = 0; i < 90; i += 1) { const u = (t * 5 + r(i, 1)) % 1; if (t > 0.72) break; const x = w * (r(i, 2) * 1.2) - u * 40 * k, y = h * u; buf.line(Math.round(x), Math.round(y), Math.round(x - 3 * k), Math.round(y + 9 * k), i % 3 ? "blue3" : "ice3", 1); }
-    if (t > 0.45 && t < 0.53) wash(buf, "bone4", (0.53 - t) * 180);
+    if (t > 0.46 && t < 0.5) wash(buf, "ice4", (0.5 - t) * 160);
   },
   // Lights Out.
   umber(view, t, tick, m) {
     const { buf, k } = view;
     const f = m.foes.find((o) => o.id === "umber") || { x: buf.w / 2, mid: buf.h * 0.4 };
-    const high = f.top !== undefined ? f.top + (f.mid - f.top) * 0.3 : f.mid - 23 * k; const eyes = (v) => { for (const d of [-9, 0]) { puff(buf, f.x + d * k, high, 5 * k, "ember2", 0.5 * v); buf.oval(Math.round(f.x + d * k), Math.round(high), 2.4 * k, 1.1 * k * v, "ember4"); } };
-    if (t < 0.45) { const R = (1 - t / 0.45) * buf.w * 0.8 + 5 * k; for (let y = 0; y < buf.h; y += 1) for (let x = 0; x < buf.w; x += 1) { const d = Math.hypot(x - f.x, y - f.mid), q = (d - R) / (26 * k); if (q > at(x, y)) buf.px[y * buf.w + x] = IDX[q > 0.6 + at(x, y) * 0.9 ? "ink" : "shade0"]; } eyes(lim(t * 4)); return; }
-    if (t < 0.56) { buf.px.fill(IDX.ink); if ((tick >> 1) % 3) eyes(1); return; }
-    const u = (t - 0.56) / 0.44;
-    for (let y = 0; y < buf.h; y += 1) for (let x = 0; x < buf.w; x += 1) { const d = Math.hypot(x - f.x, y - f.mid) / buf.w; const a = Math.atan2(y - f.mid, x - f.x) * 7; const n = Math.floor(a); const w = grain(n, 3, 9) + (grain(n + 1, 3, 9) - grain(n, 3, 9)) * (a - n); const b = at(x, y); const v = u * 2.6 - d * (0.8 + w * 0.7) + Math.sin(d * 34 - tick / 1.7 + w * 9) * 0.05 + Math.sin(d * 90 + a * 3 - tick / 2) * 0.02; const z = v > 0 ? 1.5 - u * 1.3 - Math.max(0, v - 1) : 0; if (z > b) { const c = v * 3.1 + b * 0.9 - 0.4; buf.px[y * buf.w + x] = IDX[c < 0.4 ? "ember0" : c < 0.9 ? "ember1" : c < 1.7 ? "ember2" : c < 2.8 ? "ember3" : "ember4"]; } }
+    const [fx, fy] = f.fire || [f.x, f.mid], [hx, hy] = [m.hx || 0, (m.hy || buf.h) - 26 * k], u = lim((t - 0.54) / 0.1), out = lim((t - 0.72) / 0.24);
+    // the dark comes in as far as the light he's holding; when it's thrown, the only light there is goes over to you
+    const R = Math.max(0, 1 - t / 0.42) ** 1.4 * buf.w * 0.9 + 34 * k, big = u * 74 * k;
+    for (let y = 0; y < buf.h; y += 1) for (let x = 0; x < buf.w; x += 1) {
+      const d = Math.min((Math.hypot(x - fx, y - fy) - R * (1 - u * 0.7)) / (30 * k), (Math.hypot(x - hx, y - hy) - big) / (30 * k)), b = at(x, y); if (d * (1 - out) - out * 0.9 > b) buf.px[y * buf.w + x] = IDX[d > 0.6 + b * 0.9 ? "ink" : "shade0"];
+    }
   },
   // Sits Down. The sky goes green, and then it lands.
-  pondman({ buf, k }, t) {
-    const { w, h } = buf;
+  pondman({ buf, k }, t, tick, m) {
+    const { w, h } = buf, X0 = Math.max((m.hx || w * 0.2) + 8 * k, 66 * k);
     const down = t < 0.46 ? (t / 0.46) ** 3 : t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
     // the shadow it throws, before it gets here
-    if (t < 0.46) for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const d = Math.hypot((x - w / 2) / (w * (0.2 + down * 0.6)), (y - h * 0.86) / (h * (0.05 + down * 0.2))), b = at(x, y); if ((1 - d) * (0.5 + down) > b) buf.px[y * w + x] = IDX.shade0; else if ((0.7 - y / h) * t * 2 > b) buf.px[y * w + x] = IDX.moss1 ?? IDX.leaf1; }
-    if (t > 0.46 && t < 0.9) { const u = (t - 0.46) / 0.44; for (let i = 0; i < 46; i += 1) { const a = Math.PI * r(i, 1), v = 0.4 + r(i, 2) * 0.8, x = w / 2 + Math.cos(a) * w * 0.7 * u * v, y = h * 0.86 - Math.sin(a) * 150 * k * u * v + 170 * k * u * u; const z = (1 + r(i, 3) * 2) * k * (1 - u * 0.5); buf.oval(Math.round(x), Math.round(y), z, z * 1.2, i % 3 ? "moss3" : "ice2"); buf.set(Math.round(x - z * 0.4), Math.round(y - z * 0.4), "bone4"); } } // what was in the pond
+    if (t < 0.46) for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const d = Math.hypot((x - X0) / (w * (0.12 + down * 0.3)), (y - h * 0.86) / (h * (0.05 + down * 0.2))), b = at(x, y); if ((1 - d) * (0.5 + down) > b) buf.px[y * w + x] = IDX.shade0; }
+    if (t > 0.46 && t < 0.9) { const u = (t - 0.46) / 0.44; for (let i = 0; i < 46; i += 1) { const a = Math.PI * r(i, 1), v = 0.4 + r(i, 2) * 0.8, x = X0 + Math.cos(a) * w * 0.6 * u * v, y = h * 0.86 - Math.sin(a) * 150 * k * u * v + 170 * k * u * u; const z = (1 + r(i, 3) * 2) * k * (1 - u * 0.5); buf.oval(Math.round(x), Math.round(y), z, z * 1.2, i % 3 ? "moss3" : "ice2"); buf.set(Math.round(x - z * 0.4), Math.round(y - z * 0.4), "bone4"); } } // what was in the pond
   },
   // The Last Chapter. The page turns, and you're on it.
   bookwyrm({ buf, k }, t) {
@@ -181,8 +181,6 @@ export const ULTS = {
       if (z > b) buf.px[y * w + x] = IDX[v > 0.8 ? "purple0" : "shade0"]; else if (all > 0.5 && z > b - 0.13) buf.px[y * w + x] = IDX[v > 0.6 ? "purple2" : "blue2"];
     }
     for (let i = 0; i < 60; i += 1) { const u = (t * 2.4 + r(i, 1)) % 1; const a = r(i, 2) * TAU + u * 3.4; const d = (1 - u) * w * 0.8; const x = Math.round(f.x + Math.cos(a) * d); const y = Math.round(f.mid + Math.sin(a) * d * 0.8); if (t < 0.6) glint(buf, x, y, u > 0.7 ? 1 : i % 4 ? 2 : 3, i % 3 ? "gold4" : "glow4"); }
-    // and where you were, a hole in the shape of nobody much
-    if (t > 0.46 && t < 0.86) { const [x, y] = [m.hx || 20 * k, m.hy || h - 30 * k]; const q = Math.min(1, (t - 0.46) * 6); puff(buf, x, y - 18 * k, 26 * k * q, "purple3", 0.9); buf.oval(Math.round(x), Math.round(y - 31 * k), 7 * k * q, 8 * k * q, "ink"); for (let j = 0; j < 25 * k * q; j += 1) { const half = 5 * k + j * 0.28; for (let i = -half; i <= half; i += 1) if (1.5 - (j / (25 * k)) * 1.6 > at(Math.round(x + i) & 255, j)) buf.set(Math.round(x + i), Math.round(y - 24 * k + j), "ink"); } }
   },
   // All of Its Arms. In from every side of the picture, and the hands close.
   arms({ buf, k }, t, tick, m) {
@@ -214,21 +212,11 @@ export const ULTS = {
   becalyn(view, t, tick, m) {
     const { buf, k } = view; const { w, h } = buf;
     const f = m.foes.find((o) => o.id === "becalyn") || { x: w * 0.7, mid: h * 0.4 };
-    const heart = [f.x, f.top !== undefined ? f.top + (f.mid - f.top) * 0.42 : f.mid - 30 * k]; // its eye
+    const heart = f.eye || [f.x, f.top !== undefined ? f.top + (f.mid - f.top) * 0.42 : f.mid - 30 * k]; // its eye
     const inn = Math.min(1, t / 0.5);
     if (t < 0.56) {
       for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const d = Math.hypot(x - heart[0], y - heart[1]) / w; const v = inn * 1.25 - (1 - Math.min(1, d * 2.2)) * 0.9 * (1 - inn * 0.4); if (v > at(x, y)) buf.px[y * w + x] = IDX[v > 0.7 + at(x, y) ? "ink" : "shade0"]; }
       for (let i = 0; i < 130; i += 1) { const u = lim(inn * 1.7 - r(i, 1) * 0.7); if (u >= 1) continue; const X = w * r(i, 2), Y = h * r(i, 3), p = (q) => [X + (heart[0] - X) * q ** 2, Y + (heart[1] - Y) * q ** 2 - Math.sin(q * Math.PI) * 16 * k]; for (let j = 5; j >= 0; j -= 1) { const [x, y] = p(Math.max(0, u - j * 0.012)); if (j) buf.set(Math.round(x), Math.round(y), "ember2"); else glint(buf, Math.round(x), Math.round(y), i % 4 ? 2 : 3, i % 3 ? "gold4" : "ember3"); } }
-      // and in the last of the dark, the eye, open as wide as it goes
-      const R = (5 + inn * 14) * k; const lid = Math.min(1, 0.25 + inn * 0.9 + (t > 0.47 ? 0.25 : 0)), look = lim(((m.hx || 0) - heart[0]) / (120 * k) + 0.5) - 0.5;
-      puff(buf, heart[0], heart[1], R * 2.1, "red1", 0.75 * inn); puff(buf, heart[0], heart[1], R * 1.6, "gold4", inn * 0.8);
-      for (let y = -Math.ceil(R); y <= R; y += 1) for (let x = -Math.ceil(R) - 2; x <= R + 2; x += 1) {
-        const [X, Y] = [Math.round(heart[0] + x), Math.round(heart[1] + y)]; if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
-        const rim = (0.72 * lid * (1 - Math.min(1, Math.abs(x) / R) ** 1.7)) * R; if (Math.abs(y) > rim + 1.6) continue; if (Math.abs(y) > rim - 0.4) { buf.set(X, Y, "ink"); continue; }
-        const d = Math.hypot(x - look * R * 0.7, y) / R, a = Math.atan2(y, x - look * R * 0.7), b = at(X, Y);
-        const slit = Math.abs(x - look * R * 0.7) < R * 0.1 * (1 - Math.abs(y) / (R * 0.42)) && Math.abs(y) < R * 0.42;
-        buf.set(X, Y, slit ? "ink" : d < 0.46 ? (Math.sin(a * 17) * 0.24 + 0.72 - d * 0.9 > b ? "red4" : d > 0.38 ? "red1" : d < 0.2 + b * 0.1 ? "red2" : "red3") : Math.sin(a * 9 + d * 4) > 0.93 && d > 0.55 ? "red3" : d * 0.9 + (y < 0 ? 0.1 : 0) - 0.42 > b ? "bone3" : "bone4");
-      }
       return;
     }
     const u = (t - 0.56) / 0.44;
