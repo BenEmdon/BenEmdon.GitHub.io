@@ -285,13 +285,29 @@ def slim(path, n=255):
         if q.any(): pal[k + 1] = np.round((u[q] * w[q, None]).sum(0) / w[q].sum())
     ix = np.zeros(m.shape, np.uint8); ix[m] = near[inv] + 1; p = Image.fromarray(ix, 'P'); p.putpalette(pal.tobytes()); p.save(path, transparency=0, optimize=True); print(path.split('/')[-1], os.path.getsize(path) // 1024, 'KB, worst', round(float(np.sqrt(((L - cen[near]) ** 2).sum(-1)).max()), 1))
 
+def everybody():
+    """(base drawing, face) for each: his own close-ups (placed.py) and the ones built up by hand (cast.py)."""
+    import placed, cast as people
+    A = {k: f() for k, f in {**placed.ALL_, **people.ALL_}.items()}; return A
+HERO = ('hero-her', 'hero-him', 'becalyn')
+SETS = ['glad', 'laugh', 'sad', 'shock', 'cross']; MORE = ['cry', 'dizzy', 'tired', 'hit']; SAYS = ['glad', 'sad', 'shock', 'tired', 'cross', 'cry']
+def pictures(k, o, F):
+    from cast import faces
+    names = ['idle', 'talk', 'talk2', 'blink'] + SETS + (MORE + [f'{m}+{x}' for m in SAYS for x in 'ab'] if k in HERO else []); f = faces(F, o, names); f.insert(1, nod(f[0], 65)); a = dict(idle=[0, 2, 1.6], talk=[2, 2, 6], blink=[4, 1])
+    for i, m in enumerate(SETS + (MORE if k in HERO else [])): a[m] = [5 + i, 1, 1]
+    if k in HERO:
+        for i, m in enumerate(SAYS): a['talk-' + m] = [5 + len(SETS) + len(MORE) + 2 * i, 2, 6]
+    a['surprised'] = a['shock']; return f, a
 if __name__ == '__main__':
-    import pickle; f = '/tmp/lift-busts.pkl'
-    try: C, P = pickle.load(open(f, 'rb'))
-    except Exception: C = {n: closeups(n) for n in BOX}; P = {n: pose(n) for n in POSE}; pickle.dump((C, P), open(f, 'wb'))
-    A = cast(C, P); more(C, P, A)
-    # the four kinds of guard, for when they stop you
-    A['guard-sword'] = One(C['21'][0], [], None, 55, talk=lambda o, i: C['21'][1] if not i else C['21'][0], blink=lambda o: C['21'][0], dx=0); A['guard-halberd'] = One(C['22'][0], [], None, 55, talk=lambda o, i: C['22'][1] if not i else C['22'][0], blink=lambda o: C['22'][2]); A['guard-archer'] = One(C['23'][0], [], None, 55, talk=lambda o, i: C['23'][2] if not i else C['23'][0], blink=lambda o: C['23'][1]); A['guard-torch'] = One(C['24'][0], [], None, 55, talk=lambda o, i: C['24'][2] if not i else C['24'][0], blink=lambda o: C['24'][1])
-    p = Pack('n-busts')
-    for k, a in A.items(): fr = a.frames(); check(fr[0][:88], k); p.add('bust/' + k, fr, 50, H, acts=MOODS if len(fr) > 5 else ACTS)
-    p.write(1400); slim(OUT + 'n-busts.png'); pickle.dump({k: a.frames() for k, a in A.items()}, open('/tmp/lift-busts-out.pkl', 'wb'))
+    import pickle; from palette import calm as onpal, off
+    p = Pack('n-busts'); out = {}
+    for k, (o, F) in everybody().items():
+        f, a = pictures(k, o, F); check(f[0][:88], k); w = np.where(f[0][..., 3].any(0))[0]
+        if w[0] < 1 or w[-1] > W - 2: print('  touches the side', k, w[0], w[-1])
+        if off(f[0]): print('  off the palette', k, off(f[0]))
+        p.add('bust/' + k, f, 50, H, acts=a); out[k] = f
+    ow = onpal(on(owl(), W, H, None, H)); say_ = lambda i: onpal(dots(ow.copy(), *[(c, x + OX, y + OY, w, h) for c, x, y, w, h in (('9a5a18', 46, 43, 8, 1), ('4a1420', 47, 45, 6, 5 - i * 2), ('d08a28', 49, 50 - i * 2, 2, 2))])); s_ = owl(); OX, OY = 50 - s_.shape[1] // 2, H - s_.shape[0]; f = [ow, nod(ow, 65), say_(0), say_(1), onpal(on(lidded(s_.copy()), W, H, None, H))]; p.add('bust/owl', f, 50, H, acts=dict(idle=[0, 2, 1.6], talk=[2, 2, 6], blink=[4, 1])); out['owl'] = f
+    p.write(1400); im = Image.open(OUT + 'n-busts.png').convert('RGBA'); a = np.array(im); u = np.unique(a[a[..., 3] > 0][:, :3], axis=0); ix = {tuple(c): i + 1 for i, c in enumerate(u)}; key = np.zeros(a.shape[:2], np.uint8); code = a[..., 0].astype(int) << 16 | a[..., 1].astype(int) << 8 | a[..., 2]
+    for c, i in ix.items(): key[(code == (int(c[0]) << 16 | int(c[1]) << 8 | int(c[2]))) & (a[..., 3] > 0)] = i
+    q = Image.fromarray(key, 'P'); q.putpalette([0, 0, 0] + [int(v) for c in u for v in c]); q.save(OUT + 'n-busts.png', transparency=0, optimize=True); print(len(u), 'colours,', os.path.getsize(OUT + 'n-busts.png') // 1024, 'KB')
+    pickle.dump(out, open('/tmp/lift-busts-out.pkl', 'wb'))

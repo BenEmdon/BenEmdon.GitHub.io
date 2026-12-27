@@ -9,6 +9,10 @@ import { artName } from "./figures.js?v=k3";
 import { bayer } from "./places.js?v=k3";
 
 export const [BW, BH] = [100, 90];
+// How somebody can look. A drawing that hasn't got one borrows the nearest it has.
+export const MOODS = ["idle", "talk", "blink", "glad", "laugh", "sad", "cry", "shock", "dizzy", "tired", "hit", "cross"];
+const NEAR = { laugh: ["glad"], cry: ["sad"], shock: ["surprised"], surprised: ["shock"], dizzy: ["shock", "sad"], tired: ["sad"], hit: ["shock", "sad"], cross: ["idle"], glad: ["idle"], sad: ["idle"], calm: ["idle"] };
+function mood(acts, m) { if (!acts || acts[m]) return m; for (const n of NEAR[m] || []) if (acts[n]) return n; return "idle"; }
 // Which drawing, and where the top of the head is in it, for the ones that aren't cut to size already.
 export function drawing(o) {
   const id = o.who || o.lead || (o.cargo || o.state ? "sand-merchant" : "");
@@ -20,8 +24,6 @@ export function drawing(o) {
 // How far down to start on somebody with a house on their back, and how far along when the face isn't in the middle.
 const LOWER = { "wee/landlord": 46, "wee/gloam": 4, "wee/mill": 78, "wee/bookwyrm": 10 };
 const ALONG = { "wee/bookwyrm": 41, "wee/cellarmother": 14 };
-// The ones who go on past the side of the picture.
-const EDGE = new Set(["pip", "gardener", "old-lord", "harbourmaster", "nobleman", "farmer", "barrel"].map((n) => `bust/${n}`));
 const tops = new Map();
 // The first row and the middle of a figure from the fights, measured once.
 function measure(name) {
@@ -44,9 +46,10 @@ export function paint(c, o, { talking = false, t = 0 } = {}) {
   const q = drawing(o); if (!q) return false;
   Look.want([q.name]);
   const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
-  const act = talking ? q.talk : t % 3700 > 3570 && q.name.startsWith("bust/") ? "blink" : o.feels || "idle", s = Look.size(q.name);
+  const s = Look.size(q.name), acts = q.name.startsWith("bust/") && s.d && s.d.acts, feels = mood(acts, o.feels || "idle");
+  const act = talking ? (acts && acts[`talk-${feels}`] ? `talk-${feels}` : acts && (feels === "laugh" || feels === "hit" || feels === "dizzy") ? feels : q.talk) : t % 3700 > 3570 && acts && feels === "idle" ? "blink" : feels;
   x.clearRect(0, 0, c.width, c.height);
-  if (q.top !== null) { Look.draw(x, q.name, q.x, BH, { act, t }); if (EDGE.has(q.name)) thin(x); return true; }
+  if (q.top !== null) { Look.draw(x, q.name, q.x, BH, { act, t }); return true; }
   const m = measure(q.name); if (!m) return false;
   // Small ones stand on the edge of the box; tall ones are cut off by it. The new ones have two dots to a unit, so they go down dot for dot at twice the size.
   const D = s.d && s.d.d ? 2 : 1, w = BW / D, h = BH / D;
