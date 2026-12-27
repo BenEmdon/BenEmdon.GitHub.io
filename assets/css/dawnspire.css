@@ -159,3 +159,11 @@ html, body { margin: 0; height: 100%; background: #17131c; overscroll-behavior: 
 .dw-version { display: none; position: absolute; z-index: 11; right: 0; bottom: env(safe-area-inset-bottom, 0px); margin: 0; padding: calc(var(--d) * 15) calc(var(--d) * 6) calc(var(--d) * 5) calc(var(--d) * 15); font: calc(var(--d) * 12)/calc(var(--d) * 12) "Dawnspire Small", monospace; color: var(--cream); text-decoration: none; touch-action: manipulation; }
 .dw-version:hover, .dw-version:focus-visible { color: #e8c878; }
 .dw:has(.is-title:not([hidden])) .dw-version { display: block; }
+
+/* What a choice got you: the small things in a line, the cards beside each other at a proper width. */
+.lf-won ul { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: calc(var(--d) * 4) calc(var(--d) * 10); }
+.lf-won li:not(:has(.lf-card)) { flex: 1 0 100%; }
+.lf-won li:has(.lf-card) { order: 1; margin-top: calc(var(--d) * 6); }
+.kit .lf-won .lf-card, .kit.is-tall .lf-won .lf-card { width: calc(var(--d) * 96); min-height: calc(var(--d) * 140); }
+.kit.is-tall .lf-pick--keep .lf-keep, .kit.is-tall .lf-start:not(.lf-bags) .lf-choice { box-sizing: border-box; width: min(100%, calc(var(--d) * 238)); }
+.kit.is-tall .lf-pick--keep .lf-row { padding-left: calc(var(--d) * 6); padding-right: calc(var(--d) * 6); }
