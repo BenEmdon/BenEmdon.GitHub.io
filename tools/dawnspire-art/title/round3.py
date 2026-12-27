@@ -20,11 +20,13 @@ SHAPES = dict(
     tall=[(-30, 4, 7), (-20, 11, 11), (-7, 23, 14), (9, 29, 13), (20, 15, 12), (32, 6, 8), (2, 9, 15)],
     small=[(-19, 3, 5), (-11, 8, 8), (1, 12, 9), (11, 7, 7), (19, 3, 5)],
     bit=[(-9, 2, 4), (-2, 5, 6), (7, 3, 5)])
-def puff(o, name, x, foot, cols, lt=(-.62, -.70, .34), flip=False, deep=0., see=None, grow=1.):
+def puff(o, name, x, foot, cols, lt=(-.62, -.70, .34), flip=False, deep=0., see=None, grow=1., over=False):
     """Round bumps piled up behind each other, cut off level. Each bump is lit on its crown and falls to shade at its foot; one row of darkest tone lies along the bottom."""
     L = [(x + (-a if flip else a) * grow, foot - b * grow, r * grow, -b * grow * 1.0) for a, b, r in SHAPES[name]]; I, S = lobes(L, lt); k = (I > 0) & (Y <= foot); 
     if see is not None: k &= see
     if not k.any(): return k
+    if over:                 # it passes before another cloud: a thin shade on that one keeps the two apart
+        q = np.any([np.abs(o - c).sum(-1) < 1 for c in cols], 0); a, b_ = nd.binary_dilation(k, iterations=1) & ~k & q, nd.binary_dilation(k, iterations=3) & ~k & q; b_ &= ((X + Y) % 2 == 0) | nd.binary_dilation(k, iterations=2); o[b_] = np.where((o[b_] == cols[0]).all(-1)[:, None], cols[0], cols[2]); o[a] = cols[1]
     h = max(b + r for _, b, r in SHAPES[name]) * grow; up = np.clip((foot - Y) / h, 0, 1); v = .95 + 2. * S + .7 * up ** .7 - 1.5 * np.clip(1 - (foot - Y) / max(4., h * .26), 0, 1) - deep
     paint(o, k, cols, np.clip(v, 0, len(cols) - 1.01), n=4, wide=.7, soft=3, least=6)
     e = k & ~np.pad(k, 1)[:-2, 1:-1]; lit = e & ~(np.pad(k, 1)[1:-1, 2:] == 0) & (S > .35); o[lit] = cols[-1]; o[k & (Y == foot)] = cols[0]; return k
@@ -115,8 +117,8 @@ def clouds(o, P, v, t):
     lt = dict(g=(-.62, -.70, .34), h=(-.45, -.75, .4))[v]; far, mid = int(round(SPAN / 2 * t)), int(round(SPAN * t))
     for n, x, y, f in (('bit', 14, 292, 0), ('small', 64, 286, 1), ('bit', 40, 270, 1)):
         for i in range(-1, 6): puff(o, n, x + i * SPAN // 2 + far , y, P['pale'], lt, bool(f))
-    puff(o, 'great', T + 2, 272, P['puff'], lt)
-    for n, x, y, f in (('small', 326, 130, 0), ('wide', 338, 204, 0), ('bit', 490, 124, 1), ('tall', 80, 250, 1), ('broad', 196, 268, 0), ('wide', 60, 190, 0), ('small', 250, 200, 1), ('wide', 590, 210, 1), ('tall', 620, 286, 0)): puff(o, n, x, y, P['puff'], lt, bool(f)) if not t else [puff(o, n, x + mid - i * SPAN, y, P['puff'], lt, bool(f)) for i in (0, 1) if 300 < x < 510]
+    puff(o, 'great', T + 2, 272, P['puff'], lt, deep=.3)
+    for n, x, y, f in (('small', 326, 130, 0), ('wide', 338, 204, 0), ('bit', 490, 124, 1), ('tall', 80, 250, 1), ('broad', 196, 268, 0), ('wide', 60, 190, 0), ('small', 250, 200, 1), ('wide', 590, 210, 1), ('tall', 620, 286, 0)): puff(o, n, x, y, P['puff'], lt, bool(f), over=True) if not t else [puff(o, n, x + mid - i * SPAN, y, P['puff'], lt, bool(f), over=True) for i in (0, 1) if 300 < x < 510]
 def scene(v, t=0.):
     P = pal(v); o = np.zeros((H, W, 3)); S = P['sky']; n = len(S) - 1
     paint(o, Y >= 0, S, np.interp(Y, dict(g=(0, 96, 176, 246, 306), h=(0, 80, 150, 206, 256, 306))[v], np.arange(n + 1) * .9999), n=16)

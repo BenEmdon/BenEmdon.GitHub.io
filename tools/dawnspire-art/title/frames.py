@@ -14,7 +14,7 @@ def pic(v): return Image.open(f'{OUT}/pic-{v}.png').convert('RGBA')
 def put(s, im, x, y): s.alpha_composite(im, (int(x), int(y)))
 def phone(v, css=844, p=None):
     """390 css wide: 195 dots."""
-    h = css // 2; cut = 0 if css > 700 or v in 'def' else 8; s = (p or pic(v)).crop((308, 422 - h - cut, 503, 422 - cut)); n = name(); put(s, n, (195 - n.width) // 2, 34 if css > 700 else 5 if not cut else 3); b = button('Set off', 150, 26); y = h - 422 + 366 + cut * 3 // 8; put(s, b, (195 - b.width) // 2, y); q = tag('\u2190 the rest of the site'); put(s, q, (195 - q.width) // 2, y + 29 - cut // 4); w = word('Art by Mochi', FN['small', 12], INK, EDGE); put(s, w, 2, h - w.height); w = word('v0.7.0', FN['small', 12], INK, EDGE); put(s, w, 193 - w.width, h - w.height)
+    h = css // 2; cut = 0 if css > 700 or v in 'def' else 16; s = (p or pic(v)).crop((308, 422 - h - cut, 503, 422 - cut)); n = name(); put(s, n, (195 - n.width) // 2, 34 if css > 700 else 5 if not cut else 3); b = button('Set off', 150, 26); y = h - 422 + 366 + cut * 3 // 8; put(s, b, (195 - b.width) // 2, y); q = tag('\u2190 the rest of the site'); put(s, q, (195 - q.width) // 2, y + 29 - cut // 4); w = word('Art by Mochi', FN['small', 12], INK, EDGE); put(s, w, 2, h - w.height); w = word('v0.7.0', FN['small', 12], INK, EDGE); put(s, w, 193 - w.width, h - w.height)
     if css > 700: q = tag('sound on'); put(s, q, 195 - q.width - 4, 4)
     return s
 def wide(v, w=1180, h=700, p=None):
