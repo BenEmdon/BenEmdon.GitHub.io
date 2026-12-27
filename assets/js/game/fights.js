@@ -1108,17 +1108,21 @@ class Screen {
         const def = FOES[o.id];
         const news = def && e.kind && ([...def.weak, ...def.tough].includes(e.kind)) && K.find(o.id, e.kind);
         if (news) this.learnt(o, e.kind, def.weak.includes(e.kind));
-        if (e.n > 0) { act(o, "hurt"); o.tint = hue(type)[0]; }
-        noise(e.lost <= 0 ? "blocked" : strong ? "super" : e.x < 1 ? "weak" : "hit", Math.min(8, Math.floor(e.lost / 5)), type);
+        const drop = type === "crush" && !still() ? 9 : 0; // stones come down from above: nobody's hurt till they do
         boom(o, type, { big: strong || e.lost >= 20, small: e.x < 1 || e.lost <= 0, twice: e.x > 2 });
-        float(o, `${e.n}`, e.lost <= 0 ? "ice3" : strong ? "ember3" : e.x < 1 ? "steel3" : "bone4", { big: strong || e.lost >= 20, small: e.x < 1 });
-        if (e.lost > 0 && (strong || e.lost > 14)) voice(o.id, "h");
-        if (strong && e.lost > 0 && !news) { shake(14 + Math.min(10, Math.floor(e.lost / 4))); this.pause = still() ? 0 : 8; flash(6, hue(type)[0]); this.spray(o.x, o.mid, 34, hue(type), { speed: 2.8 }); this.pop(o, e.x > 2 ? "Super effective, twice!" : "Super effective!", `is-super lf-t-${type}`); return 22; }
-        if (e.x < 1 && e.by === undefined && !news) this.pop(o, "Resisted", "is-weak");
-        if (e.lost >= 12) { shake(9); this.pause = still() ? 0 : 4; }
-        if (e.lost >= 30) { shake(20); flash(8, "bone4"); this.pause = still() ? 0 : 10; this.pop(o, e.lost >= 60 ? "Ridiculous!" : "Whopper!", "is-super"); }
-        this.spray(o.x, o.mid, 8 + Math.min(16, e.lost), hue(type), { speed: 1.7 });
-        return news ? 34 : 11;
+        const land = () => {
+          if (e.n > 0) { act(o, "hurt"); o.tint = hue(type)[0]; }
+          noise(e.lost <= 0 ? "blocked" : strong ? "super" : e.x < 1 ? "weak" : "hit", Math.min(8, Math.floor(e.lost / 5)), type);
+          float(o, `${e.n}`, e.lost <= 0 ? "ice3" : strong ? "ember3" : e.x < 1 ? "steel3" : "bone4", { big: strong || e.lost >= 20, small: e.x < 1 });
+          if (e.lost > 0 && (strong || e.lost > 14)) voice(o.id, "h");
+          if (strong && e.lost > 0 && !news) { shake(14 + Math.min(10, Math.floor(e.lost / 4))); this.pause = still() ? 0 : 8; flash(6, hue(type)[0]); this.spray(o.x, o.mid, 34, hue(type), { speed: 2.8 }); this.pop(o, e.x > 2 ? "Super effective, twice!" : "Super effective!", `is-super lf-t-${type}`); return; }
+          if (e.x < 1 && e.by === undefined && !news) this.pop(o, "Resisted", "is-weak");
+          if (e.lost >= 12) { shake(9); this.pause = still() ? 0 : 4; }
+          if (e.lost >= 30) { shake(20); flash(8, "bone4"); this.pause = still() ? 0 : 10; this.pop(o, e.lost >= 60 ? "Ridiculous!" : "Whopper!", "is-super"); }
+          this.spray(o.x, o.mid, 8 + Math.min(16, e.lost), hue(type), { speed: 1.7 });
+        };
+        if (drop) this.after(drop, land); else land();
+        return drop + (strong && e.lost > 0 && !news ? 22 : news ? 34 : 11);
       }
       case "ripple": { const o = foe(e.uid); noise("water", Math.min(5, e.n)); m.fx.push({ x: o.x, y: (o.y ?? o.mid) - 4, type: "ice", small: true, age: 0, for: 16, seed: e.n, k: 0.6 }); return 2; }
       case "weather": { const w = WEATHER[e.what]; m.sky = { ...(m.sky || {}), weather: e.what, under: false }; noise({ rain: "water", snow: "glass", sun: "torch" }[e.what] || "cast", 2); flash(8, { rain: "ice4", snow: "bone4", sun: "gold4" }[e.what]); this.say(w.name, w.say); return 34; }

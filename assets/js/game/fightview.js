@@ -250,12 +250,12 @@ export class FightView {
       const own = this.canvas.getContext("2d"), X0 = Math.max(0, Math.round((x - 84) * D)), Y0 = Math.max(0, Math.round((y - 84) * D)), W = Math.min(this.canvas.width - X0, Math.round(168 * D)), H = Math.min(this.canvas.height - Y0, Math.round(110 * D)); if (W < 8 || H < 8) return;
       const im = own.getImageData(X0, Y0, W, H), px = new Uint32Array(im.data.buffer), cx = x * D - X0, cy = y * D - Y0;
       for (let j = 0; j < H; j += 1) for (let i = 0; i < W; i += 1) {
-        const a = 1 - Math.hypot((i - cx) / (80 * D), (j - cy) / (21 * D)), b = (1 - Math.hypot(i - cx, j - cy + 33 * D) / (50 * D)) * 0.8, v = j > cy - 21 * D ? Math.max(a, b * 0.6) : b, p = j * W + i, q = (bayer(i + X0, j + Y0) + 0.5) / 16;
-        const n = v * 2.1 > q ? (v * 2.1 - 1.05 > q ? 2 : 1) : 0; if (!n) { px[p] = 0; continue; }
+        const a = 1 - Math.hypot((i - cx) / (80 * D), (j - cy) / (21 * D)), b = (1 - Math.hypot(i - cx, j - cy + 33 * D) / (58 * D)) * 0.46, v = j > cy - 21 * D ? Math.max(a, b) : b, p = j * W + i, q = (bayer(i + X0, j + Y0) + 0.5) / 16;
+        const n = v * 1.7 > q ? (v * 1.7 - 0.8 > q ? 2 : 1) : 0; if (!n) { px[p] = 0; continue; }
         const c = px[p], m = n === 2 ? [2.0, 1.52, 1.0] : [1.5, 1.24, 0.96], s = n === 2 ? [30, 17, 2] : [16, 9, 2];
         px[p] = ((255 << 24) | (Math.min(255, ((c >> 16) & 255) * m[2] + s[2]) << 16) | (Math.min(255, ((c >> 8) & 255) * m[1] + s[1]) << 8) | Math.min(255, (c & 255) * m[0] + s[0])) >>> 0;
       }
-      settle(px, W, H);
+      const calm = new Map(); for (let p = 0; p < px.length; p += 1) { const c = px[p]; if (!c) continue; let t = calm.get(c); if (t === undefined) { const [r, g, b] = near([c & 255, (c >> 8) & 255, (c >> 16) & 255]); t = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0; calm.set(c, t); } px[p] = t; } // the calm colours only: a bottle on a shelf doesn't light up red
       const c = make(W, H); c.getContext("2d").putImageData(im, 0, 0); c.dots = true; this.pooled = { key, c, X0, Y0 };
     }
     const { c, X0, Y0 } = this.pooled; ctx.stamp(c, 0, 0, c.width, c.height, 0, 0, X0, Y0);

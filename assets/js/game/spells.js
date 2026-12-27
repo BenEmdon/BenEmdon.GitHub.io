@@ -109,13 +109,13 @@ export const SPELLS = {
       const x = e.x + side * (0.5 + after * 1.5), y = u < 1 ? land - (1 - u * u) * 120 * k : land - abs(sin(after * Math.PI * 1.6)) * 20 * k * (1 - after) + after * after * 22 * k, turn = i * 1.7 + (u + after * 2.4) * (i % 2 ? 1 : -1), n = 9 + (i % 3);
       const P = Array.from({ length: n }, (_, j) => { const a = (j / n) * TAU + turn, q = R * (0.78 + r(i * 11 + j, 3) * 0.34); return [x + cos(a) * q, y + sin(a) * q]; });
       const gone = part(t, 0.72, 1), C = cos(turn), S = sin(turn), z = 2.6 * k;
-      shape(buf, P.map(([a, b]) => [x + (a - x) * (1 + 2.4 / R), y + (b - y) * (1 + 2.4 / R)]), (X, Y) => (gone * 1.1 > at(X, Y) ? 0 : "ink"));
+      shape(buf, P.map(([a, b]) => [x + (a - x) * (1 + 1.2 / R), y + (b - y) * (1 + 1.2 / R)]), (X, Y) => (gone * 1.1 > at(X, Y) ? 0 : "ink"));
       const [mx, my] = [x + C * R * 0.16 - R * 0.14, y - R * 0.2], mid = P.map(([a, b]) => [mx + (a - mx) * 0.52, my + (b - my) * 0.52]);
       const stone = (lit) => (X, Y) => { // grit, pits and a crack, all of it turning with the stone
         if (gone * 1.1 > at(X, Y)) return 0;
         const a = (X - x) * C + (Y - y) * S, b = (Y - y) * C - (X - x) * S, g = swell(a / z + i * 9 + 40, b / z + 40), f = swell(a / (z * 3) + 20, b / (z * 3) + i * 7 + 20), crack = abs(swell(a / (z * 4) + 60 + i * 5, b / (z * 4) + 30) - 0.5) < 0.022;
-        const v = lit + (at(X, Y) - 0.5) * 0.24 + (g - 0.5) * 0.3 + (f - 0.5) * 0.2 - (crack ? 0.5 : 0);
-        return v > 0.92 ? "bone3" : v > 0.72 ? K[0] : v > 0.5 ? K[1] : v > 0.26 ? K[2] : K[3];
+        const v = lit + (at(X, Y) - 0.5) * 0.1 + (g - 0.5) * 0.3 + (f - 0.5) * 0.2 - (crack ? 0.5 : 0);
+        return v > 0.94 ? K[0] : v > 0.68 ? K[1] : v > 0.44 ? K[2] : v > 0.2 ? K[3] : "shade0";
       };
       P.forEach(([a, b], j) => { const w = (j + 1) % n, [c, d] = P[w], g = atan2((b + d) / 2 - my, (a + c) / 2 - mx); shape(buf, [[a, b], [c, d], mid[w], mid[j]], stone(0.46 - cos(g - 0.9) * 0.46)); });
       shape(buf, mid, stone(0.72));
@@ -153,23 +153,35 @@ export const SPELLS = {
     for (let i = 0; i < 14; i += 1) { const u = (t * 1.7 + r(i, 2)) % 1, a = r(i, 3) * TAU + u * 2.6, d = (1 - u) * 56 * k; if (t < 0.66) buf.rect(round(e.x + cos(a) * d), round(e.y + sin(a) * d), u < 0.5 ? 2 : 1, u < 0.5 ? 2 : 1, i % 2 ? K[0] : K[1]); } // everything near goes in
   },
   // Up through the ground, round, and then they flower.
-  growth(buf, e, t, k, K) {
-    const foot = e.y + 34 * k, G = [[-26, 1, 58, 4.2], [25, -1, 66, 4.4], [-9, -1, 84, 5], [12, 1, 74, 4.6]];
-    G.forEach(([dx, way, tall, fat], i) => {
-      const up = 1 - (1 - part(t, i * 0.035, 0.32 + i * 0.035)) ** 2, back = part(t, 0.74 + i * 0.02, 1), len = tall * k * up * (1 - back ** 2), n = floor(len); let tip = null;
-      const pt = (j) => { const v = j / (tall * k); return [e.x + dx * k + sin(v * 4.6 + i) * 15 * way * k + dx * -0.25 * v * k, foot - j * 0.96]; };
-      for (const edge of [1, 0]) for (let j = 0; j <= n; j += 1) {
-        const [x, y] = pt(j), z = max(0.8, fat * k * (1 - (j / (tall * k + 1)) ** 1.6) * min(1, (n - j + 3) / 9)), a = round(x - z - edge), b = round(x + z + edge);
-        for (let X = a; X <= b; X += 1) buf.set(X, round(y), edge ? "ink" : (X - x) / z < -0.25 + (at(X, round(y)) - 0.5) * 0.5 ? K[0] : (X - x) / z < 0.4 ? K[1] : K[2]);
-        if (j === n) tip = [x, y];
+  // Briars like the ones on the growth cards: four greens, pale thorns, up through cracked ground, and only the tips alight.
+  growth(buf, e, t, k) {
+    const foot = e.y + 35 * k, back = part(t, 0.76, 1), B = ["moss4", "moss3", "leaf2", "moss2", "wall1"], grow = part(t, 0, 0.12);
+    // the ground first: it cracks, and the earth's pushed up
+    const lid = grow * (1 - back);
+    for (let q = 0; q < 7; q += 1) { let [X, Y] = [e.x + (r(q, 40) - 0.5) * 22 * k, foot + 1]; const way = q % 2 ? 1 : -1; for (let i = 0; i < 26 * k * lid; i += 1) { X += way * (0.7 + r(q * 9 + (i >> 2), 41) * 0.6); Y += (r(q * 7 + (i >> 1), 42) - 0.46) * 1.1; buf.set(round(X), round(Y), "ink"); if (i < 10 * k) buf.set(round(X), round(Y) + 1, "ink"); } }
+    const heap = (x, w, h) => { for (let X = -w; X <= w; X += 1) { const y = h * (1 - (X / w) ** 2) * lid * (0.8 + r(round(x + X) >> 1, 44) * 0.4); for (let Y = 0; Y < y; Y += 1) { const v = Y / y + (X < 0 ? 0.12 : -0.14) + (at(round(x + X), round(Y)) - 0.5) * 0.3; buf.set(round(x + X), round(foot + 2 - Y), Y > y - 1.2 ? "ink" : v > 0.72 ? "tan1" : v > 0.36 ? "floor1" : "paper0"); } } };
+    const G = [[-20, 1, 60, 3.6, 1], [22, -1, 66, 3.8, -1], [-7, -1, 88, 4.8, 1], [9, 1, 76, 4.2, -1]];
+    G.forEach(([dx, way, tall, fat, hook], i) => {
+      const up = 1 - (1 - part(t, 0.04 + i * 0.035, 0.36 + i * 0.035)) ** 2, L = tall * k, n = floor(L * 1.38 * up * (1 - back ** 2)); if (n < 2) return;
+      // up in a slow bend, and the last of it winds in on itself
+      const R = 9.5 * k, pt = (j) => { const v = min(1, j / L), x = e.x + dx * k + sin(v * 4.4 + i) * 13 * way * k - dx * 0.2 * v * k, y = foot - min(j, L) * 0.96; if (j <= L) return [x, y]; const a = ((j - L) / (L * 0.38)) * 4.6, q = R * (1 - a / 6.4); return [x + hook * (R - q * cos(a)), y - q * sin(a)]; };
+      const wide = (j) => max(0.9, fat * k * (1 - (j / (L * 1.4)) ** 1.5) * min(1, (n - j + 3) / 9));
+      for (let j = floor(9 * k); j < n - 3; j += max(4, floor(8.5 * k))) { // thorns down both sides
+        const [x, y] = pt(j), [x2, y2] = pt(j + 1), g = max(0.01, hypot(x2 - x, y2 - y)), s = (floor(j / max(4, floor(8.5 * k))) + i) % 2 ? 1 : -1, N = [-(y2 - y) / g * s, (x2 - x) / g * s], z = wide(j), tl = 4.4 * k * min(1, (n - j) / 12);
+        for (let q = 0; q < tl; q += 0.5) { const h = (1 - q / tl) * 1.5 * k; for (let w = -h; w <= h; w += 0.5) buf.set(round(x + N[0] * (z + q) + (x2 - x) / g * w), round(y + N[1] * (z + q) + (y2 - y) / g * w), abs(w) > h - 0.6 ? "paper1" : "bone3"); }
       }
-      for (let j = floor(11 * k); j < n - 4; j += floor(12 * k)) { // leaves, one side and then the other
-        const [x, y] = pt(j), s = (floor(j / floor(12 * k)) + i) % 2 ? 1 : -1, z = min(1, (n - j) / 14) * 8.5 * k;
-        for (let q = 0; q < z; q += 1) { const h = sin((q / z) * Math.PI) * 3 * k; for (let w = -h; w <= h; w += 1) buf.set(round(x + s * (fat * k * 0.7 + q)), round(y - q * 0.5 + w), abs(w) > h - 1 ? K[3] : w < 0 ? K[0] : K[1]); }
+      for (const edge of [1, 0]) for (let j = 0; j <= n; j += 0.5) {
+        const [x, y] = pt(j), z = wide(j) + edge, Z = floor(z);
+        for (let b = -Z; b <= Z; b += 1) for (let a = -Z; a <= Z; a += 1) { if (a * a + b * b > z * z) continue; const X = round(x + a), Y = round(y + b); if (edge) { buf.set(X, Y, "ink"); continue; } const v = (a * 0.8 + b * 0.5) / max(1, z) + sin(j / (3.2 * k)) * 0.12 + (at(X, Y) - 0.5) * 0.24; buf.set(X, Y, v < -0.52 ? B[0] : v < -0.12 ? B[1] : v < 0.32 ? B[2] : v < 0.68 ? B[3] : B[4]); }
       }
-      const f = part(t, 0.3 + i * 0.05, 0.46 + i * 0.05) * (1 - back); // and a flower
-      if (tip && f) { const z = 6.5 * k * f, C = i % 2 ? ["bone4", "ember4", "ember3"] : ["bone4", "red3", "red2"]; for (let p = 0; p < 5; p += 1) { const a = (p / 5) * TAU + t * 2; const [X, Y] = [tip[0] + cos(a) * z * 0.8, tip[1] + sin(a) * z * 0.8]; for (let yy = -z * 0.62; yy <= z * 0.62; yy += 1) for (let xx = -z * 0.62; xx <= z * 0.62; xx += 1) if (hypot(xx, yy) < z * 0.6) buf.set(round(X + xx), round(Y + yy), yy + xx < -z * 0.25 ? C[0] : hypot(xx, yy) > z * 0.6 - 1 ? C[2] : C[1]); } buf.oval(round(tip[0]), round(tip[1]), z * 0.36, z * 0.36, "gold3"); }
+      for (let j = floor(20 * k); j < min(n - 6, L); j += floor(24 * k)) { // a few leaves, folded down the middle
+        const [x, y] = pt(j), s = (floor(j / floor(24 * k)) + i) % 2 ? 1 : -1, z = min(1, (n - j) / 14) * 9 * k;
+        for (let q = 0; q < z; q += 1) { const h = sin(((q / z) ** 0.8) * Math.PI) * 3.2 * k; for (let w = -h; w <= h; w += 1) buf.set(round(x + s * (wide(j) * 0.8 + q)), round(y - q * 0.45 + w), abs(w) > h - 1 ? "wall1" : abs(w) < 0.6 ? "moss2" : w < 0 ? "moss3" : "leaf2"); }
+      }
+      const f = part(t, 0.34 + i * 0.04, 0.46 + i * 0.04) * (1 - back); if (!f) return; const [x, y] = pt(n); // the tip, alight
+      for (let b = -7; b <= 7; b += 1) for (let a = -7; a <= 7; a += 1) { const d = hypot(a, b) / (6.5 * f); if (d < 1 && (1 - d) * 0.8 > at(round(x + a), round(y + b))) buf.set(round(x + a), round(y + b), "leaf3"); } buf.oval(round(x), round(y), 2 * f, 2 * f, "gold4");
     });
-    if (t > 0.34) for (let i = 0; i < 16; i += 1) { const u = part(t, 0.34 + r(i, 1) * 0.2, 1); if (u > 0 && u < 0.95) buf.rect(round(e.x + (r(i, e.seed) - 0.5) * 78 * k + sin(u * 8 + i) * 5), round(e.y + (30 - u * 70 * (0.5 + r(i, 4) * 0.5)) * k), u < 0.6 ? 2 : 1, u < 0.6 ? 2 : 1, i % 3 ? K[0] : "gold4"); }
+    heap(e.x - 15 * k, 17 * k, 6 * k); heap(e.x + 17 * k, 16 * k, 5 * k); heap(e.x + k, 14 * k, 8 * k);
+    if (t > 0.34) for (let i = 0; i < 12; i += 1) { const u = part(t, 0.34 + r(i, 1) * 0.2, 1); if (u > 0 && u < 0.95) buf.rect(round(e.x + (r(i, e.seed) - 0.5) * 70 * k + sin(u * 8 + i) * 5), round(e.y + (24 - u * 66 * (0.5 + r(i, 4) * 0.5)) * k), 2, u < 0.6 ? 2 : 1, i % 3 ? "moss3" : "leaf3"); }
   },
 };
