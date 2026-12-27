@@ -31,7 +31,7 @@ def bare(a, bg=None):
         return (d < 9) | ((dh < 13) & (ch > 13.5) & (L[..., 0] > 38))
     # grey: smooth in patches, joined to the rim
     loose = d < 4.2; seen, n = nd.label(loose); rim = np.unique(np.concatenate([seen[0], seen[-1], seen[:, 0], seen[:, -1]]))
-    sizes = nd.sum(loose, seen, range(n + 1)); keep = np.zeros(n + 1, bool); keep[rim] = True; keep |= sizes > 260; keep[0] = False
+    sizes = nd.sum(loose, seen, range(n + 1)); mean = nd.mean(d, seen, range(n + 1)); rough = nd.standard_deviation(a[..., 1].astype(float), seen, range(n + 1)); keep = np.zeros(n + 1, bool); keep[rim] = True; keep |= (sizes > 200) & (mean < 1.7) & (rough < 2.2); keep[0] = False  # a hole through somebody is as smooth as the sheet; dark fur isn't
     return keep[seen]
 
 _b = {}
@@ -71,7 +71,10 @@ def few(px, k, seed=3, tries=14):
     L = lab(px); rng = np.random.default_rng(seed); s = L[rng.choice(len(L), min(len(L), 9000), replace=False)]
     c, _ = kmeans2(s, k, iter=tries, minit='++', seed=seed); d = ((L[:, None] - c[None]) ** 2).sum(-1) if len(L) < 60000 else None
     near = d.argmin(1) if d is not None else np.concatenate([((L[i:i + 50000, None] - c[None]) ** 2).sum(-1).argmin(1) for i in range(0, len(L), 50000)])
-    cols = np.zeros((k, 3))
+    off = np.sqrt(((L - c[near]) ** 2).sum(-1)); odd = off > 9  # a small bright eye keeps its own colour
+    if odd.sum() > 24:
+        e, _ = kmeans2(L[odd][rng.choice(odd.sum(), min(odd.sum(), 4000), replace=False)], 8, iter=tries, minit='++', seed=seed); d2 = ((L[odd][:, None] - e[None]) ** 2).sum(-1); near[odd] = np.where(np.sqrt(d2.min(1)) < off[odd], k + d2.argmin(1), near[odd])
+    k += 8; cols = np.zeros((k, 3))
     for i in range(k):
         q = px[near == i]
         if len(q): cols[i] = np.median(q, 0)
@@ -100,7 +103,9 @@ def redot(n, box, size=None, tall=None, k=40, own=False, dark=1.25, pad=1, hole=
         l_, k_ = nd.label(sh); big = np.zeros(k_ + 1, bool)
         if k_: big[1:] = nd.sum(sh, l_, range(1, k_ + 1)) > 60
         B = B | big[l_]
-    ok = ~B & inside; cols, near = few(P[ok].astype(float), k)
+        lo = gy > y1 - (y1 - y0) * .4; see = (np.sqrt(((L_ - lab(g0)) ** 2).sum(-1)) < 3.2) & ~B; see[~lo] = False  # and what shows between their feet, shut in by the shadow
+        l_, k_ = nd.label(see | (B & lo[:, None])); on_ = np.unique(l_[B & lo[:, None]]); sm = nd.binary_opening(see, iterations=1); B = B | (np.isin(l_, on_[on_ > 0]) & nd.binary_dilation(sm, iterations=1) & see)
+    ok = ~B & inside; cols, near = few(P[ok].astype(float), k); k = len(cols)
     idx = np.full(ok.shape, -1); idx[ok] = near
     wt = np.outer(np.exp(-((u - .5) / .42) ** 2), np.exp(-((u - .5) / .42) ** 2)); L = lab(cols)[:, 0]; bias = np.where(L < 38, dark, 1.0)
     cells = idx.reshape(h, N, w, N).transpose(0, 2, 1, 3).reshape(h, w, N * N); W_ = wt.ravel()
@@ -116,6 +121,11 @@ def tidy(o):
     if n > 1:
         s = nd.sum(m, l, range(1, n + 1))
         for i in np.where(s < 3)[0]: o[l == i + 1] = 0
+    m = o[..., 3] > 0; H = len(m); thin = m & ~np.vstack([np.zeros_like(m[:1]), m[:-1]]) & ~np.vstack([m[1:], np.zeros_like(m[:1])])  # a leftover line of shadow between the feet
+    for y in range(int(H * .8), H):
+        l, n = nd.label(thin[y])
+        for i in range(1, n + 1):
+            if (l == i).sum() > 4: o[y, l == i] = 0
     return o
 
 def alone(o):
@@ -230,3 +240,20 @@ def on(o, w, h, cx=None, foot=None):
     """Stood in a box of w by h: their middle column cx on the middle of it, their feet on row foot."""
     q = np.zeros((h, w, 4), np.uint8); cx = o.shape[1] // 2 if cx is None else cx; foot = h if foot is None else foot; x = w // 2 - cx; y = foot - o.shape[0]
     a, b, c, d = max(0, -x), min(o.shape[1], w - x), max(0, -y), min(o.shape[0], h - y); q[y + c:y + d, x + a:x + b] = o[c:d, a:b]; return q
+
+def check(o, name=''):
+    """What the eye catches first: flat tops and sides, stray dots, thin lines along the ground, see-through patches."""
+    m = o[..., 3] > 0; H, W = m.shape; bad = []
+    for side, r in (('top', m[0]), ('left', m[:, 0]), ('right', m[:, -1])):
+        n = max((len(q) for q in ''.join('#' if v else ' ' for v in r).split()), default=0)
+        if n > max(8, .3 * len(r)): bad.append(f'flat {side} {n}/{len(r)}')
+    l, k = nd.label(m, np.ones((3, 3)))
+    if k > 1:
+        s = nd.sum(m, l, range(1, k + 1)); q = [int(v) for v in s if v < 6]
+        if q: bad.append(f'{len(q)} stray')
+    foot = m[-6:]; thin = foot & ~np.roll(foot, 1, 0) & ~np.roll(foot, -1, 0)
+    for r in thin:
+        n = max((len(q) for q in ''.join('#' if v else ' ' for v in r).split()), default=0)
+        if n > 6: bad.append(f'a line on the ground {n}'); break
+    if bad: print('  look at', name, ':', ', '.join(bad))
+    return not bad

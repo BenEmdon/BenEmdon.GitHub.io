@@ -43,10 +43,13 @@ PINK = lambda L: (np.hypot(L[..., 1], L[..., 2]) > 7) & (np.abs((np.degrees(np.a
 def becalyn():
     G = lambda b, w, c: rimfix(chibi('09', b, c, 6.0, (9.2, 15.5), wide=w), bad=PINK)
     f, s, b = G((23, 164, 221, 679), (60, 190), 268), G((1386, 164, 1547, 679), (1386, 1547), 268), G((1573, 164, 1769, 679), (1600, 1740), 290)
-    f, s, b = [o[(1 if o.shape[0] > 43 else 0):] for o in (f, trim(tidy(s[:, 4:])), b)]; f[42:] = 0; b[43:] = 0
+    s = trim(tidy(s[:, 4:])); f, s, b = [trim(np.delete(o, [36, 38][:max(0, o.shape[0] - 42)], 0)) for o in (f, s, b)]
     dots(f, ('ffdcb4', 6, 10, 9, 6), ('ffdcb4', 8, 16, 5, 1), ('e8b088', 7, 16, 1, 1), ('e8b088', 13, 16, 1, 1), ('f4a890', 6, 14, 1, 1), ('f4a890', 14, 14, 1, 1)); eyes(f, 7, 12, y=11, c='1c4a34')
-    s[29:, -2:][lab(s[29:, -2:, :3])[..., 0] < 22] = 0; s = trim(s)
-    x = s.shape[1] - 5; dots(s, ('ffdcb4', x - 1, 10, 5, 6), ('f4a890', x, 14, 1, 1)); eyes(s, x + 1, y=11, c='1c4a34')
+    s = trim(s); x = s.shape[1] - 6
+    for j in range(26, 40):
+        for i in range(x + 1, s.shape[1]):
+            if s[j, i, 3] and lab(s[j, i, :3])[0] < 24 and not (i + 1 < s.shape[1] and s[j, i + 1, 3] and lab(s[j, i + 1, :3])[0] > 24): s[j, i] = 0
+    dots(s, ('ffdcb4', x - 1, 10, 4, 6), ('ffdcb4', x + 3, 12, 1, 3), ('f4a890', x, 14, 1, 1), ('e8b088', x, 16, 2, 1)); eyes(s, x + 1, y=11, c='1c4a34')
     sway = lambda o, n: np.concatenate([o[:34], np.roll(o[34:], n, 1)])
     return dict(down=[f, sway(f, 1), f, sway(f, -1)], up=[b, sway(b, 1), b, sway(b, -1)], side=[s, sway(s, 1), s, sway(s, -1)])
 if __name__ == '__main__':
