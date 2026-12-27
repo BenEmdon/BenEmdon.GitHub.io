@@ -687,6 +687,7 @@ export class Game {
     const x = Math.floor((px + cx) / T);
     let y = Math.floor((py + cy) / T);
     const p = this.place;
+    const who = this.onto(px + cx, py + cy, x, y); if (who) { this.goTo(who.x, who.y); return; }
     // Tall things are taller than their tile, so their heads count too.
     if (C.cartAt(p, x, y) || C.cartAt(p, x, y + 1)) { this.toCart(); return; }
     const what = (a, b) => C.foeAt(p, a, b) || C.personAt(p, a, b) || C.beastAt(p, a, b) || C.thingAt(p, a, b);
@@ -698,6 +699,16 @@ export class Game {
     this.goTo(x, y);
   }
 
+  // Whose picture that is, hat and all, or whose wagon: X and Y in the place's own units. The nearest to you of the ones it could be.
+  onto(X, Y, x, y) {
+    const p = this.place, here = p.people.filter((o) => !o.off && !o.follow && this.wants(o)), hit = here.filter((o) => Math.abs(X - o.x * T - 8) <= 10 && Y > (o.y + 1) * T - 39 && Y <= (o.y + 1) * T).sort((a, b) => b.y - a.y)[0];
+    if (hit) return C.foeAt(p, x, y) ? null : hit;
+    const cart = p.things.find((o) => !o.off && /^(wagon|stall)/.test(o.name) && !this.uses(o) && x >= o.x && x < o.x + o.w && y < o.y + o.h && Y > (o.y + o.h) * T - 58);
+    if (!cart || !(C.solid(p, x, y) || y < 1)) return null;
+    const far = (o) => Math.max(cart.x - o.x, 0, o.x - cart.x - cart.w + 1) + Math.max(cart.y - o.y, 0, o.y - cart.y - cart.h + 1);
+    return here.filter((o) => far(o) < 3).sort((a, b) => far(a) - far(b) || Math.abs(X / T - a.x) - Math.abs(X / T - b.x))[0] || null;
+  }
+
   // Is there anything under the mouse that you could use, talk to or knock?
   over(px, py) {
     const p = this.place;
@@ -705,6 +716,7 @@ export class Game {
     const x = Math.floor((px + (this.view.cx ?? this.cam.x)) / T);
     const y = Math.floor((py + (this.view.cy ?? this.cam.y)) / T);
     if (x < 0 || y < 0 || x >= p.w || y >= p.h) return false;
+    if (this.onto(px + (this.view.cx ?? this.cam.x), py + (this.view.cy ?? this.cam.y), x, y)) return true;
     const on = (a, b) => C.foeAt(p, a, b) || C.personAt(p, a, b) || C.beastAt(p, a, b) || C.boatAt(p, a, b) || C.cartAt(p, a, b) || C.exitAt(p, a, b) || ((o) => o && !o.off && this.wordFor(o))(C.thingAt(p, a, b));
     return !!(on(x, y) || (y + 1 < p.h && on(x, y + 1)));
   }
@@ -1400,7 +1412,7 @@ export class Game {
     const won = { ...Levels.gain(story ? { ...this.past } : this.past, story ? 0 : worth.all), worth: story ? { rows: [], all: 0 } : worth };
     this.keepPast();
     const mine = end === "stretch" ? null : V.say(run, end === "lost" ? "lost" : "home", stop.id);
-    return { end, mine, won, word: this.w.word, mode: run.mode, chapter: this.chapterOf(stop), where: stop.name, area: Road.PLACES[stop.area].name, wake: pick, stats: this.w.stats, fell: run.fell || null, lamps: run.lamps.length, cards: run.deck.length, odd: road.odd ? Road.ODD[road.odd].name : "" };
+    return { end, mine, won, word: this.w.word, mode: run.mode, chapter: this.chapterOf(stop), where: stop.name, area: Road.PLACES[stop.area].name, wake: pick, stats: this.w.stats, fell: run.fell || null, lamps: run.lamps.length, cards: run.deck.length, odd: road.odd ? Road.ODD[road.odd].was : "" };
   }
 
   /* ---------- the clock ---------- */
@@ -1953,6 +1965,7 @@ export class Game {
       if (all.some((t) => !t.lit && t.nth < o.nth)) { this.frames(26).then(() => { for (const t of all) { if (t.lit) this.puff(t.x, t.y - 1, "#8c86b0", 8); t.lit = false; } this.noise("no"); this.ui.toast("Out they go. One dot first, then two."); this.shine(); }); return; }
     }
     if (left) this.ui.toast(left === 1 ? "One more, somewhere." : `${left} more, somewhere.`);
+    else if (this.stop.way === "lamps" && !this.place.gated && !this.place.exits.some((e) => e.shut)) { this.place.opened = true; this.handTorch(); this.noise("solved"); this.shine(); this.ui.toast("That's all of them. You can see right to the stairs."); }
     else this.opens();
     this.save();
   }

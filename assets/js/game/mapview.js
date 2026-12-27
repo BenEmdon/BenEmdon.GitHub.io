@@ -824,7 +824,7 @@ export class MapView {
     const spot = (x, y, r, c) => out.push({ x: Math.round((x + PX) * T + 8), y: Math.round((y + PY) * T + 4), r, c });
     const [hx, hy] = g.heroAt();
     const up = g.run && g.run.torch && g.run.torchUp;
-    if (up) spot(hx / T, hy / T - 0.5, 80 + ((tick >> 4) % 2), "rgba(255,140,40,A)"); else if (eerie) spot(hx / T, hy / T - 0.3, 58, "rgba(150,170,230,A)"); else if (p.under || p.glim) spot(hx / T, hy / T, p.glim ? 24 : 34, "rgba(120,150,220,A)");
+    if (up && !p.under && !p.glim && !p.spooky) out.push({ x: Math.round(hx + PX * T + 8), y: Math.round(hy + PY * T - 2), r: 54 + ((tick >> 4) % 2), c: "rgba(255,160,70,A)", k: 0.12 }); /* out at night under the sky: warm round you, and the blue goes on past it */ else if (up) spot(hx / T, hy / T - 0.5, 80 + ((tick >> 4) % 2), "rgba(255,140,40,A)"); else if (eerie) spot(hx / T, hy / T - 0.3, 58, "rgba(150,170,230,A)"); else if (p.under || p.glim) spot(hx / T, hy / T, p.glim ? 24 : 34, "rgba(120,150,220,A)");
     if (p.spooky) { if (!p.caps) keep(p, "caps", p.t.flatMap((r, y) => r.map((k, x) => (k === "b" && nameAt(p, x, y) === "glowcap" ? [x, y] : null)).filter(Boolean))); for (const [x, y] of p.caps) spot(x, y, 20 + (((tick >> 5) + x) % 2), "rgba(140,255,200,A)"); }
     if (eerie) for (const e of p.exits) spot(e.x + (e.w || 1) / 2 - 0.5, e.y, 40, "rgba(230,235,255,A)");
     for (const f of p.foes) if (f.lead === "umber" && f.boss && !f.gone && !p.glim && !p.under) out.push({ x: Math.round((f.x + PX) * T + 8), y: Math.round((f.y + PY) * T - 8), r: 62 + ((tick >> 4) % 2), c: "rgba(255,170,84,A)", k: 0.12, own: true }); // his own flame: warm on the floor in front of him, and his silver and black left as they are
