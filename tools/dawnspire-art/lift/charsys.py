@@ -27,8 +27,10 @@ HEAD = {'her': 17.6, 'him': 19, 'becalyn': 17.6, 'smith': 19, 'bard': 18.6, 'coo
 NEAR = 1.3; FAR = .4
 BENT = {('fight', 'wizard'): 1.18, ('fight', 'her'): 1.14, ('fight', 'him'): 1.08, ('fight', 'pip'): 1.05, ('fight', 'knight'): 1.05}   # how much taller they'd be standing up straight
 N = 5
+HUES = {}; OWN = {}                                                  # people with a cutting-out of their own: charfigs.py
 def source(kind, who, edits=True):
     """The person at the sheet's full size: colours, and what's empty."""
+    if who in OWN: return OWN[who](kind, who)
     n, b = SRC[kind, who][:2]; a = sheet(n)[b[1]:b[3], b[0]:b[2]].astype(float); m = ~bare_of(n)[b[1]:b[3], b[0]:b[2]]; bg = np.array(ground(sheet(n)), float)
     pink = bg[1] < 90 and bg[0] > 140; L = cie(a); h = hue(L); c = np.hypot(L[..., 1], L[..., 2]); hb = float(hue(cie(bg[None])).ravel()[0]); dh = np.abs((h - hb + 180) % 360 - 180)
     if pink:
@@ -176,7 +178,7 @@ FACE = {
         ('near', 'wizard'): ((-2, 4), (4, 3), -10, (-3, 7), (5, -6), (1, 4, -4, 'smirk'), 2), }
 # faces set dot by dot: first column (from the middle of the head), first row (up from the chin), then the rows. K D I the eye, W its white, m t d skin from light to deep, c cheek, r L lips, b brow, g v n greys
 PATCH = {
-('side', 'wizard'): (-3, -10, '.mmmmmmm. bbmmmmmbb mmbbmbbmm mmmmmmmmt mKKKmKKKt mWIDmWIDt mmmmtmmtt KmmmmmmqK KmmddddKK KKmmmmtKK KKKttKKKK'),
+('side', 'wizard'): (-3, -10, '.mmmmmmm. bmmmmmmmb mbbmmmbbm mmKKmKKmm mmIWmIWmt mmmmmmmmt mmmmtmmtt KmmmmmmqK KmmmmmddK KKmdddmtK KKKttKKKK'),
 ('near', 'wizard'): (-4, -13, '.mmmmmmmmmm. bbbmmmmmmbbb mmbbbmmbbbmm mmmmbmmbmmmt mmmmmmmmmmtt mKKKKmKKKKtt mWIDWmWIDWtt mmtttmmtttmt mmmmmttmmmtt KmmmmmmmmqtK KmmmmmmmddtK KKmddddddmKK KKKmmmmttKKK KKKKtttKKKKK'),
 ('side', 'her'): (-4, -8, '.mmmmmmmm .KKmmmKKm KDDmmmDDK .DImmmDI. .cmmmtmmcm ..mmmmmmm. ...mmrrm..'),
 ('side', 'him'): (-5, -9, '....mmbbb. KKKmmmKKKm WDDmmmDDWm mttmmmttmm mmmmtmmmmm cmmmmmmmcm mmmmmmmdm. .mmmdddmm.'),
@@ -325,7 +327,7 @@ def specks(o, keep, near=13):
         o = q
     return o
 def final(kind, who, scale=1., fx=True):
-    import json, charhand; o, up, half, q = full(kind, who, scale); cols = json.load(open(PAL)); f = np.zeros(o.shape[:2], bool); h = int(HEAD[who] * scale); f[up - int(h * .6):up, half - h // 2:half + h // 2] = True; o = specks(snap(o, cols), f | q)
+    import json, charhand; o, up, half, q = full(kind, who, scale); cols = json.load(open(PAL)); cols = cols + HUES[who](o, cols) if who in HUES else cols; f = np.zeros(o.shape[:2], bool); h = int(HEAD[who] * scale); f[up - int(h * .6):up, half - h // 2:half + h // 2] = True; o = specks(snap(o, cols), f | q)
     if fx and kind == 'fight' and scale == 1: n = o.shape[1]; o = magic(o, who, up); q = np.pad(q, ((0, 0), (0, o.shape[1] - n)))
     if scale < 1: return o, up, half, q
     n, u0, h0 = o.shape, up, half; o, up, half, k = charhand.hand(o, up, half, kind, who, scale, cols); a, b = up - u0, half - h0; Q = np.zeros(o.shape[:2], bool); Q[a:a + n[0], b:b + n[1]] = q

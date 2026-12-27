@@ -13,6 +13,12 @@ def now(w): k = WAS.get(w, w); return S.old(k) if 'bust/' + k in S.J else None
 def face(w): return charbust.get(w) if w in charbust.SRC else K.one(w, 'idle') if w in K.CAST else now(w)
 def words(path, B, says, cols, up=4):
     c, at = S.cells(B, cols); S.marked(c, at, says, path, up)
+STAND = [['king', 'her', 'farmer', 'cook', 'nobleman', 'maid', 'captain', 'queen'], ['witch', 'fisher', 'becalyn', 'sweeper', 'bard', 'moth-seller', 'pip', 'sand-merchant'], ['knight', 'hat-seller', 'net-mender', 'lamp', 'carpenter', 'owl', 'smith', 'windblown-lord'], ['priestess', 'him', 'umber', 'baker', 'beekeeper', 'wizard', 'asker']]
+def figure(w):
+    import charfigs as F; return F.get(w) if w in F.P else S.get('side', w)
+if __name__ == '__main__' and sys.argv[2:] == ['standing']:
+    with E(4) as ex: r = list(ex.map(figure, sum(STAND, [])))
+    it = iter(r); sets = [[next(it) for _ in q] for q in STAND]; c, _ = S.rows(sets); S.save(c, os.path.join(sys.argv[1], 'new-style-80-whole-cast-standing.png'), 3); sys.exit()
 if __name__ == '__main__':
     p = lambda n: os.path.join(sys.argv[1], 'new-style-' + n + '.png')
     with E(4) as ex: F = dict(zip(ROW, ex.map(face, ROW))); M = dict(zip(K.CAST, ex.map(K.get, K.CAST)))

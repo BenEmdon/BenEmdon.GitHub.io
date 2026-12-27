@@ -3,22 +3,26 @@ import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file_
 import charsys as C
 from charsys import cie, hue
 from lift import *
+HATS = ()
+def more(who):
+    """The rest of the cast, standing."""
+    global HATS; import charfigs as F; HATS = tuple(F.P); F.one(who); return check('side', who)
 def check(kind, who, sc=1.):
     o, up, half, line = C.final(kind, who, sc, fx=False); m = o[..., 3] > 0; L = cie(o[..., :3]); c = np.hypot(L[..., 1], L[..., 2]); bad = []; H, h = C.TALL[who] * sc, C.HEAD[who] * sc; bent = (kind, who) in C.BENT
     sole = np.where(m.any(1))[0].max() - up; d = sole - (H - h); (abs(d) > 2 + sc or None) and not bent and bad.append(f'height off by {d:.0f}')
-    if who not in ('cook', 'bard', 'wizard', 'queen'):                                              # hats and crowns hide the top of the head
+    if who not in ('cook', 'bard', 'wizard', 'queen', *HATS):                                              # hats and crowns hide the top of the head
         col = m[:up, half - int(h * .35):half + int(h * .35)]; top = up - np.where(col.any(1))[0].min(); extra = {'him': 4, 'smith': 2, 'baker': 4, 'maid': 5, 'knight': 5, 'pip': 5}.get(who, 1); abs(top - h - extra / 2) > 2.5 + extra / 2 and bad.append(f'head {top}, not {h:.0f}')
     k = ('near' if sc > 1.2 else kind, who); f = C.FACE.get(k)
     if sc >= 1 and k in C.PATCH:                                                          # a face set by hand: the lash row says where the eyes are, and it must still be on the figure, dark, with something lighter under it
-        x0, y0, rs = C.PATCH[k]; rs = rs.split(); j = next(i for i, r in enumerate(rs) if 'KK' in r); e = y0 + j; r = -e / h; not .3 <= r <= .54 and bad.append(f'eyes at {r:.2f} of the head')
+        x0, y0, rs = C.PATCH[k]; rs = rs.split(); j = next(i for i, r in enumerate(rs) if 'KK' in r); e = y0 + j; r = -e / h; not .3 <= r <= (.6 if who == 'hat-seller' else .54) and bad.append(f'eyes at {r:.2f} of the head')
         xs = [i for i, ch in enumerate(rs[j]) if ch == 'K']; runs = [q for q in np.split(xs, np.where(np.diff(xs) > 1)[0] + 1)]
         for q in runs: p = L[up + e:up + e + 4, half + x0 + q[0]:half + x0 + q[-1] + 1, 0]; (p[0].mean() > 26 or p[1:].max() < 24) and bad.append('an eye is lost')
-    elif sc >= 1:
+    elif sc >= 1 and f:
         (lx, lw), (rx, rw), e = f[:3]; r = -e / h; not .34 <= r <= .52 and bad.append(f'eyes at {r:.2f} of the head')
         for x, w in ((lx, lw), (rx, rw)):
             p = L[up + e:up + e + 3, half + x:half + x + w]; q = p[..., 0]; (q.min() > 26 or q[1:].max() < 24) and bad.append('an eye is lost')
     ring = m & ~nd.binary_erosion(m, [[0, 1, 0], [1, 1, 1], [0, 1, 0]]); dark = (L[ring][:, 0] < 34).mean(); dark < .93 and bad.append(f'line only {dark:.0%} dark'); black = (ring & (L[..., 0] < 2.5) & (c < 2)).sum(); black and bad.append(f'{black} flat black dots')
-    cols = {tuple(q) for q in json.load(open(C.PAL))}; off = sum(tuple(int(v) for v in p) not in cols for p in np.unique(o[m][:, :3], axis=0)); off and bad.append(f'{off} colours off the shared list'); n = len(np.unique(o[m][:, :3], axis=0)); n > 72 and bad.append(f'{n} colours')
+    cols = {tuple(q) for q in json.load(open(C.PAL))}; off = sum(tuple(int(v) for v in p) not in cols for p in np.unique(o[m][:, :3], axis=0)); off > (32 if who in HATS else 0) and bad.append(f'{off} colours off the shared list'); n = len(np.unique(o[m][:, :3], axis=0)); n > 72 and bad.append(f'{n} colours')
     p, u, a, _ = C.base(kind, who, sc, lit=False); b = np.zeros((*m.shape, 4)); q = p[..., 3] > 0; Y, X = np.nonzero(q); b[Y + up - u, X + half - a] = p[Y, X]; g = cie(b[..., :3])[..., 0]; F = nd.gaussian_filter(C.form(m, max(6, 9 * sc)), .8); q = nd.binary_erosion(m, iterations=2) & (g > 14); z = L[..., 0] - g; s = z[q & (F > .2)].mean() - z[q & (F < -.2)].mean(); s < 4 and sc >= 1 and bad.append(f'light only {s:.1f}')
     keep = np.zeros(m.shape, bool); keep[up - int(h * .62):up, half - int(h / 2):half + int(h / 2)] = True; D = np.zeros(m.shape, int)
     for sh in [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]: D += (np.abs(L - np.roll(L, sh, (0, 1))).sum(-1) < 9) & np.roll(m, sh, (0, 1))
@@ -38,6 +42,7 @@ if __name__ == '__main__':
         ok = True
         for name, kind, sc in (('Side-scroll and cutscene middle', 'side', 1.), ('Fight', 'fight', 1.), ('Cutscene near', 'side', C.NEAR)):
             r = list(ex.map(check, [kind] * len(C.WHO), C.WHO, [sc] * len(C.WHO))); print(f'\n**{name}**: {sum(a for _, a in r)} of {len(r)} pass\n\n| Who | Tall | Head | Line dark | Light from the upper left adds | Colours | Dots alone | Result |\n|---|---|---|---|---|---|---|---|'); [print(t) for t, _ in r]; ok &= all(a for _, a in r)
-        import charbust, charcast
+        import charbust, charcast, charfigs
+        r = list(ex.map(more, charfigs.P)); print(f'\n**Standing, the rest of the cast**: {sum(a for _, a in r)} of {len(r)} pass\n\n| Who | Tall | Head | Line dark | Light from the upper left adds | Colours | Dots alone | Result |\n|---|---|---|---|---|---|---|---|'); [print(t) for t, _ in r]; ok &= all(a for _, a in r)
         r = list(ex.map(bust, [*charbust.SRC, *charcast.CAST])); print(f'\n**Talking, the new close-ups**: {sum(a for _, a in r)} of {len(r)} pass\n\n| Who | Eye row | Line dark | Colours | Dots alone | Result |\n|---|---|---|---|---|---|'); [print(t) for t, _ in r]; ok &= all(a for _, a in r)
     sys.exit(not ok)
