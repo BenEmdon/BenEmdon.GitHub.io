@@ -1,0 +1,5 @@
+// node ahead.mjs folder : writes into dawnspire.html the list of every script the title needs, so they're all asked for at once and not one after another as each is read
+import fs from 'fs'; import path from 'path'; const dir=process.argv[2], seen=new Set(), out=[]; const walk=(f)=>{ if(seen.has(f))return; seen.add(f); out.push(f); const s=fs.readFileSync(path.join(dir,f),'utf8'); for(const m of s.matchAll(/^\s*(?:import|export)\s[^;]*?from\s*"(\.[^"?]+)\?v=k3"|^import\s*"(\.[^"?]+)\?v=k3"/gm)) walk(path.join(path.dirname(f),m[1]||m[2])); };
+walk('assets/js/dawnspire.js'); const F=path.join(dir,'dawnspire.html'); let h=fs.readFileSync(F,'utf8');
+const lines=['    <!-- Asked for all at once, not one after another as each is read (tools/dawnspire-play/ahead.mjs writes this list). -->',...out.map(f=>`    <link rel="modulepreload" href="${f}?v=k3" />`),...['title-day','title-name'].map(n=>`    <link rel="preload" as="image" href="assets/img/game/${n}.png?v=k3" />`)];
+h=h.replace(/    <!-- Asked for all at once[\s\S]*?(?=  <\/head>)/,'').replace('  </head>',lines.join('\n')+'\n  </head>'); fs.writeFileSync(F,h); console.log(out.length,'scripts');
