@@ -27,11 +27,28 @@ def carve(a, rows, x, y, deep=1.2, k=1.):
     a.light(np.roll(M, (1, 1), (0, 1)) & ~M, .8 * k)
 SIGN = ['....#....', '#..###..#', '.#.....#.', '..#####..', '.##...##.', '##..#..##', '.##...##.', '..#####..', '.#.....#.', '#..###..#', '....#....']   # the sun of the desert kingdom
 SMALL = ['..#..', '#.#.#', '.###.', '##.##', '.###.', '#.#.#', '..#..']
+def zigzag(a, x0, x1, y, h, k='stone'):
+    """A carved band: a groove above and below, between them a row of cut triangles, lit on the left, shaded on the right."""
+    x0, x1 = int(x0), int(x1); b = a.box(x0, y, x1, y + h) & (a.v >= 0); a.v[b] = 1.75; n = h - 3; off = ((x1 - x0) % 8) // 2
+    for X in range(x0 + off, x1 - 7, 8):
+        for j in range(n): hw = int(round((j + 1) * 3.5 / n)); a.v[a.box(X + 4 - hw, y + 1 + j, X + 4, y + 2 + j) & b] = 4.8; a.v[a.box(X + 4, y + 1 + j, X + 4 + hw, y + 2 + j) & b] = 3.2
+    a.v[a.box(x0, y, x1, y + 1) & b] = 1.2; a.v[a.box(x0, y + h - 2, x1, y + h - 1) & b] = 4.2; a.v[a.box(x0, y + h - 1, x1, y + h) & b] = 1.2; a.fix[b] = True
+def bite(a, x, y, w, h, left):
+    """A corner knocked off: the outline steps in, and the break shows its darker face."""
+    for j in range(h):
+        n = max(0, int(round(w * (1 - j / h)))); r_ = a.box(x, y + j, x + n, y + j + 1) if left else a.box(x - n, y + j, x, y + j + 1); a.v[r_] = -1; e = a.box(x + n, y + j, x + n + 2, y + j + 1) if left else a.box(x - n - 2, y + j, x - n, y + j + 1); a.v[e & (a.v >= 0)] = 3.6 if left else 1.7; a.fix[e] = True
 def pier(a, x, foot, w, tall, seed, sign=None, cap=3, k='stone'):
-    """A cut post: a flat cap you see the top of, blocks below."""
-    top = foot - tall; bricks(a, a.box(x, top + cap + 2, x + w, foot), k, (7, 8, 7), seed, (8, 13), base=np.interp(a.X, [x, x + w * .5, x + w], [3.3, 2.7, 1.9])); m = a.box(x, foot - tall, x + w, foot)
-    a.part(a.box(x - 2, top + 5, x + w + 2, top + 9), k, v=np.interp(a.X, [x - 2, x + w + 2], [3.7, 2.2])); a.part(a.box(x - 2, top - 4, x + w + 2, top + 5), k, v=np.where(a.X + a.Y * .6 < x + w * .62 + top * .6, 5., 4.4), line=False); a.light(a.box(x - 2, top + 4, x + w + 1, top + 5), .8); a.dark(a.box(x, top + 9, x + w, top + 10) , .9)
-    if sign: carve(a, sign, x + (w - len(sign[0])) // 2, top + 12)
+    """A cut post: a flat cap you see the top of, a carved band under it, worn blocks below, a wider foot."""
+    top = foot - tall; m = a.box(x, foot - tall, x + w, foot); deep = 7 if w > 18 else 4; big = tall > 30 and w > 18
+    bricks(a, a.box(x, top + cap + 2, x + w, foot), k, (7, 8, 7), seed, (8, 13), base=np.interp(a.X, [x, x + w * .5, x + w], [3.3, 2.7, 1.9]))
+    if big: a.part(a.box(x - 2, foot - 6, x + w + 2, foot), k, v=np.interp(a.X, [x, x + w], [3.4, 2.])); a.v[a.box(x - 1, foot - 6, x + w + 1, foot - 5)] = 4.7
+    a.part(a.box(x - 2, top + 5, x + w + 2, top + 9), k, v=np.interp(a.X, [x - 2, x + w + 2], [3.7, 2.2])); lid = a.box(x - 2, top + 5 - deep - 4, x + w + 2, top + 5); a.part(lid, k, v=np.where(a.X + a.Y * .6 < x + w * .62 + top * .6, 4.6, 4.1), line=False); a.light(a.box(x - 2, top + 4, x + w + 1, top + 5), .9); a.dark(a.box(x, top + 9, x + w, top + 10), .9)
+    if big:                                                     # its top: a raised square with a groove round it
+        q = a.box(x + 2, top - deep + 4, x + w - 2, top + 2); a.v[q & ~a.box(x + 3, top - deep + 5, x + w - 3, top + 1)] = 2.6; a.v[a.box(x + 3, top + 2, x + w - 2, top + 3)] = 5.2; a.v[a.box(x + 3, top - deep + 5, x + w - 3, top + 1)] = 4.9
+        zigzag(a, x, x + w, top + 12, 9)
+    if sign and not big: carve(a, sign, x + (w - len(sign[0])) // 2, top + (21 if big else 12))
+    if big:
+        r = np.random.default_rng(seed); left = bool(seed % 2); bite(a, x - 2 if left else x + w + 2, top + 1 - deep, 5, 6, left); bite(a, x - 2 if not left else x + w + 2, foot - 6, 3, 3, not left); cx = x + (w - 8 if left else 7); a.crack([(cx, top + 5), (cx + 1, top + 9), (cx - 1, top + 12)])
     return m
 def stairs(wide=3, steps=6, seed=3, wall=12, riser=5, tread=6, pierh=26):
     """A flight between two straight walls. wide: squares you can walk on."""
@@ -46,7 +63,12 @@ def stairs(wide=3, steps=6, seed=3, wall=12, riser=5, tread=6, pierh=26):
     for x, s in ((x0 - wall, 0), (x1, 1)):                 # side walls: their tops climb with the steps
         n = 3; seg = H / n
         for j in range(n):
-            y = foot - H + j * seg; m = a.box(x, y - 4, x + wall, y + seg); a.part(m, 'stone', v=np.where(a.X < x + wall * .55, 4.8, 4.2)); q = a.box(x, y + seg - 9, x + wall, y + seg); a.v[q] = 2.7 - .5 * s; a.v[a.box(x, y + seg - 10, x + wall, y + seg - 9)] = 5.2; a.v[a.box(x, y + seg - 1, x + wall, y + seg)] = 1.2; a.v[a.box(x, y + seg - 5, x + wall, y + seg - 4)] = 1.7; a.v[a.box(x + 1, y - 3, x + 2, y + seg - 9)] = 5.2
+            y = int(foot - H + j * seg); y1 = int(foot - H + (j + 1) * seg); m = a.box(x, y - 4, x + wall, y1); a.part(m, 'stone', v=np.where(a.X < x + wall * .55, 4.55, 4.05)); q = a.box(x, y1 - 11, x + wall, y1); a.v[q] = 2.9 - .5 * s; a.v[a.box(x, y1 - 12, x + wall, y1 - 11)] = 5.2; a.v[a.box(x, y1 - 1, x + wall, y1)] = 1.2; a.v[a.box(x + 1, y - 3, x + 2, y1 - 11)] = 5.2
+            if wall > 18:                                   # a sunk panel in each cap stone, a carved band on its front, a split or a lost corner
+                p = a.box(x + 4, y, x + wall - 4, y1 - 15); a.v[p] = 3.5; a.v[p & ~np.roll(p, 1, 0)] = 1.9; a.v[p & ~np.roll(p, 1, 1)] = 2.3; a.v[a.box(x + 5, y1 - 15, x + wall - 3, y1 - 14)] = 5.2; zigzag(a, x, x + wall, y1 - 10, 8)
+                if (j + s) % 2: a.crack([(x + wall - 6, y - 3), (x + wall - 8, y + 2), (x + wall - 5, y + 6)])
+                else: bite(a, x if s == 0 else x + wall, y1 - 12, 4, 4, s == 0)
+            else: a.v[a.box(x, y1 - 5, x + wall, y1 - 4)] = 1.7
         pier(a, x - 1, foot, wall + 2, pierh, seed + 40 + s, SMALL)
     return Piece(a.finish(), (wide + round(2 * wall / SQ), 3), name='stairs', walk=True, shade=.0)
 def lowsteps(wide=3, seed=5):
@@ -155,31 +177,57 @@ def statue(seed=7, flip=False):
     if seed != 7: q = a.poly((c - 30, foot - 24), (c - 19, foot - 24), (c - 22, foot - 18), (c - 25, foot - 16), (c - 28, foot - 8)); a.v[q] = -1
     b = a.poly((c + 13, 40), (c + 24, 40), (c + 24, 58 if seed == 7 else 44), (c + 18, 55), (c + 17, 47)); a.v[b & (a.r == a.ramp(S)) & (a.X > c + 16)] = -1
     o = a.finish(); return Piece(o, (2, 1), name='seated queen', sight=True, clear=0)
-def palm(tall=92, lean=10, seed=1, sway=0., n=10, size=1.):
-    """A ringed trunk that leans, fronds that spring up, bend and hang: the upper side in the sun, the under side dark."""
-    r = np.random.default_rng(seed); R = 38 * size; W = int(2 * R + abs(lean) * 2 + 26); a = Art(W, int(tall + 34)); foot = a.h - 3; bx = W / 2 - lean / 2; tx, ty = bx + lean, foot - tall + 6; P = bez([(bx, foot), (bx - lean * .25, foot - tall * .5), (tx, ty)], int(tall * 1.6)); w = np.linspace(6.2, 3.6, len(P)); w[:10] += np.linspace(2.4, 0, 10)
-    F = []
-    for i in range(n):
-        t = -np.pi / 2 + (i - (n - 1) / 2) / ((n - 1) / 2) * 2.05 + r.uniform(-.1, .1); L = R * r.uniform(.88, 1.12); up = max(0, -np.sin(t)); ex = tx + np.cos(t) * L; ey = ty + np.sin(t) * L * .62 + L * (.62 - .25 * up); mx = tx + np.cos(t) * L * .62; my = ty + np.sin(t) * L * .75 - L * .26
-        s = sway * (1.2 + np.sin(i * 1.7)); F.append((abs(np.cos(t)) * 1.0 + (ey - ty) / R, t, bez([(tx, ty), (mx + s * .5, my), (ex + s * 1.4, ey + abs(s) * .2)], 34)))
-    def frond(Q, t, back):
-        D = np.gradient(Q, axis=0); D /= np.linalg.norm(D, axis=1)[:, None] + 1e-6; N = len(Q); top = np.zeros((a.h, a.w), bool); low = top.copy()
-        for j in range(1, N):
-            u = j / (N - 1); ln = 9.6 * size * np.sin(np.pi * min(1, u * .86 + .10)) ** .7 * (1 if j % 4 < 2 else .5); d = D[j]; nx, ny = -d[1], d[0]
-            for sg in (-1, 1):
-                e = Q[j] + (np.array([nx, ny]) * sg * ln * .72 + d * ln * .62 + np.array([0, .22 * ln])); q = a.pen([tuple(Q[j]), tuple(e)], 1)
-                if ny * sg < 0: top |= q
-                else: low |= q
-        both = top | low; both = nd.binary_closing(np.pad(both, 2), np.ones((2, 2)))[2:-2, 2:-2]; both = both & (nd.uniform_filter(both.astype(float), 3) > .36); sun = np.cos(t) * -.55; base = 3.2 + sun * .9 - (1.1 if back else 0)
-        a.part(both, 'frond', v=np.where(low & ~top, base - 1.35, base), line=.9); sp = a.pen([tuple(q) for q in Q[1:-3]]); a.v[sp & both] = min(5, base + 1.4); a.fix[sp & both] = True; tip = both & (np.hypot(a.X - Q[-1][0], a.Y - Q[-1][1]) < 9 * size); a.light(tip & top, .8)
-    F.sort(key=lambda f: f[0]); k = len(F) // 3
-    for _, t, Q in F[:k]: frond(Q, t, True)
-    m = np.zeros((a.h, a.w), bool); u = np.zeros((a.h, a.w)); q = np.zeros((a.h, a.w)); 
-    for i, ((x, y), ww) in enumerate(zip(P, w)): row = (np.abs(a.Y + .5 - y) < .9) & (np.abs(a.X + .5 - x) < ww); m |= row; u[row] = (a.X[row] + .5 - x) / ww; q[row] = foot - y
-    ring_ = (q + np.abs(u) * -2.2) % 6; a.part(m, 'trunk', v=np.interp(u, [-1, -.45, .1, .6, 1], [3.6, 4.3, 3.1, 2., 1.2]) + np.where(ring_ < 1.2, -1.3, 0) + np.where(ring_ > 4.8, .55, 0)); a.dark(m & (a.Y < ty + 15), 1.)
-    for x, y in ((-4, 6), (3, 7), (-1, 9)): a.part(a.oval(tx + x, ty + y, 3.2, 3.6), 'clay', n=a.ball(tx + x, ty + y, 3.6, 4))
-    for _, t, Q in F[k:]: frond(Q, t, False)
-    a.part(a.oval(tx, ty - .5, 4, 2.6), 'frond', v=2.2); p = Piece(a.finish(), (1, 1), ax=bx, name='palm', sight=False); return p
+def leafrib(a, Q, wide, k, base, step=4, drop=.25, cut=1., line=.9, tip=.7):
+    """A feathered leaf along a curve, in three clean tones: the half towards the sun, the half away from it, the rib. Broad leaflets, so its edge is a saw and never a fringe."""
+    Q = np.asarray(Q); D = np.gradient(Q, axis=0); D /= np.linalg.norm(D, axis=1)[:, None] + 1e-6; N = len(Q); up = np.zeros((a.h, a.w), bool); lo = up.copy()
+    for j in range(2, N - 1, step):
+        u = j / (N - 1); ln = wide * np.sin(np.pi * min(1, u * .80 + .14)) ** .8; d = D[j]; p0, p1 = Q[max(0, j - 2)], Q[min(N - 1, j + step - 1)]
+        for sg in (-1, 1):
+            nm = np.array([-d[1], d[0]]) * sg; e = Q[j] + nm * ln * .86 + d * ln * .72 * cut + np.array([0, drop * ln]); q = a.poly(tuple(p0), tuple(p1), tuple(e))
+            if nm[1] < 0 or (abs(nm[1]) < .25 and nm[0] < 0): up |= q
+            else: lo |= q
+    both = up | lo; both = nd.binary_opening(np.pad(both, 1), np.ones((2, 2)))[1:-1, 1:-1]; a.part(both, k, v=np.where(lo & ~up, base - 1.25, base), line=line)
+    sp = a.pen([tuple(q) for q in Q[:-2]]) & both; a.v[sp] = min(5, base + 1.05); a.fix[sp] = True; a.light(both & up & (np.hypot(a.X - Q[-1][0], a.Y - Q[-1][1]) < wide * 1.1), tip); return both
+def trunk(a, P, w, foot, rings=6, k='trunk', shag=0.):
+    """A ringed stem along P, w thick at each of its dots."""
+    m = np.zeros((a.h, a.w), bool); u = np.zeros((a.h, a.w)); q = u.copy()
+    for (x, y), ww in zip(P, w): row = (np.abs(a.Y + .5 - y) < .9) & (np.abs(a.X + .5 - x) < ww); m |= row; u[row] = (a.X[row] + .5 - x) / ww; q[row] = foot - y
+    g = (q + np.abs(u) * -2.2) % rings; a.part(m, k, v=np.interp(u, [-1, -.45, .1, .6, 1], [3.6, 4.2, 3.1, 2., 1.2]) + np.where(g < 1.2, -1.3, 0) + np.where(g > rings - 1.2, .55, 0)); a.dark(m & (a.Y < P[-1][1] + 13), 1.); return m
+def dates(a, x, y, n=9, seed=1, s=0.):
+    """A hanging bunch: a yellow stalk, round fruit in rows."""
+    r = np.random.default_rng(seed); a.v[a.pen([(x, y - 7), (x + s * .3, y)])] = 4; a.r[a.pen([(x, y - 7), (x + s * .3, y)])] = a.ramp('gold')
+    for j, (dx, dy) in enumerate(((-2, 0), (2, 1), (-4, 4), (0, 5), (4, 5), (-2, 9), (2, 9))[:n]): X_ = round(x + dx + s * (.3 + dy * .05)); Y_ = round(y + dy); a.part(a.oval(X_, Y_, 2.6, 2.8), 'clay', v=np.where((a.X + .5 - X_) + (a.Y + .5 - Y_) < -1.2, 4.1, 2.4), line=1.)
+def palm(kind=0, tall=92, lean=10, sway=0., size=1.):
+    """Three trees. 0: a tall date palm, long feathers that rise and then hang, dates, one dead brown leaf down its stem. 1: a fan palm, stiff round fans on stalks, a skirt of dry ones. 2: a young one, short, its feathers still upright."""
+    R = {0: 50, 1: 44, 2: 40}[kind] * size; W = int(2 * R + abs(lean) * 2 + 34); a = Art(W, int(tall + 48)); foot = a.h - 3; bx = W / 2 - lean / 2; tx, ty = bx + lean, foot - tall + 8; n = int(tall * 1.7); th = {0: (6.4, 3.4), 1: (8.2, 5.4), 2: (7.4, 4.6)}[kind]
+    P = bez([(bx, foot), (bx - lean * .3, foot - tall * .5), (tx, ty)], n); w = np.linspace(*th, n); w[:9] += np.linspace(2.2, 0, 9); C = lambda *p: bez([(tx + x * size, ty + y * size) for x, y in p], 30)
+    if kind == 0:
+        S = lambda k, i: k * sway * (1 + .35 * np.sin(i * 2.1))
+        for i, (p, b) in enumerate(((((0, 0), (18, -24), (34, -4)), 1.9), (((0, 0), (-16, -26), (-33, -10)), 2.1), (((0, 0), (3, -24), (12, -31)), 2.3))): leafrib(a, C(p[0], (p[1][0] + S(.4, i), p[1][1]), (p[2][0] + S(1, i), p[2][1])), 8.4 * size, 'frond', b)
+        trunk(a, P, w, foot, 6)
+        leafrib(a, C((-2, 2), (-15, 4), (-15 + sway * .5, 46)), 7. * size, 'dry', 3.0, drop=.1)                                     # the dead one
+        for x, y, s in ((9, 11, 1), (-1, 15, 2)): dates(a, tx + x * size, ty + y * size, 8, s, sway * .6)
+        for i, (p, b) in enumerate((((( 0, 0), (30, -20), (43, 24)), 2.7), (((0, 0), (-28, -24), (-46, 14)), 3.6), (((0, 0), (17, -14), (24, 34)), 3.0), (((0, 0), (-20, -15), (-30, 32)), 3.3))): leafrib(a, C(p[0], (p[1][0] + S(.5, i), p[1][1]), (p[2][0] + S(1.5, i + 3), p[2][1])), 9.6 * size, 'frond', b)
+        a.part(a.oval(tx, ty, 4.4, 3.4), 'frond', v=2.)
+    if kind == 1:
+        def fan(ang, L, r, b, i, nb=7, spread=2.7):
+            """A stalk and one stiff round fan of pointed blades: a dark heart, a lit rim, a dark line between it and what's behind."""
+            hx, hy = tx + np.cos(ang) * L * size + sway * .8 * (1 + .3 * np.sin(i)), ty + np.sin(ang) * L * size; a.part(a.pen([(tx, ty), (hx, hy)], 2), 'dry', v=2.6); rr = r * size; g = spread / (nb - 1) / 2; T_ = [ang + (j / (nb - 1) - .5) * spread for j in range(nb)]
+            hp = lambda t, d: (hx + np.cos(t) * d, hy + np.sin(t) * d * .9 + abs(np.cos(t)) * d * .14); M = a.poly((hx - np.cos(ang) * 4, hy - np.sin(ang) * 4), *[q for t in T_ for q in (hp(t - g * .9, rr * .62), hp(t, rr * (1.04 - .10 * abs(t - ang))), hp(t + g * .9, rr * .62))]); d = np.hypot(a.X + .5 - hx, (a.Y + .5 - hy) / .92)
+            v = np.full((a.h, a.w), b) + np.where((a.X + .5 - hx) * .5 + (a.Y + .5 - hy) < -rr * .12, .95, 0) - np.where(d < rr * .30, .9, 0); a.part(M, 'frond', v=v, line=.6)
+            for t in T_[:-1]: q = a.pen([hp(t + g, 2), hp(t + g, rr * .62)]) & M; a.v[q] = np.maximum(a.v[q] - 1.25, .8); a.fix[q] = True
+        for i, (g, L, r, b) in enumerate(((-2.25, 15, 22, 1.9), (-.9, 15, 22, 1.7), (-1.57, 17, 23, 2.3))): fan(g, L, r, b, i)
+        a.part(a.oval(tx, ty - 4, 15, 10), 'frond', v=.9, line=False)
+        trunk(a, P, w, foot, 5)
+        for x, l, v in ((-8, 20, 3.1), (7, 19, 1.9), (-3, 24, 3.6), (3, 23, 2.6)): a.part(a.poly((tx + x * .5 - 3, ty + 1), (tx + x * .5 + 3, ty + 1), (tx + x + 4, ty + l * .62), (tx + x + sway * .4, ty + l), (tx + x - 4, ty + l * .62)), 'dry', v=np.where(a.X + .5 < tx + x * .8, v, v - .9), line=1.)      # last year's leaves, folded down
+        for i, (g, L, r, b) in enumerate(((.42, 15, 22, 2.0), (2.72, 15, 22, 2.8), (-.36, 9, 22, 2.5), (-2.78, 9, 22, 3.3), (-1.62, 4, 19, 3.0))): fan(g, L, r, b, i + 3)
+    if kind == 2:
+        for i, (p, b) in enumerate(((((0, 0), (6, -22), (17, -36)), 2.0), (((0, 0), (-5, -24), (-15, -38)), 2.4))): leafrib(a, C(p[0], p[1], (p[2][0] + sway, p[2][1])), 9. * size, 'frond', b, drop=-.05)
+        trunk(a, P, w, foot, 7)
+        for x, y in ((-5, 7), (5, 5), (-4, 14), (5, 12)): a.part(a.poly((tx + x - 3 - lean * y * .012, ty + y + 4), (tx + x + 3 - lean * y * .012, ty + y + 4), (tx + x * 1.7 - lean * y * .012, ty + y - 6)), 'trunk', v=3.4 if x < 0 else 2.)                         # stubs where leaves were cut
+        for i, (p, b) in enumerate((((( 0, 0), (17, -15), (31, -20)), 2.6), (((0, 0), (-16, -17), (-32, -24)), 3.4), (((0, 0), (15, -5), (27, 0)), 2.5), (((0, 0), (-14, -7), (-27, -4)), 3.1), (((0, 0), (1, -22), (1, -43)), 3.5))): leafrib(a, C(p[0], p[1], (p[2][0] + sway * (1 + .3 * i % 2), p[2][1])), 9.6 * size, 'frond', b, drop=0.)
+        a.part(a.oval(tx, ty + 1, 4.6, 3.6), 'frond', v=2.2)
+    return Piece(a.finish(), (1, 1), ax=bx, name=['date palm', 'fan palm', 'young palm'][kind], sight=False)
 def saguaro(tall=58, arms=((-1, .42, .78), (1, .56, .95)), seed=3):
     a = Art(56, tall + 10); c, foot = 28, a.h - 3
     def stem(pts, rad, hold):
@@ -203,20 +251,22 @@ def pear(seed=2):
         for i in range(5): t_ = i * 2.4; px, py = int(c + x + np.cos(t_) * rx * .5), int(foot + y + np.sin(t_) * ry * .55); a.put(a.box(px, py, px + 1, py + 1) & m, 'cactus', 5)
     for x, y in ((-13, -31), (-8, -31), (0, -38), (4, -36), (12, -33), (16, -30)): a.part(a.oval(c + x, foot + y, 2.6, 3), 'red', v=3. + (x < 3) * 1.)
     return Piece(a.finish(), (1, 1), name='prickly pear')
-def grass(kind=0, seed=1, sway=0., w=34, h=34, k='grass', part=None):
-    """A clump that hides whoever stands in it. kind: 0 broad blades, 1 taller, with ears, 2 low and wide. It goes from dark at the foot to light at the tips, so rows of clumps read as rows."""
-    r = np.random.default_rng(seed * 13 + kind); H = {0: h, 1: h + 7, 2: h - 13}[kind]; a = Art(w + 34, H + 12); c, foot = a.w / 2, a.h - 3; n = {0: 5, 1: 5, 2: 5}[kind]; B = []
-    for z, (cnt, tall, off) in enumerate(((n, 1., 0), (n - 1, .74, .5), (n, .44, 0))):
-        for i in range(cnt): e = ((i + off + .5) / n - .5) * 2 + r.uniform(-.10, .10); B.append((z / 2, c + e * w * .43, H * tall * r.uniform(.88, 1.04) * (1 - .24 * e * e), e * (5 + 6 * z) + r.normal(0, 1.4)))
-    a.part(a.oval(c, foot, w * .47, H * .62) & (a.Y < foot), k, v=np.interp(foot - a.Y, [0, H * .6], [1.2, 2.2]), line=False)
-    for i_, (z, x, L, lean) in enumerate(B):
-        s = sway * L / H; push = np.sign(x - c - part[0] + .1) * part[1] * np.exp(-((x - c - part[0]) / 8) ** 2) * L / H if part else 0
-        Q = bez([(x, foot - (1 - z) * 4), (x + lean * .15 + s * .2, foot - L * .6), (x + lean + s + push, foot - (1 - z) * 4 - L)], 16); wd = (9. if kind != 1 else 7.6) * r.uniform(.88, 1.1)
-        D = np.gradient(Q, axis=0); D /= np.linalg.norm(D, axis=1)[:, None] + 1e-6; q = (np.linspace(1, 0, 16)[:, None] ** .62) * wd / 2 + .2; N_ = np.stack([-D[:, 1], D[:, 0]], 1); m = a.poly(*[tuple(p) for p in np.concatenate([Q + N_ * q, (Q - N_ * q)[::-1]])])
-        mid = np.interp(a.Y, Q[::-1, 1], Q[::-1, 0]); u = np.clip((foot - a.Y) / H, 0, 1); a.part(m, k, v=1.5 + u * 2.7 + np.where(a.X < mid, .55, -.55) + (.2 if x < c else -.2), line=1.4)
-        if kind == 1 and z < .2 and i_ % 2 == 0:
-            t = Q[-1]; e = a.poly((t[0] - 2, t[1] + 7), (t[0] + 2, t[1] + 7), (t[0] + 2.4, t[1] + 1), (t[0] + s * .15 + .4, t[1] - 5), (t[0] - 2.2, t[1] + 1)); a.part(e, 'cream', v=np.where(a.X < t[0], 4.4, 3.), line=1.5)
-    return Piece(a.finish(pale=True), (1, 1), ax=c, name=['thick grass', 'eared grass', 'low grass'][kind], hides=kind != 2, shade=.35)
+def grass(kind=0, seed=1, sway=0., w=44, h=37, k='grass', part=None):
+    """A clump that hides whoever stands in it: a dark mass at the foot, a few broad blades over it, two or three tips in the light. kind: 0 broad, 1 with two ears, 2 low."""
+    r = np.random.default_rng(seed * 13 + kind); H = {0: h, 1: h + 2, 2: h * .6}[kind]; a = Art(w + 36, int(H) + 18); c, foot = a.w / 2, a.h - 3; fl = -1 if seed % 2 else 1
+    def blade(x, L, lean, wd, v, foot_=0, split=.9):
+        s = sway * L / H; Q = bez([(x, foot - foot_), (x + lean * .12 + s * .15, foot - foot_ - L * .62), (x + lean + s, foot - foot_ - L)], 18); D = np.gradient(Q, axis=0); D /= np.linalg.norm(D, axis=1)[:, None] + 1e-6; q = (np.linspace(1, 0, 18)[:, None] ** .55) * wd / 2 + .15; N_ = np.stack([-D[:, 1], D[:, 0]], 1); m = a.poly(*[tuple(p) for p in np.concatenate([Q + N_ * q, (Q - N_ * q)[::-1]])])
+        mid = np.interp(a.Y, Q[::-1, 1], Q[::-1, 0]); y_ = foot - a.Y; a.part(m, k, v=np.where((a.X + .5 > mid + wd * .10) & (split > 0), v - split, v), line=False); return Q[-1]
+    j = lambda q: r.uniform(-q, q)
+    a.part(a.oval(c, foot - 1, w * .46, H * .50) & (a.Y < foot + 3 - 5 * ((a.X + .5 - c) / (w * .46)) ** 2), k, v=1.15, line=False)
+    for e, l, t in ((-.62, .80, -5), (-.22, .97, -1), (.20, 1., 2), (.60, .82, 6)): blade(c + e * w * .5 + j(1.5), H * l * r.uniform(.93, 1.03), t + j(1.5), 11, 2.05, 5, 0)      # the row behind: one tone
+    F = [(-.74, .56, -9, 3.05), (.76, .54, 10, 2.9), (-.42, .80, -4, 3.95), (.44, .74, 5, 3.0), (.02, .90, 1.5 * fl, 3.95 if fl > 0 else 3.1)]
+    for e, l, t, v in F: tip = blade(c + e * w * .46 * (1 if fl > 0 else 1) + j(1.5), H * l * r.uniform(.94, 1.04), t + j(1.2), 10.5, v)
+    if kind == 1:
+        for x, l, t in ((-6, 1.16, -3), (8, 1.05, 4)): s = sway * l; X, Y = c + x + t + s, foot - H * l; q = a.pen([(c + x, foot - H * .5), (X, Y)]) & (a.Y < foot - H * .5); a.part(q, k, v=2., line=False); e = a.oval(X, Y - 3, 2.6, 6.); a.part(e, 'cream', v=np.where(a.X + .5 < X + .3, 4.2, 2.9), line=False)
+    for e, l, t in ((-.84, .27, -5), (-.52, .40, -2), (-.18, .33, 1), (.16, .42, -1), (.50, .35, 2), (.84, .28, 5)): blade(c + e * w * .45 + j(1.2), H * l * r.uniform(.9, 1.1), t, 10, 1.2, 0, 0)      # the dark at the foot, itself made of blades
+    a.v[(a.Y >= foot + 2 - 5 * ((a.X + .5 - c) / (w * .46)) ** 2)] = -1
+    return Piece(a.finish(pale=True), (1, 1), ax=c, ay=foot + 1, name=['thick grass', 'eared grass', 'low grass'][kind], hides=kind != 2, shade=.35)
 def well(seed=5):
     """A ring of cut stone, a roof of red tiles on two posts, a bucket on a rope."""
     a = Art(78, 86); c, foot = 39, 82; rx, ry, tall = 27, 13, 20; cy = foot - ry - tall
@@ -297,6 +347,57 @@ def bush(w=40, h=30, seed=1, k='leaf'):
         for i in range(n): e = (i + .5 + (j % 2) * .25) / n * 2 - 1; L.append((c + e * hw, y + r.uniform(-1, 1) + abs(e) * 2, e, j))
     for x, y, e, j in L: d = 4.6 - j * .52 - max(0, e) * 1.1 + r.choice([-.3, 0, .3]); m = a.poly((x - 4, y - 1), (x - 1, y - 4), (x + 3, y - 3), (x + 4, y + 1), (x + e * 3, y + 5), (x - 3, y + 2)); a.part(m, k, v=np.where((a.X - x) + (a.Y - y) * 1.4 < .5, d, d - 1), line=1.2)
     return Piece(a.finish(), (max(1, round(w / SQ)), 1), name='bush', sight=False)
-def heap(w, h, seed, k='rock', more=1, layer=7, foot=None): return Piece(rock(w, h, seed, k, more=more, layer=layer).finish(), foot or (max(1, round(w / SQ)), 1), name='rock', sight=h > 34)
-KIT = lambda: [stairs(), lowsteps(), down(), terrace(4, left=True), terrace(4, 8, right=True, rough=((1, 2.4),)), gate(), statue(), column(), column(False, 80), drum(), well(), stall(), palm(94, 12, 1), palm(70, -14, 5, n=10, size=.85), palm(110, 5, 9), saguaro(), saguaro(44, ((-1, .5, .9),)), barrel(), pear(), grass(0), grass(1), grass(2), pot(0), pot(1, 'cream'), pot(2, 'teal'), skull(), ribs(), heap(18, 16, 1, more=0, layer=0), heap(26, 24, 2, more=0), heap(40, 36, 3, more=0), heap(50, 46, 4), heap(74, 62, 5, more=2)]
+# a stone's faces as seen from the front: which way each one faces, then its corners, x from -.5 to .5 and y from the ground up. T top, L towards the sun, F front, R away from it, U underneath
+CRAGS = dict(
+    slab=[('R', (.10, 0), (.44, 0), (.47, .20), (.34, .33), (.16, .26)), ('T', (.16, .26), (.34, .33), (.47, .20), (.30, .17)), ('U', (-.08, 0), (.14, 0), (.36, .52), (.10, .30)), ('L', (-.49, 0), (-.30, 0), (.24, .86), (.07, .96)), ('F', (-.31, 0), (.02, 0), (.47, .70), (.24, .87)), ('T', (.07, .96), (.24, .865), (.47, .70), (.44, .82), (.22, 1.))],
+    split=[('L', (.02, 0), (.05, .52), (.15, .70), (.17, .30), (.16, 0)), ('F', (.14, 0), (.15, .52), (.36, .46), (.40, 0)), ('R', (.36, 0), (.35, .47), (.44, .40), (.50, .18), (.49, 0)), ('T', (.05, .52), (.15, .72), (.30, .70), (.44, .40), (.35, .46), (.15, .52)), ('U', (-.16, 0), (-.04, 0), (-.02, .40), (-.08, .92), (-.16, .86)), ('L', (-.5, 0), (-.49, .40), (-.40, .66), (-.33, .52), (-.35, 0)), ('F', (-.36, 0), (-.34, .54), (-.15, .62), (-.11, 0)), ('T', (-.40, .66), (-.30, .90), (-.13, 1.), (-.08, .92), (-.14, .62), (-.33, .52))],
+    low=[('L', (-.5, 0), (-.48, .34), (-.36, .62), (-.27, .46), (-.32, 0)), ('F', (-.33, 0), (-.28, .48), (.16, .54), (.20, 0)), ('R', (.18, 0), (.15, .55), (.38, .52), (.50, .24), (.49, 0)), ('T', (-.36, .62), (-.12, .95), (.16, 1.), (.32, .80), (.39, .52), (.15, .54), (-.28, .46))],
+    stack=[('L', (-.5, 0), (-.47, .22), (-.38, .34), (-.30, .24), (-.32, 0)), ('F', (-.33, 0), (-.31, .26), (.22, .28), (.24, 0)), ('R', (.22, 0), (.21, .28), (.42, .30), (.5, .14), (.48, 0)), ('T', (-.38, .34), (-.24, .42), (.30, .42), (.42, .30), (.21, .27), (-.31, .25)),
+           ('U', (-.20, .34), (.34, .34), (.30, .42), (-.18, .42)), ('L', (-.30, .44), (-.31, .56), (-.22, .66), (-.13, .58), (-.14, .37)), ('F', (-.15, .37), (-.14, .59), (.20, .56), (.20, .36)), ('R', (.19, .36), (.19, .57), (.35, .58), (.41, .46), (.34, .37)), ('T', (-.22, .66), (-.10, .73), (.24, .70), (.35, .58), (.19, .56), (-.14, .58)),
+           ('U', (-.14, .66), (.14, .66), (.12, .74), (-.12, .74)), ('L', (-.25, .74), (-.23, .86), (-.14, .94), (-.09, .84), (-.10, .67)), ('F', (-.11, .67), (-.10, .85), (.09, .84), (.09, .67)), ('R', (.08, .67), (.08, .85), (.16, .88), (.20, .76), (.14, .67)), ('T', (-.14, .94), (-.02, 1.), (.10, .98), (.17, .87), (.08, .83), (-.09, .84))],
+    spire=[('R', (.10, .10), (.13, .40), (.30, .52), (.36, .30), (.44, .10)), ('T', (.13, .40), (.20, .56), (.27, .58), (.30, .52)), ('L', (-.5, 0), (-.42, .15), (-.27, .25), (-.17, .13), (-.20, 0)), ('F', (-.21, 0), (-.18, .15), (.14, .17), (.17, 0)), ('R', (.15, 0), (.13, .17), (.36, .20), (.47, .09), (.5, 0)), ('T', (-.42, .15), (-.27, .26), (.26, .27), (.40, .16), (.13, .15), (-.18, .14)),
+           ('L', (-.31, .19), (-.33, .40), (-.20, .52), (-.22, .72), (-.06, 1.), (-.10, .62), (-.05, .40), (-.09, .16)), ('F', (-.10, .15), (-.06, .40), (-.11, .62), (-.06, 1.), (.05, .74), (.13, .60), (.08, .42), (.12, .16)), ('R', (.11, .16), (.07, .42), (.12, .61), (.04, .76), (-.03, .90), (.13, .70), (.21, .56), (.18, .42), (.27, .22)), ('T', (-.33, .40), (-.20, .52), (-.09, .47), (-.06, .40))])
+def crag(kind='low', w=54, h=44, seed=1, k='rock', flip=False, foot=None, layer=8, add=0.):
+    """One of five stones. Each face keeps its own tone; the wear of the wind runs across in bands, darker towards the ground."""
+    foot = foot or (max(1, round(w / SQ)), 1); w = min(w, foot[0] * SQ + 2); a = Art(w + 10, h + 10); c, f = a.w / 2, a.h - 4; r = np.random.default_rng(seed); wx, wy = noise(a.h, a.w, 9, seed + 2) * 1.2, noise(a.h, a.w, 8, seed + 1) * 1.1; TN = dict(T=4.35, L=3.55, F=2.75, R=1.75, U=.95); sg = -1 if flip else 1; ch = chips(a, seed + 31, 10, 8); br = noise(a.h, a.w, 6, seed + 5); J = {}
+    def pt(p):
+        if p not in J: J[p] = (c + p[0] * w * sg + r.uniform(-.022, .022) * w, f - p[1] * h + (r.uniform(-.018, .018) * h if p[1] > .02 else 0))
+        return J[p]
+    def warped(P): i = Image.new('L', (a.w * 2, a.h * 2)); ImageDraw.Draw(i).polygon([(x * 2, y * 2) for x, y in P], fill=255, outline=255); q = np.array(i); return q[np.clip((a.Y + .5 + wy) * 2, 0, a.h * 2 - 1).astype(int), np.clip((a.X + .5 + wx) * 2, 0, a.w * 2 - 1).astype(int)] > 127
+    ph = r.uniform(0, layer); tw = r.uniform(-.28, .28, 60); lean = (a.X - c) * r.uniform(-.10, .10); allm = np.zeros((a.h, a.w), bool)
+    for side, *P in CRAGS[kind]:
+        m = warped([pt(p) for p in P]) & (a.Y < f); s_ = {'L': 'R', 'R': 'L'}.get(side, side) if flip else side; v = np.full((a.h, a.w), TN[s_]); up = f - a.Y - .5; 
+        if s_ in 'LFR':
+            g = (up + wy * 1.5 + lean + ph) % layer; b = np.floor((up + wy * 1.5 + lean + ph) / layer).astype(int); v += tw[np.clip(b, 0, 59)] + ch * .38 - np.where((g < 1) & (br > -.30), .95, 0) + np.where((g >= layer - 1) & (br > -.30), .55, 0) - .8 * np.clip(1 - up / 11., 0, 1)
+        elif s_ == 'T': cx = np.mean([pt(p)[0] for p in P]); v += np.where((a.X - cx) / w + noise(a.h, a.w, 9, seed + 7) * .10 < -.05, .6, 0) - np.where((a.X - cx) / w - noise(a.h, a.w, 9, seed + 8) * .08 > .16, .55, 0)
+        a.part(m, k, v=v + add, line=False); allm |= m
+        if s_ == 'T': rim = m & ~np.roll(m, -1, 0) & np.roll(allm, -1, 0); a.v[rim & (br > -.4)] = np.minimum(5.2, a.v[rim & (br > -.4)] + .75)
+        if s_ == 'U': a.fix[m] = True
+    x, y = c + r.uniform(-.12, .12) * w, f - h * r.uniform(.40, .55); p = [(x, y)]
+    for _ in range(3): x += r.uniform(-3, 3); y += r.uniform(3, 6); p.append((x, y))
+    a.crack(p); return Piece(a.finish(), foot, ax=c, ay=f, name=kind, sight=h > 34)
+def crab(i=0, look=0):
+    """The teapot crab at the map's size: a glazed pot with a real round belly, a lid, a spout and a handle, carried on six legs behind two big claws. i: one of four steps."""
+    a = Art(74, 56); c, foot = 38, 52; bob = [0, 1, 0, 1][i % 4]; st = [1, 0, -1, 0][i % 4]; k = 'clay'; by = foot - 24 + bob
+    for s in (-1, 1):                                            # legs: up to a knee, down to a point
+        for j, (x, kx, ky, ex) in enumerate(((12, 25, 17, 31), (11, 21, 11, 24))):
+            d = st * (1 if (j + (s > 0)) % 2 else -1); Q = [(c + s * x, foot - 14 + bob), (c + s * kx, foot - ky + bob - max(0, d)), (c + s * ex + d * 1.5, foot - max(0, d) * 2)]; g_ = np.array(Q); m = np.zeros((a.h, a.w), bool)
+            for (p, q), (r0, r1) in zip(((g_[0], g_[1]), (g_[1], g_[2])), ((2.4, 2.9), (2.7, 1.1))):
+                for t in np.linspace(0, 1, 16): z = p + (q - p) * t; m |= np.hypot(a.X + .5 - z[0], a.Y + .5 - z[1]) < r0 + (r1 - r0) * t
+            m &= a.Y < foot; a.part(m, 'red', v=np.where(a.Y < Q[1][1] + 1, 3.8, 2.6) - (s > 0) * .8)
+    m = a.oval(c + 21, by - 3, 9, 11) & ~a.oval(c + 20, by - 3, 4.4, 6.4); a.part(m, k, v=np.interp((a.X - c - 21) + (a.Y - by + 3), [-14, 0, 14], [4.2, 2.8, 1.5]))                       # handle
+    Q = bez([(c - 15, by + 5), (c - 27, by + 3), (c - 28, by - 13)], 40); m = np.zeros((a.h, a.w), bool); [m.__ior__(np.hypot(a.X + .5 - x, a.Y + .5 - y) < 5.2 - 2.4 * j / 39) for j, (x, y) in enumerate(Q)]; a.part(m, k, n=a.puff(m, 4, .9)); a.part(a.oval(c - 28.5, by - 13, 4.2, 2.4), k, v=4.4); q = a.oval(c - 28.5, by - 13.5, 2.4, 1.2); a.v[q] = .6; a.fix[q] = True       # spout
+    bl = a.oval(c, by, 20.5, 17.5); n = a.ball(c, by, 21, 18); a.part(bl, k, v=np.interp(lit(n), [-.45, -.05, .3, .62, .86, .97], [1.1, 1.7, 2.6, 3.3, 4.1, 4.9])); a.v[bl & a.box(c - 11, by - 9, c - 7, by - 6)] = 5; a.v[bl & a.box(c - 12, by - 6, c - 10, by - 3)] = 5
+    ly = by - 15; a.part(a.oval(c, ly + 1, 13.5, 4.6), 'red', v=np.interp(a.X, [c - 13, c + 13], [2.9, 1.4])); d = a.oval(c, ly - 1, 11.5, 6.) & (a.Y < ly + 2); a.part(d, k, n=a.ball(c, ly + 1, 12, 8), add=.1); a.v[a.pen([(c - 8, ly - 3), (c - 5, ly - 5)])] = 5
+    a.part(a.oval(c, ly - 9, 3.6, 3.4), 'red', n=a.ball(c, ly - 9, 4, 3.8), add=.3); a.v[a.box(c - 2, ly - 11, c, ly - 10)] = 5
+    fy = foot - 12 + bob; fc = a.oval(c, fy, 13, 6.5); a.part(fc, 'red', n=a.ball(c, fy, 14, 8), add=-.1)                                                # his own face under the rim
+    for s in (-1, 1):                                            # eyes on short stalks
+        x, y = c + s * 6, fy - 5; a.part(a.box(x - 1, y, x + 2, y + 5), 'red', v=2.4); w = a.oval(x + .5, y - 1, 3., 3.4); a.part(w, 'cream', v=4.6)
+        if look == 2: a.part(w, 'red', v=3.); a.v[a.box(x - 2, y - 1, x + 4, y)] = .6
+        else: p = a.box(x, y - 3, x + 2, y + 1); a.put(p, 'dark', 0); a.put(a.box(x, y - 3, x + 1, y - 2), 'cream', 5)
+    a.v[a.pen([(c - 2, fy + 1), (c, fy + 2), (c + 2, fy + 1)])] = .7
+    for s in (-1, 1):                                            # claws: a big round hand, two fingers with a gap
+        x, y = c + s * 13.5, foot - 7 + bob * .5 - (1 if st * s > 0 else 0); a.part(a.oval(x, y, 8.4, 6.8), 'red', n=a.ball(x, y, 8.8, 7.2), add=.35 if s < 0 else 0); g = a.poly((x + s * 1, y + 1), (x - s * 7, y - 2), (x - s * 8, y + 5)) & a.oval(x, y, 8.4, 6.8); a.v[g & (a.v >= 0)] = .6; a.fix[g] = True; a.light(np.roll(g, 1, 0) & ~g & a.oval(x, y, 8.4, 6.8), .8); a.v[a.oval(x - 2, y - 4, 2.2, 1.2)] = 4.9
+    return Piece(a.finish(), (2, 1), ax=c, ay=foot, name='teapot crab', sight=False)
+KIT = lambda: [stairs(), lowsteps(), down(), terrace(4, left=True), terrace(4, 8, right=True, rough=((1, 2.4),)), gate(), statue(), column(), column(False, 80), drum(), well(), stall(), palm(0, 104, -10), palm(1, 78, 8), palm(2, 56, -6), saguaro(), saguaro(44, ((-1, .5, .9),)), barrel(), pear(), grass(0), grass(1), grass(2), pot(0), pot(1, 'cream'), pot(2, 'teal'), skull(), ribs(), *[crag(q, 54, 48, n) for n, q in enumerate(CRAGS)], crab()]
 if __name__ == '__main__': show(KIT(), sys.argv[1] if len(sys.argv) > 1 else '/tmp/kit.png', up=3, cols=8)

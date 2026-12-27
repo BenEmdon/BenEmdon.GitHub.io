@@ -1,7 +1,7 @@
 """One room of the desert, put together the way the game would: squares first, then ground, then everything with a foot by its foot line. `python3 desertroom.py OUT_DIR [still|gif|kit|check]`"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from desert import *
-import minifig
+import minifig, minicast
 W, H = 14 * SQ, 27 * SQ; VX, VY, VW, VH = 22, 8, 292, 632                   # what a phone sees
 SAND = np.array([rgb(c) for c in 'b98058 cf9a69 dcab77 e7bd88 f0cd9b f8dfb4'.split()])
 def lay(g, m, c): g[m] = SAND[c] if isinstance(c, int) else rgb(c)
@@ -60,19 +60,18 @@ def tidbits(g):
         for dx, h in ((-3, 5), (-1, 7), (1, 6), (3, 4)): pen(g, [(x + dx * .6, y), (x + dx * 1.5, y - h)], '7c9c4c' if dx < 1 else '4c7c48')
     return g
 def leftrocks():
-    """The room's edge on both sides: heaps in rows, the front row whole, the rows behind duller. x is the middle, y the foot."""
-    L = [(0, 96, 70, 62, 31, 2, 'rock2'), (36, 72, 54, 58, 32, 1, 'rock2'), (0, 144, 70, 64, 33, 2, 'rock'), (12, 240, 52, 56, 34, 1, 'rock'), (12, 312, 52, 60, 35, 2, 'rock'), (12, 384, 46, 42, 36, 1, 'rock'), (12, 456, 54, 58, 41, 2, 'rock'), (-12, 504, 54, 48, 42, 1, 'rock'), (0, 600, 70, 62, 43, 2, 'rock'), (60, 624, 54, 48, 44, 1, 'rock'), (12, 648, 54, 58, 45, 2, 'rock'),
-         (336, 96, 70, 66, 51, 2, 'rock2'), (300, 72, 54, 58, 52, 1, 'rock2'), (324, 144, 54, 58, 53, 2, 'rock'), (324, 192, 50, 44, 54, 1, 'rock'), (324, 312, 48, 50, 55, 2, 'rock'), (324, 408, 44, 52, 56, 1, 'rock'), (324, 480, 52, 58, 57, 2, 'rock'), (324, 528, 48, 48, 58, 1, 'rock'), (324, 576, 54, 60, 59, 2, 'rock'), (276, 648, 54, 44, 60, 1, 'rock'), (324, 648, 54, 60, 61, 2, 'rock'),
-         (84, 48, 54, 50, 62, 1, 'far'), (252, 48, 54, 52, 63, 1, 'far'), (24, 48, 66, 56, 64, 2, 'far'), (312, 48, 66, 56, 65, 2, 'far'), (204, 24, 54, 40, 66, 1, 'far')]
-    return L
+    """The room's edge on both sides: stones in rows, no two neighbours the same shape, the rows behind duller. x is the middle, y the foot."""
+    return [(0, 96, 70, 60, 31, 'low', 'rock2'), (36, 72, 54, 62, 32, 'spire', 'rock2'), (0, 144, 70, 66, 33, 'slab', 'rock'), (12, 240, 52, 58, 34, 'stack', 'rock'), (12, 312, 52, 44, 35, 'low', 'rock'), (12, 384, 46, 58, 36, 'spire', 'rock'), (12, 456, 54, 48, 41, 'split', 'rock'), (-12, 504, 54, 54, 42, 'stack', 'rock'), (0, 600, 70, 56, 43, 'slab', 'rock'), (60, 624, 54, 36, 44, 'low', 'rock'), (12, 648, 54, 50, 45, 'split', 'rock'),
+            (336, 96, 70, 66, 51, 'slab', 'rock2'), (300, 72, 54, 60, 52, 'stack', 'rock2'), (324, 144, 54, 48, 53, 'split', 'rock'), (324, 192, 50, 36, 54, 'low', 'rock'), (324, 312, 48, 62, 55, 'spire', 'rock'), (324, 408, 44, 34, 56, 'low', 'rock'), (324, 480, 52, 58, 57, 'stack', 'rock'), (324, 528, 48, 40, 58, 'split', 'rock'), (324, 576, 54, 50, 59, 'slab', 'rock'), (276, 648, 54, 34, 60, 'low', 'rock'), (324, 648, 54, 66, 61, 'spire', 'rock'),
+            (84, 48, 54, 40, 62, 'low', 'far'), (252, 48, 54, 52, 63, 'split', 'far'), (24, 48, 66, 58, 64, 'slab', 'far'), (312, 48, 66, 50, 65, 'low', 'far'), (204, 24, 54, 40, 66, 'low', 'far')]
 def field(x0, x1, ys, seed, gap=None):
     """Tall grass over whole squares, in rows; whoever stands in one row is hidden to the waist by the row in front."""
     r = np.random.default_rng(seed); out = []
     for j, y in enumerate(ys):
-        x = x0 + 11 + (j % 2) * 11
-        while x < x1 - 4:
+        x = x0 + 12 + (j % 2) * 14
+        while x < x1 - 2:
             if not (gap and gap[0] < x < gap[1] and y > gap[2]): out.append((x + r.uniform(-2, 2), y, int(r.choice([0, 0, 0, 1])), int(r.integers(1, 7))))
-            x += 21
+            x += 28
     return out
 def build(t=0.):
     """Everything in its place at time t (seconds)."""
@@ -80,10 +79,10 @@ def build(t=0.):
     def one(key, make): 
         if key not in C: C[key] = make()
         return C[key]
-    for x, y, w, h, s, more, k in leftrocks(): R.add(one(('rock', s), lambda: heap(w, h, s, k, more, foot=(max(1, round(w / SQ)), 1))), x, y, kind='edge')
-    for q in (('gate', gate, CX, 144, 'gate'), ('tl', lambda: terrace(4, 1), 60, 264, 'terrace'), ('tr', lambda: terrace(4, 8), 276, 264, 'terrace'), ('st', lambda: stairs(wall=24), CX, 288, 'stairs'), ('st1', statue, 60, 288, 'statue'), ('st2', lambda: statue(17), 276, 288, 'statue'), ('col', column, 48, 168, 'column'), ('dr', drum, 108, 216, 'drum'), ('well', well, 252, 384, 'well'), ('down', down, 72, 408, 'ruin'),
+    for x, y, w, h, s, q, k in leftrocks(): R.add(one(('rock', s), lambda: crag(q, w, h, s, k, flip=x > 168)), x, y, kind='edge')
+    for q in (('gate', gate, CX, 144, 'gate'), ('tl', lambda: terrace(4, 1), 60, 264, 'terrace'), ('tr', lambda: terrace(4, 8), 276, 264, 'terrace'), ('st', lambda: stairs(wall=24, pierh=38), CX, 288, 'stairs'), ('st1', statue, 60, 288, 'statue'), ('st2', lambda: statue(17), 276, 288, 'statue'), ('col', column, 48, 168, 'column'), ('dr', drum, 108, 216, 'drum'), ('well', well, 252, 384, 'well'), ('down', down, 72, 408, 'ruin'),
               ('cac', saguaro, 264, 600, 'cactus'), ('bar', barrel, 120, 432, 'cactus'), ('pear', pear, 96, 600, 'cactus'), ('sk', skull, 240, 624, 'skull'), ('pt', pot, 120, 384, 'pot')): R.add(one(q[0], q[1]), q[2], q[3], kind=q[4])
-    for q, (x, y, tall, lean, sd, sz) in enumerate(((288, 432, 84, 20, 1, .92), (312, 240, 104, -10, 5, .85), (48, 600, 70, -14, 9, .85))): k = int(round(np.sin(t * 2 * np.pi / SWAY - q * .9) * 2)); R.add(one(('p', q, k), lambda: palm(tall, lean, sd, sway=k * .9, size=sz)), x, y, kind='palm')
+    for q, (x, y, kd, tall, lean, sz) in enumerate(((288, 432, 1, 80, 10, 1.), (312, 240, 0, 106, -10, .95), (48, 600, 2, 58, -8, 1.))): k = int(round(np.sin(t * 2 * np.pi / SWAY - q * .9) * 2)); R.add(one(('p', q, k), lambda: palm(kd, tall, lean, sway=k * .9, size=sz)), x, y, kind='palm')
     for i, (x, y, w, h) in enumerate(((60, 120, 44, 30), (276, 120, 46, 32), (108, 72, 38, 28), (228, 72, 40, 28), (60, 24, 40, 28))): R.add(one(('b', i), lambda: bush(w, h, i + 1)), x, y, kind='edge')
     for i, (x, y, kd, sd) in enumerate(GRASS):
         u = np.sin(t * 2 * np.pi / SWAY - x * .02 - y * .01); push = None
@@ -93,46 +92,28 @@ def build(t=0.):
     return R
 CACHE = {}
 FIELDS = ((12, 108, 504, 576), (204, 300, 432, 552))                           # whole squares: left, right, back, front
-GRASS = field(16, 108, range(519, 576, 16), 3) + field(208, 304, range(455, 552, 16), 4, (LANE - 15, LANE + 15, 490))
+GRASS = field(14, 108, range(527, 577, 24), 3) + [(x, y, 0 if abs(x - LANE) < 40 and y < 510 else k, s) for x, y, k, s in field(206, 304, range(455, 553, 24), 4, (LANE - 20, LANE + 20, 510))]                    # no ears in front of whoever hides there
 CRABY = 487
 def crabx(t): return LANE + 2 + 20 * np.sin(t * 2 * np.pi / PERIOD)
 def peek(t): """How far its lid is up out of the grass: it looks once as she goes by."""; u = (t % PERIOD) / PERIOD; return 20 * np.clip(np.sin((u - .24) / .18 * np.pi) * 1.6, 0, 1) if .24 < u < .42 else 0.
 PERIOD = 7.04; SWAY = PERIOD / 2
 def person(o, ax, ay): p = Piece.__new__(Piece); p.o, p.ax, p.ay, p.shade, p.foot = o, ax, ay, .5, (1, 1); return p
-def dressed(o, neck):
-    """The merchant: his own head, and a robe, a shawl, a sash and two hands drawn dot by dot in the map's tones. neck: the row where the drawing takes over."""
-    m = o[..., 3] > 0; ys = np.where(m.any(1))[0]; foot = ys.max() + 1; a = Art(o.shape[1], o.shape[0]); c = 32; P = lambda *p: a.poly(*[(c + x, foot - y) for x, y in p]); H_ = foot - neck
-    tn = lambda n: np.interp(lit(n), [-.35, 0, .3, .55, .8, 1.], [1.1, 1.8, 2.6, 3.4, 4.2, 4.9])
-    for x in (-6, 2): a.part(P((x - 1, 0), (x + 5, 0), (x + 5, 3), (x + 3, 5), (x, 5), (x - 1, 3)), 'wood', v=np.where(a.Y < foot - 3, 3., 1.8))
-    robe = P((-7, H_ - 2), (7, H_ - 2), (9, 12), (11, 4), (7, 2), (0, 3), (-7, 2), (-11, 4), (-9, 12)); a.part(robe, 'cream', v=tn(a.tube(c, 12, -.1)))
-    for p in (((-4, 13), (-6, 4)), ((1, 13), (1, 5)), ((5, 13), (7, 5))): q = a.pen([(c + x, foot - y) for x, y in p]) & robe; a.v[q] = 1.9; a.light(np.roll(q, 1, 1) & robe & ~q, .6)
-    a.part(P((-11, 6), (0, 5), (11, 6), (11, 4), (0, 3), (-11, 4)) & robe, 'teal', v=np.interp(a.X, [c - 11, c + 11], [4.2, 2.]), line=False)
-    a.part(P((-8, 17), (8, 17), (8, 13), (-8, 13)), 'teal', v=np.interp(a.X, [c - 8, c - 2, c + 8], [3.4, 3.9, 2.])); a.part(a.box(c - 2, foot - 17, c + 2, foot - 13), 'gold', v=np.where(a.X < c, 4.6, 3.2)); a.part(P((3, 14), (6, 14), (7, 7), (4, 7)), 'teal', v=2.9)
-    for s_ in (-1, 1): arm = P((s_ * 6, H_ - 1), (s_ * 11, H_ - 5), (s_ * 13, 16), (s_ * 8, 13), (s_ * 7, 17)); a.part(arm, 'cream', v=tn(a.tube(c + s_ * 9, 6))); a.part(P((s_ * 8, 16), (s_ * 13, 18), (s_ * 13, 16), (s_ * 8, 13)), 'teal', v=3.6 - (s_ > 0) * .8, line=False)
-    a.part(P((-10, H_ - 5), (-6, H_ + 1), (6, H_ + 1), (10, H_ - 5), (4, H_ - 9), (-1, H_ - 10), (-6, H_ - 8)), 'clay', v=np.interp(a.X, [c - 9, c - 3, c + 4, c + 9], [3.7, 4.2, 3., 1.8]) + np.where((a.X - c + (a.Y - foot) * 2) % 9 == 0, -1.1, 0))
-    skin = [rgb(q) for q in ('5a2a1c', 'e09a68', 'fccc98')]; b = Piece.__new__(Piece); out = a.finish()
-    for x, y in ((-13, 16), (9, 16)): X, Y = c + x, foot - y; out[Y:Y + 5, X:X + 4] = out[Y + 1:Y + 4, X - 1:X + 5] = (*skin[0], 255); out[Y + 1:Y + 4, X:X + 4] = (*skin[2], 255); out[Y + 3, X:X + 4] = (*skin[1], 255)
-    x, y = c - 12, foot - 22; J = Art(10, 11); J.part(J.oval(5, 6.5, 4, 4), 'red', n=J.ball(5, 6.5, 4.6, 4.6)); J.part(J.box(3, 1, 7, 4), 'gold', v=np.where(J.X < 5, 4.4, 3.)); J = J.finish(); paste4(out, J, x - 3, y - 4)
-    k = o.copy(); k[neck:] = 0; k[neck - 4:, :22] = 0
-    for y, x0, x1 in ((40, 26, 37), (41, 27, 37), (42, 28, 36)): k[y, x0:x1] = (*skin[2], 255)
-    k[43, 29:35] = (*skin[1], 255); k[44, 29:35] = 0; k[41, 29] = k[41, 32] = (*rgb('a85038'), 255); k[42, 30:32] = (*rgb('a85038'), 255)
-    q = k[..., 3] > 0; out[q] = k[q]; return out
-def paste4(o, a, x, y): h, w = a.shape[:2]; q = o[y:y + h, x:x + w]; m = a[..., 3] > 0; q[m] = a[m]
 def folk():
     """The heroine's steps, the merchant, the creatures."""
     if 'walk' in CACHE: return CACHE
     F = minifig.FOOT if hasattr(minifig, 'FOOT') else 84; w = minifig.away('her'); CACHE['walk'] = [person(q, minifig.MID, F) for q in w]
-    M = minifig; M.WHO['sandm'] = ('103', (930, 435, 1530, 1318), 452, 640, 1236, 1255, [(815, 10.5), (1200, 28), (1310, 34)], 15.5, 4); M.FACE['sandm'] = ('warm', 26, 37, 44, 36, 28, 34, '4a2414 9a5828', '2a1814', 34); m = dressed(M.make('sandm'), NECK); ys = np.where((m[..., 3] > 0).any(1))[0]; CACHE['merchant'] = person(m, M.MID, ys.max() + 1)
+    m = minicast.make('sand'); CACHE['merchant'] = person(m, minifig.MID, np.where((m[..., 3] > 0).any(1))[0].max() + 1)
     for i in (0, 1, 2, 3, 4, 5, 'stand', 'blink'): a = golem(None if isinstance(i, str) else i, 2 if i == 'blink' else 0); b = Piece.__new__(Piece); b.o, b.ax, b.ay, b.shade, b.foot, b.name = a.o[:, ::-1], a.w - a.ax, a.ay, a.shade, a.foot, a.name; CACHE[('gl', i)] = a; CACHE[('gr', i)] = b
-    import json; G = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../assets/img/game/'); d = json.load(open(G + 'n-foes.json'))['map/teapot-crab']; im = Image.open(G + d['s'] + '.png').convert('RGBA'); CACHE['crab'] = [person(np.array(im.crop((q[0], q[1], q[0] + q[2], q[1] + q[3]))), d['ax'] - q[4], d['ay'] - q[5]) for q in d['q'][:8]]
+    CACHE['crab'] = [crab(i) for i in range(4)]
     return CACHE
 def eyes(on=True):
     """What shows of somebody low in the grass: a dark hollow between the blades, two eyes, the knob of a lid."""
-    o = np.zeros((30, 34, 4), np.uint8); Y, X = np.mgrid[:30, :34]; q = (((X - 16.5) / 12.) ** 2 + ((Y - 18) / 9.) ** 2 < 1) & (Y > 11); o[q] = (*rgb('2e2a1c'), 255); x, y = 17, 16
+    o = np.zeros((30, 34, 4), np.uint8); Y, X = np.mgrid[:30, :34]; q = (((X - 16.5) / 11.5) ** 2 + ((Y - 17) / 8.) ** 2 < 1) & (Y > 10); o[q] = (*rgb('38301e'), 255); x, y = 17, 16
     def dot(y0, y1, x0, x1, c): o[y0:y1, x0:x1] = (*rgb(c), 255)
     for dx in (-7, 3):
         if on: dot(y - 2, y + 2, x + dx, x + dx + 4, 'fcd838'); dot(y - 2, y - 1, x + dx, x + dx + 3, 'fff8c8'); dot(y - 1, y + 2, x + dx + 2, x + dx + 3, '3c1c18')
         else: dot(y, y + 1, x + dx, x + dx + 4, 'c89020')
+    for bx, top, wd, c in ((5, 13, 4, '938a30'), (28, 14, 4, '625c26'), (10, 19, 4, '625c26'), (24, 19, 4, '938a30'), (17, 20, 5, 'c2b03e'), (13, 22, 4, '938a30'), (21, 22, 4, '625c26')): b = (np.abs(X - bx) <= np.clip((Y - top) / 3., -1, wd / 2)) & (Y < 28); o[b] = (*rgb(c), 255)      # blades stand before it, so it's a gap and not a ball
     for yy, w, c in ((-12, 2, 'fcba84'), (-11, 4, 'ec8058'), (-10, 4, 'c85040'), (-9, 2, '9c2f38'), (-8, 8, 'ec8058'), (-7, 12, 'c85040'), (-6, 16, '9c2f38'), (-5, 18, '681c30')): dot(y + yy, y + yy + 1, x - w // 2 - 1, x + w // 2 + 1, '32121e'); dot(y + yy, y + yy + 1, x - w // 2, x + w // 2, c)
     return person(o, 17, 0)
 N = 176; MS = 40; HELD = 7                                              # pictures in the loop, how long each stays, how many of them one of the golem's steps lasts
@@ -154,11 +135,11 @@ def frame(f, hero=None):
     ex.append(dict(p=C['merchant'], x=214, y=402, feet=True, last=1, kind='merchant'))
     gx, d, i, k = golemat(f); ex.append(dict(p=C[('gr' if d > 0 else 'gl', i)], x=gx, y=GY, feet=True, kind='golem'))
     if i in (0, 3) and k < 4 and f % (N // 2) > HELD: ex.append(dict(p=dust(k), x=gx - d * 2, y=GY + 1, feet=False, kind='crab'))
-    cx = int(round(crabx(t))); pk = int(round(peek(t))); q = C['crab'][4 + (f // 4) % 4]
-    if pk: n = 14 + pk; ex.append(dict(p=person(q.o[:n], q.ax, pk + 33), x=cx, y=CRABY - 1, feet=False, kind='crab'))
-    else: q = eyes(f % 60 > 4); q.ay = 53; ex.append(dict(p=q, x=cx, y=CRABY - 2, feet=False, kind='crab'))
+    cx = int(round(crabx(t))); pk = int(round(peek(t))); q = C['crab'][(f // 4) % 4]
+    if pk: n = 24 + pk; ex.append(dict(p=person(q.o[:n], q.ax, n + 19), x=cx, y=CRABY - 1, feet=False, kind='crab'))
+    else: q = eyes(f % 60 > 4); q.ay = 45; ex.append(dict(p=q, x=cx, y=CRABY - 2, feet=False, kind='crab'))
     base = R.things; R.things = base + ex; S = R.shades(only=lambda t_: t_.get('kind') not in ('grass', 'crab')); R.things = base; return R.draw(S, ex)
-GY = 480; NECK = 45
+GY = 480
 def heroX(y): return way(y) if y > 288 else track(y)
 def heroY(y): return y
 X0 = 12                                                                 # the squares start here, so that the path, three wide, runs up the middle
@@ -197,9 +178,9 @@ def beside(a, b, gap=12):
     h = max(a.shape[0], b.shape[0]); o = np.zeros((h, a.shape[1] + b.shape[1] + gap, 3), np.uint8) + np.uint8(255); o[:a.shape[0], :a.shape[1]] = a; o[:b.shape[0], a.shape[1] + gap:] = b; return o
 def sheet():
     """The pieces on plain ground, every one on the squares it stands on."""
-    rows = [[gate(), stairs(wall=24), statue(), statue(17)], [terrace(4, 1), terrace(2, 4, right=True), lowsteps(), column(False), column(), drum()], [down(), well(), stall(), pot(), pot(1), pot(2, 'teal'), skull(), ribs()], [palm(104, -10, 5, size=.85), palm(84, 20, 1, size=.92), palm(70, -14, 9, size=.85), saguaro(), barrel(), pear()],
-            [heap(70, 64, 33, 'rock', 2), heap(54, 58, 41, 'rock', 2), heap(54, 44, 60, 'rock', 1), heap(46, 42, 36, 'rock', 1), heap(28, 26, 71, 'rock', 0), heap(54, 58, 32, 'rock2', 1), heap(66, 56, 64, 'far', 2)], [grass(0, 1), grass(1, 2), grass(2, 2), bush(44, 30, 1), golem(), golem(2)]]
-    WW = 28 * SQ; plan = []; y = 0
+    rows = [[gate(), stairs(wall=24, pierh=38), statue(), statue(17)], [terrace(4, 1), terrace(2, 4, right=True), lowsteps(), column(False), column(), drum()], [down(), well(), stall(), pot(), pot(1), pot(2, 'teal'), skull(), ribs()], [palm(0, 106, -10), palm(1, 80, 10), palm(2, 58, -8), saguaro(), barrel(), pear()],
+            [crag('slab', 70, 60, 33), crag('split', 70, 50, 41), crag('low', 70, 42, 35), crag('stack', 52, 62, 34), crag('spire', 50, 72, 36)], [crag('stack', 48, 46, 57, 'rock2'), crag('spire', 48, 52, 55, 'rock2', True), crag('slab', 46, 40, 59, 'far', True), crag('split', 48, 36, 58, 'far'), crag('low', 24, 18, 60), crag('spire', 24, 30, 61), crag('split', 26, 22, 62), crag('stack', 24, 28, 63)], [grass(0, 1), grass(0, 2), grass(1, 3), grass(2, 2), bush(44, 30, 1), golem(), crab()]]
+    WW = 29 * SQ; plan = []; y = 0
     for r in rows:
         y += (max(int(p.ay) for p in r) // SQ + 2) * SQ; x = SQ
         for p in r: n = int(np.ceil(max(p.foot[0] * SQ, 2 * (p.foot[0] * 12 + max(0, p.ax - p.foot[0] * 12 - 8, p.w - p.ax - p.foot[0] * 12 - 8))) / SQ)); n += (n - p.foot[0]) % 2; plan.append((p, x + n * 12, y)); x += (n + 1) * SQ
