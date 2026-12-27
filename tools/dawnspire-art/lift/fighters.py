@@ -108,8 +108,12 @@ def onhead(H, W, at, art, up):
     if deg: art = turn(art, deg, 22, 38)
     o = np.zeros((H, W, 4), np.uint8); yy, xx = np.nonzero(art[..., 3]); Y = yy + R(y) - 26 + up; X = xx + R(x) - 22; ok = (Y >= 0) & (Y < H) & (X >= 0) & (X < W); o[Y[ok], X[ok]] = art[yy[ok], xx[ok]]; return o
 def hat():
-    c = Clay(44, 60, 3); c.limb([(11, 27.5, 1.8), (17, 29, 2.3), (22, 29.4, 2.5), (27, 29, 2.3), (33, 27.5, 1.8)], HAT, z=2); c.slab([(14.5, 13.5), (29.5, 13), (29, 28), (15, 28)], HAT, z=5); o = c.done(line='1e100c', check=.14, rough=.02, inner=9)
-    y, x = np.mgrid[0:60, 0:44]; m = (o[..., 3] > 0) & (y >= 23) & (y <= 25) & (x > 14) & (x < 30); o[m] = hexc('8c2c34'); o[m & (y == 25)] = hexc('5c1824'); o[m & (y == 23) & (x > 18) & (x < 23)] = hexc('c8504c'); return px(o, 24, 22, '.g.', 'ggg', '.g.', ink={'g': 'f0c050'})
+    """His old top hat from the side and a little above: the brim's an oval with its far edge showing, the crown's round, with light down its left and the band going round it."""
+    o = np.zeros((60, 44, 4), np.uint8); y, x = np.mgrid[0:60, 0:44]; T = ('2b1a18', '452b22', '63402c', '855a3a', 'a67a50'); el = lambda cx, cy, rx, ry: ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1
+    put = lambda m, c: o.__setitem__(m, hexc(c)); brim = el(22, 28, 13.4, 4.3); put(brim, T[2]); put(el(21, 27, 12, 3.1), T[3]); put(el(17, 26.3, 6, 1.7), T[4]); put(brim & (y > 29.4 + ((x - 22) / 13.) ** 2 * -1.2), T[1]); put(brim & ~nd.binary_erosion(brim, border_value=1), '17131c')
+    bend = ((x - 22) / 8.) ** 2 * 1.7; wide = 7.6 + np.clip((24 - y) / 12., 0, 1) * 1.1; body_ = (np.abs(x - 22) <= wide) & (y >= 11.5) & (y <= 28 - bend); u = (x - 22) / wide; put(body_, T[2]); put(body_ & (u < -.2), T[3]); put(body_ & (u < -.45) & (u > -.75), T[4]); put(body_ & (u > .3), T[1]); put(body_ & (u > .72), T[0])
+    band = body_ & (y >= 23.4 - bend) & (y <= 26.2 - bend); put(band, '8e2f32'); put(band & (u < -.35), 'b44a40'); put(band & (u > .35), '64202a'); top = el(22, 11.5, 8.7, 2.5); put(top, T[2]); put(el(20.6, 11.3, 5.6, 1.3), T[1]); all_ = body_ | top; put(all_ & ~nd.binary_erosion(all_, border_value=1) & (y < 27), '17131c')
+    return px(o, 15, 21, 'g.', 'gG', '.g', ink={'g': 'd4a24c', 'G': 'e8c878'})
 def crown():
     o = np.zeros((60, 44, 4), np.uint8); return px(o, 14, 21, 'k......k......k.'[:15], 'wk....kwk....kw', 'wwk..kwwwk..kww', 'wwwkkwwpwwkkwww', 'wpwwwwwpwwwwwpw', 'wpwwwwppwwwwwpg', 'ggpwwwwwwwwwpgg', 'kkggggggggggkkk'[:15], ink={'k': '6c6460', 'w': 'fff8e4', 'p': 'e8dcc0', 'g': 'b8ac98'})
 def veil(face, side=False):
@@ -126,7 +130,7 @@ def cape(H, W, pts, kind, ph=0., drag=1.):
     if kind == 'moth-cape': m &= ~((edge_ < 2.4) & (np.sin(an * .8) > .5) & (far > 34))
     m = nd.binary_opening(m, np.ones((3, 3))); lb, nn = nd.label(m); m = lb == (1 + np.argmax([(lb == q + 1).sum() for q in range(nn)])) if nn else m   # nothing hanging loose
     v = .6 + .3 * np.sin(an * (.33 if kind != 'moth-cape' else .24) + 1.4 * sin(ph) + far * .02) - .1 * (edge_ < 3); n = len(ink); o = np.zeros((H, W, 4), np.uint8)
-    if kind == 'cloak': t = np.where(v + b * .5 > .56, 2, 1)
+    if kind == 'cloak': ink = ('3c141c', '64202a', '8e2f32', 'b44a40', 'cf7460'); fold = np.sin(an * .42 + 1.2 * sin(ph) + far * .035); t = np.clip(np.floor(2.35 + fold * 1.25 - (an - np.median(an[m])) * .018 + b * .5 - (far > far[m].max() - 5) * .8), 1, 4).astype(int)
     else: t = np.clip(np.floor((v + b * .34) * n), 1, n - 1).astype(int)
     for i, c in enumerate(ink): o[m & (t == i)] = hexc(c)
     if kind == 'bramble-cape':
@@ -143,7 +147,7 @@ def cape(H, W, pts, kind, ph=0., drag=1.):
     e = m & ~nd.binary_erosion(m, border_value=1); o[e] = hexc(ink[0]); return o
 def collar(H, W, pts, kind):
     """The bit of it that comes over your shoulders."""
-    (x0, y0), (x1, y1) = pts[0], pts[1]; ink = {'cloak': ('2a1420', 'a83a42', 'd9594c', 'd9594c'), 'bramble-cape': BRAM[1:], 'moth-cape': MOTH[1:]}[kind]; k = .3; o = np.zeros((H, W, 4), np.uint8); mx, my = x0 + (x1 - x0) * .48, (y0 + y1) / 2 + 5
+    (x0, y0), (x1, y1) = pts[0], pts[1]; ink = {'cloak': ('3c141c', '8e2f32', 'b44a40', 'cf7460'), 'bramble-cape': BRAM[1:], 'moth-cape': MOTH[1:]}[kind]; k = .3; o = np.zeros((H, W, 4), np.uint8); mx, my = x0 + (x1 - x0) * .48, (y0 + y1) / 2 + 5
     o = limb(o, [(x0 + 1, y0 + 2, 2.6), (x0 + (mx - x0) * .55, y0 + 3, 2.2), (mx - 1, my, 1.6)], ink); o = limb(o, [(x1 - 1, y1 + 2, 2.6), (x1 - (x1 - mx) * .55, y1 + 3, 2.2), (mx + 1, my, 1.6)], ink)
     if kind == 'moth-cape':
         yy, xx = np.nonzero(o[..., 3] > 0); f = (yy + xx) % 3 == 0; o[yy[f], xx[f]] = hexc('fffaf0')

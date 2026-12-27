@@ -115,7 +115,7 @@ def places(who, kw):
     her_ = who == 'her'; dn = kw.get('down', 3); ln = kw.get('lean_', 2); fa = kw.get('fararm', ((0, 0), (0, 0), (38, 22) if her_ else (38, 25)))[2]; ne = kw.get('near', ((0, 0), (0, 0), (28, 28) if her_ else (28, 30)))[2]; fr = kw.get('front', (0, 0, 8, 0))[2]; ba = kw.get('back', (0, 0, -9 if her_ else -3, 0))[2]
     l = lambda y: R(ln * max(0, min(1.3, (55 - y) / 55)) ** 1.15); at = lambda x, y: (X0 + x + l(y), Y0 + y + dn)
     hand = lambda p: (*[int(v) - 4 for v in at(*p)], 9, 9); hx, hy = at(15 if her_ else 16, 0); fx, fy = at(24.5, 14); lx, ly = at(fa[0] + 1, fa[1] + 2)
-    cape = [at(9, 23), at(21, 21), at(17, 44), (X0 + 14, Y0 + 68), (X0 + 6, Y0 + 79), (X0 - 3, Y0 + 77), (X0 - 13, Y0 + 80), (X0 - 13, Y0 + 66), at(-1, 40)]
+    cape = [at(9, 23) if not her_ else at(3, 19), at(21, 21), at(17, 44), (X0 + 14, Y0 + 68), (X0 + 6, Y0 + 79), (X0 - 3, Y0 + 77), (X0 - 13, Y0 + 80), (X0 - 13 - 4 * her_, Y0 + 62), at(-1, 40) if not her_ else at(-7, 36)]
     return dict(head=(hx, hy, ln * 1.5), face=(fx, fy), lamp=(lx, ly, 0), scarf=(int(at(17, 18)[0]), int(at(17, 18)[1]), 12, 12), hands=(hand(ne), hand(fa)), feet=((X0 + 11 + fr, Y0 + 80, 20, 11), (X0 + (11 if her_ else -1) + ba, Y0 + 80, 17, 11)), cape=tuple(cape), foot=X0 + 18)
 def poses(who, side):
     return {k: (ready(who, side, **kw)[:FOOT + 1], places(who, kw)) for k, kw in WAYS[who].items()}
