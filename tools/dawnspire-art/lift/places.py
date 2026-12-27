@@ -23,6 +23,24 @@ def blob(w, h, T, n=9, seed=1, line='wood:0'):
         for j in range(int(top), h): v = (j - top) / max(1, h - top); t = 3.9 - v * 2 - (u + .2) * 1.3 + (g.random() - .5) * .7; d.k[j, i] = T[int(np.clip(round(t), 0, len(T) - 1))]
     return d.line(line)
 
+def hay(w=46, h=40, seed=4):
+    """A stack of it: straw combed down from the top, loose ends all round, and a string to keep it there."""
+    g = np.random.default_rng(seed); d = D(w, h); T = [q(f'gold:{n}') for n in (3, 5, 6, 7, 8, 9, 10)]; cx = (w - 1) / 2
+    ends = g.integers(0, 4, 64); tone = (g.random(64) - .5) * 2.2; lean = g.random(64)
+    for j in range(h):
+        for i in range(w):
+            v = (j + 1) / h; u = (i - cx) / (w / 2 - 1.5); half = (1 - (1 - min(1, v * 1.02)) ** 2.1) ** .62 * (.86 + .14 * np.sin(min(1, v) * 2.5)); a = u / max(half, .01)
+            n = int((a * 1.02 + 1) * 13 + 4) % 64; m = int((a + 1) * 24 + v * 3 + 9) % 64
+            if abs(a) > 1 - (ends[(j * 2 + (i > cx) * 31) % 64] - 1) * .025 or j < 1 + ends[n] * .5: continue
+            if j > h - 3 - ends[m] * .7 + abs(a) * 1.5 and ends[m] > 1 and j == h - 1: continue
+            t = 4.3 - (a + .35) * 1.5 - v * 1.6 + tone[m] * .95 + tone[n] * .6 + (1 if j % 9 == int(lean[m] * 9) else 0) * .8 - (1.6 if j > h - 4 else 0)
+            d.k[j, i] = T[int(np.clip(round(t), 0, 6))]
+    y = int(h * .52)
+    for i in range(w):
+        j = y + int(round(3 - 3 * ((i - cx) / (w / 2)) ** 2)); 
+        if j + 1 < h and d.k[j, i] >= 0: d.k[j, i] = q('red:5' if i < cx + 6 else 'red:3'); d.k[j + 1, i] = q('gold:3')
+    return d.line('wood:1')
+
 # ---------- the great hall (47)
 prop('throne', cut(47, 199, 55, 233, 106, [(202, 60), (209, 61), (214, 55), (218, 55), (223, 61), (231, 60), (231, 78), (232, 79), (232, 92), (231, 93), (231, 105), (200, 105), (200, 78), (202, 77)], only=('red', 'gold', 'clay', 'wood'), skip=('tile', 'putty', 'slate', 'stone', 'moss', 'sea'), line='wood:0'), src=(47,))
 th2 = cut(47, 199, 55, 233, 106, [(202, 60), (209, 61), (214, 55), (218, 55), (223, 61), (231, 60), (231, 78), (232, 79), (232, 92), (231, 93), (231, 105), (200, 105), (200, 78), (202, 77)], only=('red', 'gold', 'clay', 'wood'), skip=('tile', 'putty', 'slate', 'stone', 'moss', 'sea'), line='wood:0'); th2.map(13, 14, "..g...g.. .ghg.ghg. .ghhhhhg. ..ghhhg.. ...ghg... ....g....", g='gold:6', h='gold:9'); prop('throne-blue', th2, src=(47,))
@@ -208,7 +226,7 @@ for n, k, s, f in (('tree', 'green', 3, None), ('tree-deep', 'deep', 4, None), (
 prop('tree2', big('light', 48, 68, 9, r=4.8), src=T48); prop('bush', leafed(BUSH[0], 'green'), src=(50,)); prop('bush-dry', leafed(BUSH[1], 'dry'), src=(44, 50)); b2 = D(44, 26).on(leafed(BUSH[1], 'light'), 0, 5).on(leafed(BUSH[2], 'green'), 25, 4).on(leafed(BUSH[0], 'light'), 11, 6); prop('bush2', b2, src=(50,)); prop('palm', PALMS[1], src=(44,))
 rs = [cut(48, 120, 119, 144, 141, [(131, 121), (136, 123), (141, 131), (143, 139), (121, 139), (122, 131), (126, 126)], only=('stone', 'plum', 'putty', 'ink')).rim('ink:1'), cut(48, 290, 118, 316, 141, [(302, 119), (306, 120), (311, 129), (315, 139), (291, 139), (292, 131), (297, 123)], only=('stone', 'plum', 'putty', 'ink')).rim('ink:1')]
 prop('rock-grey', rs[0], src=(48,)); prop('bigrock', D(52, 34).on(rs[1], 4, 10).on(rs[0], 24, 11).on(less(rs[0], 15, 12).rim('ink:1'), 18, 21), src=(48,)); prop('rock', stone_of(boulders[6], 'brown'), src=(44, 45)); prop('rock-pink', boulders[2], src=(44,))
-prop('pebble', D(13, 9).ball(6.5, 5, 5.5, 3.6, ['stone:3', 'stone:5', 'stone:7', 'putty:8']).line('ink:2'), src=(41, 48)); prop('sandheap', blob(46, 24, ['clay:7', 'clay:9', 'clay:10', 'clay:11', 'clay:12'], line='clay:6'), src=(44,)); prop('haystack', blob(38, 34, ['gold:3', 'gold:5', 'gold:7', 'gold:8', 'gold:9'], seed=4), src=(50,))
+prop('pebble', D(13, 9).ball(6.5, 5, 5.5, 3.6, ['stone:3', 'stone:5', 'stone:7', 'putty:8']).line('ink:2'), src=(41, 48)); prop('sandheap', blob(46, 20, ['clay:7', 'clay:9', 'clay:10', 'clay:11', 'clay:12'], line='clay:6'), src=(44,)); prop('haystack', hay(), src=(50,))
 sp_ = cut(49, 178, 492, 202, 513, [(184, 493), (193, 493), (197, 500), (201, 505), (200, 510), (179, 510), (180, 504), (182, 498)], only=('mead', 'leaf', 'turf', 'moss', 'wood', 'clay')).rim('wood:0')
 stm = D(26, 22); tube(stm, 3, 6, 20, 12, ['wood:1', 'wood:3', 'wood:4', 'wood:6', 'wood:7']); stm.ball(13, 6, 10, 5, ['clay:6', 'clay:8', 'clay:10', 'gold:9']).ball(13, 6, 5.6, 2.6, ['clay:6', 'clay:7']).ball(13, 6, 3, 1.3, ['clay:9']); [stm.r(x, 17, 4, 3, 'wood:3') for x in (0, 9, 21)]; prop('stump', stm.line('wood:0'), src=(49,))
 FB = "..ww.... .wyyw.w. ..ww.wyw .w.g.wg. wyw.gg.. .wg.g... ..ggg..."

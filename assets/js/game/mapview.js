@@ -154,6 +154,13 @@ export class MapView {
     const dab = (x, y) => k[y] && k[y][x] === "path";
     const lone = []; for (let y = 1; y < p.h - 1; y += 1) for (let x = 1; x < p.w - 1; x += 1) if (dab(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([i, j]) => dab(x + i, y + j)).length === 0) lone.push([x, y]);
     for (const [x, y] of lone) k[y][x] = "floor";
+    { // nor is a handful of squares that joins up with nothing
+      const done = new Set(); for (let y = 0; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) {
+        if (!dab(x, y) || done.has(y * p.w + x)) continue;
+        const lump = [[x, y]]; done.add(y * p.w + x); for (const [a, b] of lump) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (dab(a + i, b + j) && !done.has((b + j) * p.w + a + i)) { done.add((b + j) * p.w + a + i); lump.push([a + i, b + j]); }
+        if (lump.length < 5 && lump.every(([a, b]) => a > 0 && b > 0 && a < p.w - 1 && b < p.h - 1)) for (const [a, b] of lump) k[b][a] = "floor";
+      }
+    }
     // A square or three of wood on their own are bushes.
     const stray = [], known = new Set(), edge = (x, y) => k[y] && k[y][x] === "edge";
     const most = p.look === "desert" ? 6 : 3; // rocks, in the desert
@@ -345,7 +352,7 @@ export class MapView {
     }
     for (const o of p.things) {
       if (o.off || Hedge.grows(o)) continue;
-      if (o.name === "banner" && indoors && o.y < 1) continue; // the hangings are part of the wall
+      if (o.name === "banner" && p.look === "halls") continue; // the hangings are part of the wall
       if (o.name === "torch-stand") { put("prop/fire-bowl", X(o.x), Y(o.y), { frame: o.lit ? 1 : 0 }); if (o.lit) list.push({ y: Y(o.y), z: 1, paint: () => flame(ctx, X(o.x), Y(o.y) - 11, t + o.x * 50, 2) }); continue; }
       if (o.name === "statue" && San.isTemple(p.look)) { put(`prop/idol-${p.look.slice(7)}`, X(o.x) + (((o.w || 1) - 1) * T >> 1), Y(o.y + (o.h || 1) - 1), { frame: Math.hypot(g.hero.x - o.x - 0.5, g.hero.y - o.y) < 4.5 && tick % 230 > 8 ? 1 : 0 }); continue; }
       if (o.name === "warden") {
