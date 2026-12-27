@@ -170,4 +170,5 @@ html, body { margin: 0; height: 100%; background: #17131c; overscroll-behavior: 
 /* A shop on a phone: two across, so a name and what sort of card it is both fit. */
 .kit.is-tall .lf-shop .lf-card { width: calc(var(--d) * 86); }
 /* Three across there's no room for two little pictures and a word: the word already says what the second one does. */
-.kit.is-tall .lf-pick:not(.lf-pick--keep) .lf-row:not(.lf-row--wrap) .lf-card__foot > .lf-pic + .lf-pic { display: none; }
+.kit.is-tall .lf-sheet:not(.lf-shop):not(.lf-won) .lf-card__foot > .lf-pic + .lf-pic { display: none; }
+.kit .lf-sheet p { margin-left: auto; margin-right: auto; }

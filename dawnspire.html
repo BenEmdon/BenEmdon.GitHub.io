@@ -13,6 +13,17 @@
     <link rel="stylesheet" href="assets/css/kit.css?v=k3" />
     <link rel="stylesheet" href="assets/css/fights.css?v=k3" />
     <link rel="stylesheet" href="assets/css/dawnspire.css?v=k3" />
+    <style>
+      /* Till the title's here: a lantern in the dusk, and how much of the road's arrived. */
+      .dw-wait { position: absolute; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 20px; background: #18203c linear-gradient(#17131c, #18203c 45%, #26345c); }
+      .dw-wait .fl { animation: dw-lit 1.1s steps(2, jump-none) infinite alternate; }
+      .dw-wait i { display: block; width: 96px; height: 8px; border: 2px solid #8a5424; background: #17131c; }
+      .dw-wait i b { display: block; width: 0; height: 100%; background: #e8c878; }
+      @keyframes dw-lit { from { opacity: 1; } to { opacity: 0.72; } }
+      @media (prefers-reduced-motion: reduce) { .dw-wait .fl { animation: none; } }
+      html:not(.is-up) .dw-sound { visibility: hidden; }
+      .is-up .dw-wait { display: none; }
+    </style>
     <!-- Asked for all at once, not one after another as each is read (tools/dawnspire-play/ahead.mjs writes this list). -->
     <link rel="modulepreload" href="assets/js/dawnspire.js?v=k3" />
     <link rel="modulepreload" href="assets/js/game/play.js?v=k3" />
@@ -87,17 +98,6 @@
     <link rel="modulepreload" href="assets/js/game/sfx.js?v=k3" />
     <link rel="preload" as="image" href="assets/img/game/title-day.png?v=k3" />
     <link rel="preload" as="image" href="assets/img/game/title-name.png?v=k3" />
-    <style>
-      /* Till the title's here: a lantern in the dusk, and how much of the road's arrived. */
-      .dw-wait { position: absolute; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 20px; background: #18203c linear-gradient(#17131c, #18203c 45%, #26345c); }
-      .dw-wait .fl { animation: dw-lit 1.1s steps(2, jump-none) infinite alternate; }
-      .dw-wait i { display: block; width: 96px; height: 8px; border: 2px solid #8a5424; background: #17131c; }
-      .dw-wait i b { display: block; width: 0; height: 100%; background: #e8c878; }
-      @keyframes dw-lit { from { opacity: 1; } to { opacity: 0.72; } }
-      @media (prefers-reduced-motion: reduce) { .dw-wait .fl { animation: none; } }
-      html:not(.is-up) .dw-sound { visibility: hidden; }
-      .is-up .dw-wait { display: none; }
-    </style>
   </head>
   <body>
     <main id="game" class="dw" data-game tabindex="-1" aria-label="The Long Road to Dawnspire">
