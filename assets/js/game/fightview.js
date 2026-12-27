@@ -355,12 +355,12 @@ export class FightView {
     // Out of what's left of it. The hat first, then a look round, then up and over the side.
     if (f.climb < 1) {
       const u = f.climb; const high = f.tall || TALL(f.id); const part = (a, b) => { const v = Math.max(0, Math.min(1, (u - a) / (b - a))); return v * v * (3 - 2 * v); };
-      const up = 0.24 * part(0.06, 0.14) + 0.3 * part(0.3, 0.4) + 0.2 * part(0.56, 0.64); const over = part(0.7, 0.86); const out = over > 0;
+      const up = 0.24 * part(0.06, 0.14) + 0.3 * part(0.3, 0.4) + 0.2 * part(0.56, 0.64); const over = part(0.7, 0.86); const hop = over > 0; const out = over > 0.3; // behind the front of it till he's well up
       wreck(ctx, f.heap.x, by, false);
-      const x = f.heap.x + (x0 - f.heap.x) * over; const y = by + Math.round((out ? 0.26 * (1 - over) : 1 - up) * high - Math.sin(over * Math.PI) * 34);
+      const x = f.heap.x + (x0 - f.heap.x) * over; const y = by + Math.round((hop ? 0.26 * (1 - over) : 1 - up) * high - Math.sin(over * Math.PI) * 34);
       if (out) wreck(ctx, f.heap.x, by, true);
       ctx.save(); if (!out) { ctx.beginPath(); ctx.rect(0, 0, this.w, by - 13); ctx.clip(); }
-      const pose$ = u > 0.88 ? ["trick", ((u - 0.88) / 0.12) * 370] : ["climb", (out ? 2.5 : u > 0.44 && u < 0.7 ? 1.5 : 0.5) * (1000 / 6)];
+      const pose$ = u > 0.88 ? ["trick", ((u - 0.88) / 0.12) * 370] : ["climb", (hop ? 2.5 : u > 0.44 && u < 0.7 ? 1.5 : 0.5) * (1000 / 6)];
       one(ctx, { ...body$, act: pose$[0], t: pose$[1] }, x + (u > 0.16 && u < 0.26 ? Math.round(Math.sin(u * 160)) : 0), y);
       ctx.restore(); if (!out) wreck(ctx, f.heap.x, by, true);
       f.tall = high; f.top = by - high; f.mid = by - high / 2;

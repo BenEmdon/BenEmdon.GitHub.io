@@ -19,7 +19,12 @@ def big_(k, kk=48, size=None):
     finally: LL.ground = was
     d = np.sqrt(((lab(o[..., :3]) - lab(g)) ** 2).sum(-1)); m = (d < 1.7) & (o[..., 3] > 0) & (k not in ('pond-man', 'bookwyrm')); l, c = nd.label(m)
     if c: z = nd.sum(m, l, range(1, c + 1)); o[np.isin(l, 1 + np.where(z > 20)[0])] = 0
-    return raise_(trim(alone(tidy(o))), *((.74, 1.4) if k in ('tangle', 'pond-man') else ()))
+    o = raise_(trim(alone(tidy(o))))
+    if k in ('tangle', 'pond-man'): # dark things in a dark wood: the darks stay, the lights come up, and there's more green in them
+        m = o[..., 3] > 0; v = o[..., :3].astype(float); l = v @ [.3, .59, .11]; a, z = np.percentile(l[m], [3, 99]); t = np.clip((l - a) / (z - a), 0, 1); f = (12 + 190 * t ** 1.15) / np.maximum(l, 6); eye = (chroma(o) < 14) & (light(o) > 62) if k == 'tangle' else np.zeros_like(m); w = np.array([.84, 1.1, .78]) if k == 'tangle' else np.array([.9, 1.08, .8]); g = l[..., None]; v = (g + (v - g) * 1.35) * f[..., None] * np.where(eye[..., None], 1, w); o[..., :3] = np.where(m[..., None], np.clip(v, 0, 255), 0).astype(np.uint8)
+    if k == 'tangle': o[:12, :14] = 0
+    if k == 'pond-man': y, x = np.mgrid[0:o.shape[0], 0:o.shape[1]]; m = (x > 6) & (x < 43) & (y > 104) & (y < 124) & (light(o) > 40); o[m] = np.clip(o[m] * np.array([1.05, .84, 1.45, 1]), 0, 255).astype(np.uint8) # the lily
+    return o
 WHOS = {}
 def boss(f): WHOS[f.__name__.replace('_', '-')] = f; return f
 class Boss(Pup):
@@ -131,7 +136,7 @@ def mill():
     for k, v in fr.items(): A[k] = [len(F), len(v)]; F += v
     A['idle'] += [6]; return p, F, A, cx
 
-VINE = ('14161a', '1e2820', '2c3a2c', '3c4a38', '5a6250', '8c8468')
+VINE = ('0a120e', '16241a', '2a3e24', '4a6230', '7c9444')
 # ---- the tangle
 @boss
 def tangle():
