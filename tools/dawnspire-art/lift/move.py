@@ -166,7 +166,8 @@ def topple(s, way=1, x=None):
 def sheets(name, items, own=('wee/', 'big/'), wide=1024):
     """Writes the drawings: a picture each for the ones in a fight (they load when they're wanted), one between them for the rest, and one list.
        items: {key: (frames, ax, ay, acts, extra)}."""
-    import json, os; from PIL import Image; from lift import OUT, Pack
+    import json, os; from PIL import Image; from lift import OUT, Pack; from dress import dress
+    items = {k: (dress(k.split("/")[-1], v[0]), *v[1:]) for k, v in items.items()}
     def lay(sheet, group):
         P = Pack(sheet); P.name = sheet; cells = {}; at = {}
         for key, (fr, *_ ) in group.items():

@@ -16,6 +16,9 @@ def px(o, x, y, *rows, ink=INK):
         for i, c in enumerate(r):
             if c in ink: o[y + j, x + i] = hexc(ink[c])
     return o
+FACE = dict(her=('ssssssssss', 'skkksskkks', 'swjisswjis', 'ssiisssiis', 'ssssssssss', 'gssssssssg', 'gdssrrssdg', 'ggdssssdgg', '.ggddddgg.'), him=('sbbbssbbb', 'skkksskkk', 'swjisswji', 'sssssssss', 'sssssssss', 'sssssssss', 'ssshhhsss', '.sssssss.'))
+FINK = {'k': '241010', 'w': 'f6ecd0', 'i': '855a3a', 'j': '452b22', 'g': 'b57c34', 's': 'f0c09c', 'd': 'dc9a74', 'b': '855a3a', 'r': 'b44a40', 'R': '64202a', 'h': 'b87050'}
+def face(o, who, x, y): return px(o, x, y, *FACE[who], ink=FINK)
 def unpink(o):
     """The sheet's pink, wherever it got into them: each dot takes after its neighbours."""
     o = o.copy(); r, g, b = (o[..., i].astype(int) for i in range(3)); m = (o[..., 3] > 0) & (b > g + 14) & (r > 100) & (b > 52) & (b > r * .36)
@@ -56,9 +59,9 @@ def lamp(H, W, x, y, deg=0, flick=0):
 def cut(o, *pts): o = o.copy(); o[poly(o.shape, *pts)] = 0; return o
 def her():
     P = {k: unpink(rimfix(redot('01', b, size=5.33, k=44), PINK)) for k, b in HB.items()}
-    a = P['a']; a = cut(a, (-1, 51), (8, 51), (9, 55), (10, 70), (-1, 70)); a[86:, 32:] = 0; blouse(a, box(a.shape, 17, 21, 14, 8)); px(a, 17, 9, '.........bb', 'kkk...kkkk', 'jiw...wij.', 'ddsss.ssdd'); px(a, 20, 14, '.d.', '...', '.rr', '..h'); P['a'] = trim(a)
-    u = P['up']; u = cut(u, (-1, 5), (7, 5), (9, 8), (8, 21), (-1, 21)); u = limb(u, [(6.5, 4, 2.4), (8.5, 11, 2.6), (12, 19, 3)], SKIN5, behind=True); blouse(u, box(u.shape, 16, 29, 15, 8)); px(u, 17, 18, 'kkk....kkkk', 'jiw....wij.', 'dd.....ssdd'); px(u, 20, 22, '.d..', '....', '.rRr', '..r.'); P['up'] = u
-    w = P['swing']; H, W = w.shape[:2]; yy, xx = np.mgrid[0:H, 0:W]; w = cut(w, (-1, -1), (14, -1), (14, 13), (18, 16), (18, 24), (26, 40), (26, 66), (-1, 66)); w[:3, :38] = 0; w[(xx < 42) & (yy >= 69)] = 0; f = P['up'][84:98, 2:14]; q = np.zeros_like(w); q[H - 14:H, 25:37] = f; w = over(q, w); w[(xx > 36) & (xx < 42) & (yy > 68)] = 0; blouse(w, box(w.shape, 40, 21, 14, 9)); px(w, 41, 11, 'kkk....kkkk', 'jiw....wij.', 'ddd....ssdd'); px(w, 44, 15, '.d..', '....', '.rr.', '..h.'); P['swing'] = w
+    a = P['a']; a = cut(a, (-1, 51), (8, 51), (9, 55), (10, 70), (-1, 70)); a[86:, 32:] = 0; blouse(a, box(a.shape, 17, 21, 14, 8)); px(a, 17, 9, '.........bb', 'kkk...kkkk', 'jiw...wij.', 'ddsss.ssdd'); px(a, 20, 14, '.d.', '...', '.rr', '..h'); P['a'] = face(trim(a), 'her', 17, 9)
+    u = P['up']; u = cut(u, (-1, 5), (7, 5), (9, 8), (8, 21), (-1, 21)); u = limb(u, [(6.5, 4, 2.4), (8.5, 11, 2.6), (12, 19, 3)], SKIN5, behind=True); blouse(u, box(u.shape, 16, 29, 15, 8)); px(u, 17, 18, 'kkk....kkkk', 'jiw....wij.', 'dd.....ssdd'); px(u, 20, 22, '.d..', '....', '.rRr', '..r.'); face(u, 'her', 17, 16); P['up'] = u
+    w = P['swing']; H, W = w.shape[:2]; yy, xx = np.mgrid[0:H, 0:W]; w = cut(w, (-1, -1), (14, -1), (14, 13), (18, 16), (18, 24), (26, 40), (26, 66), (-1, 66)); w[:3, :38] = 0; w[(xx < 42) & (yy >= 69)] = 0; f = P['up'][84:98, 2:14]; q = np.zeros_like(w); q[H - 14:H, 25:37] = f; w = over(q, w); w[(xx > 36) & (xx < 42) & (yy > 68)] = 0; blouse(w, box(w.shape, 40, 21, 14, 9)); px(w, 41, 11, 'kkk....kkkk', 'jiw....wij.', 'ddd....ssdd'); px(w, 44, 15, '.d..', '....', '.rr.', '..h.'); face(w, 'her', 42, 10); P['swing'] = w
     h = P['hurt']; h = cut(h, (-1, 38), (12, 39), (14, 60), (-1, 60)); h[63:, :30] = 0; blouse(h, box(h.shape, 21, 19, 16, 8)); px(h, 14, 11, '..k', 'kk.', '...'); px(h, 21, 7, '.kkkk', 'k....', '.....'); px(h, 18, 11, '.d..', '.RR.', '.Rr.', '..h.'); P['hurt'] = h
     k = P['kneel']; m = poly(k.shape, (7, 48), (15, 48), (17, 56), (16, 66), (7, 66)); k = k.copy(); k[m] = 0; m2 = poly(k.shape, (7, 48), (16, 48), (19, 60), (8, 58)); fillwith(k, m2 & (k[..., 3] == 0), SKIRT[:3]); blouse(k, box(k.shape, 15, 25, 16, 8)); px(k, 16, 14, 'ssssssssss', 'kkk....kkk', 'dkd....dkd'); px(k, 20, 18, '.d.', '...', '.rr', '.h.'); P['kneel'] = tidy(k)
     s = P['sit']; s = cut(s, (53, 38), (66, 38), (66, 64), (57, 64), (54, 54)); blouse(s, box(s.shape, 25, 24, 16, 9)); px(s, 30, 11, '.bb.....bb.', 'kkkk...kkkk', 'kwjj...jjwk', '.wii...iiw.', '.dd.....dd.'); px(s, 34, 16, '.d.', '...', '.RR', '.rr'); P['sit'] = s
@@ -67,9 +70,9 @@ def him():
     P = {}
     for k, b in BB.items():
         o = rimfix(redot('08', b, size=6.0, k=44), PINK); r, g, bl = (o[..., i].astype(int) for i in range(3)); m = (o[..., 3] > 0) & (r > 205) & (g < 62) & (bl < 70) & (k == 'hurt'); b_ = ~m & (o[..., 3] > 0); o = o.copy(); o[m & (nd.uniform_filter(b_.astype(float), 5) < .4)] = 0; m &= o[..., 3] > 0; o[m, 0] = 200; o[m, 1] = 40; o[m, 2] = 110; P[k] = unpink(o)
-    a = P['a']; a = cut(a, (-1, 56), (8, 56), (10, 60), (11, 72), (-1, 72)); px(a, 16, 10, '......bbbb', '..........', '.kk...kkk.', '.jw...wij.', '..........'); px(a, 19, 15, 'd...', '....', '.hhh', '....'); P['a'] = trim(a)
-    u = P['up']; u = cut(u, (-1, 6), (8, 6), (9, 23), (-1, 23)); u = limb(u, [(8, 4, 2.2), (11, 12, 2.4), (14, 18, 3)], SKIN5, behind=True); px(u, 22, 13, '......bbbb', '..........', 'kkk...kkkk', '.jw...wij.'); px(u, 24, 18, 'd...', '....', '.hhh', '..tt'[:0] + '....'); P['up'] = u
-    w = P['swing']; H, W = w.shape[:2]; yy, xx = np.mgrid[0:H, 0:W]; w = w.copy(); w[(yy < 40) & (xx < 12)] = 0; w[(yy > 19) & (yy < 45) & (xx < 22)] = 0; w[(yy > 17) & (yy < 40) & (xx < 14)] = 0; w[(yy < 9) & (xx < 25)] = 0; w[(yy < 45) & (xx < 27) & (yy > 36) & (light_(w) > 48)] = 0; w = fill(w, (light_(w) > 60) & (yy > 35) & (yy < 45) & (xx < 32), '4a5056'); px(w, 31, 11, '......bbbb', '.kk...kkk.', '.jw...wij.'); px(w, 34, 16, '.hhh'); P['swing'] = tidy(w)
+    a = P['a']; a = cut(a, (-1, 56), (8, 56), (10, 60), (11, 72), (-1, 72)); px(a, 16, 10, '......bbbb', '..........', '.kk...kkk.', '.jw...wij.', '..........'); px(a, 19, 15, 'd...', '....', '.hhh', '....'); P['a'] = face(trim(a), 'him', 14, 10)
+    u = P['up']; u = cut(u, (-1, 6), (8, 6), (9, 23), (-1, 23)); u = limb(u, [(8, 4, 2.2), (11, 12, 2.4), (14, 18, 3)], SKIN5, behind=True); px(u, 22, 13, '......bbbb', '..........', 'kkk...kkkk', '.jw...wij.'); px(u, 24, 18, 'd...', '....', '.hhh', '..tt'[:0] + '....'); face(u, 'him', 23, 14); P['up'] = u
+    w = P['swing']; H, W = w.shape[:2]; yy, xx = np.mgrid[0:H, 0:W]; w = w.copy(); w[(yy < 40) & (xx < 12)] = 0; w[(yy > 19) & (yy < 45) & (xx < 22)] = 0; w[(yy > 17) & (yy < 40) & (xx < 14)] = 0; w[(yy < 9) & (xx < 25)] = 0; w[(yy < 45) & (xx < 27) & (yy > 36) & (light_(w) > 48)] = 0; w = fill(w, (light_(w) > 60) & (yy > 35) & (yy < 45) & (xx < 32), '4a5056'); px(w, 31, 11, '......bbbb', '.kk...kkk.', '.jw...wij.'); px(w, 34, 16, '.hhh'); face(w, 'him', 32, 11); P['swing'] = tidy(w)
     h = P['hurt']; h = cut(h, (-1, 31), (14, 31), (15, 48), (-1, 48)); px(h, 15, 9, 'kk..', '..kk', 'kk..'); px(h, 11, 12, '.kk', 'k..'); px(h, 14, 15, 'RRR', '.pp'); P['hurt'] = h
     k = P['kneel']; k = cut(k, (-1, 43), (9, 43), (10, 50), (9, 62), (-1, 62)); px(k, 17, 12, '......kkkk', '.kkk..djwd', '.dwd......'); px(k, 20, 17, '.hh.'); k[48:56, 9:13][light_(k[48:56, 9:13]) > 62] = hexc('4a5056'); P['kneel'] = k
     s = P['sit']; m = poly(s.shape, (10, 31), (18, 31), (20, 40), (19, 49), (9, 49)); s = s.copy(); s[m] = 0; s = limb(s, [(19, 36, 4), (14, 44, 3.6)], JEANS, behind=True); s = limb(s, [(14, 44, 3.6), (9, 51, 3.2), (4, 53, 2)], LEATHER, behind=True); px(s, 31, 10, '..bb..bbb', '.........', '.wkk..kkw', '.wii..iiw', '.........'); px(s, 34, 17, 'hhh', '.p.'); s[33:38, :11] = 0; P['sit'] = s
@@ -173,7 +176,7 @@ def stack(who):
         for c in ('cloak', 'bramble-cape', 'moth-cape'): l[c] = collar(H, W, pts, c)
         S[k] = dict(l, pts=pts, lamp=(lx + L, ly + T, ld), H=H, W=W, head=hd)
     return S
-EYES = dict(her=[(17, 10, 3, 2), (23, 10, 4, 2)], him=[(14, 12, 3, 2), (19, 12, 3, 2)])
+EYES = dict(her=[(18, 10, 3, 3), (23, 10, 3, 3)], him=[(15, 11, 3, 2), (20, 11, 3, 2)])
 G_ = PT + 100
 def arc(H, W, x, y, r, a0, a1, wide=7):
     """The light a lantern leaves behind it when it's swung, from his sheets: thick in the middle, broken up at the ends."""
@@ -200,7 +203,7 @@ def made(who):
     def act(name, *fr, fps=None):
         A[name] = [len(F['body']), len(fr)] + ([fps] if fps else [])
         for k, ops, kw in fr: add(k, *ops, **kw)
-    smile = lambda b, s: px(b, s['head'][0] - R(AT[who]['up']['head'][0]) + (17 if who == 'her' else 22), s['head'][1] - AT[who]['up']['head'][1] + (18 if who == 'her' else 15), *(('.kk....kkk.', 'kddk..kdddk', 'ddd....sddd', '....d......', '...........', '....RRR....', '.....r.....') if who == 'her' else ('.k....kk..', 'kdk..kddk.', '..........', '..........', '...RRR....', '....p.....')))
+    smile = lambda b, s: px(b, s['head'][0] - R(AT[who]['up']['head'][0]) + (17 if who == 'her' else 23), s['head'][1] - AT[who]['up']['head'][1] + (16 if who == 'her' else 14), *(('ssssssssss', 'sskssssksS', 'skskssksks', 'ssssssssss', 'gssssssssg', 'gdsRRRRsdg', 'ggdsrrsdgg') if who == 'her' else ('sbbsssbbs', 'sssssssss', 'skkssskks', 'sssssssss', 'sssssssss', 'ssRRRRsss', 'sssrrssss')), ink=FINK)
     E = lambda *o, **k: (o, k)
     act('idle', *[('a', *E(low(R(.5 - .5 * cos(i / 8))), ph=i / 8, lampdeg=5 * sin(i / 8 + .1), blink=i == 6)) for i in range(8)], fps=6)
     # the game-over page asks for frame 18: the last of the fall

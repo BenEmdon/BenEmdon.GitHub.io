@@ -197,6 +197,25 @@ def hill():
     q = G.settle_(q, 'slate plum leaf moss blue ink stone wood gold sand', 'lantern')
     for xx, y in ((-78, 80), (76, 76), (-215, 92), (212, 90), (-400, 84), (420, 86)): post(q, cx + xx, LINE + y)
     return q
+def roof():
+    """The top of the tower: a low wall with gaps in it, the land a long way down behind it, and the night. The wall stands where the walls stand indoors, so it's half your height there."""
+    o = np.zeros((H_, W_, 4), np.uint8); sky = np.array(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../assets/img/game/sky-night.png')).convert('RGBA')); n = sky.shape[0]; o[:LINE + 2] = sky[n - LINE - 2:]; X, Y = xy(o); o[210:232, 554:580] = o[210:232, 590:616]; m = (np.hypot(X - 566, Y - 250) < 9.4) & (np.hypot(X - 570.5, Y - 247) > 8.2); o[m] = [*rgb('ead9b4')[0], 255]; o[m & (np.hypot(X - 570.5, Y - 247) > 9.4)] = [*rgb('f6ecd0')[0], 255]; f = lambda a, b, k: sum(b * w * np.sin(X[0] / v + k * q) for v, w, q in ((a, 1, 1), (a / 2.3, .5, 2), (a / 5.1, .22, 3)))
+    for top, c in ((LINE - 20 - f(130, 9, 1), '26345c'), (LINE - 6 - f(80, 5, 4), '1b2433'), (LINE + 6 - f(50, 3, 2), '18203c')): o[Y > top] = [*rgb(c)[0], 255]
+    r = np.random.default_rng(8)
+    for _ in range(46): x, y = r.integers(4, W_ - 4), r.integers(LINE - 4, LINE + 22); o[y, x] = [*rgb('d4a24c' if r.random() < .6 else '8a5424')[0], 255]
+    w = G.on_pal(light(even(bricks(W_, 60, None, 5), 10, .5), (.8, .84, 1.)), 'slate stone', .4); base = LINE + G.WALL; top = base - 26; o[top:base] = w[:26]; o[top:top + 1] = [*rgb('a0b0c0')[0], 255]; o[top + 1:top + 3] = [*rgb('7789a0')[0], 255]; o[top + 3:top + 4] = [*rgb('1b2433')[0], 255]
+    for x in range(640 - 22 - 58 * 11, W_, 58):
+        a, b = max(0, x), min(W_, x + 34)
+        if b <= a: continue
+        o[top - 17:top + 1, a:b] = w[30:48, a:b]; o[top - 18:top - 17, a:b] = [*rgb('cad6dc')[0], 255]; o[top - 17:top - 15, a:b] = [*rgb('a0b0c0')[0], 255]; o[top - 15:top - 14, a:b] = [*rgb('2a3548')[0], 255]
+        if x >= 0: o[top - 15:top + 1, x:x + 1] = [*rgb('7789a0')[0], 255]
+        if x + 34 < W_: o[top - 18:top + 1, x + 33:x + 34] = [*rgb('1b2433')[0], 255]
+    g = G.under_wall(G.tiles('2a3548 3d4b60', '3d4b60 566680', joint='1b2433', seed=23, wear=.6)); o[base:] = G.on_pal(g, 'ink slate stone', .9)[base - LINE:]; o[base:base + 2] = [*rgb('17131c')[0], 255]; o[..., 3] = 255
+    for x in (-233, 231): glow(o, 640 + x, top - 26, 46, (255, 180, 90), .55)
+    o = G.settle_(o, 'slate stone ink blue gold wood sand plum', 'lantern')
+    t = TORCH(); k = t[..., 3] > 0
+    for x in (-233, 231): y = top - 17 - t.shape[0]; z = 640 + x - t.shape[1] // 2; o[y:y + t.shape[0], z:z + t.shape[1]][k] = t[k]
+    return G.settle_(o, 'slate stone ink blue gold wood sand plum', 'lantern')
 def arches():
     a = pict('79'); g = a[88:166, 262:322].copy(); Y, X = np.mgrid[:78, :74]; m = ((X - 37) / 33) ** 2 + ((Y - 42) / 36) ** 2 + (noise(74, 78, 6, 3) - .5) * .5 < .9; src = beside(g, F(g), 46)[:, :74]; b = a[88:166, 320:394]; b[m] = src[m]
     w, x = sides(a, [a], [a], 90); top = LINE - 160; o = at_height(w, H_, top); up = quilt(a[:44][::-1], W_, top + 12, top=o[top:top + 12][::-1], n=40, lap=12)[::-1]; o[:top] = up[:top]
@@ -409,4 +428,4 @@ def sky_night():
 def sky_rain(): return taller(fill_to([light(pict('88')[:120, :158], (.74, .84, .96), .5), light(pict('88')[:120, 330:448], (.74, .84, .96), .5)]), SKY, '3c4660')
 if __name__ == '__main__':
     for n in sys.argv[1:]:
-        o = globals()[n.replace('-', '_')](); o = quiet_sky(o, n[4:]) if n[:3] == 'sky' else o; np.save(f'/tmp/stage-{n}.npy', o); save(o, n if n[:3] == 'sky' else 'stage-' + n, 48 if n[:3] == 'sky' else 72 if n in ('arches', 'dunes', 'shore', 'barley', 'hedges', 'hill') else 52)
+        o = globals()[n.replace('-', '_')](); o = quiet_sky(o, n[4:]) if n[:3] == 'sky' else o; np.save(f'/tmp/stage-{n}.npy', o); save(o, n if n[:3] == 'sky' else 'stage-' + n, 48 if n[:3] == 'sky' else 72 if n in ('arches', 'dunes', 'shore', 'barley', 'hedges', 'hill', 'roof') else 52)

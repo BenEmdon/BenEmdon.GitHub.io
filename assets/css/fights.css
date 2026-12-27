@@ -304,3 +304,7 @@
 /* A full hand: only the left of each card shows, so that's where its number goes. */
 .lf-hand.is-tight .lf-sums--1 { justify-content: flex-start; } .lf-hand.is-tight .lf-sums--1 .lf-fx { flex: none; flex-direction: column; width: calc(var(--d) * 31); gap: 0; }
 .lf-hand.is-tight .lf-card:not(:last-child) .lf-card__foot { justify-content: flex-start; padding-left: calc(var(--d) * 2); }
+/* On the roof there are four of them, and two rows is as far down as they should come. */
+.kit .lf-tools:has([data-do="holdup"]:not([hidden])) { max-width: 98%; }
+/* A boss with a whole round to show keeps it on one line, wider than its own plate: under that there is no more picture. */
+.lf--boss .lf-foe .lf-marks:has(.lf-ahead) { flex-wrap: nowrap; left: -40%; right: -40%; }

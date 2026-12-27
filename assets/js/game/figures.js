@@ -168,13 +168,13 @@ function came(s) {
 const ONCE = { rise: 1, wind: 1, attack: 1, cast: 1, swing: 1, hurt: 1, fall: 1, trick: 1, ult: 1, split: 1, spot: 1 }, FPS = { idle: 5, stand: 2, walk: 8, wind: 7, attack: 12, swing: 12, cast: 10, hurt: 10, fall: 8, trick: 8, ult: 9, sleep: 2, up: 6, split: 9 };
 const over = (g) => (g === "slippers" ? 0 : /cloak|cape/.test(g) ? 1 : /gloves/.test(g) ? 2 : g === "torch" ? 3 : 4); // what goes on over what
 // The same frame look.js would pick, out of the sheet as it looks in this light. No if something isn't here yet.
-function lit(ctx, name, a, x, y, act, t, gear) {
+function lit(ctx, name, a, x, y, act, t, gear, neck) {
   const own = a.acts.cast && a.acts.wind && (act === "swing" ? [a.acts.wind[0], a.acts.wind[1] + a.acts.cast[1]] : act === "guard" ? a.acts.wind : null);
   const r = own || a.acts[act] || a.acts[act === "stand" ? "idle" : act === "idle" ? "stand" : act === "swing" || act === "cast" ? "attack" : act === "walk" ? "stand" : "idle"] || [0, a.f];
   const n = Math.floor((t / 1000) * (r[2] || FPS[act] || 6)), fr = r[0] + (ONCE[act] ? Math.min(r[1] - 1, n) : n % r[1]), pre = name.startsWith("wee/hero-") ? `wee-gear/${name.slice(9)}-` : "gear/";
   const list = [...(gear || [])].sort((g, h) => over(g) - over(h)), put = [...list.map((g) => `${pre}${g}-back`), name, ...list.map((g) => pre + g)].filter(has).map((q) => Look.size(q).d);
   if (put.some((b) => !b || !came(b.s).ok)) return false;
-  for (const b of put) { const [qx, qy, qw, qh, ox, oy] = b.q[Math.min(fr, b.q.length - 1)]; if (qw && qh) ctx.stamp(litSheet(b, came(b.s).im, LIGHT), qx, qy, qw, qh, x, y, ox - b.ax, oy - b.ay); }
+  for (const b of put) { const [qx, qy, qw, qh, ox, oy] = b.q[Math.min(fr, b.q.length - 1)]; if (qw && qh) ctx.stamp(litSheet(b, came(b.s).im, LIGHT, neck && (b === a || /-cloak$/.test(b.s)) ? neck : null), qx, qy, qw, qh, x, y, ox - b.ax, oy - b.ay); }
   return true;
 }
 // Where the feet are: how far to the left and right of the middle the lowest part of somebody goes, in units.
@@ -202,7 +202,7 @@ export function one(ctx, o, x, y) {
     ctx.globalAlpha = alpha * (1 - gone);
     if (ctx.D) ctx.translate(x - Math.round(x), y - Math.round(y)); // he moves a dot at a time, not a unit
     const z = LIGHT && !tint && ctx.stamp && Look.size(name).d;
-    if (!(z && z.acts && lit(ctx, name, z, Math.round(x), Math.round(y), act, t, o.gear))) Look.draw(ctx, name, Math.round(x), Math.round(y), { act, t, flash: tint ? (tint === "ink" ? "dark" : tint === "glass" ? "glass" : kind === "foe" ? "white" : "hit") : null, gear: o.gear, neck: o.neck, charging: o.charging, mad: o.mad, state: o.state });
+    if (!(z && z.acts && lit(ctx, name, z, Math.round(x), Math.round(y), act, t, o.gear, o.neck))) Look.draw(ctx, name, Math.round(x), Math.round(y), { act, t, flash: tint ? (tint === "ink" ? "dark" : tint === "glass" ? "glass" : kind === "foe" ? "white" : "hit") : null, gear: o.gear, neck: o.neck, charging: o.charging, mad: o.mad, state: o.state });
     ctx.restore();
     return Look.size ? Look.size(name).h : 110;
   }

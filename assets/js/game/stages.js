@@ -16,6 +16,7 @@ export const STAGES = {
   arches: { area: "forest", rim: -2 }, shore: { area: "seaside", life: "bay", rim: -2 }, dunes: { area: "desert", rim: -2 }, barley: { area: "field", rim: -2 }, hedges: { area: "wick", rim: -2 },
   vault: { area: "cellars", inside: true, dim: true }, blue: { area: "cave", inside: true, dim: true }, wall: { area: "cellars", inside: true, dim: true },
   great: { area: "halls", inside: true }, spire: { area: "dawnspire", inside: true, dim: true }, "temple-wardens": { area: "dawnspire", inside: true, dim: true },
+  roof: { area: "roof", inside: true, dim: true }, // the top of the tower
   hill: { area: "field", inside: true, dim: true }, // the last fight, on the way home
   "temple-forest": { area: "forest", inside: true, dim: true }, "temple-desert": { area: "desert", inside: true, dim: true }, "temple-seaside": { area: "seaside", inside: true, dim: true }, "temple-field": { area: "field", inside: true, dim: true },
 };
@@ -32,7 +33,7 @@ const SKY = { day: "day", dawn: "dawn", sunset: "sunset", dusk: "dusk", night: "
 const above = (now) => { const hour = (now && now.hour) || "day", s = SKY[hour] || "day"; return `sky-${s !== "night" && now && (now.weather === "rain" || now.weather === "fog") ? "rain" : s}`; };
 
 // By the look of the room first, then the kind of place, then the part of the country.
-const HOME = { forest: "arches", seaside: "shore", wreck: "shore", desert: "dunes", field: "barley", halls: "great", cellars: "vault", spire: "spire", dawnspire: "spire", cave: "blue", ruins: "wall", wick: "hedges" };
+const HOME = { forest: "arches", seaside: "shore", wreck: "shore", desert: "dunes", field: "barley", halls: "great", cellars: "vault", spire: "spire", dawnspire: "spire", cave: "blue", ruins: "wall", wick: "hedges", roof: "roof" };
 const LOOKS = { halls: "great", dawnspire: "spire", spire: "spire", cave: "blue", ruins: "wall", cellars: "vault" };
 STAGE.of = (area, sky) => {
   const S = sky || {}, way = WAY[S.way];

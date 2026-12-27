@@ -306,7 +306,7 @@ export class FightView {
       const v = 3 + ((n * 7) % 10) / 4, x = ((n * 61 + tick * v) % (w + 40)) - 20, y = ((n * 43) % h) + Math.sin(tick / 9 + n) * 3, long = (8 + (n % 5) * 4) * D;
       ctx.fillStyle = col(m.area === "desert" ? "floor4" : "bone4"); for (let i = 0; i < long; i += 1) if (1 - i / long > (bayer(i, n * 5) + 0.5) / 16) ctx.fillRect(x - i * z, y + Math.sin(i / 9 + n) * 0.6, z, z);
     }
-    if (s.weather === "fog") { this.bank(tick * 0.3, h - 8, 0.4); this.bank(300 - tick * 0.2, at.floor + 2, 0.2); }
+    if (s.weather === "fog") { this.bank(tick * 0.3, h - 8, 0.4); this.bank(300 - tick * 0.2, at.line + 14, 0.16); }
   }
 
   // Rain, in slanted strokes a dot wide, the far ones thinner, and a ring where each one lands.

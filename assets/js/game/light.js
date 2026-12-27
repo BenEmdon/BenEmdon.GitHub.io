@@ -36,7 +36,7 @@ export function settle(px, w, h) {
     const key = ((c >> 3) & 31) | ((c >> 6) & 0x3e0) | ((c >> 9) & 0x7c00); let t = two.get(key);
     if (!t) {
       const l = lab((c & 248) + 4, ((c >> 8) & 248) + 4, ((c >> 16) & 248) + 4), a = nearest(l, ALAB), A = ALAB[a]; let e = 1e9; t = [pack(ALL[a]), pack(ALL[a]), 0];
-      for (let j = 0; j < ALAB.length; j += 1) { if (j === a) continue; const d = ALAB[j].map((v, n) => v - A[n]), q = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, u = Math.max(0, Math.min(0.5, (d[0] * (l[0] - A[0]) + d[1] * (l[1] - A[1]) + d[2] * (l[2] - A[2])) / q)), off = (l[0] - A[0] - u * d[0]) ** 2 + (l[1] - A[1] - u * d[1]) ** 2 + (l[2] - A[2] - u * d[2]) ** 2 + 0.12 * q; if (off < e) { e = off; t = [t[0], pack(ALL[j]), u * 11]; } }
+      for (let j = 0; j < ALAB.length; j += 1) { if (j === a) continue; const d = ALAB[j].map((v, n) => v - A[n]), q = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, u = Math.max(0, Math.min(0.5, (d[0] * (l[0] - A[0]) + d[1] * (l[1] - A[1]) + d[2] * (l[2] - A[2])) / q)), off = (l[0] - A[0] - u * d[0]) ** 2 + (l[1] - A[1] - u * d[1]) ** 2 + (l[2] - A[2] - u * d[2]) ** 2 + 0.12 * q; if (off < e) { e = off; t = [t[0], pack(ALL[j]), u * 11 < 1.7 ? 0 : u * 11]; } }
       two.set(key, t);
     }
     px[i] = B[((y & 3) << 2) | (x & 3)] + 0.5 < t[2] ? t[1] : t[0];
@@ -59,6 +59,7 @@ const PLACES = {
   wall: { tint: [0.84, 0.88, 0.98], edge: "d4a24c", k: 0.42, dark: "17131c" },
   spire: { tint: [0.9, 0.94, 1.02], edge: "a0b0c0", k: 0.45, dark: "1b2433" },
   blue: { tint: [0.74, 0.86, 1.06], edge: "b8cfde", k: 0.55, dark: "18203c", tuck: ["dust", "566680", "3d4b60", "26345c"] },
+  roof: { tint: [0.74, 0.82, 1.02], edge: "a0b0c0", k: 0.45, dark: "17131c" },
   "temple-wardens": { tint: [0.84, 0.9, 1.04], edge: "86a6c8", k: 0.5, dark: "17131c" },
   "temple-forest": { tint: [0.82, 0.9, 0.94], edge: "a4ba7a", k: 0.42, dark: "1b2433", tuck: ["grass", "567a48", "3a5a38", "18261f"] },
   "temple-desert": { tint: [1.02, 0.96, 0.9], edge: "f4e2ae", k: 0.42, dark: "6b5a48", tuck: ["dust", "f6ecd0", "d3bd94", "8f7a5e"] },
@@ -84,12 +85,13 @@ export function lightOf(name, sky, inside) {
 
 const lit = new Map();
 // a: the drawing's own entry (its frames), im: its sheet. Gives back the sheet as it looks here.
-export function litSheet(a, im, L) {
-  const key = `${a.s}|${L.key}`; if (lit.has(key)) return lit.get(key);
+export function litSheet(a, im, L, neck = null) {
+  const key = `${a.s}|${L.key}|${neck || ""}`; if (lit.has(key)) return lit.get(key);
   if (lit.size > 60) lit.clear();
   const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0);
   const data = x.getImageData(0, 0, c.width, c.height), was = new Uint32Array(data.data.buffer.slice(0)), px = new Uint32Array(data.data.buffer), W = c.width, to = new Map(), rim = new Map();
   const tinted = (v) => { let q = to.get(v); if (q === undefined) { q = GLOW.has(v) ? v : pack(near([v & 255, (v >> 8) & 255, (v >> 16) & 255].map((n, i) => Math.min(255, n * L.tint[i])))); to.set(v, q); } return q; };
+  if (neck) { const [r, g, b] = rgb(neck); for (const [c, d] of [[[217, 89, 76], [r, g, b]], [[168, 58, 66], [r * 0.74, g * 0.68, b * 0.78]]]) to.set(pack(c), pack(near(d.map((n, i) => Math.min(255, n * L.tint[i]))))); } // the neckerchief they chose
   const light = (v) => (v & 255) * 0.3 + ((v >> 8) & 255) * 0.59 + ((v >> 16) & 255) * 0.11;
   const lift = (v) => { let q = rim.get(v); if (q === undefined) { const c$ = [v & 255, (v >> 8) & 255, (v >> 16) & 255]; q = pack(near(c$.map((n, i) => n + (L.edge[i] - n) * L.k))); rim.set(v, q); } return q; };
   for (let i = 0; i < px.length; i += 1) if (was[i] >>> 24) px[i] = tinted(was[i]);

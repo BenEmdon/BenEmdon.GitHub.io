@@ -1274,6 +1274,7 @@ class Screen {
     m.target = f.aim ? f.aim.uid : null;
     m.lit = f.lit === f.turn && f.lit > 0;
     for (const [uid, p] of this.plates) if (!m.foes.some((o) => o.uid === uid && !o.gone) && !m.pals.some((o) => o.uid === uid && !o.gone)) { p.remove(); this.plates.delete(uid); }
+    const tools = [...this.root.querySelectorAll(".lf-tools > :not([hidden]), .lf-sky:not([hidden])")].map((e) => { const a = e.getBoundingClientRect(), b = this.e.stage.getBoundingClientRect(); return [a.left - b.left, a.right - b.left, a.bottom - b.top]; });
     const signs = []; // what each is up to, kept from covering each other or running off the side
     m.foes.forEach((o, i) => {
       if (o.gone) return;
@@ -1302,12 +1303,14 @@ class Screen {
         const half = Math.max(p.children[0].offsetWidth / 2, (20 + String(plan.icon === "sleep" ? "zzz" : plan.short).length * 8) / 2 * this.k);
         const mid = parseFloat(p.style.left);
         // Somebody whose head's nearly out of the picture has it beside his head and not over his eyes.
-        const beside = BESIDE[o.id] && parseFloat(p.style.top) < 45 * this.k;
-        const x = beside ? Math.max(half + 2 * this.k, mid - BESIDE[o.id] * this.v - half) : Math.min(this.view.w * this.v - half - 2 * this.k, mid);
-        // Never so high that the sign, or the marker on top of it, runs off the picture or in behind the buttons.
-        const base = Math.max((x + half > this.view.w * this.v - (this.e.torch.hidden ? 90 : 165) * this.k ? 58 : 41) * this.k, parseFloat(p.style.top) - (o.up && !deep ? 27 * this.v : 0));
-        let y = base;
-        for (const s of signs) if (Math.abs(s.x - x) < s.half + half + this.k && Math.abs(s.y - y) < 31 * this.k) y = s.y - 31 * this.k; // room between them for the marker
+        const beside = BESIDE[o.id] && (parseFloat(p.style.top) < 45 * this.k || tools.length > 3);
+        const x = beside ? Math.max(at.me[0] * this.v + 17 * this.v + half, mid - BESIDE[o.id] * this.v - half) : Math.min(this.view.w * this.v - half - 2 * this.k, mid);
+        // Never so high that the sign, or the marker on top of it, runs off the picture or in behind a button.
+        const under = tools.reduce((y, [l, r, b]) => (x + half + 2 * this.k > l && x - half - 2 * this.k < r ? Math.max(y, b) : y), 10 * this.k);
+        const base = Math.max(under + 31 * this.k, parseFloat(p.style.top) - (o.up && !deep ? 27 * this.v : 0));
+        // Clear of the others by a marker's height: where it belongs, or else the nearest free row above or below that's still in the picture.
+        const near = signs.filter((s) => Math.abs(s.x - x) < s.half + half + this.k), far = (v) => (v > base ? (v - base) * 6 : base - v), free = (v) => v >= under + 31 * this.k && near.every((s) => Math.abs(s.y - v) >= 31 * this.k);
+        const y = [base, ...near.flatMap((s) => [s.y - 31 * this.k, s.y + 31 * this.k]).sort((p, q) => far(p) - far(q))].find(free) || base;
         signs.push({ x, y, half });
         p.style.setProperty("--lift", `${parseFloat(p.style.top) - y}px`);
         p.sign = [x, y]; // where its sign is, so the marker can sit on top
@@ -1520,7 +1523,7 @@ const bulk = (o) => (o.boss ? 1.3 : Math.max(0.65, Math.min(1.1, (o.tall || 90) 
 const WAYS = { cat: ["leap"], hedgehog: ["roll"], imp: ["throw", "fire"], flame: ["throw", "fire"], snowman: ["throw", "ice"], cloud: ["throw", "lightning"], squire: ["leap"], bear: ["slam"], gnome: ["throw", "crush"], gargoyle: ["slam"], firefly: ["throw", "lightning"], bat: ["swoop"] };
 
 // Every big one has its own tune, by its own name. The robot and whoever's in it share theirs.
-const BESIDE = { twokings: 26, twoking: 26, firstwarden: 38, umber: 36, becalyn: 20, mill: 56, strawking: 34, bookwyrm: 88, asker: 72, cellarmother: 82 }; // how far out from the middle, past the side of the head
+const BESIDE = { pondman: 60, twokings: 26, twoking: 26, firstwarden: 38, umber: 36, becalyn: 20, mill: 56, strawking: 34, bookwyrm: 88, asker: 72, cellarmother: 82 }; // how far out from the middle, past the side of the head
 const GIANT = (foes) => foes.some((o) => ["firstwarden", "becalyn", "mill", "strawking", "bookwyrm"].includes(o.id));
 const tuneOf = (id) => ({ firstwarden: "warden", gloam: "wizard" }[id] || id);
 const TOWNS = { desert: "Nearly turns up, and it isn't late", seaside: "Low Damp is here, in boats", forest: "Underbough drops in from above", field: "Last Orders! Everybody up the stairs" };
@@ -1574,6 +1577,7 @@ export async function roof({ run }) {
   tell("scene", "pondman");
   tell("energy", run.lamps.length > 1 ? 2 : 1);
   await want(run.who, ["pondman", "shade"]);
+  await STAGE.want("roof", null);
   const f = new Roof(run, L.stream(run, "roof"), run.lamps);
   const result = await run_(run, f, { area: "roof", boss: "pondman", how: "seen", him: true });
   ui.end();
