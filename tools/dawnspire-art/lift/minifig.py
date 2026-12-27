@@ -1,57 +1,68 @@
 """Minifigures: everybody on the map, one build. Out of the artist's own drawings, put on our dots once, the head larger than the body, then one light, one outline and one face template by hand."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lift import *
-import palette
-from palette import calm
-HEAD = 20                      # crown to chin, everybody
-W, H, FOOT, MID = 64, 84, 80, 32   # the canvas, the ground line, the middle
-#      sheet, box, crown, chin (rows on the sheet), middle of head and of body (columns), body: dots high from chin to sole, picture pixels to a dot across, head px to a dot across (0: as down)
+HEAD = 23                          # crown to chin, every grown-up
+W, H, FOOT, MID = 64, 92, 80, 32   # the canvas, the ground line, the middle; the rows under the ground are for a foot that's still behind in a step
+#      sheet, box, crown, chin (rows on the sheet), middle of head and of body (columns), then rows of the body against dots under the chin, picture pixels to a dot across the body, how soon the head's size gives way to the body's (long hair: later)
 WHO = {
-    'her':   ('03', (111, 444, 396, 911), 446, 618, 268, 262, 36, 8.6),
-    'him':   ('08', (102, 72, 343, 621), 74, 180, 218, 221, 38, 8.4),
-    'bec':   ('09', (22, 142, 210, 682), 158, 262, 116, 116, 36, 9.0),
-    'smith': ('12', (9, 347, 355, 1043), 349, 512, 204, 186, 40, 11.8),
-    'bard':  ('12', (480, 327, 776, 1042), 392, 548, 618, 610, 37, 11.6),
-    'red':   ('17', (167, 45, 341, 392), 88, 191, 252, 253, 37, 5.9),
-    'lamp':  ('20', (31, 17, 216, 390), 20, 128, 150, 140, 36, 6.4),
-    'baker': ('18', (61, 33, 232, 468), 38, 152, 147, 147, 34, 7.2),
-    'maid':  ('18', (438, 494, 864, 1314), 510, 702, 660, 600, 34, 12.6),
-    'wiz':   ('51', (718, 240, 1100, 851), 326, 472, 908, 900, 38, 11.6),
+    'her':    ('110', (1360, 262, 1792, 1262), 271, 462, 1545, 1556, [(700, 11), (845, 18), (985, 22.5), (1245, 33)], 12.5, 8),
+    'him':    ('109', (1030, 60, 1460, 975), 92, 267, 1253, 1262, [(510, 13), (775, 25), (962, 35)], 12.6, 3),
+    'bec':    ('111', (1350, 150, 1765, 1180), 167, 360, 1556, 1556, [(640, 12), (1000, 26), (1165, 33)], 14, 8),
+    'smith':  ('12', (9, 347, 355, 1043), 353, 511, 205, 196, [(701, 13), (850, 23), (1040, 37)], 10, 3),
+    'bard':   ('12', (480, 327, 776, 1042), 408, 547, 621, 632, [(730, 13), (935, 26), (1030, 34)], 10.5, 4),
+    'red':    ('108', (800, 460, 1480, 1590), 560, 716, 1128, 1125, [(960, 12), (1150, 21), (1580, 33)], 15, 8),
+    'lamp':   ('20', (20, 425, 368, 1056), 434, 576, 190, 205, [(682, 10), (964, 28), (1050, 32)], 10.5, 8),
+    'knight': ('93', (1150, 395, 1665, 1300), 408, 608, 1312, 1335, [(810, 11), (1070, 23), (1292, 35)], 14.5, 4),
+    'queen':  ('91', (990, 395, 1600, 1322), 465, 628, 1214, 1222, [(850, 11), (1312, 33)], 17, 5),
+    'maid':   ('100', (785, 545, 1430, 1512), 580, 771, 1112, 1120, [(950, 11), (1420, 28.5), (1500, 31.5)], 16.5, 4),
+    'wiz':    ('51', (715, 190, 1100, 851), 318, 464, 868, 892, [(629, 14), (846, 35)], 11.6, 6),
+    'pip':    ('99', (1175, 460, 1650, 1325), 500, 720, 1356, 1378, [(900, 8), (1040, 11.5), (1190, 17), (1318, 22)], 12.5, 5),
+    'baker':  ('18', (23, 485, 366, 1310), 509, 673, 240, 207, [(830, 11), (1055, 21), (1304, 31)], 13.5, 4),
+    'her_back': ('112', (30, 435, 262, 965), 442, 542, 135, 138, [(669, 11), (763, 18), (823, 22.5), (958, 33)], 6.6, 8),
+    'her_side': ('110', (1070, 240, 1300, 862), 252, 366, 1190, 1178, [(525, 11), (628, 18), (705, 22.5), (850, 33)], 7.7, 8),
+    'him_side': ('109', (120, 385, 470, 1020), 396, 552, 285, 308, [(735, 13), (893, 25), (1010, 35)], 9.2, 3),
+    'him_back': ('114', (20, 545, 236, 1145), 550, 668, 130, 128, [(825, 13), (1011, 25), (1136, 35)], 8.5, 3),
 }
-CUT = {'bard': [(738, 327, 776, 520), (744, 327, 776, 420)], 'smith': [(322, 342, 355, 545)], 'wiz': [(1056, 190, 1100, 851)], 'maid': [(820, 1000, 864, 1314)]}
-def sample(n, box, crown, chin, hx, bx, tall, across, k=30, dark=1.2, ease=9, scale=1., N=5, soft=.5, reach=0.25, cut=()):
-    """The figure on the dots, once: rows of head at the head's size, rows of body at the body's, easing from one to the other below the chin for hair that hangs down."""
-    a = sheet(n); SH, SW = a.shape[:2]; x0, y0, x1, y1 = box; hd = (chin - crown) / (HEAD * scale); bd = (y1 - chin) / (tall * scale); across = across / scale
-    chinrow = FOOT - tall * scale; w = 1 + 2 * reach; u = (np.arange(N) + .5) / N * w - reach
-    ry = (np.arange(H)[:, None] + u[None]).ravel(); rx = (np.arange(W)[:, None] + u[None]).ravel(); sy = np.where(ry < chinrow, chin + (ry - chinrow) * hd, chin + (ry - chinrow) * bd)
-    t = np.clip((ry - chinrow) / ease, 0, 1); t = t * t * (3 - 2 * t); sc = hd + (across - hd) * t; cx = hx + (bx - hx) * t; sx = cx[:, None] + (rx[None] - MID) * sc[:, None]
+SMALLHEAD = {'pip': 20}
+CUT = {'bard': [(738, 327, 776, 520), (744, 327, 776, 420)], 'smith': [(322, 342, 355, 545)], 'wiz': [(1056, 190, 1100, 851), (715, 190, 716, 191)], 'red': [(1190, 610, 1480, 700), (1175, 690, 1480, 905), (1215, 905, 1480, 1120), (1230, 905, 1480, 1000)],
+       'her_back': [(255, 435, 262, 965)], 'him_back': [(228, 545, 236, 700)]}
+ORDER = ['her', 'him', 'bec', 'smith', 'bard', 'red', 'lamp', 'knight', 'queen', 'maid', 'wiz', 'pip']
+def sample(n, box, crown, chin, hx, bx, rows, across, ease=8, head=HEAD, k=34, dark=1.15, N=5, soft=.5, reach=.2, cut=()):
+    """The figure on the dots, once: the head at the head's size, the body at the body's (torso, skirt and legs each by its own step), easing from one to the other below the chin."""
+    a = sheet(n); SH, SW = a.shape[:2]; x0, y0, x1, y1 = box; hd = (chin - crown) / head; tall = rows[-1][1]; chinrow = FOOT - tall
+    w = 1 + 2 * reach; u = (np.arange(N) + .5) / N * w - reach; ry = (np.arange(H)[:, None] + u[None]).ravel(); rx = (np.arange(W)[:, None] + u[None]).ravel(); r = ry - chinrow; q = [(chin, 0)] + list(rows)
+    sy = np.where(r < 0, chin + r * hd, np.interp(r, [v[1] for v in q], [v[0] for v in q])); sy = np.where(r > tall, y1 + 9, sy); t = np.clip(r / ease, 0, 1); t = t * t * (3 - 2 * t); sc = hd + (across - hd) * t; cx = hx + (bx - hx) * t; sx = cx[:, None] + (rx[None] - MID) * sc[:, None]
     iy = np.clip(np.repeat(sy.astype(int)[:, None], len(rx), 1), 0, SH - 1); ix = np.clip(sx.astype(int), 0, SW - 1); out = (sy[:, None] < y0) | (sy[:, None] >= y1) | (sx < x0) | (sx >= x1)
-    for q in cut: out |= (sy[:, None] >= q[1]) & (sy[:, None] < q[3]) & (sx >= q[0]) & (sx < q[2])
-    B = bare_of(n)[iy, ix] | out; P = a[iy, ix]; g0 = ground(a)
-    if ground(a).max() - ground(a).min() < 40:   # a grey sheet has its own shadow painted under the feet
-        L_ = lab(P); s0 = lab(g0 * .66); low = sy > y1 - (y1 - y0) * .1; B |= (np.hypot(L_[..., 1] - s0[1], L_[..., 2] - s0[2]) < 2.2) & (np.abs(L_[..., 0] - s0[0]) < 7) & low[:, None]
-    else:
-        L_ = lab(P); h = np.degrees(np.arctan2(L_[..., 2], L_[..., 1])); B |= (np.hypot(L_[..., 1], L_[..., 2]) > 34) & (np.abs((h + 32 + 180) % 360 - 180) < 16)
+    for c in cut: out |= (sy[:, None] >= c[1]) & (sy[:, None] < c[3]) & (sx >= c[0]) & (sx < c[2])
+    B = bare_of(n)[iy, ix] | out; P = a[iy, ix]; g0 = ground(a); L_ = lab(P)
+    if g0.max() - g0.min() < 40:   # a grey sheet has its own shadow painted under the feet
+        s0 = lab(g0 * .66); low = sy > y1 - (y1 - y0) * .1; B |= (np.hypot(L_[..., 1] - s0[1], L_[..., 2] - s0[2]) < 2.6) & (np.abs(L_[..., 0] - s0[0]) < 9) & low[:, None]
+    else: h = np.degrees(np.arctan2(L_[..., 2], L_[..., 1])); B |= (np.hypot(L_[..., 1], L_[..., 2]) > 34) & (np.abs((h + 32 + 180) % 360 - 180) < 16)
     ok = ~B; cols, near = few(P[ok].astype(float), k); K = len(cols); idx = np.full(ok.shape, K); idx[ok] = near
     g = np.exp(-((u - .5) / soft) ** 2); wt = np.outer(g, g).ravel(); c = idx.reshape(H, N, W, N).transpose(0, 2, 1, 3).reshape(H, W, N * N); V = np.zeros((H, W, K + 1))
-    for q in range(N * N): np.add.at(V, (np.arange(H)[:, None], np.arange(W)[None], c[..., q]), wt[q])
+    for i in range(N * N): np.add.at(V, (np.arange(H)[:, None], np.arange(W)[None], c[..., i]), wt[i])
     L = lab(cols)[:, 0]; e = V[..., K] / wt.sum(); v = V[..., :K] * np.where(L < 32, dark, 1.); o = np.zeros((H, W, 4), np.uint8); m = e < .5; o[m, :3] = np.round(cols[v.argmax(-1)[m]]); o[m, 3] = 255
     return rimfix(tidy(o)) if g0[0] > 140 else tidy(o)
-def base(k, **kw):
-    n, *r = WHO[k]; return sample(n, *r, cut=CUT.get(k, ()), **kw)
-ORDER = ['her', 'him', 'bec', 'smith', 'bard', 'red', 'lamp', 'baker', 'wiz', 'maid']
+BODY = {'red': ('17', (167, 45, 341, 392), 88, 191, 252, 253, [(268, 13), (330, 22), (392, 33)], 6.4, 3)}   # her newest sheet blows a kiss; the arms at her sides are from the older one, the same dress
+def base(k):
+    n, *r = WHO[k]; o = sample(n, *r, head=SMALLHEAD.get(k, HEAD), cut=CUT.get(k, ()))
+    if k in BODY:
+        n, *r = BODY[k]; c = chinof(k); b = sample(n, *r); hair = o.copy(); L = lab(o[..., :3]); hr = (o[..., 3] > 0) & (np.degrees(np.arctan2(L[..., 2], L[..., 1])) > 24) & (L[..., 0] < 66) & (np.hypot(L[..., 1], L[..., 2]) > 7); Y, X = np.mgrid[:H, :W]
+        q = b.copy(); q[:c] = 0; m = (o[..., 3] > 0) & ((Y <= c) | (hr & (Y < c + 12) & (np.abs(X - MID) > 7))); q[m] = o[m]; o = q
+    return o
+def chinof(k): return int(round(FOOT - WHO[k][6][-1][1]))
 def unlab(L):
     q = np.asarray(L, float) / 100 @ np.linalg.inv(np.array([[.2105, .7936, -.0041], [1.978, -2.4286, .4506], [.0259, .7828, -.8087]]).T); a = q ** 3 @ np.linalg.inv(np.array([[.4122, .5363, .0514], [.2119, .6807, .1074], [.0883, .2817, .63]]).T)
     a = np.clip(a, 0, 1); return np.round(np.where(a > .0031308, 1.055 * a ** (1 / 2.4) - .055, a * 12.92) * 255)
-# ---- one set of colours for everybody: the artist's own, gathered from all of them together
-CAST = None
-def cast(k=72):
-    global CAST
-    if CAST is None:
-        px = np.concatenate([base(w)[base(w)[..., 3] > 0][:, :3] for w in ORDER]).astype(float); L = lab(px); c, _ = kmeans2(L, k, iter=40, minit='++', seed=5); near = ((L[:, None] - c[None]) ** 2).sum(-1).argmin(1); CAST = np.array([np.round(np.median(px[near == i], 0)) for i in range(k) if (near == i).any()])
-    return CAST
+# ---- one set of colours for everybody, the same list the big figures use
+CAST = np.array(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'charsys-colours.json'))), float)
+MORE = np.array([hexc(c)[:3] for c in '24262e 3c404a 5c606a 80848c a4a6ac c8c8ca e8e6e2 20304a 34507a 4c749e 6c98c0 96bcd8 1a2c16 2c481e 42682a 5a8636 7ca44a 6e1420 8e1c26 b02830 cc4040 fff0a8 fce080 d89038 a86424'.split()], float)   # what that list has no near colour for: steel and silver hair, the maid's blue, Pip's green, the queen's red, the light on fair hair
+CAST = np.concatenate([CAST, MORE])
 def snap(o, C=None):
-    C = cast() if C is None else C; o = o.copy(); m = o[..., 3] > 0; D = ((lab(o[m][:, :3])[:, None] - lab(C)[None]) ** 2).sum(-1); q = o[m]; q[:, :3] = C[D.argmin(1)]; o[m] = q; return o
+    C = CAST if C is None else C; o = o.copy(); m = o[..., 3] > 0; D = (((lab(o[m][:, :3])[:, None] - lab(C)[None]) * (1, 1.7, 1.7)) ** 2).sum(-1); q = o[m]; q[:, :3] = C[D.argmin(1)]; o[m] = q; return o
+def missing(k, far=9):
+    """How much of somebody the shared list has no near colour for."""
+    o = base(k); m = o[..., 3] > 0; D = np.sqrt(((lab(o[m][:, :3])[:, None] - lab(CAST)[None]) ** 2).sum(-1)).min(1); return round(float((D > far).mean()) * 100, 1), round(float(np.percentile(D, 95)), 1)
 def shift(o, dL):
     """Lighter or darker by so much, warm in the light and cool in the shade."""
     L = lab(o[..., :3]).astype(float); L[..., 0] = np.clip(L[..., 0] + dL, 4, 98); L[..., 2] += np.clip(dL, -9, 9) * .12; o = o.copy(); o[..., :3] = unlab(L); return o
@@ -77,36 +88,45 @@ def specks(o, keep=None):
         o = q
     return o
 # ---- faces: one template
-SKIN = {'fair': '9c5238 dc9468 f6be92 ffdfba', 'warm': '8c3e2a d07a4c f4a876 ffca98'}
-#      skin, face from column to column, chin row, eye row (lash), near eye and far eye (left column of two), iris, brow colour, mouth column
+SKIN = {'fair': '9c5238 dc9468 f6be92 ffdfba', 'warm': '8c3e2a d07a4c f4a876 ffca98', 'pale': '8c4a40 c88870 f0bc9c fcdcbc'}
+#      skin, face from column to column, chin row, lash row, near eye and far eye (left column of two), iris (dark, light), brow, middle of the mouth
 FACE = {
-    'her': ('warm', 28, 38, 43, 36, 29, 36, '3e1c0c 8c4612', '8a4a14', 33), 'him': ('warm', 29, 38, 42, 35, 30, 36, '3e1c0c 844410', '8a4a14', 34),
-    'bec': ('fair', 28, 37, 43, 36, 29, 35, '2a6a38 58a850', '6a3420', 32), 'smith': ('warm', 28, 37, 39, 32, 30, 35, '5a2c18 9a5830', '2a0c14', 34),
-    'bard': ('warm', 27, 35, 42, 35, 28, 33, '14706c 3cb4a4', '6a3018', 31), 'red': ('warm', 26, 35, 42, 36, 27, 33, '3e120c 84361a', '5a1418', 31),
-    'lamp': ('fair', 26, 35, 43, 36, 27, 33, '1c7468 58b4a0', '7c7888', 31), 'baker': ('fair', 26, 37, 45, 39, 28, 34, '3e1c0c 7c3e18', '6a3014', 32),
-    'wiz': ('fair', 22, 31, 40, 34, 23, 28, '44200c a8501a', '10101c', 27), 'maid': ('fair', 30, 38, 44, 38, 31, 36, '2c4490 6c94d4', '26305c', 34)}
+    'her': ('warm', 27, 37, 44, 37, 28, 34, '6a300c d08020', '8a4a14', 32), 'him': ('warm', 26, 38, 43, 35, 28, 34, '6a300c c87a20', '8a4a14', 31),
+    'bec': ('fair', 26, 37, 45, 37, 28, 34, '1c5a2c 58b048', '6a3420', 31), 'smith': ('warm', 27, 38, 40, 33, 30, 35, '5a2c18 9a5830', '2a0c14', 34),
+    'bard': ('fair', 25, 36, 44, 36, 27, 33, '146c64 3cb4a4', '6a3018', 31), 'red': ('warm', 26, 36, 46, 38, 28, 34, '5a1c10 b04c24', '5a1418', 32),
+    'lamp': ('fair', 26, 37, 47, 39, 28, 34, '1c6c60 58b4a0', '7c7888', 32), 'knight': ('fair', 27, 36, 38, 34, 28, 33, '4a3020 7a5a40', 'a4a6ac', 31),
+    'queen': ('fair', 26, 36, 45, 37, 27, 33, '34343e 6c6c78', '5c606a', 30), 'maid': ('fair', 27, 38, 47, 39, 29, 35, '5a2814 9c5426', '7a3c1c', 33),
+    'wiz': ('pale', 27, 36, 42, 35, 28, 33, '6c200c e06020', '10101c', 31), 'pip': ('warm', 27, 37, 56, 49, 28, 34, '4a200c 9c5420', '6a3414', 31), 'baker': ('fair', 26, 37, 48, 40, 27, 34, '5a2c14 a05c28', '6a3014', 31)}
+MEN = ('him', 'smith', 'bard', 'wiz', 'knight', 'pip')
 INK = '24121a'
 def face(o, k, kind):
-    sk, x0, x1, chin, ey, a, b, iris, brow, mo = FACE[k]; s = [hexc(c) for c in SKIN[sk].split()]; o = o.copy(); m = o[..., 3] > 0
+    sk, x0, x1, chin, ey, a, b, iris, brow, mo = FACE[k]; s = [hexc(c) for c in SKIN[sk].split()]; o = o.copy(); beard = k == 'knight'
     for y in range(ey, chin + 1):
-        t = max(0, y - (chin - 3)); l = x0 + [0, 0, 1, 3][t]; r = x1 - [0, 1, 2, 3][t]
+        t = 0 if beard else max(0, y - (chin - 3)); l = x0 + [0, 0, 1, 3][t]; r = x1 - [0, 1, 2, 3][t]
         for x in range(l, r + 1): o[y, x] = s[3]
         o[y, r] = s[2]
         if t >= 2: o[y, r - 1] = s[2]
     o[ey, x0:x1 + 1] = s[2]                                        # the shade of the fringe or the hat
-    o[chin, x0 + 3:x1 - 2] = s[2]
-    D = lambda c, *p: [o.__setitem__((y, x), hexc(c) if isinstance(c, str) else c) for x, y in p]; i0, i1 = iris.split(); mid = (a + b + 1) / 2
+    if not beard: o[chin, x0 + 3:x1 - 2] = s[2]
+    D = lambda c, *p: [o.__setitem__((y, x), hexc(c) if isinstance(c, str) else c) for x, y in p]; i0, i1 = iris.split(); e = (a, a + 1, b, b + 1); tall = 3 if beard or k == 'smith' else 4
     if kind == 'A':
-        D(INK, *[(x, ey + j) for x in (a, a + 1, b, b + 1) for j in (0, 1, 2)]); D('f4a08a', (a - 1, ey + 4), (a, ey + 4), (b + 1, ey + 4), (b + 2, ey + 4) if x1 > b + 2 else (b + 1, ey + 4))
+        D(INK, *[(x, ey + j) for x in e for j in range(tall)])
+        if not beard: D('f4a08a', (a - 1, ey + tall + 1), (a, ey + tall + 1), (b + 1, ey + tall + 1), (min(b + 2, x1 - 1), ey + tall + 1))
     else:
-        lady = k not in ('him', 'smith', 'bard', 'wiz'); D(INK, (a, ey), (a + 1, ey), (b, ey), (b + 1, ey)); D(INK if lady else s[2], (a - 1, ey + (0 if not lady else 1)), (b + 2, ey + (0 if not lady else 1)))
-        D(i0, (a, ey + 1), (a + 1, ey + 1), (b, ey + 1), (b + 1, ey + 1)); D(i1, (a, ey + 2), (a + 1, ey + 2), (b, ey + 2), (b + 1, ey + 2)); D('fff8ee', (a, ey + 1), (b, ey + 1))
-        D('f4a08a', (a - 1, ey + 4), (b + 2, ey + 4)); D('c8604c', (mo, chin - 2), (mo + 1, chin - 2))
-        if k == 'bard': D('9c2c2c', (mo - 1, chin - 2), (mo, chin - 1), (mo + 1, chin - 1)); D('fff8ee', (mo, chin - 2), (mo + 1, chin - 2)); D('9c2c2c', (mo + 2, chin - 2))
+        lady = k not in MEN; D(INK, *[(x, ey) for x in e]); D(INK if lady else s[2], (a - 1, ey + lady), (b + 2, ey + lady))
+        D(i0, *[(x, ey + 1) for x in e]); D(i1, *[(x, ey + 2) for x in e])
+        if tall == 4: D(i0, *[(x, ey + 2) for x in (a + 1, b + 1)]); D(i1, *[(x, ey + 3) for x in e])
+        D('fff8ee', (a, ey + 1), (b, ey + 1))
+        if not beard:
+            D('f4a08a', (a - 1, ey + tall + 1), (min(b + 2, x1 - 1), ey + tall + 1)); D('c8604c', (mo, chin - 1), (mo + 1, chin - 1))
+            if k in ('bard', 'pip'): D('9c2c2c', (mo - 1, chin - 2), (mo, chin - 1), (mo + 1, chin - 1), (mo + 2, chin - 2)); D('fff8ee', (mo, chin - 2), (mo + 1, chin - 2))
+            if k in ('wiz',): D('9c3c34', (mo - 1, chin - 1), (mo, chin - 1), (mo + 1, chin - 1), (mo + 2, chin - 2))
     if k in ('smith', 'wiz'): D(brow, (a - 1, ey - 2), (a, ey - 2), (a + 1, ey - 1), (b, ey - 1), (b + 1, ey - 2), (b + 2, ey - 2))
+    if k in ('him', 'pip'): D(brow, (a - 1, ey - 2), (a, ey - 2), (a + 1, ey - 2), (b, ey - 2), (b + 1, ey - 2), (b + 2, ey - 2))
+    if beard: D('e8e6e2', (a - 1, ey - 1), (a, ey - 1), (a + 1, ey - 1), (b, ey - 1), (b + 1, ey - 1), (b + 2, ey - 1)); D(s[1], (31, ey + 3), (32, ey + 3))
     return o
 # ---- by hand, dot by dot
-PEN = dict(k='24121a', K='3a1c14', b='6a3418', B='a05a28', t='cf8a48', c='f0c890', w='fff0d4', W='fffaf0', d='c49c78', g='a86c1c', G='f0b838', Y='ffe88c', O='ff9a30', s='4a5060', S='98a0b0', L='d8dce4', u='141c40', U='2a3c80', v='4a68b4', V='90acdc', r='5a141c', R='a83030', q='d8584c', p='ffca98', P='f4a876', o='d07a4c', n='1c4a50', N='2c8c84', m='74c4b0')
+PEN = dict(k='24121a', K='3a1c14', b='6a3418', B='a05a28', t='cf8a48', c='f0c890', w='fff0d4', W='fffaf0', d='c49c78', g='a86c1c', G='f0b838', Y='ffe88c', O='ff9a30', s='4a5060', S='98a0b0', L='d8dce4', u='141c40', U='2a3c80', v='4a68b4', V='90acdc', r='5a141c', R='a83030', q='d8584c', p='ffca98', P='f4a876', o='d07a4c', j='4a2a26', J='70463a', n='1c4a50', N='2c8c84', m='74c4b0', e='1a2c16', E='42682a', f='7ca44a')
 def P(o, x, y, *rows):
     for j, r in enumerate(rows):
         for i, c in enumerate(r):
@@ -118,159 +138,197 @@ def recolour(o, m, to, lo=None, hi=None):
     if not m.any(): return o
     lo = np.percentile(L[m], 5) if lo is None else lo; hi = np.percentile(L[m], 95) if hi is None else hi; o[..., :3][m] = r[np.clip(((L[m] - lo) / (hi - lo + 1e-6) * len(r)).astype(int), 0, len(r) - 1)]; return o
 LAMP = ('.kkk.', 'k...k', '.gGg.', 'gkkkg', 'kYWYk', 'kYWYk', 'kOYOk', 'gGGGg')
+def box(x0, y0, x1, y1): Y, X = np.mgrid[:H, :W]; return (X >= x0) & (X <= x1) & (Y >= y0) & (Y <= y1)
+def boots(o, x, y, cuff=True, trousers=False):
+    """Two legs standing, seen from the front, apart by a dark line: bare or in trousers above, a turned down cuff, the boot, the toe to the outside."""
+    return P(o, x, y, '.KctttK.KctttK.', '.KBttBK.KBttBK.', '..KbbbK.KbbbK..', '..KtBbK.KtBbK..', '..KtbbK.KBbbK..', '..KBBbK.KBBbK..', '.KtBBbK.KbbBbK.', 'KtBBbbK.KBtBBbK', 'kkkkkkk.kkkkkkk')
 def hand(k, o):
-    Y, X = np.mgrid[:H, :W]; box = lambda x0, y0, x1, y1: (X >= x0) & (X <= x1) & (Y >= y0) & (Y <= y1); hue = np.degrees(np.arctan2(lab(o[..., :3])[..., 2], lab(o[..., :3])[..., 1])); ch = np.hypot(*np.moveaxis(lab(o[..., :3])[..., 1:], -1, 0)); LL = lab(o[..., :3])[..., 0]
-    m = o[..., 3] > 0; dot = lambda c, *p: [o.__setitem__((y, x), hexc(PEN[c])) for x, y in p]; grey = (ch < 4) & (LL > 45)
-    if k == 'her': o[box(14, 65, 22, 74)] = 0; P(o, 16, 64, *LAMP); P(o, 31, 43, 'rRRRr', '.rqR.', '.Rr..')
+    L_ = lab(o[..., :3]); hue = np.degrees(np.arctan2(L_[..., 2], L_[..., 1])); ch = np.hypot(L_[..., 1], L_[..., 2]); LL = L_[..., 0]; m = o[..., 3] > 0; dot = lambda c, *p: [o.__setitem__((y, x), hexc(PEN.get(c, c))) for x, y in p]
+    if k == 'her':
+        o[box(12, 65, 24, 80)] = 0; o[box(0, 65, 63, 91)] = 0; P(o, 25, 65, '.KppPoKKppPoK..', '.KppPoKKppPoK..', '.KpPPoK.KpPoK..', '..KPPoK.KPoK...', '..KPooK.KooK...'); boots(o, 24, 70); o[78:80] = 0; P(o, 24, 78, 'KtBBbbK.KBtBBbK', 'kkkkkkk.kkkkkkk'); P(o, 17, 65, *LAMP); dot('P', (20, 64), (21, 64)); dot('K', (19, 64), (22, 64))
+        P(o, 29, 46, 'rRqRRr', '.RqRr.', '..Rr..', '..r...'); dot('Y', (27, 27), (28, 26), (29, 26), (36, 26), (37, 27), (38, 27)); dot('c', (31, 54), (32, 55), (31, 56))
     if k == 'him':
-        o[box(18, 60, 24, 71)] = 0; P(o, 19, 59, *LAMP); P(o, 30, 43, 'RqRRr', '.RqR.', '.rRr.', '.Rr..'); dot('G', (32, 50), (32, 53)); P(o, 40, 46, 'wwwcd', 'wwccd', 'wwwcd', 'wwccd', 'wwwcd', 'ccddd'); dot('G', (32, 55), (33, 55), (32, 56), (33, 56))
+        o[box(14, 63, 23, 70)] = 0; P(o, 18, 63, *LAMP); recolour(o, box(19, 46, 25, 55) & (LL > 60), 'c49c78 f0c890 fff0d4'); recolour(o, box(39, 46, 46, 55) & (LL > 60), 'a87850 d8b488 f8e0b8'); P(o, 28, 45, 'RqRRRr', '.RqRr.', '..Rr..', '..rr..', '..r...'); recolour(o, (box(17, 56, 25, 63) | box(40, 57, 47, 63)) & (LL > 55), 'd07a4c f4a876 ffca98'); dot('G', (31, 57), (32, 57), (31, 58), (32, 58)); dot('G', (32, 51), (32, 54)); dot('G', (38, 60))
     if k == 'bec':
-        dot('G', (32, 47), (31, 48), (32, 48), (33, 48), (32, 49), (24, 31), (25, 31), (24, 32), (39, 31), (40, 31), (39, 32), (28, 55), (29, 56), (30, 56), (31, 57), (32, 57), (33, 57), (34, 56), (35, 56), (36, 55), (32, 58), (31, 58), (33, 58)); dot('Y', (32, 48), (32, 57))
-        for y in range(60, 77):
-            r = [x for x in range(27, 38) if LL[y, x] > 70 and m[y, x]]
-            if r: dot('g' if y % 5 else 'G', (r[0], y), (r[-1], y))
-        for x in range(23, 41):
-            if m[76, x] and LL[76, x] < 70: o[76, x] = hexc(PEN['G' if x % 3 else 'g'])
-        dot('G', (23, 59), (24, 60), (25, 61), (41, 59), (40, 60), (39, 61))
+        arc = [(24, 31), (25, 30), (26, 29), (27, 28), (28, 28), (29, 27), (30, 27), (31, 27), (32, 27), (33, 27), (34, 27), (35, 28), (36, 28), (37, 29), (38, 30), (39, 31)]
+        dot('G', *arc); dot('g', *[(x, y + 1) for x, y in arc]); dot('Y', (29, 27), (30, 27), (31, 27)); dot('G', (25, 42), (25, 43), (38, 42), (38, 43)); dot('G', (30, 48), (31, 49), (32, 49), (33, 48)); dot('Y', (31, 50), (32, 50)); dot('G', (28, 57), (29, 58), (30, 58), (31, 59), (32, 59), (33, 58), (34, 58), (35, 57))
+        for x in range(19, 45):
+            if m[77, x] and LL[77, x] < 60: o[77, x] = hexc(PEN['G' if x % 3 else 'g'])
+        for y in range(62, 77):
+            r = [x for x in range(26, 40) if LL[y, x] > 72 and m[y, x]]
+            if r and r[-1] - r[0] > 1: dot('G' if y % 4 else 'g', (r[0], y), (r[-1], y))
+        dot('G', (31, 76), (32, 76), (31, 78), (32, 78))
+    if k == 'smith':
+        o[box(44, 34, 60, 46)] = 0; P(o, 24, 60, 'KbBb......', '.KbkkkkkK.', '..kLLSSSsk', '..kLSSSssk', '..kSSSsssk', '..kSsssssk', '...kkkkkk.'); dot('G', (34, 56), (35, 56), (34, 57), (35, 57)); dot('g', (30, 57), (40, 57))
     if k == 'bard':
-        o[box(43, 36, 56, 48) & ~box(43, 44, 44, 48)] = 0
-        for i in range(12): dot('B', (41 + i, 46 - i // 2)); dot('b', (41 + i, 47 - i // 2))
-        P(o, 51, 38, 'kkk.', 'kBbk', 'kBbk', 'kkkk'); dot('c', (50, 38), (55, 40)); P(o, 29, 51, 'kk', 'kk'); dot('c', (32, 50), (34, 49), (26, 54), (25, 55))
-        o[box(36, 18, 50, 29) & (Y < 29) & ((X > 40) | (Y < 23))] = 0; P(o, 36, 19, '...kkkk...', '..kWWLLk..', '.kWLLLSSk.', 'kWLSSLLLSk', 'kLSkkSSLLk', '.kk..kkSSk', '.......kk.')
-    if k == 'smith': o[box(0, 38, 18, 48)] = 0; o[box(19, 38, 20, 41)] = 0; dot('d', (19, 43), (19, 44), (20, 42), (21, 41)); P(o, 28, 59, '.kkkk.', 'kLSSsk', 'kLSSsk', 'kSSssk', 'kSsssk', '.kkkk.'); dot('G', (35, 54), (36, 54), (35, 55), (36, 55)); dot('g', (33, 54), (38, 54), (31, 54))
+        recolour(o, m & (box(20, 24, 45, 47) & ~box(25, 34, 36, 45)) & (hue > 10) & (hue < 62) & (LL < 84), '4a1e12 74381a a05a28 cc8440 eab068', 28, 78)
+        o[box(45, 30, 63, 52)] = 0; o[box(46, 0, 63, 20)] = 0
+        for i in range(10): dot('B', (41 + i, 48 - i // 2)); dot('b', (41 + i, 49 - i // 2))
+        P(o, 50, 40, 'kkk.', 'kBbk', 'kBbk', 'kkkk'); dot('c', (49, 40), (54, 42)); dot('k', (28, 55), (29, 55), (28, 56), (29, 56)); dot('c', (31, 54), (33, 53), (35, 52), (37, 51), (25, 58), (24, 59)); o[box(37, 14, 52, 29) & (Y_ < 29) & ((X_ > 41) | (Y_ < 24))] = 0; P(o, 37, 17, '...kkkk...', '..kWWLLk..', '.kWLLLSSk.', 'kWLSSLLLSk', 'kLSkkSSLLk', '.kk..kkSSk', '.......kk.')
     if k == 'red':
-        P(o, 34, 22, '..G..', '.GYG.', 'GYYYG', '.GgG.'); dot('G', (37, 26), (38, 27), (38, 29), (39, 30)); dot('Y', (24, 39), (36, 39), (24, 40), (36, 40))
-        for x in range(20, 43):
-            for y in (64, 67):
-                if m[y, x] and LL[y, x] < 42 and not box(26, 0, 36, 99)[y, x] and (x + y) % 3: o[y, x] = hexc(PEN['R' if x < 32 else 'r'])
-        for y in range(48, 57, 2): dot('q', (31, y), (32, y + 1))
-    if k == 'lamp': o[box(17, 60, 23, 72)] = 0; P(o, 18, 60, '..kk..', '.k..k.', '.kSSk.', 'kSLSsk', 'kYWWYk', 'kYWWYk', 'kYWYOk', 'kOYYOk', 'kSSssk', '.kkkk.'); P(o, 18, 27, '.WW.N', 'WWGWW', '.WWWn', 'N.Wnn'); dot('G', (29, 47), (34, 52))
-    if k == 'baker':
-        P(o, 28, 48, 'wwwBwwwc', 'wwbBbwwc', 'wwwBwwcc', 'wwbBbwcc', 'wwwBwwcc', 'cwwBwwcd', 'dccccccd'); dot('R', (25, 52), (26, 52), (38, 52), (39, 52)); dot('r', (25, 53), (39, 53)); P(o, 27, 54, 'pP......oo', '.pP....oP.')
-        P(o, 25, 56, '..KKKKK.KKKKK..', '.KtcctbKtcctbK.', 'KtcbccttcbcctbK', 'KBtBBtBBtBBtBbK', 'KbKbKbKbKbKbKbK', '.KBtBtBtBtBtBK.', '.KbBbBbBbBbBbK.', '..KBtBtBtBtBK..', '..KbbbbbbbbbK..', '...KKKKKKKKK...')
-    if k == 'wiz':
-        o[box(0, 14, 17, 41)] = 0; P(o, 14, 28, 'kuUU', '.kkk')
-        for i in range(17): x = 11 + int(i * .5); P(o, x, 25 + i, 'kSsk' if i % 5 == 0 else 'kbKk')
-        P(o, 9, 18, '..SLLS..', '.LkkkkS.', 'LkUvVkkS', 'LkvVWvkS', 'SkUvVUkS', 'SkkUUkks', '.SkkkkS.', '..SSss..'); P(o, 14, 29, 'uUU')
-        q = grey & box(17, 50, 46, 78); o[q] = hexc(PEN['u'])
-        for x in range(19, 42):
-            c = [y for y in range(64, 77) if m[y, x]]
-            if c and x not in (24, 25, 26, 33, 34): o[c[-1] - 1, x] = hexc(PEN['L' if x < 28 else 'S' if x < 36 else 's'])
-        for y in range(46, 72):
-            if y % 6: dot('S' if y < 56 else 's', (24, y))
-        dot('S', (26, 56), (27, 57), (29, 58), (30, 58), (32, 57), (33, 56)); dot('G', (24, 55))
+        o[box(0, 46, 14, 49)] = 0; o[box(42, 46, 63, 49)] = 0; recolour(o, box(27, 29, 36, 33) & (LL > 60), '7c2416 a83c1c cc5c28'); dot('K', (29, 34), (33, 34)); P(o, 13, 22, '...G...', '..GYG..', 'GGYYYGG', '.GYYYg.', '.gGgGg.', '.g...g.'); recolour(o, m & ((box(6, 41, 22, 57) & ~box(20, 50, 22, 57)) | box(23, 38, 25, 48) | (box(37, 36, 50, 57) & ~box(37, 48, 42, 57))) & (ch > 4) & (LL < 74), '3a1410 6c2014 9c3418 c45424 e07c3c', 14, 62)
+        o[box(24, 71, 40, 91)] = 0; P(o, 26, 65, 'rRrRqRrRRrRr', '.KjJK.KjJjK.', '.KjJK.KjJjK.', '.KjJK.KjJjK.', '.KjJK.KjJjK.', '.KjJK.KjJjK.', '.KjJK.KjJjK.', '.KjJK.KjJjK.', '.KjJK.KjJjK.', '.KjJK.KjJjK.', '.kqRk.kqRbk.', 'krRRk.krRRrk', 'krRrk.krRrrk', 'krrrk.krrrrk', 'kkkkk.kkkkkk'); dot('Y', (25, 45), (25, 46), (37, 45), (37, 46))
+    if k == 'lamp':
+        o[box(13, 63, 22, 74)] = 0; P(o, 16, 64, '..kk..', '.k..k.', '.kSSk.', 'kSLSsk', 'kYWWYk', 'kYWWYk', 'kYWYOk', 'kOYYOk', 'kSSssk', '.kkkk.'); P(o, 15, 29, '.WW.WW', 'WWGWWS', '.WWWWS', 'NWWGWn', 'NnW.nN', '.Nn.Nn', '..N..n'); dot('G', (31, 49), (32, 49), (31, 50)); P(o, 23, 76, 'kpPk..kpPk', 'kWNk..kWNk', 'kWWLk.kWWLk', 'kkkkk.kkkkk')
+        dot('G', (25, 66), (25, 67), (25, 68), (25, 69), (25, 70), (24, 68), (26, 68))
+    if k == 'knight':
+        P(o, 26, 39, 'SLLWWLLLSs', 'LLWWLLLSSs', 'SLWLLLLSSs', '.LLLLLLSs.', '.SLLSLLSs.', '..SLLLSs..', '..sLSLSs..', '...sSSs...', '....ss....'); dot('q', (30, 41), (31, 41), (32, 41)); dot('k', *[(x, 33) for x in range(26, 38)])
+        P(o, 43, 49, 'c.c.c', 'ccccc', '.ccc.', '.ckc.', '.ckc.', 'ccccd', 'ccccd'); P(o, 25, 57, 'kLLSSSSsk', '.kkkkkkk.'); P(o, 27, 54, 'kBbk', 'kBbk', 'kBbk')
+        for y in range(59, 79): dot('L' if y < 76 else 'S', (28, y)); dot('W' if y % 5 == 1 else 'S', (29, y)) if y < 78 else 0; dot('k', (27, y), (30, y)) if y < 77 else 0
+        dot('G', (35, 56), (36, 56)); dot('g', (35, 57), (36, 57))
+    if k == 'queen':
+        recolour(o, box(33, 23, 48, 33) & (ch > 4) & (LL < 90), '5c606a 80848c a4a6ac c8c8ca')
+        o[box(24, 12, 42, 23)] = 0; P(o, 26, 16, '......GG......', '.....GYYG.....', '.G...gGGg...G.', 'gYg.gGRGGg.gYg', 'gGGgGYGGYGgGGg', 'gYGGYGGGGYGGGg', 'gGgqgGgGgGgqgg', '.gggggggggggg.', '.kkkkkkkkkkkk.'); dot('G', (39, 43), (39, 44), (25, 43), (25, 44)); dot('W', (30, 48), (31, 48), (32, 48), (31, 49)); dot('G', (31, 51), (31, 53), (31, 55)); dot('G', (28, 57), (29, 58), (30, 58), (31, 59), (32, 59), (33, 58), (34, 58), (35, 57), (36, 56)); dot('r', *[(x, y) for x in (34, 35, 36) for y in range(51, 57) if LL[y, x] < 40 and ch[y, x] < 6]); dot('Y', (31, 60), (32, 60)); dot('G', (31, 61))
+        for x in range(21, 51):
+            if m[76, x]: dot(('G', 'g', '', 'G')[x % 4] or 'b02830', (x, 76 - (x % 4 == 1)))
     if k == 'maid':
-        hair = box(18, 22, 42, 46) & (hue > 40) & (hue < 85) & (LL < 74) & (ch > 5) & ~box(FACE[k][1], FACE[k][4], FACE[k][2], FACE[k][3]); recolour(o, hair, '1a2244 2e3a70 4a5a9c 6c80bc 94a8d8'); bow = box(18, 28, 27, 41) & (hue < 42) & (ch > 8); recolour(o, bow, '1c3a78 3c6cb8 7cacdc')
-        o[box(39, 38, 56, 52)] = 0; d = box(18, 45, 46, 65) & (o[..., 3] > 0) & ~box(18, 40, 22, 45); recolour(o, d, '26305c 3c5494 5c7cbc 86a4d8', 45, 95)
-        for y in range(52, 64):
-            t = (y - 52) / 11; l, r = int(round(28 - 3 * t + (2 * max(0, t - .7) * 8))), int(round(35 + 4 * t - (2 * max(0, t - .7) * 8)))
-            for x in range(l, r + 1): dot('W' if x < l + 3 else 'w' if x < r - 2 else 'c', (x, y))
-            dot('d', (l, y), (r, y))
-        for x, a_, b_, c_ in ((25, 57, 62, 'v'), (23, 59, 62, 'U'), (40, 57, 62, 'U'), (42, 59, 62, 'v')):
-            for y in range(a_, b_ + 1): dot(c_, (x, y))
-        dot('V', (26, 45), (25, 46), (27, 45)); dot('U', (28, 47), (27, 48))
-        P(o, 29, 47, 'Wwwwwc', 'Wwwwwc', 'dwwwcd', 'vdccdv'); P(o, 32, 44, 'oPPo', '.oP.'); P(o, 36, 46, 'KKKKKKKK.', 'pppppPPoK', 'PPPPPPooK', 'KKKKKKK..')
-        P(o, 41, 37, '....kk.....', '..uuVVuu.uu', '.uWWWwwduWu', 'uuWWWwwdWu.', 'uWuWWwwdu..', '.uuVVVvvu..', 'kLLLLSSSSsk', '.kkkkkkkkk.'); P(o, 43, 45, 'pP..pP')
-        g = o[64:80, 27:36].copy(); g[..., :3] = g[..., :3] * .8; b_ = o[63:79, 32:41]; q = (g[..., 3] > 0) & (b_[..., 3] == 0); b_[q] = g[q]
-        L2 = lab(o[..., :3]); m2 = o[..., 3] > 0; leg = box(28, 65, 34, 74) & (L2[..., 0] > 60) & m2; recolour(o, leg, 'b0acc0 d8d4dc fffaf0 fffaf0', 60, 92); recolour(o, box(35, 65, 41, 73) & (L2[..., 0] > 48) & m2, '8c88a4 a8a4b8 c4c0cc', 48, 80)
+        dot('G', (36, 60), (35, 61), (37, 61), (36, 62), (36, 63), (37, 64), (36, 65), (36, 66)); dot('g', (36, 61), (37, 63), (35, 66)); dot('d', (26, 65), (27, 66), (28, 66), (29, 66), (30, 66), (31, 65), (26, 64), (31, 64)); dot('W', (30, 49), (31, 50), (32, 49), (33, 49)); dot('v', (31, 49)); o[box(42, 47, 50, 50)] = 0
+        for i, x in enumerate(range(23, 41)):
+            if m[72, x]: dot('W' if i % 3 else 'd', (x, 72))
+    if k == 'wiz':
+        o[box(0, 14, 21, 33)] = 0; P(o, 8, 19, '..SLLS....', '.LLssSS...', 'LLkkkkSS..', 'LkUvVkkSs.', 'LkvVWvkkSs', 'SkUvVUkkSs', 'SSkUUkkkSs', '.SSkkkkSs.', '..SSSSSs..', '....kSsk..', '.....kSsk.', '.....kSsk.', '......kSsk', '......kSsk'); o[box(0, 33, 24, 45)] = 0; o[box(24, 33, 25, 40)] = 0; P(o, 20, 30, 'uUUU', '.uuuu')
+        for i in range(14): P(o, 14 + i // 2, 32 + i, 'kSsk' if i % 4 else 'kLSk')
+        dot('S', (26, 57), (27, 58), (29, 59), (31, 59), (33, 58), (34, 57))
+    if k == 'pip':
+        for i in range(9): dot('b', (31 + i, 60 + i)); dot('B', (32 + i, 60 + i))
+        dot('t', *[(x, 68) for x in range(25, 34)]); dot('b', *[(x, 69) for x in range(25, 34, 2)]); dot('t', (29, 70), (29, 71), (31, 70)); dot('G', (42, 69), (42, 70)); dot('B', (40, 61), (41, 61), (40, 62), (41, 62)); dot('b', (39, 62)); dot('f', (31, 58), (34, 58)); dot('E', (32, 59), (33, 59))
+    if k == 'her_back': o[box(41, 64, 52, 72)] = 0; dot('p', (44, 62), (45, 63)); P(o, 44, 65, *LAMP); dot('G', (41, 60))
+    if k == 'him_side':
+        recolour(o, box(25, 34, 36, 45) & (LL > 62), 'dc9468 f4a876 ffca98 ffca98', 62, 92)
+        o[box(0, 50, 22, 71)] = 0; o[box(18, 50, 25, 57) & (o[..., 3] > 0) & (LL > 60)] = 0; P(o, 14, 52, '..........KK.', '........KKppK', '.....KKKppPPK', '..KKKpppPPPoK', '.KpppPPPPooK.', '.KpPPooooKK..', '.KPooKKKK....', '..KKK........'); o[box(20, 70, 63, 91)] = 0
+    if k == 'him_back': o[box(38, 64, 47, 71)] = 0; o[box(43, 50, 47, 60)] = 0; P(o, 40, 64, *LAMP); recolour(o, box(19, 46, 24, 56) & (LL > 60), 'c49c78 f0c890 fff0d4'); recolour(o, box(36, 46, 42, 56) & (LL > 60), 'a87850 d8b488 f8e0b8'); recolour(o, (box(19, 57, 23, 62) | box(37, 57, 44, 64)) & (LL > 55), 'd07a4c f4a876 ffca98'); P(o, 28, 46, 'rRqRr', '.RrRr', '..r..'); dot('G', (24, 60))
     return o
-def bits(o, least=5):
+Y_, X_ = np.mgrid[:H, :W]
+def bits(o, least=6):
     o = o.copy(); l, n = nd.label(o[..., 3] > 0, np.ones((3, 3)))
     for i in range(1, n + 1):
         if (l == i).sum() < least: o[l == i] = 0
     return o
-def make(k, kind='A'):
-    o = base(k); o = shift(o, np.full((H, W), 4.)) if k == 'wiz' else o; o = light(o, FACE[k][3]); o = snap(o); o = specks(o); o = bits(outline(o)); o = hand(k, o); o = face(o, k, kind); return bits(o)
-# ---- turned round: the same build from the side and from behind
-TURN = {('her', 'side'): ('03', (752, 444, 1028, 911), 446, 618, 905, 890, 36, 8.6), ('her', 'back'): ('03', (1052, 444, 1342, 911), 446, 618, 1175, 1190, 36, 8.6),
-        ('red', 'side'): ('17', (888, 50, 1059, 392), 88, 191, 962, 975, 37, 5.9), ('red', 'back'): ('17', (1258, 45, 1430, 395), 88, 191, 1345, 1345, 37, 5.9),
-        ('smith', 'side'): ('08', (1042, 74, 1220, 619), 76, 180, 1125, 1130, 40, 7.6), ('smith', 'back'): ('08', (1272, 74, 1507, 619), 76, 180, 1392, 1376, 40, 7.6)}
-SIDEEYE = {'her': (36, 36, 1), 'red': (25, 34, -1), 'smith': (23, 34, -1)}   # where the one eye sits and which way they look
-def box(x0, y0, x1, y1): Y, X = np.mgrid[:H, :W]; return (X >= x0) & (X <= x1) & (Y >= y0) & (Y <= y1)
-def leg(o, hip, knee, foot, far=False, way=1):
-    """A bare thigh into a turned-down boot, three or four dots thick, the sole flat on the ground or the toe trailing."""
-    from PIL import ImageDraw
-    i = Image.new('L', (W, H)); d = ImageDraw.Draw(i); d.line([hip, knee], fill=1, width=5); d.line([knee, foot], fill=2, width=5); a = np.array(i); f = foot; toe = f[1] >= FOOT - 2
-    a[f[1] - 1:f[1] + 2, min(f[0] - 2, f[0] - 2 + (0 if way > 0 else -3)):max(f[0] + 3, f[0] + 3 + (3 if way > 0 else 0))] = 2; a[FOOT:] = 0
-    ink = {1: ('P', 'p', 'o') if not far else ('o', 'P', 'o'), 2: ('t', 'B', 'b') if not far else ('b', 'b', 'K')}
-    for y in range(H):
-        for v in (1, 2):
-            r = np.where(a[y] == v)[0]
-            if not len(r): continue
-            for x in r: o[y, x] = hexc(PEN['K' if x in (r[0], r[-1]) else ink[v][0 if x == r[0] + 1 else 2 if x == r[-1] - 1 else 1]])
-    y = knee[1]; r = np.where(a[y + 1] == 2)[0]
-    for q in (0, 1): 
-        for x in r: o[y + 1 + q, x] = hexc(PEN['K' if x in (r[0], r[-1]) else ('c' if q == 0 else 't') if not far else 'b'])
-    r = np.where(a[min(f[1] + 1, FOOT - 1)] == 2)[0]
-    for x in r: o[min(f[1] + 1, FOOT - 1), x] = hexc(PEN['k'])
-    return o
-def turn(k, view, kind='A', legs=None):
-    t = TURN[(k, view)]; o = sample(t[0], *t[1:]); chin = FOOT - t[6]; o = bits(outline(specks(snap(light(o, chin))))); L = lab(o[..., :3]); m = o[..., 3] > 0; hue = np.degrees(np.arctan2(L[..., 2], L[..., 1])); ch = np.hypot(L[..., 1], L[..., 2]); D = lambda c, *p: [o.__setitem__((y, x), hexc(PEN.get(c, c))) for x, y in p]
-    if k == 'smith':
-        hair = m & (box(12, 10, 46, 39) & ~box(18, 31, 28, 41) if view == 'side' else box(12, 10, 46, 39)); recolour(o, hair, '1a0c10 34121a 4e1a1e 6a2424 7e2a26', 28, 92)
-        if view == 'side':
-            top = m & box(12, 30, 30, 32) & (L[..., 0] > 60); recolour(o, top, '34121a 4e1a1e 6a2424', 60, 90); D('p', *[(x, y) for y in range(33, 41) for x in range(22 + (y > 38), 29 - (y > 37) - (y > 38))]); D('P', *[(x, 33) for x in range(22, 29)], (27, 38), (26, 39), (25, 40), (26, 40)); D('o', (28, 36), (28, 37)); D('K', (21, 34), (21, 35), (21, 38), (21, 39)); D('p', (21, 36), (21, 37))
-            q = m & box(33, 43, 38, 53) & (L[..., 0] < 55); recolour(o, q, '8a6a50 c49c70 e8cca0'); o[box(20, 56, 31, 69)] = 0
-            for y in range(60, 70):
-                for x in range(25, 33): D('k' if x == 25 else 's' if x < 31 else 'K', (x, y))
-            for y in range(42, 67):
-                l = [26, 25, 25, 24, 24, 24, 23, 23, 23, 23, 23, 24][y - 42] if y < 54 else 23 if y < 58 else 22; r = 30
-                for x in range(l, r + 1): D('K' if x == l or y == 66 else 'B' if x == l + 2 and y % 7 > 1 else 'b' if x < l + 5 else '4e2418', (x, y))
-            D('b', (27, 41), (28, 42)); D('K', *[(x, 54) for x in range(24, 37)]); D('G', (24, 54), (25, 54), (24, 55), (25, 55)); D('g', (28, 54), (31, 54))
-            for y in range(48, 60): D('P', (29, y), (30, y)) if y > 51 else 0; D('p', (28, y)) if y > 51 else 0; D('K', (27, y), (31, y)) if y > 51 else 0
-            D('b', (28, 53), (29, 53), (30, 53), (28, 54), (29, 54), (30, 54), (28, 55), (29, 55), (30, 55)); P(o, 26, 58, 'KpPoK', 'KpPoK', '.KBK.', '..B..', '..b..'); P(o, 25, 61, '.kkkkkk.', 'kLSSSSsk', 'kLSSSssk', 'kSSsssk.', '.kkkkk..')
-        else:
-            o[box(40, 60, 50, 72)] = 0; o[box(19, 59, 21, 62)] = 0; q = m & box(22, 42, 35, 55) & (L[..., 0] < 62); recolour(o, q, 'c49c70 e2c090 f0d8ac fff0d4')
-            for i in range(13): D('b', (22 + i, 42 + i), (23 + i, 42 + i), (35 - i, 42 + i), (34 - i, 42 + i))
-            D('K', *[(x, 55) for x in range(21, 37)], *[(x, 56) for x in range(21, 37)]); tr = o[58, 34].copy()
-            for y in range(57, 63):
-                for x in range(21, 30): o[y, x] = tr if x > 21 else hexc(PEN['k'])
-            D('B', (28, 55), (29, 56), (28, 57), (30, 57), (27, 58), (31, 58)); P(o, 18, 56, 'KpPK', 'KpPK', 'KpoK', '.KK.'); P(o, 41, 58, '.b.....', '.Bkkkk.', '.kLSSsk', '.kLSSsk', '.kSssk.', '..kkk..')
-    if k == 'her':
-        if view == 'side':
-            o[box(22, 65, 31, 71) & (L[..., 0] > 60)] = hexc(PEN['K'])
-            for y in range(57, 67):
-                a_, b_ = 32, int(38 + (y - 57) * .55)
-                for x in range(a_, b_ + 1): D('k' if x == b_ or y == 66 else 'r' if (x + (y - 57) // 3) % 4 == 0 or x < 34 else 'q' if x == b_ - 2 and y < 62 else 'R', (x, y))
-            D('k', *[(x, 66) for x in range(24, 32)])
-            for x, y, n_, sl in ((25, 27, 6, -.4), (29, 26, 7, -.35), (33, 26, 6, -.2), (37, 28, 4, .3)): D('t', *[(int(round(x + i * sl)), y + i) for i in range(n_)])
-            D('Y', (28, 27), (29, 27), (32, 28), (27, 29), (31, 30)); D('p', *[(x, y) for x in range(35, 40) for y in range(39, 43)]); D('P', (39, 41), (38, 42), (39, 42), (35, 42))
-        else: o[box(44, 64, 54, 75)] = 0; P(o, 46, 63, *LAMP)
-    if k == 'red' and view == 'side': P(o, 32, 22, '..G..', '.GYG.', 'GYYYG', '.GgG.'); D('G', (35, 26), (36, 27), (37, 28))
-    if view == 'side':
-        if legs:
-            o[67:] = 0
-            for a in legs: leg(o, *a)
-        x, y, w = SIDEEYE[k]; ir = {'her': ('3e1c0c', '8c4612'), 'red': ('3e120c', '84361a'), 'smith': ('3a1810', '6a3818')}[k]; a, b = (x, x + 1)
-        for yy in (y, y + 1, y + 2): D(INK, (a, yy), (b, yy)) if kind == 'A' else D(ir[0] if yy < y + 2 else ir[1], (a, yy), (b, yy))
-        if kind == 'B': D(INK, (a - (w > 0), y), (a, y), (b, y), (b + (w < 0), y)); D('fff8ee', (b if w > 0 else a, y + 1)); D('c8604c', ((x + 1, chin - 2) if w > 0 else (x, chin - 2)))
-        D('f4a08a', (x, y + 4))
-        if k == 'her' : P(o, 28, 63, *LAMP)
-        if k == 'smith': o = outline(o)
+def ban(k):
+    """The list without what would pull steel and silver to pink, or blue cloth to grey."""
+    L = lab(CAST); c = np.hypot(L[:, 1], L[:, 2]); h = np.degrees(np.arctan2(L[:, 2], L[:, 1])); bad = np.zeros(len(L), bool)
+    if k in ('knight', 'queen', 'maid', 'lamp'): bad |= (c > 1.2) & (c < 6.5) & (np.abs(h - 40) < 42) & (L[:, 0] > 45) & (L[:, 0] < 86)
+    if k == 'maid': bad |= (c < 5) & (L[:, 0] > 38) & (L[:, 0] < 72)
+    if k in ('him', 'him_back'): bad |= (c < 1.5) & (L[:, 0] > 38) & (L[:, 0] < 62)
+    return CAST[~bad]
+def make(k, kind='B'):
+    o = base(k); o = shift(o, np.full((H, W), 4.)) if k == 'wiz' else o; o = light(o, chinof(k)); o = snap(o, ban(k)); o = specks(o); o = bits(outline(o)); o = hand(k, o)
+    if k in FACE: o = face(o, k, kind)
     return bits(o)
-STEP = [None, [((36, 67), (39, 70), (34, 75), True), ((33, 67), (33, 69), (32, 78))], 'swap', [((33, 67), (33, 69), (32, 78), True), ((36, 67), (39, 70), (34, 75))]]
-def walk(kind='A'):
-    """Four steps: heel down, passing, heel down, passing. The foot on the ground slides back under her as fast as she goes forward; she's a dot higher in passing and the hair drags a beat behind."""
-    con = lambda far1: [((31, 67), (28, 70), (25, 78), far1), ((36, 67), (39, 70), (42, 78), not far1)]
-    F = [con(True), STEP[1], con(False), STEP[3]]; F = [sorted(f, key=lambda a: not (len(a) > 3 and a[3])) for f in F]; out = []
-    for i, f in enumerate(F):
-        o = turn('her', 'side', kind, f)
-        if i % 2: q = o.copy(); q[:-1] = o[1:]; q[67:] = o[67:]; o = q
-        out.append(o)
+# ---- walking. One stride is eight frames: contact, down, passing, up, and the same on the other foot. The ground goes by STEP dots a frame, and the foot that carries the weight goes with it.
+STEP = 4
+#            top of the cuff, lowest row, rows of sole we see, sideways from its own hip (towards the middle is minus), raised off the ground; the ball of the foot on the ground, while it's down
+LEG = [(64, 71, 1, -1, 0, 66), (67, 75, 1, -1, 0, 70), (70, 79, 1, -1, 0, 74), (72, 82, 2, -1, 0, 78), (71, 82, 5, 0, 0, 82), (69, 80, 6, 0, 1, None), (66, 75, 5, 1, 1, None), (64, 70, 3, 0, 1, None)]
+BOB = [1, 1, 0, 0] * 2; HIP = [0, -1, -1, 0, 0, 1, 1, 0]; ARM = [-1, 0, 1, 1, 1, 0, -1, -1]
+LEGINK = {'her': ('p', 'P', 'o', 'K'), 'him': ('64748c', '4a586e', '323c50', '1a1e2c')}
+def ink(c): return hexc(PEN.get(c, c))
+def bar(o, y, x0, x1, *c, edge='K'):
+    """One row of a round thing: outline, light, middle, shade, outline."""
+    if y >= H: return
+    n = x1 - x0 - 1
+    for i, x in enumerate(range(x0, x1 + 1)): o[y, x] = ink(edge) if x in (x0, x1) else ink(c[min(len(c) - 1, int((i - 1) / max(n, 1) * len(c)))])
+def backleg(o, who, side, f, hem, hip):
+    """A leg from behind: thigh or trouser, the turned down cuff, the boot, and the sole as the heel comes up."""
+    yc, yb, ns, dx, up, _ = LEG[f]; cx = MID + side * (4 if who == 'her' else 5) - (side < 0) + side * dx; l, m, d, e = LEGINK[who]; w = 3
+    for y in range(hem, yc): t = (y - hem) / max(1, yc - hem); x = int(round((MID + side * (4 if who == 'her' else 4) - (side < 0) + hip) * (1 - t) + cx * t)); bar(o, y, x - w + (side > 0) * 0, x + w, l, m, m, d, edge=e)
+    big = ns >= 4; top = yb - ns + 1
+    for y in range(yc, top):
+        r = y - yc
+        if r < 2: bar(o, y, cx - 3, cx + 4, *(('c', 't', 't', 'B') if r == 0 else ('t', 'B', 'B', 'b')))
+        else: low = top - y <= 2; bar(o, y, cx - 2 - low, cx + 3 + low * (side > 0) , *(('t', 'B', 'B', 'b') if r % 3 else ('B', 'b', 'b', 'K')))
+    if not big:
+        for i, y in enumerate(range(top, yb + 1)): bar(o, y, cx - 3, cx + 3 + (side > 0), 'k' if i == ns - 1 else 's' if who == 'him' else 'b', edge='k')
+    else:   # the sole turned to us, the heel at the top, the toe on the ground
+        a, b = ('S', 's') if who == 'him' else ('B', 'b'); wide = [2, 3, 3, 3, 3, 2, 2][:ns]; wide[-1] = 2
+        for i, y in enumerate(range(top, yb + 1)):
+            c = ('k',) if i == ns - 1 else (a, a, b) if i < 2 else ('k', 'k') if i == 2 else (b, b, 's' if who == 'him' else 'K'); bar(o, y, cx - wide[i], cx + wide[i] + 1, *c, edge='k')
+    return o
+def slid(o, y0, y1, dx):
+    q = o.copy(); q[y0:y1] = np.roll(o[y0:y1], dx, 1); return q
+def away(who):
+    """Both heroes from behind, walking up the screen: his and her own backs off the sheets, every leg drawn here."""
+    o = make(who + '_back'); hem = 64 if who == 'her' else 61; L = lab(o[..., :3]); lx, ly = (44, 65) if who == 'her' else (40, 64); up = o.copy(); up[box(lx, ly, lx + 6, ly + 8)] = 0
+    if who == 'him': up[62:] = 0; keep = o.copy(); keep[~(box(20, 61, 29, 66) & (np.arange(W)[None] < 29))] = 0; b = box(19, 57, 29, 63); up[62:64][b[62:64]] = o[62:64][b[62:64]]; up[61:, 30:] = 0
+    else: up[65:] = 0
+    out = []
+    for i in range(8):
+        a = np.zeros_like(o); L_, R_ = i % 8, (i + 4) % 8; hip = HIP[i]; legs = sorted([(-1, L_), (1, R_)], key=lambda t: LEG[t[1]][1])
+        for s, f in legs: backleg(a, who, s, f, hem - 2, hip)
+        b = up.copy(); b = slid(b, 58 if who == 'her' else 57, 70, hip); late, later = HIP[(i - 1) % 8], HIP[(i - 2) % 8]
+        if who == 'her': b = slid(b, 46, 52, late); b = slid(b, 52, 58, later)
+        else: b = slid(b, 46, 57, -hip)
+        q = np.zeros_like(b); q[BOB[i]:] = b[:H - BOB[i]]; m = q[..., 3] > 0; a[m] = q[m]
+        dy = ARM[(i - 1) % 8]; P(a, lx, ly + BOB[i] + dy, *LAMP); P(a, lx + 1, ly + BOB[i] + dy - 2, 'KpPK', 'KPoK'); out.append(bits(a))
     return out
+#         ankle against the hip (they look and go left), height over the ground, how far the foot is tipped (toe up is minus)
+PACE = [(-7, 0, -22), (-3, 0, 0), (1, 0, 0), (5, 0, 8), (8, 3, 48), (7, 6, 62), (0, 5, 28), (-6, 3, -8)]
+def sideleg(o, who, f, hem, hip, far):
+    """A leg from the side: hip, knee and ankle, trousers or a bare thigh, the boot with its cuff, the foot tipped as it lands and leaves."""
+    import math
+    ax, up, tip = PACE[f]; hy = hem - 3; ay = FOOT - 4 - up; hx = MID + hip + (1 if far else 0); ax += MID + (1 if far else 0); l1, l2 = (8.4, 9.2) if who == 'her' else (9.8, 10.4); dx, dy = ax - hx, ay - hy; dd = min(math.hypot(dx, dy), l1 + l2 - .01); a = math.acos((l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd)); t = math.atan2(dy, dx) + a; kx, ky = hx + l1 * math.cos(t), hy + l1 * math.sin(t)
+    Y, X = np.mgrid[:H, :W].astype(float); lay_ = {}
+    def seg(x0, y0, x1, y1, r0, r1):
+        vx, vy = x1 - x0, y1 - y0; n = vx * vx + vy * vy + 1e-6; u = np.clip(((X - x0) * vx + (Y - y0) * vy) / n, 0, 1); px_, py_ = X - x0 - u * vx, Y - y0 - u * vy; r = r0 + (r1 - r0) * u; s = (px_ * vy - py_ * vx) / math.sqrt(n); return np.hypot(px_, py_) <= r, s / r, u
+    thigh, st, ut = seg(hx, hy, kx, ky, 3.3 if who == 'her' else 3.5, 2.9); shin, ss, us = seg(kx, ky, ax, ay, 2.9, 2.5); c, s_ = math.cos(math.radians(tip)), math.sin(math.radians(tip)); u_ = -(X - ax) * c + (Y - ay) * s_; v_ = (X - ax) * s_ + (Y - ay) * c      # along the foot to the toe, and down through the sole
+    foot = (u_ > -2.7) & (u_ < 5.6) & (v_ > -2.2) & (v_ < 3.6) & ~((u_ > 2.2) & (v_ < .3)) & ~((u_ > 4.4) & (v_ < 1.2)); m = thigh | shin | foot; q = np.zeros((H, W, 4), np.uint8); l, md, d, e = LEGINK[who]; skin = [l, md, d]; boot = ['t', 'B', 'b']
+    top = 0.12 if who == 'her' else .42
+    for y, x in zip(*np.where(m)):
+        if foot[y, x]: k = 's' if v_[y, x] > 2.5 and who == 'him' else 'K' if v_[y, x] > 2.5 else 'b' if u_[y, x] < -1.2 or v_[y, x] > 1.7 else 't' if v_[y, x] < .9 and u_[y, x] > 1 else 'B'
+        elif shin[y, x] and us[y, x] > top: v = ss[y, x]; k = ('c' if v < .3 else 't') if us[y, x] < top + .13 else boot[0 if v > .35 else 1 if v > -.35 else 2]
+        elif shin[y, x]: v = ss[y, x]; k = skin[0 if v > .35 else 1 if v > -.35 else 2]
+        else: v = st[y, x]; k = skin[0 if v > .35 else 1 if v > -.35 else 2]
+        q[y, x] = ink(k)
+    if far: q = shift(q, np.full((H, W), -9.)); q[..., 3] = m * 255
+    p = np.pad(m, 1); rim = m & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]); q[rim] = ink('K' if who == 'her' else 'k'); q[FOOT:] = 0; w = q[..., 3] > 0; o[w] = q[w]; return o
+def sideface(o, who, kind):
+    x, y, x1, chin = (26, 37, 32, 45) if who == 'her' else (27, 35, 34, 43); ir = FACE[who][7].split(); D = lambda c, *p: [o.__setitem__((yy, xx), ink(c)) for xx, yy in p]
+    if kind == 'A': D('k', *[(x, y + j) for j in range(4)], *[(x + 1, y + j) for j in range(4)])
+    else: D('k', (x, y), (x + 1, y), (x + 2, y)); D(ir[0], (x, y + 1), (x + 1, y + 1), (x + 1, y + 2)); D(ir[1], (x, y + 2), (x, y + 3), (x + 1, y + 3)); D('W', (x + 1, y + 1)); D('c8604c', (x - 1, y + 6))
+    D('f4a08a', (x + 2, y + 5)); return o
+def along(who, kind='B', legs=True):
+    """Walking left, from the side: the same eight frames, the same ground."""
+    o = make(who + '_side'); o = sideface(o, who, kind); hem = 65 if who == 'her' else 60; up = o.copy(); up[hem if who == 'her' else hem + 1:] = 0; lx, ly = SIDELAMP[who]; out = []
+    for i in range(8):
+        a = np.zeros_like(o); near, far = i, (i + 4) % 8; sideleg(a, who, far, hem, 0, True); sideleg(a, who, near, hem, 0, False); b = up.copy(); late = HIP[(i - 1) % 8]
+        if who == 'her': b = np.where(((X_ > 36) & (Y_ > 42) & (Y_ < 58))[..., None], slid(b, 43, 58, max(0, late)), b)
+        q = np.zeros_like(b); q[BOB[i]:] = b[:H - BOB[i]]; m = q[..., 3] > 0; a[m] = q[m]; P(a, lx + ARM[(i - 1) % 8], ly + BOB[i], *LAMP); out.append(bits(a))
+    return out
+SIDELAMP = {'her': (28, 63), 'him': (14, 60)}
+#        top of the cuff, lowest row, raised: the foot that's down goes up the screen now
+TOWARD = [(72, 84, 0), (71, 80, 0), (68, 76, 0), (65, 72, 0), (64, 69, 0), (64, 69, 1), (66, 73, 1), (70, 81, 1)]
+def frontleg(o, who, side, f, hem, hip):
+    yc, yb, up = TOWARD[f]; dx = -1 if f < 4 else 0; cx = MID + side * (4 if who == 'her' else 5) - (side < 0) + side * dx; l, m, d, e = LEGINK[who]
+    for y in range(hem, yc): t = (y - hem) / max(1, yc - hem); x = int(round((MID + side * 4 - (side < 0) + hip) * (1 - t) + cx * t)); bar(o, y, x - 3, x + 3, l, m, m, d, edge=e)
+    for y in range(yc, yb + 1):
+        r, q = y - yc, yb - y
+        if r < 2: bar(o, y, cx - 3, cx + 4, *(('c', 't', 't', 'B') if r == 0 else ('t', 'B', 'B', 'b')))
+        elif q == 0: bar(o, y, cx - 3 - (side < 0), cx + 3 + (side > 0), 's' if who == 'him' else 'K', edge='k')
+        elif q < 4: bar(o, y, cx - 3 - (side < 0) * (q < 3), cx + 3 + (side > 0) * (q < 3), *(('c', 't', 'B', 'b') if q == 3 else ('t', 'B', 'B', 'b')))
+        else: bar(o, y, cx - 2, cx + 3, *(('t', 'B', 'B', 'b') if r % 3 else ('B', 'b', 'b', 'K')))
+    return o
+def toward(who, kind='B'):
+    """Walking down the screen, to us."""
+    o = make(who, kind); hem = 65 if who == 'her' else 61; lx, ly = (17, 65) if who == 'her' else (18, 63); up = o.copy(); up[box(lx, ly, lx + 5, ly + 8)] = 0; up[hem:] = 0; out = []
+    if who == 'him': b = box(35, 57, 46, 65) & (Y_ >= hem) & (X_ > 41); up[b] = o[b]
+    for i in range(8):
+        a = np.zeros_like(o)
+        for s, f in sorted([(-1, i), (1, (i + 4) % 8)], key=lambda t: TOWARD[t[1]][1]): frontleg(a, who, s, f, hem - 2, HIP[i])
+        b = slid(up, 58, 70, HIP[i])
+        q = np.zeros_like(b); q[BOB[i]:] = b[:H - BOB[i]]; m = q[..., 3] > 0; a[m] = q[m]; dy = -ARM[(i - 1) % 8]; P(a, lx, ly + BOB[i] + dy, *LAMP); P(a, lx + 1, ly + BOB[i] + dy - 2, 'KpPK', 'KPoK'); out.append(bits(a))
+    return out
+# ---- pictures to look at
 OUT_ = '/mnt/project-files/game-progress/'
 BG = (91, 112, 118)
 def shade(a, x, y, wide=11, deep=.72):
     """The shadow they stand in: one flat tone, longer to the right, a checkered edge where it fades."""
     Hh, Ww = a.shape[:2]; Y, X = np.mgrid[:Hh, :Ww]; r = ((X - x - 5 - (Y - y) * -1.2) / (wide + 4)) ** 2 + ((Y - y + .5) / 3.6) ** 2; m = (r < .72) | ((r < 1.08) & ((X + Y) % 2 == 0)); a[m] = np.round(a[m] * deep); return a
-def stand(a, o, x, y):
+def stand(a, o, x, y, low=False):
     """o on the picture a with its feet at x, y."""
-    q = o[:FOOT]; h, w = q.shape[:2]; x0 = x - MID; y0 = y - FOOT; Y, X = np.where(q[..., 3] > 0); k = (Y + y0 >= 0) & (X + x0 >= 0) & (X + x0 < a.shape[1]); a[Y[k] + y0, X[k] + x0] = q[Y[k], X[k], :3]; return a
+    q = o if low else o[:FOOT]; h, w = q.shape[:2]; x0 = x - MID; y0 = y - FOOT; Y, X = np.where(q[..., 3] > 0); k = (Y + y0 >= 0) & (X + x0 >= 0) & (X + x0 < a.shape[1]); a[Y[k] + y0, X[k] + x0] = q[Y[k], X[k], :3]; return a
 def words(im, at, t, size=30, fill=(240, 234, 216)):
     from PIL import ImageDraw, ImageFont
     f = next((q for q in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',) if os.path.exists(q)), None); ImageDraw.Draw(im).text(at, t, fill=fill, font=ImageFont.truetype(f, size) if f else None)
-STANDING = [((37, 67), (37, 69), (38, 78), True), ((32, 67), (32, 69), (31, 78))]
-def rowof(R, step=54, tall=80, up=4, left=30):
+def rowof(R, step=62, tall=78, up=4, left=36):
     a = np.zeros((tall, step * len(R) + 6, 3), np.uint8); a[:] = BG
     for i in range(len(R)): shade(a, left + i * step, tall - 7)
     for i, o in enumerate(R): stand(a, o, left + i * step, tall - 6)
@@ -282,27 +340,53 @@ def page(blocks, path, up=4):
         if isinstance(b, str): words(im, (24, y + 14), b); y += 64
         else: im.paste(b, (0, y)); y += b.height
     im.save(path); print(path, im.size)
-FROM = {'her': 'lifted from 03', 'him': 'built from 08', 'bec': 'built from 09', 'smith': 'built from 12', 'bard': 'built from 12', 'red': 'lifted from 17', 'lamp': 'lifted from 20', 'baker': 'lifted from 18', 'wiz': 'built from 51', 'maid': 'built from 18, recoloured, hand drawn apron and tray'}
+FROM = {'her': 'built from 110', 'him': 'built from 109', 'bec': 'built from 111', 'smith': 'built from 12', 'bard': 'built from 12', 'red': 'built from 108, the dress and arms from 17', 'lamp': 'built from 20', 'knight': 'built from 93', 'queen': 'built from 91', 'maid': 'built from 100', 'wiz': 'built from 51', 'pip': 'built from 99', 'her_back': 'built from 112', 'him_back': 'built from 114'}
+def gardenwalk(w=180):
+    """The straight walk of the castle garden off today's map, made to run on for ever: six courses of stone, a flowerbed each side, lawn between one bed and the next."""
+    im = np.array(Image.open(OUT_ + 'new-style-58-the-map.png').convert('RGB'))[8:640, 308:600]; x0 = 146 - w // 2; G = im[112:208].copy(); lawn = im[177:185]
+    for y in list(range(0, 15)) + list(range(65, 96)):
+        for a, b in ((0, 107), (185, 292)): G[y, a:b] = lawn[(y - 65) % 8, a:b]
+    G[:, :18] = G[:, 24:42]; return G[:, x0:x0 + w]
+def strides(F, path, xs, view=(180, 168), foot=122, up=4, ms=30, way=1):
+    """Everybody in F walking on the spot of the picture while the ground goes by, STEP dots a frame."""
+    G = gardenwalk(view[0]); fr = []
+    for i in range(len(G) // STEP):
+        a = np.roll(np.concatenate([G] * 3), way * i * STEP, 0)[len(G):len(G) + view[1]].copy()
+        for x in xs: shade(a, x, foot, 11, .8)
+        for f, x in zip(F, xs): stand(a, f[i % 8], x, foot + 1, True)
+        fr.append(Image.fromarray(a))
+    big = Image.new('RGB', (view[0], view[1] * len(fr)))
+    for i, f in enumerate(fr): big.paste(f, (0, i * view[1]))
+    pal = big.quantize(255, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE); g = [f.quantize(palette=pal, dither=Image.Dither.NONE).resize((view[0] * up, view[1] * up), 0) for f in fr]
+    g[0].save(path, save_all=True, append_images=g[1:], duration=ms, loop=0, disposal=1); print(path, len(g), 'frames', ms, 'ms'); return fr
 def sheets():
-    A, B = [make(k, 'A') for k in ORDER], [make(k, 'B') for k in ORDER]; turns = lambda q: ([make('her', q), turn('her', 'side', q, STANDING), turn('her', 'back')], [make('red', q), turn('red', 'side', q), turn('red', 'back')], [make('smith', q), turn('smith', 'side', q), turn('smith', 'back')])
-    page(['A   Plain eyes', rowof(A[:5]), rowof(A[5:]), 'B   Drawn eyes', rowof(B[:5]), rowof(B[5:])], OUT_ + 'new-style-67-lineup-minifigures.png')
-    t = turns('B'); page(['Front, side and back', rowof(t[0] + t[1][:2]), rowof([t[1][2]] + t[2]), 'Her walk, four steps', rowof(walk('B'))], OUT_ + 'new-style-67-turned-and-walking.png')
-    blocks = []
-    for j in (0, 5):
-        r = rowof(B[j:j + 5]); blocks.append(r); c = Image.new('RGB', (r.width, 74), BG)
-        for i, k in enumerate(ORDER[j:j + 5]):
-            w = FROM[k].split(); t1 = ' '.join(w[:3]); words(c, (22 + i * 216, 4), t1, 20); words(c, (22 + i * 216, 30), ' '.join(w[3:5]), 16); words(c, (22 + i * 216, 50), ' '.join(w[5:]), 16)
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(4) as ex:
+        A = list(ex.map(make, ORDER, ['A'] * 12)); B = list(ex.map(make, ORDER, ['B'] * 12)); back = list(ex.map(make, ['her_back', 'him_back'])); wa = list(ex.map(away, ['her', 'him'])); ws = list(ex.map(along, ['her', 'him'])); wt = list(ex.map(toward, ['her', 'him'])); side = list(ex.map(make, ['her_side', 'him_side']))
+    rows = lambda R: [rowof(R[i:i + 4]) for i in (0, 4, 8)]
+    page(['A   Plain eyes'] + rows(A) + ['B   Drawn eyes'] + rows(B) + ['From behind'] + [rowof(back)], OUT_ + 'new-style-67-lineup-minifigures.png')
+    blocks = ['Which picture each comes from']; allof = list(zip(ORDER + ['her_back', 'him_back'], B + back))
+    for j in range(0, len(allof), 4):
+        r = rowof([o for _, o in allof[j:j + 4]]); blocks.append(r); W4 = 62 * 4 * 4 + 24; c = Image.new('RGB', (W4, 58), BG)
+        for i, (k, _) in enumerate(allof[j:j + 4]):
+            a_, *b_ = FROM[k].split(', '); words(c, (52 + i * 248, 0), a_, 20); words(c, (52 + i * 248, 26), ', '.join(b_), 14)
         blocks.append(c)
-    page(['Which picture each comes from'] + blocks + ['The smith from the side and behind is built on the boy (08)'], OUT_ + 'new-style-67-marked.png')
-    # on today's map, one dot to a dot
-    M_ = np.array(Image.open(OUT_ + 'new-style-58-the-map.png').convert('RGB'))[8:640, 608:900].copy(); M_[380:436, 124:168] = M_[318:374, 124:168]; J = json.load(open(OUT + 'n-people.json')); old = np.array(Image.open(OUT + 'n-people.png').convert('RGBA')); spots = [(146, 440), (112, 398), (170, 372), (128, 340), (166, 306)]; who = ['bec', 'smith', 'red', 'bard', 'lamp']; was = ['becalyn', 'smith', 'cook', 'osk', 'lampsister']; two = []
+    page(blocks + ['None is lifted whole. All are built from the big', 'drawings, faces, lanterns and trims by hand.', 'Walks: bodies from 112, 114, 110, 109, all legs new.'], OUT_ + 'new-style-67-marked.png')
+    M_ = np.array(Image.open(OUT_ + 'new-style-58-the-map.png').convert('RGB'))[8:640, 608:900].copy(); M_[380:436, 124:168] = M_[318:374, 124:168]; J = json.load(open(OUT + 'n-people.json')); old = np.array(Image.open(OUT + 'n-people.png').convert('RGBA')); spots = [(146, 452), (102, 404), (184, 384), (124, 344), (176, 306)]; who = ['bec', 'smith', 'red', 'bard', 'lamp']; was = ['becalyn', 'smith', 'cook', 'osk', 'lampsister']; two = []
     for new in (0, 1):
         a = M_.copy()
         for x, y in spots: shade(a, x, y - 1, 9 if not new else 11, .8)
         for (x, y), k, w in sorted(zip(spots, who, was), key=lambda t: t[0][1]):
-            if new: stand(a, make(k, 'B'), x, y); continue
+            if new: stand(a, B[ORDER.index(k)], x, y); continue
             e = J['map/' + w]; q = e['q'][0]; p = old[q[1]:q[1] + q[3], q[0]:q[0] + q[2]]; yy, xx = np.where(p[..., 3] > 0); a[yy + y - e['ay'] + q[5], xx + x - e['ax'] + q[4]] = p[yy, xx, :3]
         two.append(Image.fromarray(a[216:476]).resize((292 * 3, 260 * 3), 0))
     im = Image.new('RGB', (292 * 3, 260 * 6 + 130), (30, 28, 36)); words(im, (20, 14), 'Now'); im.paste(two[0], (0, 60)); words(im, (20, 260 * 3 + 78), 'New'); im.paste(two[1], (0, 260 * 3 + 125)); im.save(OUT_ + 'new-style-67-on-the-map.png')
-    import truedots; print('dots, fails above', truedots.LIMIT, max(truedots.worst(o)[0] for o in A + B + walk('B') + sum(t, [])))
+    strides(wa, OUT_ + 'new-style-73-walk-away.gif', (73, 107))
+    fr = lambda F: Image.fromarray(np.concatenate([np.concatenate([lay8(F[i]) for i in q], 1) for q in ((0, 1, 2, 3), (4, 5, 6, 7))], 0)).resize((4 * 60 * 4, 2 * 78 * 4), 0)
+    page(['Away from us: 1 to 8, her', fr(wa[0]), 'Him, the same beat', fr(wa[1])], OUT_ + 'new-style-73-walk-frames.png')
+    page(['From the side', fr(ws[0]), fr(ws[1]), 'Towards us', fr(wt[0]), fr(wt[1])], OUT_ + 'new-style-73-walk-other-ways.png')
+    import truedots; print('dots, fails above', truedots.LIMIT, max(truedots.worst(o)[0] for o in A + B + back + side + sum(wa + ws + wt, [])))
+def lay8(o):
+    """One frame of a walk with the ground's lines behind it, so a foot that slides would show."""
+    a = np.zeros((78, 60, 3), np.uint8); a[:] = BG; stand(a, o, 30, 70, True); return a
 if __name__ == '__main__': sheets()
