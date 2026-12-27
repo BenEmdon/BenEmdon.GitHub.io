@@ -41,6 +41,8 @@ export function clouds(ctx, top, left, w, h, wide, tall, tick, quick) {
 // Sun coming in low between the trees, or down through the leaves. Fixed to the ground, not to you.
 const SLANT = 0.62;
 const shaft = (h, colour, how) => once(`shaft${h},${colour},${how}`, Math.ceil(46 + h * SLANT), h, colour, (i, j) => { const u = Math.abs(i - 23 - (h - j) * SLANT) / 23; return u < 1 ? how * Math.min(1, (1 - u) * 1.6) * (1 - (j / h) * 0.75) : 0; });
+// Cut ahead of time, for the room that's coming.
+export const cut = (h, colour, how) => shaft(Math.ceil(h / 16) * 16, colour, how);
 export function shafts(ctx, cx, cy, w, h, colour, how, tick) {
   const c = shaft(Math.ceil(h / 16) * 16, colour, how);
   const first = Math.floor((cx - c.width / MAP) / 118);

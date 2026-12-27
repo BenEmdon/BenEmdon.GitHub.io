@@ -222,7 +222,13 @@ export class MapView {
     const v = this.wings || (this.wings = new MapView(Object.assign(document.createElement("canvas"), { width: 8, height: 8 })));
     v.canvas.width = 8; [v.w, v.h] = [p.w * T, p.h * T + 80];
     const q = { place: p, run: g.run, stop: g.stop, tick: 400, fade: 0, still: true, sparks: [], cam: { x: 0, y: 0 }, unseenBy: () => 0, heroAt: () => [-99, -99], hero: { x: -9, y: -9, fx: -9, fy: -9, go: 0, dir: "u", off: true }, room: g.room, road: g.road };
-    return rehearse(() => v.draw(q), ms);
+    if (!rehearse(() => v.draw(q), ms)) return false;
+    // and what will be in the air there
+    return rehearse(() => {
+      if (p.under || p.look === "inside" || CASTLE[p.look]) return;
+      if (p.weather === "fog") fogOf(1); else if (p.spooky && OUTSIDE.has(p.look)) fogOf(0);
+      const dim = p.hour === "sunset"; if ((dim || (p.look === "forest" && p.hour === "day")) && !["rain", "fog"].includes(p.weather)) Glow.cut(this.h, dim ? "#fff0b0" : "#f8ffc8", dim ? 8 : 6);
+    }, ms);
   }
 
   // A room you've left: its paint can go.

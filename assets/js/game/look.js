@@ -1,7 +1,7 @@
 // The Long Road to Dawnspire: everything you can see goes through here.
 // Drawings live in assets/img/game (sheets + atlas.json). A name with no drawing yet gets a plain stand-in.
 import { MAP } from "./dense.js?v=k3";
-import { enough, rest } from "./slack.js?v=k3";
+import { enough, rest, spare } from "./slack.js?v=k3";
 import * as Places from "./places.js?v=k3";
 import { PAINT, back } from "./backs.js?v=k3";
 import { painted, hourly } from "./land.js?v=k3";
@@ -318,7 +318,7 @@ function pool(r, c) {
 const thrown = new Map();
 const FLAT = /fountain|arch|nook\/cuts|nook\/mesa|plate|puddle|sandheap|ladder|roll|raft|boat|flags|chime|curtain|window|banner|washing|steps|buried|float|torch$|door|gate|bird|lobster|pebble|flower|shell|cave|waterfall|thorn|peek|parcel/;
 function shape(b, n, kx, ky, flip, key) { // the outline of a drawing, leant over and laid down
-  if (thrown.has(key)) return thrown.get(key);
+  if (thrown.has(key)) return thrown.get(key); spare();
   if (thrown.size > 420) thrown.clear();
   const im = sheets[b.s], [qx, qy, qw, qh, ox, oy] = b.d ? b.q[Math.min(n, b.q.length - 1)] : [b.x + n * b.w, b.y, b.w, b.h, 0, 0], k = b.d ? 1 : MAP;
   const w = Math.round(qw * k), h = Math.round(qh * k), foot = Math.round((b.ay - oy) * k), tall = Math.max(1, foot), deep = Math.ceil(tall * ky) + 1, side = Math.ceil(tall * Math.abs(kx)), W = w + side, m = canvas(W, deep), x = m.getContext("2d", { willReadFrequently: true });
@@ -349,6 +349,7 @@ function shadows(ctx, room, L, o, top, end) {
   const g = room._look; sign += deep;
   if (g.sign !== sign) {
     if (set.length) {
+      for (const s of set) cast(s, () => {}); rest(); // each one worked out first, a few at a go if it's ahead of time
       const x = soft(g.W, g.H); for (const s of set) cast(s, (m, X, Y) => x.drawImage(m, X, Y));
       const c = (g.shade ||= canvas(g.W, g.H)), y = c.getContext("2d"); c.dots = true; y.globalAlpha = 1; y.drawImage(g.c, 0, 0); y.globalAlpha = deep;
       // inside, it stays on the floor
