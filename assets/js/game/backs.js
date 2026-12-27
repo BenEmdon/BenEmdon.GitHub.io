@@ -57,7 +57,7 @@ function sky(s, to, tones, now = NOW, sun = null) {
 function weathered(s, { hour, weather, under, dark: black }, f) {
   const L = black ? LIGHTS.deep : under ? null : dark(hour) ? LIGHTS[hour] : LIGHTS[weather === "rain" ? "rain" : hour], { px, w, h } = s;
   if (L) for (let i = 0; i < px.length; i += 1) {
-    const c = px[i]; if (!c || OWN.has(c)) continue;
+    const c = px[i]; if (!c || (s.air ? s.air[i] : OWN.has(c))) continue;
     let r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255;
     r = (r * L[0]) / 255; g = (g * L[1]) / 255; b = (b * L[2]) / 255;
     if (weather === "rain" && dark(hour)) { r *= 0.88; g *= 0.92; }
@@ -218,18 +218,27 @@ const kept = new Map();
 export const STAGE = { of: null, sky };
 const DAYLIGHT = { day: true, dawn: true, sunset: true, dusk: true };
 export function back(ctx, name, t, { w, h, floor, sky: up = null }) {
+  // Everything here is counted in the picture's own dots: D of them to one of the game's units.
+  const D = ctx.D || 1; w = Math.ceil(w * D); h = Math.ceil(h * D); floor = Math.round(floor * D);
   const map = STAGE.of && STAGE.of(name, up), n = PAINT[name] ? name : "wick", out = up && !up.under, now = up && { hour: out ? up.hour || "day" : "day", weather: out ? up.weather || "" : "", under: !out, dark: !!up.dark && !(map && STAGE.info(map).dim) }, hour = (up && up.hour) || "day", key = `${map || n}${map ? hour : ""}${w}x${h}x${floor}${now ? now.hour + now.weather + now.dark : ""}`;
-  if (!kept.has(key)) { if (kept.size > 3) kept.delete(kept.keys().next().value); const s = new Sheet(w, h); NOW = now && !now.under ? now : null; try { if (!(map && STAGE.paint(s, map, floor, now, hour))) PAINT[n](s, w, h, floor); } finally { NOW = null; } if (now) weathered(s, now, floor); if (s.after) s.after(); kept.set(key, s.canvas()); }
+  if (!kept.has(key)) {
+    if (kept.size > 3) kept.delete(kept.keys().next().value);
+    const s = new Sheet(w, h); NOW = now && !now.under ? now : null;
+    try { if (!(map && STAGE.paint(s, map, floor, now, hour))) PAINT[n](s, w, h, floor); } finally { NOW = null; }
+    if (now) weathered(s, now, floor);
+    if (s.after) s.after();
+    const c = s.canvas(); c.dots = true; kept.set(key, c);
+  }
   if (up) up.drawn = true;
   ctx.drawImage(kept.get(key), 0, 0);
-  const dot = (x, y, c, a = 1, b = 1) => { ctx.fillStyle = INK[c]; ctx.fillRect(Math.round(x), Math.round(y), a, b); };
+  const put = (x, y, a, b) => ctx.fillRect(x / D, y / D, a / D, b / D), dot = (x, y, c, a = 1, b = 1) => { ctx.fillStyle = INK[c]; put(Math.round(x), Math.round(y), a, b); };
   t /= 1000;
   const at = map && STAGE.info(map);
-  if (at) STAGE.moves(ctx, map, t, w, floor, !now || !!DAYLIGHT[now.hour]);
+  if (at) STAGE.moves(put, ctx, map, t, w, floor, !now || !!DAYLIGHT[now.hour]);
   if (at && at.inside) { DUST(dot, t, w, h, at.fires ? "P" : "l"); return; }
-  if (at && at.life === "bay") { if (!now || (DAYLIGHT[now.hour] && !now.weather)) birds(dot, t, 3, floor * 0.5, "l", w); if (!now || now.weather !== "rain") return; }
+  if (at && at.life === "bay") { if (!now || (DAYLIGHT[now.hour] && !now.weather)) birds(dot, t, 3, floor * 0.3, "l", w); if (!now || now.weather !== "rain") return; }
   if (!now || !["rain", "fog"].includes(now.weather)) { if (now && !DAYLIGHT[now.hour]) NIGHT(dot, t, w, h, floor, n); else LIFE[n](dot, t, w, h, floor); } else if (!(at && at.life) && (now.under || n === "seaside" || n === "wreck")) LIFE[n](dot, t, w, h, floor);
-  if (now && now.weather === "rain") { ctx.fillStyle = "rgba(214,230,246,.55)"; for (let i = 0; i < w / 2.6; i += 1) { const v = 260 + R(i, 3) * 160, y = wrap(R(i, 2) * h + t * v, h + 20) - 10, x = wrap(R(i) * w - t * v * 0.22, w); ctx.fillRect(Math.round(x), Math.round(y), 1, 3); ctx.fillRect(Math.round(x) - 1, Math.round(y) + 3, 1, 3); } }
+  if (now && now.weather === "rain") { ctx.fillStyle = "rgba(214,230,246,.55)"; for (let i = 0; i < w / 2.6; i += 1) { const v = 420 + R(i, 3) * 260, y = wrap(R(i, 2) * h + t * v, h + 20) - 10, x = wrap(R(i) * w - t * v * 0.22, w); put(Math.round(x), Math.round(y), 1, 4); put(Math.round(x) - 1, Math.round(y) + 4, 1, 4); } }
 }
 // Indoors: dust, in whatever light there is.
 const DUST = (dot, t, w, h, c) => { for (let i = 0; i < w / 13; i += 1) { const a = Math.sin(t * 0.8 + i * 1.7); if (a > 0) dot(wrap(R(i) * w + t * (2 + R(i, 4) * 3), w), wrap(R(i, 2) * h - t * (2 + R(i, 3) * 4), h), c); } };
