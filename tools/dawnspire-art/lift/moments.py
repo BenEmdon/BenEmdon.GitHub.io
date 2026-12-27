@@ -24,8 +24,9 @@ def fig(n, box, size=5.33, k=44, twice=True, magenta=True):
                 else: o[y, x] = 0
         o = trim(tidy(o)); return up2(o) if twice else o
     return got(f'{n}-{"_".join(map(str, box))}-{size}-{twice}', f)
-FIG = dict(her_back=('02', (308, 260, 711, 1112)), her_go=('04', (462, 444, 984, 1283)), him_up=('07', (1042, 77, 1496, 961)), bec_back=('09', (1572, 165, 1767, 680)), bec_say=('10', (360, 75, 643, 587)), bec_glad=('10', (723, 74, 948, 586)), bec=('10', (114, 75, 320, 588)),
+FIG = dict(her_back=('02', (308, 260, 711, 1112)), her_up=('01', (818, 25, 1043, 547)), him_up=('07', (1042, 77, 1496, 961)), bec_back=('09', (1572, 165, 1767, 680)), bec_say=('10', (360, 75, 643, 587)), bec_glad=('10', (723, 74, 948, 586)), bec=('10', (114, 75, 320, 588)),
   her_kneel=('01', (990, 556, 1265, 912)), him_kneel=('08', (867, 654, 1150, 1032)), him_go=('08', (498, 636, 833, 1020)), her_b=('01', (1411, 63, 1601, 548)), him_b=('08', (1272, 74, 1507, 619)), gloam=('51', (718, 280, 1040, 851)))
+her_up = lambda: F(neat(fig('01', FIG['her_up'][1], size=3.15)))
 def body(k, twice=False): n, b = FIG[k]; p = neat(fig(n, b, twice=twice, magenta=n != '51'), 60 if twice else 16); return p
 def brown(p):
     """Her hair is light brown, near and far."""
@@ -73,8 +74,8 @@ def small(im, path):
     """Saved with a colour table: there are never more than the palette's."""
     a = im.astype(int); code = np.where(a[..., 3] > 0, (a[..., 0] << 16 | a[..., 1] << 8 | a[..., 2]) + 1, 0); u, inv = np.unique(code, return_inverse=True); u = list(u) if u[0] == 0 else [0] + list(u); k = inv.reshape(code.shape) + (0 if code.min() == 0 else 1); assert len(u) <= 256, len(u)
     q = Image.fromarray(k.astype(np.uint8), 'P'); q.putpalette([0, 0, 0] + [int(v) for c in u[1:] for v in ((c - 1) >> 16, (c - 1) >> 8 & 255, (c - 1) & 255)]); q.save(path, transparency=0, optimize=True); print(path.split('/')[-1], len(u) - 1, 'colours', os.path.getsize(path) // 1024, 'KB')
-BRIGHT = {'tower-2', 'tower-3', 'change-2', 'change-3', 'change-5', 'freed-3', 'freed-4', 'sundown-1', 'cure-1', 'cure-2', 'cure-3', 'home-2', 'home-3', 'opening-4'}
-KEEP = {'torch-1': 'ink stone slate wood sand gold'.split(), 'tower-4': 'ink stone slate wood sand gold blue'.split(), 'opening-2': 'ink stone slate wood sand gold blue plum'.split(), 'opening-4': 'ink stone slate wood sand red gold leaf skin'.split()}
+BRIGHT = {'tower-2', 'tower-3', 'change-2', 'change-3', 'change-5', 'freed-3', 'freed-4', 'sundown-1', 'cure-1', 'cure-2', 'cure-3', 'home-2', 'home-3', 'opening-4', 'torch-1'}
+KEEP = {'torch-1': 'ink stone slate wood sand gold blue'.split(), 'tower-4': 'ink stone slate wood sand gold blue'.split(), 'opening-2': 'ink stone slate wood sand gold blue plum'.split(), 'opening-4': 'ink stone slate wood sand red gold leaf skin'.split()}
 KEEP['tower-2'] = KEEP['change-2'] = KEEP['change-3'] = 'ink stone slate wood sand gold blue leaf'.split(); KEEP['home-2'] = KEEP['home-3'] = KEEP['opening-4']
 def paint_(o, name):
     """On the game's palette: a whole view is dithered between two neighbours, a figure goes to the nearest."""
@@ -164,8 +165,16 @@ def tucked(p, lo=90, neck=None):
     Y, X = np.mgrid[:p.shape[0], :p.shape[1]]; k = skinny(p, 48); p = recol(p, '5a1018 7c1824 9c2430 b83440', keep=~(k & (Y > lo) & (Y < lo + 24)))
     if neck: x, y, w, h = neck; p = recol(p, 'c89a5c ecc98a fbe3ae fff0cc', keep=~(k & (X >= x) & (X < x + w) & (Y >= y) & (Y < y + h)))
     return p
-def heroes(): return dict(her=body('her_back'), him=F(body('him_up')))
-AT = dict(her=(67, 24), him=(73, 27))  # where the lantern is in each
+def him_from_behind(size=3.2, arm=None):
+    """Him from behind with the lantern held up: the back out of sheet 08, the arm out of the pose beside it, turned over."""
+    k = 3.2 / size; a = neat(fig('08', figures('08')[4], size=size), int(16 * k)); b = F(neat(fig('08', figures('08')[2], size=size), int(16 * k))); Y, X = np.mgrid[:a.shape[0], :a.shape[1]] / k
+    a[(X > 46.9) & (Y > 40) & (Y < 80)] = 0; a[(X > 49.9) & (Y >= 60) & (Y < 82)] = 0; a[(X > 51.9) & (Y >= 76) & (Y < 137)] = 0; a[(X > 54) & (Y >= 134) & (Y < 137)] = 0
+    y, x = np.mgrid[:b.shape[0], :b.shape[1]] / k; m = (b[..., 3] > 0) & (y < 62) & ((y >= 42) & (x >= 44 + (y - 42) * .36) | (y < 42) & (x > 56) | (y >= 34) & (y < 42) & (x > 46 + (42 - y))); n = b.copy(); n[~m] = 0; n = n[:int(62 * k), :int(90 * k)]
+    o = np.zeros((a.shape[0] + int(20 * k), int(100 * k), 4), np.uint8); stick(o, a, int(4 * k), int(20 * k)); stick(o, n, int(k), int(21 * k)); return trim(tidy(o))
+def glass(p):
+    """Where the flame is in a lantern held up: the palest dots in the outer half of the top."""
+    L = lab(p[..., :3]); h, w = p.shape[:2]; m = (p[..., 3] > 0) & (L[..., 0] > 92); m[int(h * .3):] = False; m[:, :int(w * .74)] = False; ys, xs = np.where(m); return int(np.median(xs)), int(np.median(ys))
+def heroes(): return dict(her=body('her_back'), him=him_from_behind())
 def by_lantern(p, at, x, y, k=1): o = pane(); return stick(o, p, int(x - at[0] * k), int(y - at[1] * k))
 def lanternlight(x, y, h, n=8):
     """The flame in the lantern, alive."""
@@ -173,12 +182,12 @@ def lanternlight(x, y, h, n=8):
     for f in range(n): o = pane(); lum(o, x, y, h * 1.5, ('f8a848', 'fcd878'), .5 + .08 * np.sin(f / n * 2 * np.pi)); flame(o, x, y + h * .42, h, f); out.append(o)
     return out
 def g1():
-    b = lamproom(); shade_(b, 168, 410, 60); X, Y = 206, 272; L_ = lantern(); who = {k: [by_lantern(sway(p, f, 6, 20, 1.2, 14.)[:, 4:-4] if k == 'her' else p, AT[k], X, Y) for f in range(6)] for k, p in heroes().items()}; [put(o, L_, X, Y + 13) for v in who.values() for o in v]
+    b = lamproom(); shade_(b, 168, 410, 60); X, Y = 206, 272; L_ = lantern(); who = {k: [by_lantern(sway(p, f, 6, 20, 1.2, 14.)[:, 4:-4] if k == 'her' else p, glass(p), X, Y) for f in range(6)] for k, p in heroes().items()}
     return sheet_('tower-1', dict(room=[b], fire=lanternlight(X, Y + 1, 7), **who)), dict(tip=(X, Y), stars=starry(40, 200, 3, 150, 330, 34))
 def g3():
     b = pane(); Y, X = np.mgrid[:H, :W]; cx, cy = 300, 190; lay(b, np.ones((H, W), bool), tone((H, W), 1.02 - np.hypot(X - cx, Y - cy) / 330, '2a1030 5a1c38 94342c d06c2c f0a848 fcdc84 fff4c4', 1.)); bu = []
     for f in range(6): o = pane(); rays(o, cx, cy, 'fff0b0', 20, 3, 40, 420, .6, f * .05); rays(o, cx, cy, 'f8b850', 26, 7, 60, 460, .45, -f * .06); bu.append(o)
-    go = F(tucked(body('her_go'), 93, (50, 40, 20, 8))); up = F(body('him_up')); who = dict(her=[by_lantern(sway(up2(go), f, 6, 30, 3., 11.)[:, 4:-4], (84, 23), cx, cy) for f in range(6)], him=[by_lantern(up, AT['him'], cx, cy)] * 6); fr = []
+    go, up = her_up(), F(body('him_up')); who = dict(her=[by_lantern(strands(go, f, 6, 0, 26, 46, 1.8), glass(go), cx, cy) for f in range(6)], him=[by_lantern(up, glass(up), cx, cy)] * 6); fr = []
     for f in range(8):
         o = pane(); lum(o, cx, cy, 86 + 6 * (f % 3), ('fcd878', 'fff0b0', 'fffce8'), .85)
         for a in range(8): t = a * np.pi / 4 + .2; n = (90 if a % 2 == 0 else 52) + (f * 5 + a * 3) % 12; [dots(o, ('fffce8', int(cx + np.cos(t) * i), int(cy + np.sin(t) * i), max(1, int(4 - i / n * 4)), max(1, int(4 - i / n * 4)))) for i in range(0, n)]
@@ -254,24 +263,29 @@ def dyed(p, rot, hair=None, sat=1.0, least=0.):
 def back(L):
     """From lab() to red, green, blue again."""
     q = np.linalg.solve(np.array([[.2105, .7936, -.0041], [1.978, -2.4286, .4506], [.0259, .7828, -.8087]]) * 100, L[..., None])[..., 0] ** 3; c = np.clip(np.linalg.solve(np.array([[.4122, .5363, .0514], [.2119, .6807, .1074], [.0883, .2817, .63]]), q[..., None])[..., 0], 0, 1); return 255 * np.where(c > .0031308, 1.055 * np.clip(c, 1e-9, None) ** (1 / 2.4) - .055, 12.92 * c)
-def folk():
-    out = []
-    for b in figures('06')[1:16]:
-        if (b[3] - b[1]) < 60: continue
-        o = redot('06', b, tall=40, solo=True); L = lab(o[..., :3]); q = (o[..., 3] > 0) & (np.abs((hue(L) + 28 + 180) % 360 - 180) < 34) & (np.hypot(L[..., 1], L[..., 2]) > 9); o[q] = hexc('2a1820'); out.append(trim(tidy(o)))
-    boy, girl, guard, witch = out[:4]; return [dyed(boy, 0, '8c5434'), dyed(boy, 180, 'b4b0b8', 1.3), dyed(boy, 60, '4c3440', 1.3), dyed(girl, 190, '6c4030', 1, 9), dyed(girl, 250, 'd0c0b8', 1, 7), dyed(girl, 120, 'c89048', 1, 8), dyed(girl, 60, '3c2c3c', 1, 8), guard, dyed(witch, 0, None, 1.4), dyed(witch, 180, 'c07040', 1.3)]
+CAST = (('12', 1), ('12', 2), ('12', 3), ('12', 4), ('14', 7), ('15', 5, 0, .45), ('17', 7, 0, .49), ('18', 5), ('19', 6), ('20', 7), ('67', 0), ('69', 2), ('70', 1), ('71', 1), ('73', 0), ('16', 0), ('76', 2), ('19', 4))
+def folk(i, tall):
+    """Somebody from the road, off their own sheet, as tall as they'd be from there."""
+    n, k, *cut = CAST[i % len(CAST)]; x0, y0, x1, y1 = [int(v) for v in figures(n)[k]]
+    if cut: x1, x0 = int(x0 + (x1 - x0) * cut[1]), int(x0 + (x1 - x0) * cut[0])
+    if n == '70': tall = int(tall * .74)
+    if n in ('69', '71'): tall = int(tall * 1.14)   # the spear, and the turnip
+    def f():
+        o = redot(n, (x0, y0, x1, y1), tall=tall, solo=True, k=30)
+        if n == '14': L = lab(o[..., :3]); o[(L[..., 0] > 55) & (np.hypot(L[..., 1], L[..., 2]) > 22)] = 0   # her hair's nearly the sheet's own pink
+        elif int(n) < 30: o = rimfix(o); o = neat(o, 6)
+        if n == '12' and k > 1: h, w = o.shape[:2]; o[:int(h * .37), int(w * .66):] = 0   # the face drawn beside each of them
+        return trim(tidy(o))
+    return got(f'folk-{n}-{k}-{tall}-{x0}-{x1}', f)
 def h1():
-    b = castle(); P = folk(); r = np.random.default_rng(6); cr = []; spots = []
-    for row in range(4):
-        for side in (-1, 1):
-            for i in range(5): x = 240 + side * (46 + row * 7 + i * 25 + r.integers(-4, 5)); y = 322 + row * 10 + int(r.integers(-2, 3)); spots.append((y, x, (len(spots) * 7 + int(r.integers(0, 2))) % len(P), int(r.integers(0, 3))))
-    spots.sort()
-    for g in range(3):
+    b = castle(); cr = []; spots = [(326, 35, ((-60, 9), (-84, 3), (-112, 14), (60, 2), (86, 16), (118, 11))), (341, 43, ((-52, 8), (-84, 4), (-126, 13), (54, 7), (82, 10), (124, 17))), (359, 52, ((-68, 0), (-98, 12), (-134, 6), (66, 1), (94, 5), (132, 15)))]
+    LEFT = {10: 1, 11: 1, 12: 1, 13: 1, 14: 1, 16: 1}; row = 0
+    for y, tall, who_ in spots:   # the far row first; each row hops by itself when the hats go up
         for k in (0, 1):
-            o = pane()
-            for y, x, w, q in spots:
-                if q == g: put(o, light(P[w], (1.0, .88, .92)), x, y, x > 240)
+            o = pane(); g = 1 - (2 - row) * .07
+            for x, i in who_: p = folk(i, tall); shade_(o, 240 + x + 3, y + 1, max(8, p.shape[1] * .5), k=.6); put(o, light(p, (.92 * g, .74 * g, .84 * g), .92), 240 + x, y - k * 2, (x < 0) == bool(LEFT.get(i, 0)))
             cr.append(o)
+        row += 1
     fl = []
     a = home81()
     for f in range(6):
@@ -397,22 +411,10 @@ def f4():
     w = quilt(rm('43', 98, 74, 165, 218), W, H, n=48, lap=16, seed=6); b = light(w, (.8, .95, 1.4)); s = np.load(NPY + 'stage-sky-night.npy'); b[:350, 372:] = s[70:420, 700:808]; n = pict('89')[118:216]; hl = beside(n[:, 330:448], F(n[:, 330:448]), 20)[:, :W - 372]; b[342:440, 372:] = hl; put(b, big.column(30, H, 4), 372, H); glow(b, 180, 200, 230, (120, 140, 230), .5)
     p = demon(twice=False); sh = pane(); put(sh, grown(p, 3.6), 176, 404); sh[:, 357:] = 0; k = np.tile(BAY, (H // 4, W // 4)); sh[k > .82] = 0; body_, lids, face = bec_in(2, 250); return sheet_('freed-4', dict(back=[b], shade=[sh], body=body_, face=face[1:3], lids=lids[1:])), {}
 def g2():
-    """The lantern goes in at the little door."""
-    b = lamproom(lamp=False); Y, X = np.mgrid[:H, :W]; b = light(b, (.7, .7, .8)); put(b, big.lamp_big(False, 2.), 262, 470); lx, ly = 246, 300; glow(b, lx, ly, 190, (255, 170, 80), .8); who = {}
-    def lamp_(o):
-        P_ = portrait; G_ = '5c3418 8a5424 b57c34 d4a24c e8c878'; XX, YY = P_.X, P_.Y; q = lambda x, y, w, h: (np.abs(XX - x) <= w) & (YY >= y) & (YY < y + h)
-        big.line(o, [(50, 30), (38, 14), (50, 3), (62, 14), (50, 30)], (1.3,) * 5, 'b57c34'); g = q(50, 44, 17, 40); put_ = P_.put; put_(o, g, 1.04 - np.hypot(XX - 50, (YY - 66) * .8) / 26 * .6, 'd4a24c ffd048 fff4b0 fbf4e4', 1.); [put_(o, q(x, 42, 1.6, 44), .8 - (x - 30) / 60, G_) for x in (32, 50, 68)]
-        for pts in ([(34, 34), (66, 34), (74, 45), (26, 45)], [(27, 84), (73, 84), (70, 96), (30, 96)], [(42, 26), (58, 26), (62, 35), (38, 35)]): P_.blob(o, P_.area(pts, False), G_, .55, puff=2.4)
-    L = big.sheet_of(100, 100, lamp_)
-    for k, sk in (('her', 'warm'), ('him', 'warm')):
-        def arm(o, sk=sk):
-            P_ = portrait; P_.X = P_.X - 150; S_ = '7c3420 b0603c d88858 f0b07c fccc98 ffe0b8'; C_ = '6c4a34 a8805c d8b888 f0dcac fcf0cc'            # the sleeve's rolled to the elbow and the forearm bare, as he draws them both
-            P_.strand(o, [(8, 194), (36, 162), (62, 124), (84, 84)], (25, 25, 20, 13), S_, .6); P_.strand(o, [(24, 178), (50, 146), (74, 108)], (1, 3, 1), S_, .84, line=False)
-            P_.strand(o, [(-90, 290), (-40, 238), (2, 200)], (54, 46, 37), C_, .58); [P_.strand(o, p, (.8, 2.6, .8), C_, v, line=False) for p, v in (([(-50, 214), (-26, 214), (-6, 200)], .24), ([(-40, 268), (-6, 236), (10, 222)], .2), ([(-70, 240), (-40, 236), (-14, 214)], .86), ([(-62, 262), (-30, 250), (-4, 226)], .3))]
-            P_.strand(o, [(-22, 160), (6, 186), (34, 216)], (10, 12, 10), C_, .7); P_.strand(o, [(-15, 154), (12, 179), (41, 207)], (5, 6, 5), C_, .5); P_.strand(o, [(-24, 166), (4, 191), (30, 220)], (.6, 1.4, .6), C_, .16, line=False)
-            P_.strand(o, [(84, 88), (90, 66), (96, 50)], (13, 12, 11), S_, .66); [P_.strand(o, [(92 + i * 1.5, 52 + i * 5.4), (106 + i * .4, 46 + i * 5.6), (113, 50 + i * 5.4)], (4, 4, 3.2), S_, .7) for i in range(4)]; P_.strand(o, [(86, 58), (96, 44), (108, 41)], (4.4, 4.4, 3), S_, .72)
-        A = big.sheet_of(280, 262, arm); o = pane(); stick(o, L, lx - 50, ly - 66); stick(o, A, lx - 258, ly - 66 - 40); who[k] = [o]
-    return sheet_('tower-2', dict(back=[b], fire=lanternlight(lx, ly + 2, 22), **who)), dict(tip=(lx, ly))
+    """The lantern goes in at the little door. The same two, from behind, nearer."""
+    b = lamproom(lamp=False); b = light(b, (.7, .7, .8)); put(b, big.lamp_big(False, 1.6), 286, 424); lx, ly = 252, 262; glow(b, lx, ly, 190, (255, 170, 80), .8)
+    her = neat(fig('02', FIG['her_back'][1], size=3.45), 40); him = him_from_behind(2.14); who = dict(her=[by_lantern(her, glass(her), lx, ly)], him=[by_lantern(him, glass(him), lx, ly)])
+    return sheet_('tower-2', dict(back=[b], fire=lanternlight(lx, ly + 2, 12), **who)), dict(tip=(lx, ly))
 def g4():
     b = lamproom(True, lamp=False); glow(b, 60, 210, 330, (255, 170, 70), 1.3); g = (1.08, 1.0, .88); body_, lids, face = bec_in(1); w = lambda o: light(o, g); return sheet_('tower-4', dict(back=[b], body=[w(o) for o in body_], face=[w(o) for o in face])), {}
 def g5():
@@ -475,9 +477,8 @@ def h3():
     return sheet_('home-3', dict(back=[b], father=fa, mother=mo, glad=gl, table=[t], steam=steam(234, T - 22, tall=15), wisp=steam(180, T - 22, tall=13))), {}
 def torch1():
     """Finding the lantern: the cave's dark, then it's lit from a hand held up."""
-    b = crop(np.load(NPY + 'stage-blue.npy'), 400, 120); X0, Y0 = 262, 250; dark = light(b, (.16, .2, .34), .8); lit = light(b, (1.1, .92, .7), .85); glow(lit, X0, Y0, 260, (255, 150, 60), .7); shade_(lit, 214, 404, 50); shade_(dark, 214, 404, 50, k=.4); L = lantern(); who = {}
-    for k, p, hand_, cut_ in (('her', F(tucked(body('her_go'), 93, (50, 40, 20, 8))), (77, 5), (74, 8, 95, 35)), ('him', F(body('him_up')), (70, 5), (65, 8, 83, 41))):
-        p = p.copy(); x, y, x1, y1 = cut_; p[y:y1, x:x1] = 0; p = tidy(p); o = pane(); hx, hy = X0, Y0 - 14; stick(o, p, hx - hand_[0], hy - hand_[1]); stick(o, L, X0 - L.shape[1] // 2, Y0 - 14); who[k] = [light(o, (1.05, .98, .9))]
+    from grotto import grotto; X0, Y0 = 258, 262; dark = grotto(); lit = grotto((X0, Y0), (222, 402, 27)); who = {}
+    for k, p in (('her', her_up()), ('him', F(body('him_up')))): o = by_lantern(p, glass(p), X0, Y0); who[k] = [light(o, (1.05, .98, .9))]
     return sheet_('torch-1', dict(back=[dark], lit=[lit], fire=lanternlight(X0, Y0 + 2, 8), **who)), dict(tip=(X0, Y0))
 if __name__ == '__main__':
     N = {}; f = '/tmp/moments.json'
