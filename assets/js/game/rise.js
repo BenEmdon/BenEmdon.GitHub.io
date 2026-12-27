@@ -53,10 +53,17 @@ export function wall(q, a, b, p, x, y) {
   for (const s of [1, -1]) {
     let gap = 1; while (gap < 5 && [";", ":"].includes(at(p, x + s * gap, y))) gap += 1;
     if (gap < 2 || gap > 4 || at(p, x + s * gap, y) !== "K" || (on(0, 1) === on(0, 9) && d)) continue;
-    const half = (gap - 1) * 12, reach = half + 1, side = s > 0 ? a + 14 : a;
-    block(q, side, b - 38, 10, 34, T.map(c));
-    for (let i = 0; i < reach; i += 1) { const px = s > 0 ? a + S + i : a - 1 - i, u = 1 - i / half, y0 = b - 32 - Math.round(Math.sqrt(Math.max(0, 1 - u * u)) * 14); q.rect(px, y0 - 1, 1, 13, c(T[0])).rect(px, y0, 1, 11, c(i % 7 === 6 ? T[1] : T[3])).rect(px, y0, 1, 2, c(T[4])).rect(px, y0 + 9, 1, 2, c(T[1])); if (hash(i >> 2, x, 2) > 0.45) q.rect(px, y0 - 1, 1, 2 + (i % 3), c(LEAF[2 + (i & 1)])); }
-    tuft(q, side, b - 39, 10, 6);
+    // Two rows of stones thick, each row with its own joints, a dark underside, and legs of three big blocks.
+    const half = (gap - 1) * 12, mid = s > 0 ? a + S + half : a - half, spring = b - 27, C = T.map(c), side = s > 0 ? a + 10 : a, rx = half, ry = Math.min(20, half * 0.8), D = 15;
+    for (let n = 0; n < 3; n += 1) block(q, side + (n === 1 ? 1 : 0), spring - 2 + n * 9, n === 1 ? 13 : 14, 10, C);
+    for (let i = 0; i <= half + D; i += 1) for (let j = -(Math.ceil(ry) + D); j <= 1; j += 1) {
+      const px = mid - s * i - (s > 0 ? 1 : 0), py = spring + j, r0 = Math.hypot(i / rx, j / ry), r1 = Math.hypot(i / (rx + D), j / (ry + D)); if (r1 > 1) continue;
+      if (r0 < 1) { const d = 1 - r0; if (d < 0.2 && j < -4) q.set(px, py, d < 0.035 ? C[0] : d < 0.12 || dith(px, py) > 0.5 ? c("moss:0") : C[1]); continue; } // the underside, in its own shade
+      const v = (r0 - 1) / Math.max(0.001, (r0 - 1) + (1 - r1) * 1.0), ang = Math.atan2(-j / (ry + 7), i / (rx + 7)) * (half + 8), out = v > 0.5, w = out ? 11 : 9, k = ang + (out ? 5 : 0) + (s > 0 ? 0 : 3), n = Math.floor(k / w), e = k - n * w;
+      if (r1 > 0.968 || r0 < 1.03 || e < 1 || Math.abs(v - 0.5) < 0.05) { q.set(px, py, r1 > 0.968 || r0 < 1.03 ? C[0] : C[1]); continue; }
+      const t = (out ? 3.3 : 2.5) + (r1 > 0.9 ? 0.9 : 0) - (s < 0 ? 0.7 : 0) * (i / half) + (hash(n, out ? 1 : 2, x) - 0.5) * 1.2 + (hash(px, py, 5) > 0.93 ? -1 : 0), f = Math.floor(t); q.set(px, py, C[Math.max(1, Math.min(4, f + (t - f > dith(px, py) ? 1 : 0)))]);
+    }
+    for (let i = 0; i < half + 8; i += 5) if (hash(i, x, 2) > 0.5) { const px = mid - s * i, py = spring - Math.round(Math.sqrt(Math.max(0, 1 - (i / (rx + D)) ** 2)) * (ry + D)); tuft(q, px - 2, py, 6, i + x); }
   }
 }
 // Wide steps, cut into whatever they're in: a pale tread, a dark riser, and a cheek of rock each side with its own shade on them.

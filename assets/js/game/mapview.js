@@ -415,7 +415,7 @@ export class MapView {
       if (o.off || Hedge.grows(o)) continue;
       if (o.name === "banner" && p.look === "halls") continue; // the hangings are part of the wall
       if (o.name === "tray" && !o.off) { put("prop/barrel", X(o.x), Y(o.y)); put("prop/tray", X(o.x), Y(o.y), { up: 15, shine: shine(o, o.x, o.y, true) }, 1); continue; } // put down on something
-      if (o.name === "torch-stand") { put("prop/fire-bowl", X(o.x), Y(o.y), { frame: o.lit ? 1 : 0 }); if (o.lit) list.push({ y: Y(o.y), z: 1, paint: () => flame(ctx, X(o.x), Y(o.y) - 11, t + o.x * 50, 2) }); continue; }
+      if (o.name === "torch-stand") { const by = !hero.off && hero.x === o.x && hero.y === o.y + 1; /* stood right under it, it burns low, or your hair's on fire */ put("prop/fire-bowl", X(o.x), Y(o.y), { frame: o.lit && !by ? 1 : 0 }); if (o.lit && !by) list.push({ y: Y(o.y), z: 1, paint: () => flame(ctx, X(o.x), Y(o.y) - 11, t + o.x * 50, 2) }); continue; }
       if (o.name === "statue" && San.isTemple(p.look)) { put(`prop/idol-${p.look.slice(7)}`, X(o.x) + (((o.w || 1) - 1) * T >> 1), Y(o.y + (o.h || 1) - 1), { frame: Math.hypot(g.hero.x - o.x - 0.5, g.hero.y - o.y) < 4.5 && tick % 230 > 8 ? 1 : 0 }); continue; }
       if (o.name === "warden") {
         const near = !!o.met && Math.abs(g.hero.y - o.y) < 3, n = tick - (o.met || 0);
@@ -500,7 +500,9 @@ export class MapView {
       if (f.state === "alert" || f.state === "hunt") this.mark("!", x, y - tall - 8 - Math.min(4, tick % 7));
       else if (f.state === "heard") this.mark("?", x + 6, y - tall - 5);
       else if (f.state === "asleep") this.mark("z", x + 6 + ((tick >> 5) % 3), y - tall - 2 - ((tick >> 4) % 6));
-      else if (near && near[1] === f && f.reward && !f.boss && !f.wolf) this.prize(f.reward, x, y - tall - 5 - ((tick >> 5) % 2));
+      else if (near && near[1] === f && f.reward && !f.boss && !f.wolf) { // over its own head, and off to the side when there's a face carved in the wall just there
+        const stone = p.things.find((o) => o.name === "statue" && Math.abs(X(o.x) + (((o.w || 1) - 1) * T >> 1) - x) < 34 && Y(o.y + (o.h || 1) - 1) < y && Y(o.y + (o.h || 1) - 1) > y - tall - 6);
+        this.prize(f.reward, stone ? x + (X(stone.x) + (((stone.w || 1) - 1) * T >> 1) >= x || x > (PX + p.w / 2) * T ? -34 : 34) : x, y - tall + (stone ? 8 : -5) - ((tick >> 5) % 2)); }
     }
     for (const s of g.sparks) { ctx.fillStyle = s.c || "#ffe9a8"; const n = s.big ? 2 : 1; ctx.fillRect(Math.round(s.x) + PX * T, Math.round(s.y) + PY * T, n, n); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
