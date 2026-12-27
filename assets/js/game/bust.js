@@ -8,14 +8,11 @@ import { Look } from "./look.js?v=k3";
 import { artName } from "./figures.js?v=k3";
 import { bayer } from "./places.js?v=k3";
 
-export const [BW, BH] = [92, 76];
+export const [BW, BH] = [100, 90];
 // Which drawing, and where the top of the head is in it, for the ones that aren't cut to size already.
 export function drawing(o) {
   const id = o.who || o.lead || (o.cargo || o.state ? "sand-merchant" : "");
-  if (id === "becalyn") return { name: "fight/becalyn", x: 44, top: 0, flip: true, talk: "talk" };
-  if (id === "hero-her") return { name: `fight/${id}`, x: 44, top: 0, flip: true, talk: "talk" };
-  if (id === "hero-him") return { name: `fight/${id}`, x: 44, top: 0, flip: true, talk: "talk" };
-  if (Look.has(`bust/${id}`)) return { name: `bust/${id}`, x: 43, top: 0, talk: "talk" };
+  if (Look.has(`bust/${id}`)) return { name: `bust/${id}`, x: 50, top: 0, talk: "talk" };
   const wee = [artName(id), `wee/${id}`].find((n) => Look.has(n));
   if (wee) return { name: wee, x: 46, top: null, flip: true, talk: "trick" };
   return null;
@@ -23,6 +20,8 @@ export function drawing(o) {
 // How far down to start on somebody with a house on their back, and how far along when the face isn't in the middle.
 const LOWER = { "wee/landlord": 46, "wee/gloam": 4, "wee/mill": 78, "wee/bookwyrm": 10 };
 const ALONG = { "wee/bookwyrm": 41, "wee/cellarmother": 14 };
+// The ones who go on past the side of the picture.
+const EDGE = new Set(["pip", "gardener", "old-lord", "harbourmaster", "nobleman", "farmer", "barrel"].map((n) => `bust/${n}`));
 const tops = new Map();
 // The first row and the middle of a figure from the fights, measured once.
 function measure(name) {
@@ -45,17 +44,20 @@ export function paint(c, o, { talking = false, t = 0 } = {}) {
   const q = drawing(o); if (!q) return false;
   Look.want([q.name]);
   const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
-  const act = talking ? q.talk : t % 3700 > 3570 && q.name.startsWith("bust/") ? "blink" : "idle", s = Look.size(q.name);
+  const act = talking ? q.talk : t % 3700 > 3570 && q.name.startsWith("bust/") ? "blink" : o.feels || "idle", s = Look.size(q.name);
   x.clearRect(0, 0, c.width, c.height);
-  if (q.top !== null) { Look.draw(x, q.name, q.flip ? BW - q.x : q.x, s.ay, { act, t, flip: q.flip }); return true; }
+  if (q.top !== null) { Look.draw(x, q.name, q.x, BH, { act, t }); if (EDGE.has(q.name)) thin(x); return true; }
   const m = measure(q.name); if (!m) return false;
-  // Small ones stand on the edge of the box; tall ones are cut off by it.
-  Look.draw(x, q.name, Math.round(BW / 2 + (m.mid - m.ax)) - (ALONG[q.name] || 0), m.tall < BH - 4 ? BH + 1 : 4 + m.ay - m.top - (LOWER[q.name] || 0), { act, t, flip: true });
+  // Small ones stand on the edge of the box; tall ones are cut off by it. The new ones have two dots to a unit, so they go down dot for dot at twice the size.
+  const D = s.d && s.d.d ? 2 : 1, w = BW / D, h = BH / D;
+  x.save(); x.scale(D, D);
+  Look.draw(x, q.name, Math.round(w / 2 + (m.mid - m.ax)) - (ALONG[q.name] || 0), m.tall < h - 4 ? h + 1 : Math.round(4 / D) + m.ay - m.top - (LOWER[q.name] || 0), { act, t, flip: true });
+  x.restore();
   thin(x);
   return true;
 }
 export function closeup(o, more) {
-  const c = document.createElement("canvas"); [c.width, c.height] = [BW, BH]; c.className = "dw-bust";
+  const c = document.createElement("canvas"); [c.width, c.height] = [BW, BH]; c.className = "dw-bust"; c.style.width = `calc(var(--d) * ${BW})`; c.style.height = `calc(var(--d) * ${BH})`;
   if (!drawing(o)) return null;
   const go = () => paint(c, o, more); if (!go()) { let n = 0; const w = setInterval(() => { if (go() || (n += 1) > 40) clearInterval(w); }, 80); }
   Look.want([drawing(o).name]).then(go);
