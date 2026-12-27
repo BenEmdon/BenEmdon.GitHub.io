@@ -76,10 +76,10 @@ const seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 export async function want(who, foes = [], area = "") {
   await loadLook();
   if (!Look || !Look.want) return;
-  const names = [...foes.map(artName), ...foes.filter((id) => BIG[id]).map((id) => `big/${BIG[id]}`)];
+  const names = [`wee/hero-${who || "her"}`, `wee-gear/${who || "her"}-torch`, ...foes.map(artName), ...foes.filter((id) => BIG[id]).map((id) => `big/${BIG[id]}`)];
   const ready = Promise.all([Look.want(names), area && Look.wantBack ? Look.wantBack(area) : 0]);
   try { await Promise.race([ready, new Promise((r) => { setTimeout(r, 2000); })]); } catch { /* the stand-ins will do */ }
-  if (Look.flashes) Look.flashes(names.filter((n) => n[0] === "w"));
+  if (Look.flashes) Look.flashes(names.slice(2).filter((n) => n[0] === "w"));
 }
 
 // How long each act runs, in ms, and what the old drawings make of it.
