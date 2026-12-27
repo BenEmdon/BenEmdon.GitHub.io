@@ -67,7 +67,7 @@ def boss_eyes(k, o):
         r = (np.hypot((X - 42.5) / 6.6, (Y - 56) / 9.) < 1) & m & al; o[r] = hexc('3c141c'); o[r & (np.hypot((X - 42) / 5.4, (Y - 57) / 7.8) < 1)] = hexc('8e2f32'); o[r & (np.hypot((X - 41.5) / 4.4, (Y - 59.5) / 5.) < 1)] = hexc('ff4a38'); o[r & (np.abs(X - 42.4) < 2.3 - np.abs(Y - 56) * .2)] = hexc('17131c'); o[51:53, 45:47] = hexc('f6ecd0')
     if k == 'bookwyrm':
         m = (np.hypot((X - 68.5) / 8.4, (Y - 14) / 6.8) < 1) & (o[..., 3] > 0); o[m] = hexc('b0a888')
-        rows(o, 60, 7, ['ddddd         ', 'mddddddddd    ', ' lmmddddddddd ', '  dkkkkkkkkddd', '  dkkwwkkkkkdm', '  dkkwwkkkrkd ', '  dkkkkkkrrkd ', '   dkkkkrrkd  ', '   mddkkkkdm  ', '     mdddd   '], d='2a3040', m='6a6a70', l='c8c0a4', r='8a5424')
+        rows(o, 60, 7, ['ddddd         ', 'mddddddddd    ', ' lmmddddddddd ', '  dkkkkkkkkddd', '  dkkkkkkkkkdm', '  dkooykkkkkd ', '  dkoywykkkkd ', '   dkoookkkd  ', '   mddkkkkdm  ', '     mdddd   '], d='2a3040', m='6a6a70', l='c8c0a4')
     return o
 def map_eyes(k, o):
     H, W = o.shape[:2]; Y, X = np.mgrid[0:H, 0:W]

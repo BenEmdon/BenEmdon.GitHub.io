@@ -15,15 +15,21 @@ def straw_m():
     f = np.hypot((X - 50.5) / 9.6, (Y - 30) / 8.8) < 1; o[f] = hexc('8f7a5e'); o[f & (X + Y * .4 < 60)] = hexc('b59c78'); o[f & (np.hypot((X - 49.5) / 9.6, (Y - 29) / 8.8) > 1)] = hexc('63402c')
     rows(o, 41, 25, ['  kkkk    kkkk  ', ' kkkkkk  kkkkkk ', ' kkoykk  kkoykk ', ' kkyokk  kkyokk ', '  kkkk dd kkkk  ', '       dd       ', '                ', '  k  k     k  k ', '  kkkkk k kkkk  ', '  k  kkkkkk  k  ', '     k  k  k    '], k='17131c', d='63402c'); return o
 def mill_m():
-    o = his('mill'); L = light(o); r, g, b = ch(o); on = o[..., 3] > 0; H, W = on.shape; Y, X = np.mgrid[0:H, 0:W]; dark = on & (L < 17); cx, cy = 43.5, 38
-    sail = on & (np.abs(np.abs(X - cx) - np.abs(Y - cy) * .98) < 12) & (np.hypot(X - cx, Y - cy) > 21) & ((Y < 33) & (np.abs(X - cx) > 14) | (Y > 48) & (np.abs(X - cx) > 15)); roof = on & ~sail & (r > g + 40) & (Y < 58); rest_ = on & ~sail & ~roof & ~dark
-    o = inkby(o, sail & ~dark, '452b22', '63402c', '8f7a5e', 'b59c78', 'd3bd94', lo=3, hi=96); o = inkby(o, roof & ~dark, '2b1a18', '452b22', '63402c', '855a3a', lo=3, hi=99); o = inkby(o, rest_, '35323f', '4b4a58', '6b5a48', '8f7a5e', lo=3, hi=98); o[dark] = hexc('241f2b')
-    n = noise(H, W, 4, 5); torn = nd.binary_erosion(sail, iterations=3) & (n > .62) & (light(o) > 40); o[torn] = 0   # holes in the cloth, the frame left
-    fr = sail & nd.binary_dilation(torn) & ~torn; o[fr] = hexc('63402c'); mx, my = 43, 67; e = np.hypot((X - mx) / 13.5, (Y - my) / 9.4); o[(e < 1.16) & on] = hexc('8f7a5e'); o[(e < 1.16) & on & (Y > my + 3)] = hexc('6b5a48'); o[(e < 1.02) & on] = hexc('17131c')
-    for i, x in enumerate((33, 37, 41, 45, 49, 53)): # the mouth it has instead of a door
-        h = (3, 4, 5, 4, 5, 3)[i]; t = my - int(9 * np.sqrt(max(0, 1 - ((x + .5 - mx) / 13.5) ** 2))) + 1; u = my + int(9 * np.sqrt(max(0, 1 - ((x + .5 - mx) / 13.5) ** 2))) - 1
-        o[t:t + h - 1, x:x + 2] = hexc('dcc096'); o[t + h - 1, x] = hexc('b59c78'); o[u - h + 3:u, x + 1:x + 3] = hexc('b59c78'); o[u - h + 2, x + 2] = hexc('8f7a5e')
+    """The one from the fight, taken down: sails that cross at a hub, twice as high as a hut. The hub, the teeth and the spars by hand."""
+    o = front('mill', 104); H, W = o.shape[:2]; on = o[..., 3] > 0; Y, X = np.mgrid[0:H, 0:W]; k = 104 / 202.; cx, cy = R(91.5 * k) + 1, R(88 * k) + 1
+    for d in (1, -1):   # the four spars, two dots of wood with a dark side
+        for t in range(-44, 45):
+            x, y = cx + t, cy + R(d * t * .93)
+            if 0 <= x < W and 0 <= y < H - 14 and on[y, x] and abs(t) > 4: o[y, x] = hexc('855a3a'); o[min(H - 1, y + 1), x] = hexc('2b1a18')
+    rows(o, cx - 4, cy - 4, ['  kkkkk  ', ' kjiihhk ', 'kjkkkkkhk', 'kikmmmkhk', 'kikmnmkhk', 'kikmmmkhk', 'khkkkkkgk', ' khhhggk ', '  kkkkk  '], g='35323f', h='4b4a58', i='656674', j='a5a6a6', m='a67a50', n='452b22')
+    mx, my = cx, R(146 * k); e = np.hypot((X - mx) / 14.2, (Y - my) / 12.6); mouth = (e < 1) & on & (Y < H - 8); o[mouth] = hexc('17131c'); ring = (e >= 1) & (e < 1.17) & on & (Y > my - 4); o[ring] = hexc('6b5a48'); o[ring & (X < mx)] = hexc('8f7a5e')
+    for x, y, h in ((-9, -7, 4), (-4, -10, 5), (2, -10, 5), (7, -7, 4), (-8, 3, 4), (-3, 5, 5), (2, 5, 5), (7, 3, 4)): o[my + y:my + y + h, mx + x:mx + x + 3] = hexc('d3bd94'); o[my + y:my + y + h, mx + x + 2] = hexc('8f7a5e')
     return trim(tidy(o))
+def umber_m():
+    """On a dark floor: his coat a tone up, the light of his own flame down his front, and a pale line along his hair and back so he stands off it."""
+    o = front('umber', 64); H, W = o.shape[:2]; on = o[..., 3] > 0; Y, X = np.mgrid[0:H, 0:W]; L = light(o); coat = on & (Y > 20) & (chroma(o) < 16) & (L > 8) & (L < 40)
+    v = o[..., :3].astype(float); o[coat, :3] = np.clip(v[coat] * 1.34 + 9, 0, 255).astype(np.uint8); inner = nd.binary_erosion(on); up = inner & ~np.roll(inner, 1, 0) | inner & ~np.roll(inner, -1, 1); rim = up & (Y > 1); o[rim & (Y < 24) & (X > 17)] = hexc('e4e0d2'); o[rim & (Y >= 24) & (X > 24)] = hexc('84868f')
+    fr = inner & ~np.roll(inner, 1, 1) & (Y > 32); o[fr] = hexc('cf7460'); return o
 def tangle_m():
     o = his('tangle'); L = light(o); on = o[..., 3] > 0; dark = on & (L < 15); o = inkby(o, on & ~dark, '18261f', '18261f', '263d2c', '3a5a38', '567a48', '7c9c5c', lo=3, hi=99); o[dark] = hexc('17131c'); return map_eyes('tangle', o)
 

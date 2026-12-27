@@ -87,13 +87,34 @@ def cellarmother():
         trick=[pose(.2, (0, 4), (0, 2, -6), abd=-4), pose(.5, (0, 9), (0, 3, -10), (0, 0, 6, 10), abd=-10), pose(.8, (0, 4), (0, 1, -4), abd=-4)])
     fr['fall'] = [slide(pose(.3, (8, 8), (6, 3, 14), (16, 6, 6, 14), shut_=True), 6), pose(.4, (6, 34), (3, 4, 8), shut_=True, curl=.35), D(pose(.5, (4, 60), (2, 6, 4), shut_=True, curl=.75), 30, 260, .3, 14), D(pose(.6, (4, 66), (2, 8, 0), shut_=True, curl=1.), 30, 260, .6, 14)]
     F, A = reelup(fr); p = Boss(F[0], room=(0, 0, 0)); p.T, p.h = 0, ft + 1; return p, F, A, 50 + 130
+@once
+def _hatch():
+    """One of hers, drawn at its own size: a round body, a head with one good eye, four legs in front that you can count, three dark ones behind."""
+    FURS = '17131c 2b1a18 452b22 6b5a48 8f7a5e b59c78 d3bd94'; W, H, ox, gy = 104, 84, 26, 78; s = Sculpt(W, H, 4, ox=ox, oy=gy - 45); leg = {}; hips = [(20, 28), (24, 28), (29, 28), (33, 27)]
+    ab = s.layer(FURS, [('e', 45, 22, 14, 11.5, -10), ('e', 37, 25, 7, 6)], k=3, z=0, deep=4, tint=-.30); s.fur(ab, lambda x, y: (1, .25), 9, 6, 2.6, 5, .24); s.paint(ab, '17131c 2b1a18 3c141c 5a2c44 86485e', np.hypot((s.X - 47) / 7.5, (s.Y - 24) / 6.5) + .25 * np.sin(s.X * .9) < 1, -.02)
+    th = s.layer(FURS, [('e', 27, 26, 8, 6.6)], z=2, tint=-.24); s.fur(th, lambda x, y: (.6, .5), 6, 5, 2.2, 6, .2)
+    hd = s.layer(FURS, [('e', 14.5, 29, 7.6, 7, 10), ('e', 19, 26.5, 5.4, 5)], k=2, z=6, tint=-.16); s.fur(hd, lambda x, y: (.7, -.5), 6, 5, 2.2, 7, .2, where=s.X > 15)
+    fg = [s.layer('17131c 8f7a5e d3bd94 f6ecd0', [('b', [(x, 34, 1.9), (x - 1.5, 38, 1.4), (x - .6, 41, .8)])], z=5.5) for x in (9.6, 15)]
+    N = [((9, 11), (2, 44)), ((23, 7), (17, 44.4)), ((37, 7), (41, 44.4)), ((52, 12), (61, 44))]
+    for i, ((kx, ky), (fx, fy)) in enumerate(N):
+        hx, hy = hips[i]; l = s.layer(FURS, [('b', [(hx, hy, 3), (kx, ky, 2.5)]), ('b', [(kx, ky, 2.6), ((kx + fx) / 2 + (1.6 if i > 1 else -1.6), (ky + fy) / 2 - 1, 2.1), (fx, fy, 1.6)])], k=.6, z=10 + i, tint=-.20 - .05 * (i > 1), deep=2); s.bands(l, lambda X, Y, ky=ky: -np.exp(-((Y - ky - 13) / 1.5) ** 2), .3); leg[i] = l
+    far = [s.layer('17131c 17131c 2b1a18 452b22', [('b', [(hx, 27, 2), (kx, ky, 1.9), (fx, 42, 1.5)])], z=-3, tint=-.1) for hx, kx, ky, fx in ((22, 14, 7, 9.5), (27, 30, 4, 29), (32, 46, 6, 51))]
+    P = {**{'near%d' % i: s.only(leg[i]) for i in leg}, **{'far%d' % i: s.only(l) for i, l in enumerate(far)}, 'ab': s.only(ab), 'th': s.only(th)}; h = s.only(*fg, hd); K = dict(k='17131c', w='f6ecd0', d='452b22', l='b59c78', r='8e2f32'); x, y = s.at(8, 25)
+    P['hd'] = text(h.copy(), x, y, [' ddddd  ', 'dkkkkkd ', 'dkwwkkkd', 'dkwkkkkd', 'dkkkkrkd', ' dkkkkd ', '  dddd  '], K); P['shut'] = text(h.copy(), x, y, ['        ', '  dddd  ', ' dllllld', 'dkkkkkkd', ' dkkkkd ', '  dddd  '], K); text(P['hd'], x + 9, y + 1, ['kk', 'kw'], K); text(P['shut'], x + 9, y + 2, ['kk'], K); return P, hips, s, W, H, gy
 @boss
 def hatchling():
-    pose, P, s, H, W, ft = _spider(.40, False); fr = dict(idle=[pose(i / 8, (0, R(.5 - .5 * cos(2 * i / 8)) * 2), (0, 0, 3 * sin(i / 8)), (10 if i in (1, 2) else 0, 10 if i in (3, 4) else 0, 10 if i in (5, 6) else 0, 10 if i in (7, 0) else 0), shut_=i == 5) for i in range(8)],
-        wind=[pose(.2, (4, 4), legs=(12, 0, 0, 0)), pose(.4, (8, 6), (4, 0, 8), (40, 24, 0, 0), (26, 8, 0, 0))], attack=[slide(pose(.5, (-4, -10), (-4, -2, 6), (40, 30, 30, 40), (26, 18, 18, 26)), -10, -12), slide(pose(.6, (-10, 2), (-8, 6, -10), (6, 0, 14, 22)), -20, -2), slide(pose(.7, (-6, 6), (-4, 4, -8)), -15), slide(pose(.9), -4)],
-        hurt=[slide(pose(.3, (8, 6), (6, 2, 14), (14, 0, 0, 14), shut_=True), 5), slide(pose(.5, (4, 2), (2, 0, 6), shut_=True), 2)], trick=[pose(.2, (0, 8)), slide(pose(.5, (0, -8), legs=(24, 18, 18, 24)), 0, -5), pose(.8, (0, 4))],
-        fall=[slide(pose(.3, (8, 6), (6, 2, 14), (20, 10, 10, 20), shut_=True), 5), pose(.4, (6, 34), shut_=True, curl=.4), pose(.5, (4, 58), shut_=True, curl=.8), pose(.6, (4, 66), shut_=True, curl=1.)])
-    F, A = reelup(fr); p = Boss(F[0], room=(0, 0, 0)); p.T, p.h = 0, ft + 1; return p, F, A, s.at(132, 0)[0]
+    P, hips, s, W, H, ft = _hatch(); at = s.at
+    def pose(ph=0., b=(0, 0), hd=(0, 0, 0), legs=(0, 0, 0, 0), shut_=False, curl=0.):
+        q = np.zeros((H, W, 4), np.uint8); sg = lambda i: 1 if i < 2 else -1
+        for i in range(3): d = (legs[i] * .6 + 0) * (1 if i < 1 else -1) - curl * 30 * (1 if i < 1 else -1); q = over(q, slide(turn(P['far%d' % i], d, *at(27, 27)) if d else P['far%d' % i], 0, R(b[1] * .4 + curl * 14)))
+        q = over(over(q, slide(P['ab'], *b)), slide(P['th'], *b)); h = P['shut' if shut_ else 'hd']; h = turn(h, hd[2], *at(21, 28)) if hd[2] else h; q = over(q, slide(h, b[0] + hd[0], b[1] + hd[1]))
+        for i in (3, 2, 1, 0): l = P['near%d' % i]; d = legs[i] * sg(i) - curl * 34 * sg(i); q = over(q, slide(turn(l, d, *at(*hips[i])) if d else l, 0, R(b[1] * .4 + curl * 14)))
+        return stand(q, 0, ft)
+    fr = dict(idle=[pose(i / 8, (0, R(.7 - .7 * cos(2 * i / 8))), (0, 0, R(3 * sin(i / 8))), (9 if i in (1, 2) else 0, 9 if i in (3, 4) else 0, 9 if i in (5, 6) else 0, 9 if i in (7, 0) else 0), shut_=i == 5) for i in range(8)],
+        wind=[pose(.2, (2, 3), legs=(12, 0, 0, 0)), pose(.4, (4, 4), (2, 0, 8), (40, 22, 0, 0))], attack=[slide(pose(.5, (-2, -3), (-2, -1, 6), (40, 28, 26, 36)), -10, -12), slide(pose(.6, (-4, 1), (-4, 3, -10), (6, 0, 12, 20)), -20, -2), slide(pose(.7, (-3, 3), (-2, 2, -8)), -15), slide(pose(.9), -4)],
+        hurt=[slide(pose(.3, (3, 3), (3, 1, 14), (14, 0, 0, 14), shut_=True), 5), slide(pose(.5, (2, 1), (1, 0, 6), shut_=True), 2)], trick=[pose(.2, (0, 4)), slide(pose(.5, (0, -3), legs=(24, 18, 18, 24)), 0, -5), pose(.8, (0, 2))],
+        fall=[slide(pose(.3, (3, 3), (3, 1, 14), (20, 10, 10, 20), shut_=True), 5), pose(.4, (3, 10), shut_=True, curl=.4), pose(.5, (2, 14), shut_=True, curl=.8), pose(.6, (2, 15), shut_=True, curl=1.)])
+    F, A = reelup(fr); p = Boss(F[0], room=(0, 0, 0)); p.T, p.h = 0, ft + 1; return p, F, A, at(30, 0)[0]
 @boss
 def egg():
     """A sac of silk on threads, with somebody in it."""
@@ -128,7 +149,7 @@ def _umber():
 def umber():
     s, L, head = _umber(); X0, Y0 = 60, 26; W, H = 300, 222; ft = Y0 + 190; by = {}; 
     from beast import FX, FY
-    na = [l for l in L if l.z in (19, 20, 21)]; fa = [l for l in L if l.z in (-1, 0) and l.V[60:90, 10:40].any() and l.m[60:90, 10:45].sum() > 150 and not l.m[120:, :].any()]; skirt = [l for l in L if l.z in (-8, -6)]; rest = [l for l in L if l not in na and l not in fa and l not in skirt and l not in head]
+    na = [l for l in L if l.z in (19, 20, 21)]; fa = [l for l in L if l.z in (-1, 0) and l.V[60:90, 10:40].any() and l.m[60:90, 10:45].sum() > 150 and not l.m[120:, :].any() or getattr(l, 'arm', '') == 'far']; skirt = [l for l in L if l.z in (-8, -6)]; rest = [l for l in L if l not in na and l not in fa and l not in skirt and l not in head]
     pl = lambda o: put(o, H, W, X0, Y0); G = {k: pl(s.only(*v)) for k, v in dict(na=na, fa=fa, skirt=skirt, rest=rest).items()}
     from locks import umber_hair; bk, dn_, br = umber_hair(); G['back'], G['hair'] = pl(bk), pl(dn_); ear = [l for l in head if l.z == 40]; face = [l for l in head if l.z != 40]; bare_ = eye(s.only(*face)); hd = over(over(bare_, br), s.only(*ear)); G['head'] = pl(hd); hs = bare_.copy(); text(hs, 55, 34, ['kkkk    ', 'bccccc  ', ' kkkkkk ', '  bbbb  '], dict(k='452b22', b='8f7a7e', c='dcc0b0')); G['shut'] = pl(over(over(hs, br), s.only(*ear))); blank = np.zeros((s.h, s.w, 4), np.uint8); hnd = hands(blank.copy()); far_ = hnd.copy(); far_[78:] = 0; near_ = hnd.copy(); near_[:78] = 0; G['fh'] = pl(far_); G['nh'] = pl(near_)
     ve = pl(np.repeat((next(l for l in L if l.z == 5).m)[..., None].astype(np.uint8), 4, 2))[..., 0] > 0; Y, X = np.mgrid[0:H, 0:W]; b = (np.tile(BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W] + .5) / 16; sx, sy = X0 + 90, Y0 + 72; fx, fy = X0 + 60, Y0 + 72
@@ -143,7 +164,7 @@ def umber():
         up = over(wave(G['hair'], G['hair'][..., 3] > 0, 1.6, 40, -ph, Y0 + 40, Y0 + 110), G['shut' if shut_ else 'head']); up = turn(up, hdg[2], X0 + 74, Y0 + 56) if hdg[2] else up; arm = over(G['na'], G['nh']); arm = turn(arm, near, sx, sy) if near else arm
         q = over(over(q, slide(up, hdg[0], hdg[1])), arm) if near < 24 else over(over(q, arm), slide(up, hdg[0], hdg[1])); x, y = rot(X0 + FX + 1.5, Y0 + 92, sx, sy, near)
         if dn is not None: q = dn(q)
-        if big > 0: q = fire(q, x, y + (3 if near > 20 else 0), ph, big)
+        if big > 0 and 'mark' not in G: q = fire(q, x, y + (3 if near > 20 else 0), ph, big)
         q = drop(q, low, Y0 + 104, Y0 + 176) if low else q; q = lean(q, l, foot=ft, top=10) if l else q; return stand(q, 0, ft)
     def opened(ph, lit_):
         def f(o):
@@ -152,9 +173,15 @@ def umber():
             o[v] = hexc('17131c'); o[v & (k > .5)] = hexc('38284c'); d = np.hypot(X - X[ve].mean(), (Y - Y[ve].mean()) / 2) / 62; o[(o[..., 3] == 0) & (.55 + .1 * sin(ph) - d > b)] = hexc('201830'); return o
         return f
     sp = lambda q, n, a, x, y: sparks(q, x, y, a, ('fff4b0', 'ff9a30', 'b44a40'), n, 60, 26, 9); st = lambda i, n=8, **k: lord(i / n, 2.5 * sin(i / n), 3 * sin(i / n + .2), (0, R(.6 - .6 * cos(i / n)), 0), 1 + .06 * sin(2 * i / n), R(.6 - .6 * cos(i / n)), shut_=(i == 6 and n == 8), **k)
-    fr = dict(idle=[st(i) for i in range(8)], wind=[lord(.2, 16, -10, (2, 0, 3), 1.2, 2, 4), lord(.4, 52, -22, (4, -1, 7), 1.6, 3, 8, coat=2)], attack=[slide(lord(.5, 40, 8, (-1, 0, 0), 1.7, 0, -4, coat=3), -6), slide(lord(.6, -8, 16, (-4, 2, -7), 2., 3, -12, coat=5), -14), slide(lord(.7, -10, 14, (-4, 2, -6), 1.6, 3, -11, coat=4), -12), lord(.9, -2, 4, (-1, 0, -2), 1., 1, -4)],
-        hurt=[slide(lord(.3, 14, -14, (4, 2, 10), .7, 4, 11, True, 3), 6), lord(.5, 6, -6, (2, 1, 5), .8, 2, 5, True)], trick=[lord(.2, 20, -6, (0, 1, -3), 1.2, 3), slide(lord(.5, 70, -30, (2, -2, 6), 1.8, 0, coat=3), 0, -3), lord(.8, 34, -10, (1, 0, 2), 1.3)],
-        ult=[lord(.1, 60, -20, (2, 0, 5), 1.5, 3), sp(slide(lord(.3, 78, -40, (3, -2, 9), 2.3, coat=5), 0, -4), 18, .3, X0 + 60, Y0 + 20), sp(slide(lord(.6, 80, -42, (3, -2, 10), 2.6, coat=6), 0, -5), 24, .6, X0 + 60, Y0 + 16), lord(.85, 40, -14, (1, 0, 3), 1.6, 1)],
-        open=[st(i, 4, dn=opened(i / 4, True)) for i in range(4)], dark=[lord(i / 4, 2 * sin(i / 4), 0, (0, 1, 0), .0, R(.6 - .6 * cos(i / 4)), dn=opened(i / 4, False)) for i in range(4)])
-    base = lord(.3, 10, -10, (3, 2, 8), 0, 0, 0, True); dd = lambda n, l: slide(lean(drop(base, n, Y0 + 60, ft - 6), l, foot=ft, top=10), R(l * .4)); fr['fall'] = [slide(lord(.3, 16, -16, (4, 2, 12), .4, 6, 12, True, 3), 6), dd(46, 10), dd(96, 6), dust(dd(136, 3), ft, X0 + 30, X0 + 150, .5, ('4b4a58', '64202a'))]
-    F, A = reelup(fr); p = Boss(F[0], room=(0, 0, 0)); p.T, p.h = 0, ft + 1; return p, F, A, X0 + 82
+    def reel():
+        fr = dict(idle=[st(i) for i in range(8)], wind=[lord(.2, 16, -10, (2, 0, 3), 1.2, 2, 4), lord(.4, 52, -22, (4, -1, 7), 1.6, 3, 8, coat=2)], attack=[slide(lord(.5, 40, 8, (-1, 0, 0), 1.7, 0, -4, coat=3), -6), slide(lord(.6, -8, 16, (-4, 2, -7), 2., 3, -12, coat=5), -14), slide(lord(.7, -10, 14, (-4, 2, -6), 1.6, 3, -11, coat=4), -12), lord(.9, -2, 4, (-1, 0, -2), 1., 1, -4)],
+            hurt=[slide(lord(.3, 14, -14, (4, 2, 10), .7, 4, 11, True, 3), 6), lord(.5, 6, -6, (2, 1, 5), .8, 2, 5, True)], trick=[lord(.2, 20, -6, (0, 1, -3), 1.2, 3), slide(lord(.5, 50, -24, (2, -2, 6), 1.8, 0, coat=3), 0, -3), lord(.8, 34, -10, (1, 0, 2), 1.3)],
+            ult=[lord(.1, 40, -20, (2, 0, 5), 1.5, 3), sp(slide(lord(.3, 50, -30, (3, -2, 9), 2.3, coat=5), 0, -4), 18, .3, X0 + 40, Y0 + 26), sp(slide(lord(.6, 53, -32, (3, -2, 10), 2.6, coat=6), 0, -5), 24, .6, X0 + 40, Y0 + 22), lord(.85, 40, -14, (1, 0, 3), 1.6, 1)],
+            open=[st(i, 4, dn=opened(i / 4, True)) for i in range(4)], dark=[lord(i / 4, 2 * sin(i / 4), 0, (0, 1, 0), .0, R(.6 - .6 * cos(i / 4)), dn=opened(i / 4, False)) for i in range(4)])
+        base = lord(.3, 10, -10, (3, 2, 8), 0, 0, 0, True); dd = lambda n, l: slide(lean(drop(base, n, Y0 + 60, ft - 6), l, foot=ft, top=10), R(l * .4)); fr['fall'] = [slide(lord(.3, 16, -16, (4, 2, 12), .4, 6, 12, True, 3), 6), dd(46, 10), dd(96, 6), dust(dd(136, 3), ft, X0 + 30, X0 + 150, .5, ('4b4a58', '64202a'))]
+        return reelup(fr)
+    F, A = reel(); keep = dict(G); blank_ = np.zeros((H, W, 4), np.uint8); mk = blank_.copy(); mk[Y0 + 33:Y0 + 38, X0 + 56:X0 + 61] = (255, 0, 255, 255)   # where his eye is in every one of them: the same moves again with nothing but a mark in its place
+    for k in G: G[k] = blank_
+    G.update(head=mk, shut=mk, mark=blank_); at_ = []
+    for f in reel()[0]: ys, xs = np.where((f[..., 0] == 255) & (f[..., 1] == 0) & (f[..., 2] == 255)); at_.append([int(round(xs.mean())), int(round(ys.mean()))] if len(xs) else at_[-1])
+    G.clear(); G.update(keep); p = Boss(F[0], room=(0, 0, 0)); p.T, p.h = 0, ft + 1; p.extra = dict(eye=at_); return p, F, A, X0 + 82

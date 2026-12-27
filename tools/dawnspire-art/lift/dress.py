@@ -38,7 +38,7 @@ def ownly(name, frames, sat=1.):
     for i in np.argsort(-n):
         near = [j for j in kept if np.linalg.norm(lu[i] - lu[j]) < 2.4]; to[i] = near[0] if near else i
         if not near: kept.append(i)
-    c = np.round(np.clip(lab2rgb(lu[None])[0], 0, 1) * 255).astype(np.uint8)[to]; g = {(r_ << 16) | (g_ << 8) | b_ for r_, g_, b_ in rgb(' '.join(LIGHTS.values())).tolist()}
+    c = np.round(np.clip(lab2rgb(lu[None])[0], 0, 1) * 255).astype(np.uint8)[to]; g = {(r_ << 16) | (g_ << 8) | b_ for r_, g_, b_ in rgb(' '.join(LIGHTS.values()) + (' f4e2ae e8c878 d4a24c' if name == 'tangle' else '')).tolist()}   # lights stay as they are, and so do the eyes in the dark tangle
     for i in range(len(u)):
         if int(ku[i]) in g: c[i] = u[i]
     c = c[o]; out = []
