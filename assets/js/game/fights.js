@@ -96,7 +96,7 @@ function effects(c, q = null) {
   }
   return out.slice(0, 3);
 }
-const cell = (e, small) => `<span class="lf-fx lf-fx--${e.what} ${e.cls} ${small || `${e.n}`.length > 2 ? "is-small" : ""}">${pic(SIGN[e.what])}<b>${e.n}</b></span>`;
+const cell = (e, small) => `<span class="lf-fx lf-fx--${e.what} ${e.cls} ${small || `${e.n}`.length > 2 ? "is-small" : `${e.n}`.length > 1 ? "is-long" : ""}">${pic(SIGN[e.what])}<b>${e.n}</b></span>`;
 
 const frameClass = (k, t, n) => `f-${k}-${t}-${n}`;
 const framed = new Set();
@@ -123,11 +123,11 @@ function face(c, { q, cost = null, badge = "", foot = "", warn = "", word = "", 
   const sort = K.typeLine(c).filter((x) => !d.type || x !== K.TYPES[d.type].name);
   const all = fx.some((e) => e.all);
   const line = d.kind === "guard" ? pic("small:block") : kindSign(d);
-  return `<span class="lf-card__cost">${shown}</span><span class="lf-card__name">${esc(hand ? K.shortOf(c) : K.nameOf(c))}</span>
+  return `<span class="lf-card__cost">${shown}</span><span class="lf-card__name">${esc(hand ? K.shortOf(c) : K.nameOf(c)).replace(/(Grand|Butter|Thunder)(?=mother|fingers|clap)/, "$1&shy;")}</span>
     <span class="lf-card__art">${pic(`card:${c.id}`)}</span>
     ${fx.length && (words || !hand) ? `<span class="lf-strip">${fx.map((e) => cell(e, fx.length > 1 && !big)).join("")}</span>` : ""}
     <span class="lf-card__text ${gold ? "is-gold" : ""} ${ready ? "is-ready" : ""} ${big && words.length < 22 && !warn && !word ? "k-big" : ""}">${words ? `<span>${esc(words)}</span>` : `<span class="lf-sums lf-sums--${fx.length}">${fx.map((e) => cell(e, fx.length > 2)).join("")}</span>${all ? "<em>hits all</em>" : ""}`}${warn ? `<span class="is-warn">${esc(warn)}</span>` : word ? `<span class="is-word">${esc(word)}</span>` : ""}${mates.length && !warn && !word ? `<span class="is-mates">${mates.map((o) => `<span class="k-tag k-mint">+ ${esc(K.shortOf(o))}</span>`).join("")}</span>` : ""}</span>
-    <span class="lf-card__foot">${d.type && !bad && !(hand && sort[0].length > 5) ? pic(`small:${d.type}`) : ""}${hand && ((d.type && !bad) || (sort[0].length > 5 && d.type)) ? "" : line}<span>${esc(big || !hand ? sort.slice(0, `${sort[0]}${sort[1] || ""}`.length < (d.type ? 9 : 11) ? 2 : 1).join(" ") : sort[0])}</span></span>
+    <span class="lf-card__foot">${d.type && !bad && !(hand && sort[0].length > 5) ? pic(`small:${d.type}`) : ""}${hand && ((d.type && !bad) || sort[0].length > 5) ? "" : line}<span>${esc(big || !hand ? sort.slice(0, `${sort[0]}${sort[1] || ""}`.length < (d.type ? 9 : 11) ? 2 : 1).join(" ") : sort[0])}</span></span>
     ${gold ? `<span class="lf-card__star">${pic("kit:star")}</span>` : ""}${badge}${foot}`;
 }
 
@@ -1424,9 +1424,14 @@ class Screen {
     this.lifted = false;
     // Whole dots each, and they overlap when there are a lot.
     const wide = Math.min(70, Math.max(62, Math.floor((this.wideness - 10 - this.sides) / n))) & ~1; // even, so the picture sits on whole dots
-    this.slot = Math.min(wide + 2, Math.floor((this.wideness - 24 - this.sides - wide) / Math.max(1, n - 1))); // the first one leans out to the left and has its cost on that corner: there's room for both
-    this.e.hand.style.paddingLeft = n > 2 && this.slot < wide + 2 ? `${10 * this.k}px` : "";
+    const lean = n > 4 ? 5 / n : 2.4; // a full hand stands straighter, so the cards can lie further apart
+    this.slot = Math.min(wide + 2, Math.floor((this.wideness - (n > 4 ? 14 : 24) - this.sides - wide) / Math.max(1, n - 1))); // the first one leans out to the left and has its cost on that corner: there's room for both
+    this.e.hand.style.paddingLeft = n > 2 && this.slot < wide + 2 ? `${(n > 4 ? 6 : 10) * this.k}px` : "";
     this.e.hand.style.setProperty("--wide", `${wide * this.k}px`);
+    // The words stand in the middle of what shows, not of the whole card, with a letter's room on both sides.
+    this.e.hand.style.setProperty("--hid", Math.max(0, wide - this.slot - 4));
+    this.e.hand.classList.toggle("is-lapped", wide - this.slot > 4);
+    this.e.hand.style.setProperty("--room", Math.max(0, Math.min(4, Math.floor((this.slot - 45) / 2))));
     this.e.hand.classList.toggle("is-tight", this.slot < 47); // so many that they cover each other: the numbers move to the side that shows
     this.e.hand.style.setProperty("--lap", `${(this.slot - wide) * this.k}px`);
     this.e.hand.innerHTML = f.hand.map((c, i) => {
@@ -1436,7 +1441,7 @@ class Screen {
       const mid = i - (n - 1) / 2;
       const badge = x === 1 ? "" : `<span class="lf-card__x k-tag ${x > 1 ? "k-mint" : "k-grey"}">${x > 1 ? `×${x}` : x === 0 ? "×0" : "½"}</span>`;
       void d;
-      return cardHtml(c, { q, cost: f.costNow(c), badge, ready: K.readyNow(c, f, aim), attrs: `data-hand="${i}" ${seen.has(c.uid) ? "" : 'data-new="1"'} style="--i:${i};--r:${(mid * Math.min(2.4, 12 / Math.max(1, n))).toFixed(1)}deg;--y:calc(var(--d) * ${Math.round(Math.min(5, mid * mid * 0.6))})" ${f.canPlay(c) ? "" : 'data-dear="1"'}` });
+      return cardHtml(c, { q, cost: f.costNow(c), badge, ready: K.readyNow(c, f, aim), attrs: `data-hand="${i}" ${seen.has(c.uid) ? "" : 'data-new="1"'} style="--i:${i};--r:${(mid * lean).toFixed(1)}deg;--y:calc(var(--d) * ${Math.round(Math.min(5, mid * mid * 0.6))})" ${f.canPlay(c) ? "" : 'data-dear="1"'}` });
     }).join("");
     this.seen = new Set(f.hand.map((c) => c.uid));
     hang();
