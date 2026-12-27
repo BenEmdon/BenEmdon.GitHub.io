@@ -98,7 +98,7 @@ export function layout(w, h, foes, boss = false, under = 54, pals = [], z = 1) {
     }
     return out;
   };
-  const me = [inset + 13, line];
+  const me = [inset + (pals.length > 1 ? 17 : 13), line];
   const ours = put(mine, inset + YOU + Math.max(0, give), 1);
   const them = put(theirs, w - inset, -1);
   // Where there's room, both sides come in from the edges and stand in the picture: you about a quarter of the way in, they about three quarters.

@@ -1654,7 +1654,7 @@ export class Game {
 
   // It'll move. It won't like it.
   shoo(b) {
-    if (b.dance || b.go > 0 || (b.path && b.path.length)) return;
+    if (b.dance || b.act === "sit" || b.go > 0 || (b.path && b.path.length)) return;
     const p = this.place;
     const to = Object.values(FACE).map(([dx, dy]) => [b.x + dx, b.y + dy]).filter(([x, y]) => !C.solid(p, x, y) && !C.boatAt(p, x, y) && !["D", "L"].includes(C.tileAt(p, x, y)) && !C.foeAt(p, x, y) && !C.personAt(p, x, y) && (x !== this.hero.x || y !== this.hero.y));
     if (to.length) { b.path = [to[(this.tick >> 2) % to.length]]; b.wait = 60; } else if (!C.boatAt(p, this.hero.x, this.hero.y)) {

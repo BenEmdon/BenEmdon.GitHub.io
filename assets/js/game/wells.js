@@ -11,7 +11,7 @@ export const WELLS = {
   // The other side of the pond. It's a nice day down here. Nobody can say why.
   garden: { name: "The Other Way Up", mood: "A small green meadow at the bottom of a well, in full sun, with a round pond the same shape as the one at home.", look: "wick", hour: "day", map: [
     "#############",
-    "##.........##",
+    "##....j....##",
     "#..C....,,..#",
     "#........,..#",
     "#..,........#",
@@ -21,7 +21,7 @@ export const WELLS = {
     "#.....~~~..O#",
     "#..,........#",
     "#...........#",
-    "##....j....##",
+    "##.........##",
     "#############",
   ], links: { j: "ladder" } },
   // Everybody on this road's lost some marbles. This is where they went.

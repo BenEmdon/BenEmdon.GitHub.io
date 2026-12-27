@@ -175,7 +175,7 @@ function outdoors(room, L, out) {
   // the shade of it on the ground, away from the light
   const [sx, sy] = [light.x * 9, light.y * 7 + 3];
   p.light((x, y) => { const m0 = at(mass, x, y); if (m0 > 0.5) return -1.2; const s = Math.max(at(mass, x - sx, y - sy), at(mass, x - sx * 0.5, y - sy * 0.5)); return s > 0.44 ? -Math.min(light.deep, (s - 0.44) * 9) : 0; });
-  if (room.hollow && L.mass !== "rock") rocks(p, room, { ...L, rocks: [L.kind === "sand" ? "red" : "brown"] }, { solid, Z, W, H });
+  if (room.hollow && L.mass !== "rock") rocks(p, room, { ...L, rocks: [L.kind === "sand" ? "red" : "brown"] }, { solid, Z, W, H }), sunk(p, room, solid);
   else if (L.mass === "wood" || L.mass === "verge") woods(p, room, L, { solid, thin, Z, W, H });
   else rocks(p, room, L, { solid, Z, W, H });
   planks(p, room, kind);
@@ -185,6 +185,17 @@ function outdoors(room, L, out) {
   if (room.weather === "rain") out.pools = puddles(p, room, kind, Z);
   const rows = {}; for (let gy = 0; gy < room.h; gy += 1) for (let gx = 0; gx < room.w; gx += 1) if (kind(gx, gy) === "hide") for (let r = 0; r < 3; r += 1) for (let q = 0; q < 2; q += 1) { const v = hash(gx * 2 + q, gy * 3 + r, Z), bx = gx * 16 + q * 8 + 4 + (r % 2) * 4 + Math.round((v - 0.5) * 3), by = gy * 16 + 8 + r * 5; (rows[by] ||= []).push([bx, by, Math.floor(v * 3)]); }
   Object.assign(out, { p, rows, wmask, still: fronts, blades: room.weather === "snow" ? [L.blades[0], L.blades[1], L.blades[2], L.blades[4], "slate:12"] : L.blades });
+}
+// Down a well: the day falls in from the hole above on the open ground, and the rock goes back into the dark all round it.
+function sunk(p, room, solid) {
+  const w = room.w + 1, d = [], far = (x, y) => { let n = 9; for (let j = -7; j <= 7; j += 1) for (let i = -7; i <= 7; i += 1) if (x + i >= 0 && y + j >= 0 && x + i < room.w && y + j < room.h && !solid(x + i, y + j)) n = Math.min(n, Math.hypot(i, j * (j < 0 ? 0.9 : 1.15))); return n; };
+  for (let y = 0; y <= room.h; y += 1) for (let x = 0; x <= room.w; x += 1) d[y * w + x] = far(x, y);
+  let cx = 0, cy = 0, n = 0; for (let y = 0; y < room.h; y += 1) for (let x = 0; x < room.w; x += 1) if (!solid(x, y)) { cx += x; cy += y; n += 1; } cx = (cx / n + 0.5) * S; cy = (cy / n + 0.5) * S;
+  p.light((x, y) => {
+    const u = Math.max(0, x / S - 0.5), v = Math.max(0, y / S - 0.5), i = Math.min(room.w - 1, Math.floor(u)), j = Math.min(room.h - 1, Math.floor(v)), a = u - i, b = v - j, q = (d[j * w + i] * (1 - a) + d[j * w + i + 1] * a) * (1 - b) + (d[(j + 1) * w + i] * (1 - a) + d[(j + 1) * w + i + 1] * a) * b;
+    if (q > 0.9) return -Math.min(13, (q - 0.9) * 1.75 + (noise(x / 30, y / 24, 5) - 0.5));
+    const r = Math.hypot((x - cx) / 1.05, y - cy) / S; return r < 2.6 ? 0.9 : r < 4.4 ? 0.9 - (r - 2.6) * 0.75 : -0.45 - (r - 4.4) * 0.5; // the round of light on the floor
+  });
 }
 // The top of a hill with nothing on it: the grass comes to an edge, goes over in a bank, and there's the whole dark country underneath, with a lamp lit here and there.
 function hill(p, { mass, at, Z }) {

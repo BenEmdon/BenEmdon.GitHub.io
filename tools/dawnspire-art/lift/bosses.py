@@ -678,6 +678,8 @@ def dabs(o, *what):
 def front(k, tall):
     p, F, A, ax = WHOS[k](); f = F[A['idle'][0]]; o = shrink(f, tall); Y, X = np.mgrid[0:o.shape[0], 0:o.shape[1]] # and by hand where it's too small to come out by itself
     if k == 'captain': dabs(o, ('24384a', 9, 11, 15, 1), ('12141e', 11, 12, 11, 2), ('9cc0d0', 12, 10, 4, 1), ('f4ece0', 13, 14, 7, 1)); dabs(o, ('e8b848', 24, 31, 1, 2), ('e8b848', 26, 31, 1, 2), ('e8b848', 28, 31, 1, 2), ('d8a03c', 24, 33, 5, 5), ('7c5420', 26, 36, 1, 2))
+    if k == 'captain': # nobody to see under the brim but two eyes, and the beard in locks below them, as he is close up
+        rows(o, 12, 13, ['kkkkkkkk', 'kwkkkwkk', 'kkkkkkkk', 'mmmtmmts', 'tmststms', 'stmstmst', 'ttsmtsts', ' stmtst ', ' tsmtss ', '  stst  ', '  stt   ', '   s    '], k='17131c', w='cad6dc', m='f6ecd0', t='e4e0d2', s='a5a6a6')
     if k == 'landlord': rows(o, 13, 46, ['  dddddd ', ' ddrrrrdd', 'dkkkkkdrd', 'dkwkkkkkd', 'dkkkkkkd ', ' dkkkdd  '], d='64202a', r='cf7460')
     if k == 'undertow': m = (X < 34) & (Y > 14) & (Y < 32) & (o[..., 0] > 150) & (X < 33); o[(X < 32) & (Y > 14) & (Y < 32) & ~((np.abs(X - 26) < 3) & (Y < 21))] = 0; balls(o, ('5c3c14', 26, 23, 4.2, 4.2), ('ffd860', 26, 23, 3.2, 3.2), ('fffce0', 25.4, 22.4, 1.7, 1.7))
     if k == 'umber': rows(o, 16, 11, ['kkkkkk', ' bokkk', '  bk  '], b='8a5a50'); rows(o, 16, 18, ['kkk'], k='452b22'); o[13:17, 20:22] = hexc('8f7a7e')

@@ -285,7 +285,10 @@ export function* floor(spec, { flip = false, exits = [], look, area, hour, way, 
     else if (k === "f") thing("brazier", { act: "lit" });
     else if (k === "r") thing("tray", { flat: true });
     else if (k === "e") thing("nest");
-    else if (k === "d") { t[y][x] = "."; (p.animals = p.animals || []).push({ who: ["old-lord", "maid", "nobleman", "hat-seller", "old-knight", "moth-seller"][p.animals.length % 6], x, y, fx: x, fy: y, go: 0, dir: "r", dance: "rdlu", at: (x * 3 + y) % 4, wait: 20 }); }
+    else if (k === "d") { // two to a square, and the fourth of them has sat down
+      t[y][x] = "."; const l = (p.animals = p.animals || []), n = l.length, two = [["old-lord", "maid"], ["nobleman", "hat-seller"], ["old-knight", "moth-seller"], 0, ["carpenter", "baker"], ["harbourmaster", "net-mender"]][n % 6];
+      l.push(!two ? { who: "farmer", x, y, fx: x, fy: y, go: 0, dir: "d", act: "sit" } : { who: two[0], with: two[1], x, y, fx: x, fy: y, go: 0, dir: "r", dance: "rdlu", at: (x * 3 + y) % 4, wait: 20 });
+    }
     else if (k === "E") { thing("eye"); p.eye = [x, y]; } else if (k === "/" || k === "\\") thing("mirror", { turn: k });
     else if (k === "*") { p.sun = { x, y, dir: flip ? turn[spec.sun || "d"] : spec.sun || "d", beam: !!spec.sun }; t[y][x] = "."; } else if (LINKS.includes(k)) { p.links[k] = { x, y, name: (spec.links || {})[k] || "ladder", shut: false }; t[y][x] = "L"; } else if (k === "x" || k === "B" || k === "c" || k === "9" || k === "Z" || whose(k)) { (p.marks[k] = p.marks[k] || []).push([x, y]); t[y][x] = k === "9" ? "," : k === "Z" ? ";" : "."; }
   }

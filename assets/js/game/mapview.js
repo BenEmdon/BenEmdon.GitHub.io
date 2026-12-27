@@ -440,7 +440,13 @@ export class MapView {
     }
     if (p.follow && !p.follow.off) this.omen(put, list, p.follow, X, Y, tick);
     for (const o of p.people) if (!o.off && !o.follow) put(`map/${Look.has(`map/${o.who}`) ? o.who : STANDS[o.who] || o.who}`, X(o.x), Y(o.y) - (tick - (o.said ?? -99) < 14 ? Math.round(Math.sin((tick - o.said) / 4.5) * 3) : 0), { act: o.act || "stand", dir: DIR[o.dir || "d"], shine: shine(o, o.x, o.y, false), t: o.since ? t - o.since : t + o.x * 170 });
-    for (const o of p.animals || []) if (!o.off) { const u = o.go > 0 ? o.go / (o.pace || 12) : 0; put(`map/${o.who}`, X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u), { act: o.go > 0 ? "walk" : o.act || "stand", dir: DIR[o.dir], t: t + o.x * 170 }); }
+    for (const o of p.animals || []) if (!o.off) {
+      const u = o.go > 0 ? o.go / (o.pace || 12) : 0, x = X(o.x + (o.fx - o.x) * u), y = Y(o.y + (o.fy - o.y) * u), more = { act: o.go > 0 ? "walk" : o.act || "stand", dir: DIR[o.dir], t: t + o.x * 170 };
+      // Two of them, going round together and looking at each other. Whoever's had enough sits down.
+      if (o.dance) { put(`map/${o.who}`, x - 7, y, { ...more, dir: "right" }); put(`map/${o.with || "maid"}`, x + 7, y, { ...more, dir: "left", t: more.t + 300 }); continue; }
+      if (o.act === "sit") put("prop/bench", x, y - 1, {}, -1);
+      put(`map/${o.who}`, x, y, more);
+    }
     const marks = [];
     p.foes.forEach((f) => {
       if (f.gone || f.state === "lurk") return;

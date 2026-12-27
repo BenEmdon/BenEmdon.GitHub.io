@@ -416,8 +416,8 @@ def shears(d, h, p, view, k): x, y = h; d.line([(x, y), (x + 2, y + 4)], 'stone:
 def saw(d, h, p, view, k): x, y = h; d.put(inside([(x - 1, y), (x + 1, y), (x + 5, y + 7), (x + 2, y + 7.6)]), METAL, base=.7)
 def netp(d, h, p, view, k): x, y = h; d.put(smoothin([(x - 3, y), (x + 3, y), (x + 3.6, y + 6), (x, y + 8), (x - 3.6, y + 6)]), 'wood:1 sand:0-1', base=.4); [d.line([(x - 3, y + i), (x + 3, y + i + 2)], 'sand:1') for i in (1, 4)]; [d.line([(x + 3, y + i), (x - 3, y + i + 2)], 'sand:1') for i in (1, 4)]
 def lamp(d, h, p, view, k, glow=True):
-    x, y = round(h[0]) - 2 + round(p.late * .8), h[1] + .6
-    d.rows(x, y, ['..k..', '.k.k.', 'kkkkk', 'kYwYk', 'kYwYk', 'kYYYk', 'kkkkk'], k='gold:0', Y='ffd048', w='fff4b0')
+    x, y = round(h[0]) - 3 + round(p.late * .8), h[1] + .6
+    d.rows(x, y, ['..kkk..', '.k...k.', '.kbbbk.', 'kbbbbbk', 'kYYwYYk', 'kYwwwYk', 'kYYwYYk', 'kbbbbbk', '.kkkkk.'], k='gold:0', b='gold:2', Y='ffd048', w='fff4b0')
 def tophat(d, M, S, T, dot, k, p, view):
     c = 'wood:1-5'; d.put(S([(-11, -36.6), (-5, -38.6), (5, -38.6), (11, -36.6), (6, -35), (0, -35.4), (-6, -35)]), c, base=.6, amp=.36); d.put(T([(-6.4, -37.4), (-7, -48), (7, -48), (6.4, -37.4), (0, -36.6)]), c, base=.56, amp=.42); d.put(T([(-6.6, -40.6), (6.6, -40.6), (6.6, -38), (-6.6, -38)]), 'red:0-3', base=.55); d.line(M([(-5, -47), (5, -47)]), 'wood:5')
 def veil(d, M, S, T, dot, k, p, view):
