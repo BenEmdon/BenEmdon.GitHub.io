@@ -1,6 +1,6 @@
 """The bosses: his picture 36 for fights (34 for the princess), 32 for the map, 25 for the wardens, 51 for the wizard,
 and the ones he didn't draw, built in clay.py out of the same inks."""
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os, time, pickle; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from foes import *; from clay import *; from foelift import B as FB, sheetgrid
 import lift as LL
 from numpy import sin as _s, cos as _c, pi
@@ -19,12 +19,12 @@ def big_(k, kk=48, size=None):
     finally: LL.ground = was
     d = np.sqrt(((lab(o[..., :3]) - lab(g)) ** 2).sum(-1)); m = (d < 1.7) & (o[..., 3] > 0) & (k not in ('pond-man', 'bookwyrm')); l, c = nd.label(m)
     if c: z = nd.sum(m, l, range(1, c + 1)); o[np.isin(l, 1 + np.where(z > 20)[0])] = 0
-    return raise_(trim(alone(tidy(o))))
+    return raise_(trim(alone(tidy(o))), *((.74, 1.4) if k in ('tangle', 'pond-man') else ()))
 WHOS = {}
 def boss(f): WHOS[f.__name__.replace('_', '-')] = f; return f
 class Boss(Pup):
     """Big ones: no sleeping in a fight, slower, and room to swing."""
-    L, T, Rt = 56, 34, 56
+    L, T, Rt = 80, 50, 80
     def sleep(s): return s.idle()[:1]
     def acts(s, n=8, fps=6, **more):
         F = []; A = {}
@@ -317,7 +317,7 @@ def limb_(o, pts, ink, z=0):
     c = Clay(o.shape[1], o.shape[0], 2); c.limb(pts, ink, z=z); return over(o, c.done(line=ink[0], check=.2, rough=.05))
 @boss
 def firstwarden():
-    w = first(); o, H, W = w['o'], w['H'], w['W']; L_, T_, R_ = 60, 40, 60; M = [np.pad(m, ((T_, 0), (L_, R_))) for m in (w['red'], w['blue'])]; la = lambda s: s.poly((-3, 100), (29, 100), (31, 118), (35, 126), (35, 133), (40, 135), (40, 141), (30, 146), (30, 154), (-3, 154)); ra = lambda s: s.poly((128, 100), (125, 118), (122, 124), (125, 129), (125, 133), (118, 135), (118, 141), (127, 146), (127, 154), (163, 154), (163, 100)); cl = lambda s: s.poly((13, 88), (26, 82), (28, 101), (13, 101)); cr = lambda s: s.poly((133, 86), (138, 84), (149, 90), (151, 101), (137, 101)); dome = lambda s: s.poly((34, -4), (120, -4), (118, 59), (34, 59))
+    w = first(); o, H, W = w['o'], w['H'], w['W']; L_, T_, R_ = 76, 40, 76; M = [np.pad(m, ((T_, 0), (L_, R_))) for m in (w['red'], w['blue'])]; la = lambda s: s.poly((-3, 100), (29, 100), (31, 118), (35, 126), (35, 133), (40, 135), (40, 141), (30, 146), (30, 154), (-3, 154)); ra = lambda s: s.poly((128, 100), (125, 118), (122, 124), (125, 129), (125, 133), (118, 135), (118, 141), (127, 146), (127, 154), (163, 154), (163, 100)); cl = lambda s: s.poly((13, 88), (26, 82), (28, 101), (13, 101)); cr = lambda s: s.poly((133, 86), (138, 84), (149, 90), (151, 101), (137, 101)); dome = lambda s: s.poly((34, -4), (120, -4), (118, 59), (34, 59))
     def pose(s, ph, l=(0, 0, 0), r=(0, 0, 0), h=(0, 0), on_=1):
         q = running(s.o, M[1], M[0], ph, on_)
         for m, c_, (dx, dy, d), at, a, e in ((la(s), cl(s), l, (24, 82), (24, 86), (20, 103)), (ra(s), cr(s), r, (133, 84), (135, 86), (145, 104))):
@@ -355,7 +355,7 @@ def gloams():
     P = {k: redot('51', b, size=4.9, k=44) for k, b in GL.items()}; P['lunge'][:20, 138:] = 0; P['cross'][80:92, :5] = 0; P['cast'][20:32, 70:] = 0; P['laugh'][78:92, :3] = 0; P['cast'] = P['cast'][:, ::-1]; return {k: raise_(trim(alone(o)) if k != 'cast' else trim(tidy(o)), .9, 1.05) for k, o in P.items()}
 @boss
 def gloam():
-    P = gloams(); L_, T_, H, W = 70, 40, 121, 210; X = {'lunge': 74, 'cross': 33, 'cast': 50, 'laugh': 38}; put = {}
+    P = gloams(); L_, T_, H, W = 70, 60, 121, 210; X = {'lunge': 74, 'cross': 33, 'cast': 50, 'laugh': 38}; put = {}
     for k, o in P.items(): q = np.zeros((T_ + H, W, 4), np.uint8); h, w = o.shape[:2]; y0 = T_ + H - h; x0 = L_ + 33 - X[k]; q[y0:, x0:x0 + w] = o; put[k] = q
     ft = T_ + H - 1; low = lambda o, n: drop(o, n, T_ + 74, T_ + 108); p = Boss(P['cross'], [(23, 28, 6, 3), (30, 27, 6, 3)], room=(L_, T_, 80)); Y, XX = np.mgrid[0:T_ + H, 0:W]; blue = lambda o: (o[..., 2] > 150) & (o[..., 0] < 120) & (o[..., 3] > 0)
     def gem(o, ph): m = blue(o) & (light(o) > 28) & (Y < T_ + 34) & (XX < L_ + 20); return mixed(o, m, 'b8e8ff', .3 + .3 * sin(ph))
@@ -471,7 +471,7 @@ def captain():
         c = Clay(o.shape[1], o.shape[0], 3)
         for i in range(-3, 4): c.limb(curve([(x + i * w / 3.4, y + abs(i) * .4, 2.4), (x + i * w / 3. + sw * .4, y + l * .5, 2.2), (x + i * w / 5 + sw, y + l * (1 - abs(i) * .11), .9)], 4), ('7c7884', 'b0acb0', 'd8d4d0', 'fbf8f0'), z=6 - abs(i))
         c.limb(curve([(x - w, y - 1, 1.5), (x - w * .4, y - 1.6, 2.2), (x, y - .4, 1.6), (x + w * .4, y - 1.6, 2.2), (x + w, y - 1, 1.5)], 4), ('7c7884', 'b0acb0', 'd8d4d0', 'fbf8f0'), z=12); return over(o, c.done(line='3c3844', check=.2, rough=.1, inner=1.6))
-    face = dict(block=(58, 41, 24), stand=(33, 31, 22), cover=(31, 31, 20), hurt=(41, 37, 22)); feet = dict(block=72, stand=34, cover=34, hurt=60); H, W, L_, T_ = 151, 250, 82, 44
+    face = dict(block=(58, 41, 24), stand=(33, 31, 22), cover=(31, 31, 20), hurt=(41, 37, 22)); feet = dict(block=72, stand=34, cover=34, hurt=60); H, W, L_, T_ = 151, 280, 100, 44
     for k, b in CB.items():
         o = unpink_(rimfix(redot('21', b, size=3.7, k=44), PINK_)); r, g, bl = (o[..., i].astype(int) for i in range(3)); coat = (g >= r) & (bl <= g + 9) & (np.abs(r - g) < 40) & (chroma(o) < 16) & (light(o) > 17); hh = o.shape[0]
         steel_ = nd.uniform_filter(((bl > g + 9) & (o[..., 3] > 0)).astype(float), 5) > .42; x_ = np.arange(o.shape[1])[None]; y_ = np.arange(hh)[:, None]; bl_ = ((x_ < 15) & (y_ > 84) if k != 'block' else np.zeros_like(coat)) | dict(block=(y_ < 62) | (x_ < 40) & (y_ < 97), stand=(y_ < 44) | poly(o.shape, (37, 54), (54, 52), (66, 49), (74, 56), (72, 84), (58, 106), (41, 90), (37, 70)), cover=(y_ < 44) | poly(o.shape, (39, 28), (52, 26), (64, 21), (75, 30), (74, 56), (62, 79), (45, 66), (39, 44)), hurt=(y_ < 50) | poly(o.shape, (57, 62), (72, 53), (90, 55), (97, 64), (96, 88), (84, 105), (65, 92), (57, 74)))[k]; o = inkby(o, coat & ~steel_ & ~bl_, *WHITE, hi=84 if k == 'stand' else 97)
@@ -525,7 +525,7 @@ def umber():
 # ---- the landlord: his crab, a boat for a hat and a house on the boat
 @boss
 def landlord():
-    o = redot('28', FB['hermit'][1], size=3.2, k=44); H0, W0 = o.shape[:2]; y, x = np.mgrid[0:H0, 0:W0]; o[(x < 4) & (y < 60)] = 0; cannon = poly(o.shape, (-1, -1), (112, -1), (112, 34), (99, 34), (101, 50), (88, 50), (86, 34), (77, 30), (74, 34), (72, 56), (60, 56), (62, 42), (30, 48), (-1, 48)); shell = np.hypot((x - 81) / 42., (y - 66) / 31.) < 1; o[cannon] = 0; src = o[..., 3] > 0; gap = shell & (y < 62) & ~src; red = src & shell & (o[..., 0] > 130); i = nd.distance_transform_edt(~red, return_distances=False, return_indices=True); n = (noise(H0, W0, 4, 3) * 9 - 4).astype(int); o[gap] = o[np.clip(i[0] + np.abs(n) % 6, 0, H0 - 1), np.clip(i[1] + n, 0, W0 - 1)][gap]; o[gap & (o[..., 3] == 0)] = hexc('b84850'); T_, L_, R_ = 78, 50, 50; W = W0 + L_ + R_; H = T_ + H0; crab = place_(tidy(o), H, W, L_, T_); m_ = place_(np.repeat((shell & (y < 60))[..., None].astype(np.uint8), 4, 2), H, W, L_, T_)[..., 0] > 0; e = m_ & (nd.binary_dilation(crab[..., 3] == 0)) & (crab[..., 3] > 0); crab[e] = hexc('1c1626')
+    o = redot('28', FB['hermit'][1], size=3.2, k=44); H0, W0 = o.shape[:2]; y, x = np.mgrid[0:H0, 0:W0]; o[(x < 4) & (y < 60)] = 0; cannon = poly(o.shape, (-1, -1), (112, -1), (112, 34), (99, 34), (101, 50), (88, 50), (86, 34), (77, 30), (74, 34), (72, 56), (60, 56), (62, 42), (30, 48), (-1, 48)); shell = np.hypot((x - 81) / 42., (y - 66) / 31.) < 1; o[cannon] = 0; src = o[..., 3] > 0; gap = shell & (y < 62) & ~src; red = src & shell & (o[..., 0] > 130); i = nd.distance_transform_edt(~red, return_distances=False, return_indices=True); n = (noise(H0, W0, 4, 3) * 9 - 4).astype(int); o[gap] = o[np.clip(i[0] + np.abs(n) % 6, 0, H0 - 1), np.clip(i[1] + n, 0, W0 - 1)][gap]; o[gap & (o[..., 3] == 0)] = hexc('b84850'); T_, L_, R_ = 78, 58, 50; W = W0 + L_ + R_; H = T_ + H0; crab = place_(tidy(o), H, W, L_, T_); m_ = place_(np.repeat((shell & (y < 60))[..., None].astype(np.uint8), 4, 2), H, W, L_, T_)[..., 0] > 0; e = m_ & (nd.binary_dilation(crab[..., 3] == 0)) & (crab[..., 3] > 0); crab[e] = hexc('1c1626')
     crab = inkby(crab, (crab[..., 0].astype(int) > crab[..., 2] + 20) & (light(crab) > 24), '6c2030', 'a03c38', 'cc5c40', 'ec8450', 'f8b070', lo=2, hi=98)
     ex, ey = L_ + 27, T_ + 59; claw = poly((H, W), (L_ + 14, T_ + 104), (L_ + 20, T_ + 80), (L_ + 44, T_ + 76), (L_ + 60, T_ + 90), (L_ + 58, T_ + 106), (L_ + 34, T_ + 118), (L_ + 14, T_ + 118)); back_ = poly((H, W), (L_ - 2, T_ + 98), (L_ - 2, T_ + 72), (L_ + 26, T_ + 68), (L_ + 24, T_ + 98)); hx, hy = L_ + 84, T_ + 44
     def house(ph=0., lamp_=1., tilt=0):
@@ -564,11 +564,324 @@ def landlord():
     fr['indoors'] = [slide(q, 0, H - T_ - 85) for q in (peek(0.), peek(.5))]
     f_ = lambda n, tilt, ph: drop(slide(over(cr(ph, 24, 24, 1), house(ph, 0, tilt)), 0), n, T_ + 40, H - 4); fr['fall'] = [slide(ln(sat(24, 24, eye=1, ph=.3, n=6, tilt=10, lamp_=0), 6), 5), dust(f_(26, 14, .4), ft, L_, W - R_, .3), dust(f_(44, 20, .5), ft, L_, W - R_, .5), dust(f_(60, 26, .6), ft, L_, W - R_, .8)]
     F, A = reelup(fr); p = Boss(crab, room=(0, 0, 0)); p.T, p.h = 0, H; return p, F, A, L_ + 78
+
+# ---- the undertow: the worm in 34 with its books off, dyed, and put in the sea
+SEA = ('0c1a26', '143848', '1c5a66', '2c8484', '54b0a0', '9cdcc0'); PALE_ = ('3c6468', '6c9c94', 'a4c8b4', 'd4e8d0', 'f4f8e4'); WET = ('10304e', '1c5478', '2f7fa0', '62b4c4', 'c8ecec')
+def sea(o, cx, y, rx, ry, ph, front=False, foam=()):
+    """The water it comes out of: an ellipse in dithered rings. front: only the part in front of it."""
+    Y, X = np.mgrid[0:o.shape[0], 0:o.shape[1]]; b = np.tile(BAYER, (o.shape[0] // 4 + 1, o.shape[1] // 4 + 1))[:o.shape[0], :o.shape[1]] / 16 - .5; u, v = (X - cx) / rx, (Y - y) / ry; d = np.hypot(u, v); m = d < 1; t = .42 + .22 * np.sin(d * 15 - ph * 6.28) + .18 * np.sin(X * .16 + Y * .9 + ph * 6.28) + (.2 - .3 * v) * .5; k = np.clip(((t + b * .4) * 5).astype(int), 0, 4); q = np.zeros_like(o)
+    for i, c in enumerate(WET): q[m & (k == i)] = hexc(c)
+    q[m & (d > .93) & (b > -.2)] = hexc('e8f8f4'); q[m & (d > .975)] = hexc('1c5478')
+    if front: q[~(m & (v > .1))] = 0
+    for x, w in foam:
+        for j, i in enumerate(range(-w, w + 1, 4)):
+            e = 1 - (i / (w + 3.)) ** 2; h = (1.2 + 3.4 * abs(np.sin(j * 2.3 + x))) * (.35 + .65 * e) * (1 + .3 * np.sin(j * 1.7 + ph * 6.28)); yy_ = y + ry * (.2 + .24 * e) + 1.6 * np.sin(j * 1.9 + x); f = np.hypot((X - x - i) / (h * 1.15), (Y - yy_) / h) < 1; q[f] = hexc('f8fffc'); q[f & (Y > yy_ + h * .3)] = hexc('9cd4dc'); q[f & (Y > yy_ + h * .3) & ((X + Y) % 2 == 0)] = hexc('d4f0ee')
+    return over(o, q)
+@boss
+def undertow():
+    was = LL.ground
+    try: LL.ground = lambda a: np.array([0, 90, 0.]); o = raise_(redot('34', bx(404, 646, 765, 1072), size=2.9, k=48))
+    finally: LL.ground = was
+    neck = poly(o.shape, (12, 22), (30, 8), (44, 0), (84, -2), (112, 16), (122, 60), (116, 84), (101, 84), (90, 87), (82, 91), (74, 96), (72, 108), (70, 116), (74, 136), (44, 136), (41, 118), (40, 100), (47, 82), (60, 70), (78, 62), (78, 46), (66, 54), (46, 74), (24, 74), (24, 58), (34, 46), (22, 47), (12, 36)); tail_ = part(o, poly(o.shape, (-2, 74), (30, 74), (36, 94), (22, 95), (20, 86), (8, 92), (-2, 92))); hump_ = part(o, poly(o.shape, (97, 86), (110, 82), (118, 77), (124, 82), (134, 110), (110, 113), (113, 98), (113, 91))); n = part(o, neck)
+    L_, T_ = 84, 60; W, H = 296, 208; at = lambda x, y: (x + L_, y + T_); w_y = T_ + 134; Y, X = np.mgrid[0:H, 0:W]
+    def dye(q):
+        L = light(q); warm = q[..., 0].astype(int) - q[..., 2]; c_ = q.copy(); on = q[..., 3] > 0; pale = nd.gaussian_filter(np.where(on, warm + L * .55, 0), 1.6) / np.maximum(.01, nd.gaussian_filter(on.astype(float), 1.6)); return L, on, pale
+    L, on, pale = dye(n); y, x = np.mgrid[0:n.shape[0], 0:n.shape[1]]; belly = on & poly(n.shape, (78, 44), (96, 44), (100, 58), (96, 74), (80, 84), (70, 94), (66, 110), (72, 138), (42, 138), (40, 104), (46, 82), (62, 68), (80, 60)); mouth = on & poly(n.shape, (18, 32), (56, 34), (56, 46), (44, 70), (24, 66), (36, 46)); teeth = mouth & (L > 44); dark = mouth & ~teeth & (L < 26); ey = on & (np.hypot(x - 51, y - 24.5) < 5.5)
+    n = inkby(n, on & ~belly & ~teeth, *SEA, lo=2, hi=99); n = inkby(n, belly, *PALE_, lo=3, hi=97); n = inkby(n, teeth, '9c9484', 'e8e0c4', 'fffcec'); n[dark] = hexc('2c0c1c'); n = inkby(n, on & poly(n.shape, (38, 48), (56, 42), (54, 54), (40, 64)) & (L < 34), '5c1c2c', '943444', 'c85460'); n[ey] = hexc('0c1a26'); n[ey & (np.hypot((x - 50) / 4., (y - 25) / 2.8) < 1)] = hexc('ffe070'); n[24:27, 49] = hexc('1a1016'); n[23:25, 47] = hexc('fffce0')
+    cut_ = lambda q, h: q[:h]; base = place_(cut_(tidy(n), H - T_), H, W, L_, T_); hump = place_(cut_(inkby(hump_, hump_[..., 3] > 0, *SEA), H - T_ - 28), H, W, L_ + 16, T_ + 28); t2 = inkby(tail_, tail_[..., 3] > 0, *SEA)[:, ::-1]; tail = place_(t2[70:96], H, W, L_ - 84 + 114, T_ + 104)
+    jaw = poly((H, W), at(22, 74), at(48, 74), at(74, 53), at(70, 46), at(58, 44), at(50, 50), at(36, 60), at(29, 49), at(24, 56))
+    def fins(q, ph, wide_=0.):
+        f = np.zeros_like(q)
+        for i, (fx, fy, a, l) in enumerate(((92, 8, -30, 20), (108, 30, -6, 24), (114, 54, 14, 24), (106, 80, 36, 20))):
+            a_ = np.radians(a + 5 * sin(ph + i * .13)); l_ = l + wide_; c, s = np.cos(a_), np.sin(a_); X0, Y0 = at(fx, fy); tip = (X0 + c * l_, Y0 + s * l_); b_ = [(X0 - 6 + s * 10, Y0 - c * 10), tip, (X0 + c * l_ * .5 - s * 6, Y0 + s * l_ * .5 + c * 6), (X0 + c * l_ * .7 - s * 13, Y0 + s * l_ * .7 + c * 13), (X0 - 6 - s * 13, Y0 + c * 13)]; m = poly(q.shape, *[(R(u), R(v)) for u, v in b_]); g = ((X - X0) * -s + (Y - Y0) * c); t = np.clip(((.75 - np.hypot(X - X0, Y - Y0) / 52. - .3 * ((g.astype(int) % 5) == 0) + (np.tile(BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W] / 16 - .5) * .2) * 5).astype(int), 0, 4); ink = ('143848', '1c5a66', '2c8484', '54b0a0', '9cdcc0')
+            for j, cc in enumerate(ink): f[m & (t == j)] = hexc(cc)
+            f[m & ~nd.binary_erosion(m)] = hexc('0c1a26')
+        return over(f, q)
+    def lure(q, ph, k=1., sw=0.):
+        c = Clay(W, H, 4); x0, y0 = at(48, 14); x1, y1 = at(8 + sw + 3 * sin(ph), 14 + 2 * cos(ph)); c.limb(curve([(x0, y0, 2.6), (x0 - 2, y0 - 26, 2.2), ((x0 + x1) / 2 - 4, y0 - 40, 1.9), (x1, y1 - 20, 1.6), (x1, y1, 1.4)], 5), SEA, z=0); q = over(q, c.done(line='0c1a26', check=.2, rough=.1)); b_ = (np.tile(BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W] + .5) / 16; d = np.hypot(X - x1, Y - y1 - 5); q = q.copy(); q[(q[..., 3] == 0) & (np.minimum(.86, k * (.95 + .15 * sin(2 * ph)) - d / (26 * max(.4, k))) > b_)] = hexc('d8b850'); q[d < 6.6] = hexc('5c3c14'); q[d < 5.6] = hexc('ffd860') if k > .1 else hexc('6c6450'); q[np.hypot(X - x1 + 1, Y - y1 - 4) < 3.2] = hexc('fffce0') if k > .1 else hexc('8c8468'); return q
+    def pose(ph, ln=0, dn=0, jw=0, k=1., out=0, hu=0, sw=0., fw=0., up=0):
+        q = base
+        if jw: q = over(turn(part(q, jaw), jw, *at(70, 48)), whole(part(q, ~jaw)))
+        q = lure(fins(q, ph, fw), ph, k, sw); q = lean(q, ln, foot=w_y, top=T_) if ln else q; q = slide(q, 0, min(dn - up, H - 1)); q[w_y + 2:] = 0
+        s_ = sea(np.zeros_like(q), L_ + 66, w_y + 2, 118, 13, ph); h_ = slide(hump, 0, R(2 * sin(ph + .3)) + hu); h_[w_y + 2:] = 0; tl = slide(turn(tail, 6 * sin(ph), L_ + 150, w_y), 0, R(2 * cos(ph)) + hu); tl[w_y:] = 0; s_ = over(over(s_, tl), h_); s_ = over(s_, q); return sea(s_, L_ + 66, w_y + 2, 118, 13, ph, True, ((L_ + 58, 24), (L_ + 134, 17), (L_ + 160, 9)))
+    def splash(q, x, n, up, ph): return specks_(q, x, w_y + 2, n, up, ph)
+    def specks_(q, x, y, n, up, ph):
+        g = np.random.default_rng(7); q = q.copy()
+        for i in range(n):
+            a, v = (g.random() - .5) * 2, .4 + g.random() * .6; px_, py_ = x + a * 46 * ph, y - up * v * 4 * ph * (1 - ph * .8); r = 1.4 + 2.2 * g.random(); m = np.hypot(X - px_, Y - py_) < r; q[m] = hexc('f8fffc' if g.random() < .55 else '9cd8e0')
+        return q
+    fr = dict(idle=[pose(i / 8, ln=2 * sin(i / 8), dn=R(1.5 - 1.5 * cos(i / 8)), jw=4 * sin(i / 8 + .1)) for i in range(8)], wind=[pose(.2, ln=8, dn=4, jw=-8, fw=3), pose(.4, ln=18, dn=6, jw=-16, fw=6, sw=6)], attack=[splash(pose(.5, ln=-16, up=4, jw=8, fw=6, sw=-8), L_ + 60, 12, 26, .4), splash(pose(.6, ln=-46, dn=8, jw=12, fw=4, sw=-6), L_ + 50, 20, 30, .6), splash(pose(.7, ln=-40, dn=10, jw=-14, sw=5), L_ + 40, 20, 30, .9), pose(.9, ln=-12, dn=2)], hurt=[pose(.3, ln=20, dn=8, jw=-6, k=.3, fw=5, sw=10), pose(.5, ln=10, dn=4, k=.6)], trick=[pose(.2, dn=20, jw=-12, k=.8), pose(.5, dn=46, jw=-14, k=1.2, hu=4), pose(.8, dn=18, jw=-6, k=1.4)], ult=[pose(.1, dn=40, jw=-12, k=1.3, hu=6), splash(pose(.3, up=6, ln=6, jw=10, k=1.5, fw=8), L_ + 64, 30, 60, .5), splash(pose(.55, up=8, ln=2, jw=12, k=1.6, fw=9), L_ + 64, 30, 60, .8), splash(pose(.8, dn=6, ln=-20, jw=10, k=1.3, fw=4), L_ + 50, 26, 40, .7)])
+    fr['fall'] = [pose(.3, ln=22, dn=14, jw=10, k=.3, hu=6), pose(.5, ln=30, dn=50, jw=6, k=.1, hu=20), splash(pose(.7, ln=32, dn=100, k=.0, hu=60), L_ + 80, 24, 30, .5), splash(pose(.9, dn=200, k=0., hu=90), L_ + 80, 20, 16, .8)]
+    F, A = reelup(fr); p = Boss(base, room=(0, 0, 0)); p.T, p.h = 0, w_y + 12; F = [f[:w_y + 16] for f in F]; return p, F, A, L_ + 62
+
+# ---- the asker: a sandstone cat with a striped cloth on her head
+@boss
+def asker():
+    SAND = ('4a2c1c', '7c4a26', 'a86c34', 'cc9448', 'e8bc6c', 'f8e0a4'); NEM = ('142c44', '1f4c6c', '2f7494', '58a4b4'); GILD = ('5c3410', '94601c', 'd09430', 'f4cc60', 'fff0a4'); W, H = 296, 178; ft = H - 4; Y, X = np.mgrid[0:H, 0:W]; X0 = 46
+    def cat(ph=0., hd=(0, 0), pw=(0, 0), tail=0., eye=1., mouth_=0, glow=0., cr=0, sit=0):
+        c = Clay(W, H, 21); x = lambda v: v + X0; hx, hy = hd; px_, py_ = pw; S_ = sit
+        c.limb(curve([(x(186), 146, 8), (x(206), 140, 7), (x(214 + 3 * sin(ph)), 116 + 3 * tail, 6), (x(204 + 5 * sin(ph + .1)), 98 + 4 * tail, 6)], 6), SAND, z=-20, tint=-.05); c.ball(x(202 + 5 * sin(ph + .1)), 90 + 4 * tail, 9, 10, SAND, z=-18)
+        c.limb([(x(150), 150, 11), (x(116), 160, 9), (x(96), 163, 8)], SAND, z=-14, tint=-.12); c.limb([(x(84), 128, 14), (x(50), 156, 10), (x(20), 162, 9)], SAND, z=-12, tint=-.12) # far legs
+        c.limb([(x(84), 112 + S_, 32), (x(118), 108 + S_, 32), (x(152), 116, 33)], SAND, z=0); c.ball(x(162), 134, 32, 32, SAND, z=14); c.ball(x(78), 112 + S_, 26, 38, SAND, z=10); c.limb([(x(166), 158, 13), (x(140), 163, 10), (x(120), 164, 9)], SAND, z=26); [c.ball(x(113 + i * 5), 166, 4.4, 5, SAND, z=33 + i) for i in range(3)]
+        c.limb([(x(84), 126 + S_, 17), (x(62 + px_ * .4), 148 + py_ * .3, 13), (x(34 + px_), 160 + py_, 10)], SAND, z=30); [c.ball(x(24 + px_ + i * 6), 164 + py_, 5, 5.6, SAND, z=38 + i) for i in range(3)]
+        c.limb([(x(74), 94 + S_, 22), (x(66 + hx * .5), 70 + hy * .5, 19)], SAND, z=22)
+        nx, ny = x(74 + hx), 50 + hy; stripe = lambda a, off=0: (lambda u, v: ((v - ny + (u - nx) * .42 + off) % 10 < 5) == a) # the cloth
+        for a, ink in ((True, NEM), (False, GILD)): c.ball(nx + 6, ny + 2, 30, 36, ink, z=20, part=700, cut=stripe(a)); c.ball(nx + 16, ny + 34, 19, 28, ink, z=16, part=700, tilt=-14, cut=stripe(a)); c.ball(nx - 2, ny + 32, 11, 22, ink, z=46, part=701, tilt=6, cut=stripe(a, 3))
+        fx, fy = x(56 + hx), 52 + hy; c.ball(fx, fy, 21, 23, SAND, z=44); c.ball(fx - 12, fy + 11, 12, 9, SAND, z=56, tint=.04); c.ball(fx - 2, fy + 13, 11, 8, SAND, z=56, tint=.02); c.ball(fx - 8, fy + 19 + mouth_, 9, 5.5, SAND, z=50, tint=-.04); c.ball(fx - 13, fy + 4, 5, 4, ('4a1c18', '7c3428', 'a85038', 'c87450'), z=68)
+        c.limb([(fx + 10, fy - 14, 9), (fx + 15, fy - 28, 6), (fx + 17, fy - 38, 1.5)], SAND, z=58); c.limb([(fx + 9, fy - 16, 5), (fx + 13, fy - 27, 3.4), (fx + 15, fy - 34, 1)], ('4a1c18', '7c3428', 'a85038', 'c87450'), z=66); c.limb([(fx - 18, fy - 16, 2.6), (fx - 4, fy - 21, 3), (fx + 14, fy - 14, 3), (fx + 22, fy + 2, 3)], GILD, z=66); c.ball(fx - 10, fy - 26, 5, 8, NEM, z=70); c.ball(fx - 10, fy - 23, 2.4, 3, GILD, z=80)
+        for i in range(6): c.ball(x(56 + hx * .4 + i * 6.4), 92 + hy * .4 + S_ + 7 * np.sin(i / 5. * 3.14), 4.4, 5.6, GILD if i % 2 else NEM, z=64 - i)
+        o = c.done(line='2c1812', check=.2, rough=.2, inner=2.4)
+        for ex, w in ((fx - 15, 6), (fx - 1, 9)): # her eyes, half shut
+            m = np.hypot((X - ex) / (w * .62), (Y - fy + 4) / (3.4 * max(.2, eye))) < 1; o[nd.binary_dilation(m, iterations=1)] = hexc('2c1812'); o[m] = hexc('ffd860' if not glow else 'fff8d0'); 
+            if eye > .3: o[m & (np.abs(X - R(ex) + 1) < 1.1)] = hexc('1c1010')
+            o[R(fy - 8 - 0), R(ex - w * .7):R(ex + w * .8)] = hexc('2c1812'); o[R(fy + 1):R(fy + 2), R(ex + w * .5):R(ex + w * .5 + 5)] = hexc('1f4c6c')
+            if glow: d = np.hypot(X - ex, Y - fy + 4); b_ = (np.tile(BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W] + .5) / 16; g_ = (glow - d / 15 > b_) & ~m; o[g_] = hexc('ffd860')
+        if mouth_ > 2: m = np.hypot((X - fx + 9) / 7., (Y - fy - 16) / (mouth_ * .5)) < 1; o[m] = hexc('3c100c')
+        else: [o.__setitem__((R(fy + 16 + abs(i) // 4), R(fx - 8 + i)), hexc('4a2c1c')) for i in range(-8, 9)]
+        g = np.random.default_rng(5) # old cracks, moss in them
+        for i in range(5 + cr):
+            a, b = x(90 + g.random() * 84), 88 + g.random() * 52
+            for j in range(R(9 + g.random() * 12)):
+                yy, xx = R(b), R(a)
+                if 0 <= yy < H and 0 <= xx < W and o[yy, xx, 3]: o[yy, xx] = hexc('4a2c1c'); (o[yy, xx + 1, 3] and o.__setitem__((yy, xx + 1), hexc('f8e0a4')))
+                a += g.random() * 2.6 - 1.3; b += 1
+        for sx, y0, n_ in ((x(92), 118, 3), (x(128), 124, 2)): # sand runs out of her
+            for yy in range(y0, ft):
+                for d in range(n_):
+                    if (yy * 7 + d * 5 + R(-ph * 24)) % 8 < 5: o[yy, sx + d] = hexc('fff0b4' if (yy + d) % 3 else 'e8bc6c')
+            m = np.hypot((X - sx - 1) / 15., (Y - ft) / 7.) < 1; m &= Y <= ft; o[m] = hexc('e8bc6c'); o[m & (((X + Y) % 2 == 0) | (X < sx - 2))] = hexc('f8e0a4'); o[m & ~nd.binary_erosion(m)] = hexc('a86c34')
+        o[ft + 1:] = 0; return o
+    ln = lambda q, n: lean(q, n, foot=ft, top=20); low = lambda q, n: drop(q, n, 100, 160)
+    def breath_(q, ph): return smoke(q, X0 + 34, 68, ph, ('f8e0a4', 'e8bc6c', 'cc9448'), 9, -14, 10, -66)
+    fr = dict(idle=[cat(i / 8, (1.4 * sin(i / 8), 1.2 - 1.2 * cos(i / 8)), tail=sin(i / 8), eye=(.12 if i == 6 else 1)) for i in range(8)], wind=[cat(.2, (3, -3), (0, -14), eye=1), cat(.4, (6, -5), (6, -48), eye=1, glow=.5)], attack=[cat(.5, (-6, 0), (-14, -40), mouth_=6), dust(cat(.6, (-12, 8), (-22, 2), mouth_=7, sit=3), ft, X0 - 24, X0 + 60, .2, ('f8e0a4', 'cc9448'), 12), dust(cat(.7, (-10, 7), (-20, 2), mouth_=4, sit=2), ft, X0 - 30, X0 + 70, .5, ('f8e0a4', 'cc9448'), 14, 24), cat(.9, (-3, 1), (-6, 0))], hurt=[slide(cat(.3, (12, 5), (6, -6), eye=.15, mouth_=5, cr=4), 5), cat(.5, (6, 3), eye=.4)], trick=[cat(.2, (2, -4), eye=1, glow=.6), breath_(cat(.5, (-4, -2), eye=1, glow=1., mouth_=7), .4), breath_(cat(.8, (-3, -1), glow=.6, mouth_=6), .8)])
+    d_ = lambda n, ph, cr: drop(cat(ph, (4, 8), eye=.12, cr=cr), n, 40, ft - 2); fr['fall'] = [cat(.3, (10, 8), eye=.15, mouth_=5, cr=10), dust(d_(34, .5, 16), ft, X0, X0 + 200, .3, ('f8e0a4', 'cc9448'), 14, 24), dust(d_(72, .7, 24), ft, X0, X0 + 210, .5, ('f8e0a4', 'cc9448'), 20, 34), dust(d_(106, .9, 30), ft, X0, X0 + 210, .8, ('f8e0a4', 'cc9448'), 22, 30)]
+    F, A = reelup(fr); p = Boss(F[0], room=(0, 0, 0)); p.T, p.h = 0, ft + 1; return p, F, A, X0 + 106
+
+# ---- the cellar mother, and what she tucks in
+LEG_ = ('2c2238', '4c3c58', '74627c', '9c8a9e', 'c4b6c2', 'e6dedf')
+BONE_ = ('3c3048', '6c5c74', '9c8ca0', 'c4b8c4', 'e4dce0', 'fbf6f4'); ROSE = ('5c2438', '8c4454', 'bc6c74', 'dc9c98', 'f4c8bc'); LACE = ('7c84a4', 'acb8d0', 'd8e4ee', 'fbfdff')
+@boss
+def cellarmother():
+    W, H = 292, 184; ft = H - 4; Y, X = np.mgrid[0:H, 0:W]
+    LEGS = [(70, 40, 44, 34, 34, 0), (76, 40, 62, 26, 54, 1), (150, 44, 172, 22, 190, 2), (160, 50, 206, 30, 226, 3)] # knee x, knee y, foot...
+    def mum(ph=0., b=(0, 0), hd=(0, 0), legs=(0, 0, 0, 0), up=(0, 0, 0, 0), arm=0., eye=1., jaw=0, spread=0., curl=0.):
+        c = Clay(W, H, 9); bx_, by = b; hx, hy = hd; ink = BONE_
+        for far in (1, 0):
+            for i, (kx, fx) in enumerate(((52, 22), (78, 52), (178, 196), (208, 236))):
+                s = -1 if i < 2 else 1; o_ = 12 if far else 0; rt = (118 + (i - 1.5) * 9 + bx_, 86 + by); lift_ = up[(i + far * 2) % 4]; fx_ = fx + legs[i] + o_ + s * spread * 8; ky = 30 + (6 if i in (0, 3) else -4) + by * .6 + lift_ * .4 + far * 6; kx_ = kx + legs[i] * .5 + o_ * .6 + s * spread * 5; fy = ft - 4 - lift_ - far * 4
+                if curl: kx_, ky, fx_, fy = kx_ + (118 - kx_) * curl * .4, ky + curl * 40, fx_ + (118 - fx_) * curl * .75, fy - curl * 10
+                c.limb(curve([(rt[0], rt[1], 5.6), ((rt[0] + kx_) / 2, (rt[1] + ky) / 2 - 7, 5.4), (kx_, ky, 4.6)], 5), LEG_, z=(-46 if far else 30) - i, tint=-.16 if far else 0, part=900 + i + far * 4); c.limb(curve([(kx_, ky, 4.8), (kx_ + (fx_ - kx_) * .3 + s * 4, ky + (fy - ky) * .36, 4.2), (kx_ + (fx_ - kx_) * .62 + s * 3, ky + (fy - ky) * .68, 3.3), (fx_, fy, 2.3)], 5), LEG_, z=(-46 if far else 30) - i, tint=-.16 if far else 0, part=900 + i + far * 4); [c.ball(fx_ + d, fy + 2, 3.2, 2.8, LEG_, z=(-40 if far else 40) - i, tint=-.2 if far else 0) for d in (-3.4, 0, 3.4)]
+        ax_, ay = 166 + bx_ * .6, 92 + by; bw = 1 + .02 * sin(ph)
+        band = lambda a: (lambda u, v: ((np.hypot(u - ax_ + 30, (v - ay) * .8) + 3) % 15 < 5) == a)
+        c.ball(ax_, ay, 42 * bw, 37 * bw, ink, z=0, part=800, cut=band(False)); c.ball(ax_, ay, 42 * bw, 37 * bw, ROSE, z=0, part=800, cut=band(True)); c.ball(ax_ + 34, ay + 16, 9, 9, ink, z=4, tint=-.1)
+        c.ball(118 + bx_, 88 + by, 28, 23, ink, z=16); web = lambda a: (lambda u, v: (((np.degrees(np.arctan2(v - 62 - by, u - 108 - bx_)) + 360) % 24 < 5) | (np.hypot(u - 108 - bx_, v - 62 - by) % 9 < 2)) == a); c.ball(116 + bx_, 82 + by, 29, 22, LACE, z=24, part=810, cut=lambda u, v: web(True)(u, v) & (v < 96 + by)); c.ball(116 + bx_, 82 + by, 29, 22, ROSE, z=24, part=810, cut=lambda u, v: web(False)(u, v) & (v < 96 + by)) # her shawl
+        for i in range(9): c.ball(92 + bx_ + i * 6.2, 97 + by + 4 * np.sin(i / 8 * 3.14), 3.6, 4.2, LACE, z=46)
+        fx, fy = 86 + bx_ + hx, 74 + by + hy; c.ball(fx + 10, fy - 4, 23, 24, ROSE, z=34); c.ball(fx + 26, fy + 8, 8, 9, ROSE, z=30); c.ball(fx, fy, 19, 20, ink, z=48); c.ball(fx - 6, fy + 13 + jaw * .4, 11, 7, ink, z=56, tint=-.02)
+        for i in range(10): a = np.radians(-128 + i * 24); c.ball(fx + 5 + 21 * np.cos(a), fy - 2 + 23 * np.sin(a), 5, 5, LACE, z=62 - abs(i - 5))
+        c.limb([(fx - 11, fy + 16 + jaw, 2.6), (fx - 13, fy + 23 + jaw, .9)], LACE, z=74); c.limb([(fx - 1, fy + 17 + jaw, 2.6), (fx - 1, fy + 24 + jaw, .9)], LACE, z=74)
+        for s in (0, 1): hx_, hy_ = 74 + bx_ + s * 14 + arm * -14, 104 + by - arm * 12 + 2 * sin(ph + s * .5); c.limb([(104 + bx_ + s * 8, 98 + by, 4), (92 + bx_ + s * 12, 113 + by, 3.4), (hx_, hy_, 2.8)], ink, z=60 + s * 8); [c.limb([(hx_, hy_, 1.8), (hx_ - 6 * np.cos(np.radians(a)), hy_ - 6 * np.sin(np.radians(a)), .9)], ink, z=70 + s * 8) for a in (10, 50, 90)]
+        lg = c.M == c._ink(LEG_); yy_ = (Y * 1.) % 17 < 4; c.tex(lg & yy_ & (Y > 50), -.2); o = c.done(line='241a30', check=.2, rough=.16, inner=2.2, power=1.75)
+        g = np.random.default_rng(3); e_ = nd.binary_dilation(lg) & (o[..., 3] == 0); e_ |= (o[..., 3] > 0) & (nd.binary_erosion(o[..., 3] > 0) == 0) & nd.binary_dilation(lg); ys, xs = np.nonzero(e_) # hairs
+        for j in g.permutation(len(ys))[:120]:
+            for d in (1, 2): (o.__setitem__((ys[j], xs[j] + (d if j % 2 else -d)), hexc('241a30')) if 0 <= xs[j] + (d if j % 2 else -d) < W and o[ys[j], xs[j] + (d if j % 2 else -d), 3] == 0 else None)
+        for ex, ey, r in ((fx - 10, fy - 1, 4.6), (fx + 3, fy - 2, 5.4), (fx - 13, fy - 9, 1.8), (fx - 5, fy - 11, 2.2), (fx + 4, fy - 12, 2.2), (fx + 11, fy - 9, 1.8)):
+            m = np.hypot(X - ex, (Y - ey) / max(.16, eye)) < r; o[nd.binary_dilation(m)] = hexc('2a2034'); o[m] = hexc('ffd44c' if r > 3 else 'e0483c')
+            if r > 3 and eye > .3: o[m & (np.hypot(X - ex + 1.4, Y - ey - .6) < r * .42)] = hexc('1c1020'); o[R(ey - 2), R(ex + 1)] = hexc('fffce0')
+        for x_, y_ in ((-14, 7), (8, 8)): m = np.hypot((X - fx - x_) / 4., (Y - fy - y_) / 2.2) < 1; o[m & ((X + Y) % 2 == 0)] = hexc('dc9c98') # rouge
+        bx1, by1 = R(100 + bx_ + hx * .6), R(100 + by + hy * .6)
+        for d in (-1, 1): m = np.hypot((X - bx1 - d * 7) / 7., (Y - by1 - d * 1.) / 4.6) < 1; o[m] = hexc('c8343c'); o[m & (Y > by1 + 1)] = hexc('84202c'); o[m & ~nd.binary_erosion(m)] = hexc('3c1018')
+        m = np.hypot(X - bx1, Y - by1) < 3.4; o[m] = hexc('ec6c5c'); o[m & ~nd.binary_erosion(m)] = hexc('3c1018')
+        o[ft + 1:] = 0; return o
+    kn = lambda ph: dict(legs=tuple(1.5 * sin(ph + i * .25) for i in range(4)))
+    fr = dict(idle=[mum(i / 8, (0, 1.6 - 1.6 * cos(i / 8)), (1.5 * sin(i / 8 + .1), sin(i / 8)), arm=.2 + .2 * sin(2 * i / 8), eye=.12 if i == 5 else 1.) for i in range(8)], wind=[mum(.2, (6, 2), (4, -2), (4, 8, 0, 0), (0, 14, 0, 0), arm=.6), mum(.4, (12, -6), (5, -4), (6, 14, 0, 0), (26, 44, 0, 0), arm=1., jaw=3)], attack=[mum(.5, (-6, -4), (-5, 0), (-14, -8, 0, 0), (30, 34, 0, 0), arm=.8, jaw=5), dust(mum(.6, (-16, 8), (-9, 6), (-12, -11, 0, 0), arm=1.1, jaw=6), ft, 4, 90, .3), mum(.7, (-14, 7), (-7, 5), (-14, -16, 0, 0), arm=.9, jaw=4), mum(.9, (-4, 2), (-2, 1), (-4, -4, 0, 0), arm=.3)], hurt=[mum(.3, (12, 8), (8, 4), eye=.14, jaw=4, spread=1.4), mum(.5, (6, 4), (3, 2), eye=.5, spread=.7)], trick=[mum(.2, (0, 6), (2, 6), arm=.9, eye=.4), mum(.5, (0, 14), (0, 9), arm=1., eye=.14, spread=.8), mum(.8, (0, 6), (0, 4), arm=.6)], fall=[mum(.3, (8, 10), (6, 6), eye=.14, jaw=5, spread=1.5), mum(.4, (6, 34), (2, 8), eye=.14, curl=.3), dust(mum(.5, (4, 50), (0, 10), eye=.14, curl=.7), ft, 40, 220, .3), dust(mum(.6, (4, 56), (0, 12), eye=.14, curl=1.), ft, 40, 220, .6)])
+    F, A = reelup(fr); p = Boss(F[0], room=(0, 0, 0)); p.T, p.h = 0, ft + 1; return p, F, A, 128
+@boss
+def egg():
+    W, H = 72, 76; ft = H - 4; Y, X = np.mgrid[0:H, 0:W]
+    def one(ph=0., tilt=0, cr=0, sq=0., up=0, eye=0, glow=0., gone=0):
+        c = Clay(W, H, 3); c.ball(36, ft - 7, 23, 9, LACE, z=0); [c.ball(16 + i * 6.6, ft - 6 + 3 * np.sin(i / 6 * 3.14), 5.4, 4.6, LACE, z=26) for i in range(7)]; c.ball(36, ft - 25 - up + sq * 4, 16 * (1 + sq * .1), 21 * (1 - sq * .16), BONE_, z=6, tilt=tilt, cut=(lambda u, v: v > ft - 22) if gone else None); o = c.done(line='2a2034', check=.22, rough=.14); cx, cy = 36 + tilt * .2, ft - 26 - up + sq * 4; g = np.random.default_rng(2); on = (np.hypot((X - cx) / 15., (Y - cy) / 20.) < 1) & (o[..., 3] > 0) & (Y < ft - 12)
+        for i, (a, b) in enumerate(((-9, -9), (-2, -14), (9, -6), (11, 7), (-12, 1), (3, -7))): m = np.hypot((X - cx - a) / (1.6 + g.random() * 1.4), (Y - cy - b) / (1.4 + g.random() * 1.2)) < 1; o[m & on] = hexc('bc6c74' if i % 2 else 'dc9c98')
+        x_, y_ = cx + 3, cy - 18
+        for i in range(cr * 7): x_ += g.choice([-1.6, -.6, .8, 1.7]); y_ += .9; (o.__setitem__((R(y_), R(x_)), hexc('2a2034')) if 0 <= R(y_) < H and on[R(y_), R(x_)] else None)
+        if eye: [o.__setitem__((slice(R(cy + 2), R(cy + 4)), slice(R(cx + d), R(cx + d) + 2)), hexc('2a2034')) for d in (-6, 3)]
+        if glow: b_ = (np.tile(BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W] + .5) / 16; o[on & (glow - np.hypot(X - cx, Y - cy) / 24 > b_)] = hexc('f4c8bc')
+        return o
+    F, A = reelup(dict(idle=[one(i / 8, tilt=(0, 0, 0, 0, 5, -5, 3, 0)[i], cr=1, eye=i > 3, glow=.25 + .2 * sin(i / 8)) for i in range(8)], wind=[one(.2, 6, 1, eye=1), one(.4, -7, 2, eye=1, glow=.5)], attack=[one(.5, -9, 2, up=4, eye=1), slide(one(.6, -12, 2, up=6, eye=1), -4), one(.7, 5, 2, sq=.6, eye=1), one(.9, 0, 2, eye=1)], hurt=[slide(one(.3, 9, 2, sq=.5, eye=1), 3), one(.5, 4, 2, eye=1)], trick=[one(.2, 0, 2, sq=.6, eye=1), one(.5, 0, 3, up=5, eye=1, glow=.8), one(.8, 0, 3, eye=1)], fall=[slide(one(.3, 10, 3, sq=.7), 3), one(.5, 0, 4, sq=1.4), crumb(one(.6, gone=1), 9, 2, ('e4dce0', '9c8ca0'), ft - 34, ft, 14, 58), crumb(one(.7, gone=1), 9, 3, ('e4dce0', '9c8ca0'), ft - 12, ft, 8, 64)])); p = Boss(F[0], room=(0, 0, 0)); p.T, p.h = 0, ft + 1; return p, F, A, 36
+@boss
+def hatchling():
+    W, H = 134, 78; ft = H - 4; Y, X = np.mgrid[0:H, 0:W]
+    def kid(ph=0., b=(0, 0), legs=0., up=(0, 0, 0, 0), eye=1., mouth_=0, curl=0.):
+        c = Clay(W, H, 6); bx_, by = b; cx, cy = 72 + bx_, ft - 24 + by
+        for far in (1, 0):
+            for i, (kx, fx) in enumerate(((-20, -30), (-12, -18), (22, 28), (30, 40))): l = up[(i + far * 2) % 4]; c.limb([(cx + (i - 1.5) * 5, cy + 4, 3), (cx + kx * (1 - curl * .5) + far * 4, cy - 14 - l * .3 + far * 3 + curl * 12, 3), (cx + fx * (1 - curl * .8) + far * 5 - legs * (1 if i < 2 else -.3), ft - 2 - l - far * 2, 2.1)], BONE_, z=(-30 if far else 22) - i, tint=-.2 if far else 0)
+        c.ball(cx + 14, cy - 2, 17, 15, BONE_, z=0); c.ball(cx + 14, cy - 2, 17, 15, ROSE, z=.4, cut=lambda u, v: np.hypot(u - cx - 4, v - cy) % 10 < 3.4); c.ball(cx - 8, cy, 16, 15, BONE_, z=16); c.ball(cx - 2, cy - 8, 13, 8, ROSE, z=20, tilt=14); [c.ball(cx - 16 + i * 5.4, cy + 12, 3.8, 3.6, LACE, z=34) for i in range(5)]; o = c.done(line='2a2034', check=.22, rough=.12)
+        for ex, r in ((cx - 15, 3.4), (cx - 4, 4.2)): m = np.hypot(X - ex, (Y - cy) / max(.2, eye)) < r; o[m] = hexc('1c1020'); (eye > .4 and o.__setitem__((slice(R(cy - 2), R(cy)), slice(R(ex - 1), R(ex + 1))), hexc('fffce0')))
+        [o.__setitem__((R(cy - 7), R(cx + d)), hexc('2a2034')) for d in (-15, -9, -3)]
+        if mouth_: m = np.hypot((X - cx + 10) / 3.6, (Y - cy - 7) / mouth_) < 1; o[m] = hexc('5c2438'); o[R(cy + 6), R(cx - 12)] = o[R(cy + 6), R(cx - 8)] = hexc('fbfdff')
+        o[ft + 1:] = 0; return o
+    F, A = reelup(dict(idle=[kid(i / 8, (0, 1.2 - 1.2 * cos(2 * i / 8)), up=tuple(3 if (i // 2) == j else 0 for j in range(4)), eye=.2 if i == 5 else 1.) for i in range(8)], wind=[kid(.2, (4, 3)), kid(.4, (8, 4), up=(10, 6, 0, 0), mouth_=3)], attack=[kid(.5, (-10, -14), 6, (12, 12, 12, 12), mouth_=4), kid(.6, (-20, -4), 8, (4, 0, 6, 6), mouth_=5), kid(.7, (-14, 3), 4, mouth_=3), kid(.9, (-4, 1))], hurt=[kid(.3, (8, 4), eye=.2, mouth_=3), kid(.5, (4, 2), eye=.6)], trick=[kid(.2, (0, 5), eye=.6), kid(.5, (0, -7), up=(8, 8, 8, 8), mouth_=4), kid(.8, (0, 2))], fall=[kid(.3, (8, 4), eye=.2, mouth_=3), kid(.4, (6, 8), eye=.2, curl=.4), kid(.5, (4, 10), eye=.2, curl=.8), kid(.6, (4, 11), eye=.2, curl=1.)])); p = Boss(F[0], room=(0, 0, 0)); p.T, p.h = 0, ft + 1; return p, F, A, 74
+
+# ---- on the map: his own small ones from 32, and the rest from the big ones
+from foes import Small
+SB = dict(twokings=(10, 150, 412, 628), strawking=(380, 160, 925, 622), mill=(885, 160, 1348, 632), tangle=(1330, 160, 1792, 632), bookwyrm=(436, 750, 892, 1186), firstwarden=(900, 750, 1345, 1178)); SB['pond-man'] = (0, 752, 436, 1176)
+def shrink(o, tall, line='1a1420'):
+    """A smaller one: each dot takes the commonest of the colours it covers, dark lines first, and the outline's drawn again."""
+    o = trim(o); H, W = o.shape[:2]; k = H / tall; h, w = tall, max(1, R(W / k)); q = np.zeros((h, w, 4), np.uint8); L = light(o)
+    for y in range(h):
+        for x in range(w):
+            c = o[int(y * k):max(int(y * k) + 1, int(np.ceil((y + 1) * k))), int(x * k):max(int(x * k) + 1, int(np.ceil((x + 1) * k)))].reshape(-1, 4); a = c[c[:, 3] > 0]
+            if len(a) < .5 * len(c): continue
+            m = np.median(a[:, :3], 0); q[y, x] = a[np.argmin(np.abs(a[:, :3].astype(float) - m).sum(1))]
+    on = q[..., 3] > 0; e = np.pad(on, 1); g = (e[:-2, 1:-1] | e[2:, 1:-1] | e[1:-1, :-2] | e[1:-1, 2:]); q = pad(q, 1, 1, 1, 1); on = q[..., 3] > 0; out = nd.binary_dilation(on) & ~on; q[out] = hexc(line); return trim(tidy(q))
+def his(k, **q):
+    bare_of('32'); o = trim(alone(tidy(redot('32', SB[k], size=q.pop('size', 5.3), k=44)))); e = (o[..., 3] > 0) & nd.binary_dilation(np.pad(o[..., 3] == 0, 1, constant_values=True), iterations=3)[1:-1, 1:-1]; r, g, b = (o[..., i].astype(int) for i in range(3)); pk = e & (np.minimum(r, b) > g + 16) & ~((o[..., 0] > 200) & (g > 110)) # what's left of the pink sheet round the edge
+    if k == 'pond-man': pk &= g < 60
+    if pk.any(): ok = (o[..., 3] > 0) & ~pk; i = nd.distance_transform_edt(~ok, return_distances=False, return_indices=True); f = o[i[0], i[1]].astype(float); f[..., :3] *= .72; o[pk] = f[pk].astype(np.uint8); o[pk, 3] = 255
+    return o
+def wsteel(k, eye, clock=None):
+    from foelift import S; o = fetch_(k); H, W = o.shape[:2]; y, x = np.mgrid[0:H, 0:W]; r = np.hypot(x - eye[0], y - eye[1]) < eye[2]; b = np.hypot(x - clock[0], y - clock[1]) < clock[2] if clock else None; return steel(o, r, b), r, b
+def fetch_(k): from foelift import fetch, S; return fetch(k, S)
+def msmall(o, eyes=(), rows=None, flies=0, parts=None, back=None, face=None):
+    p = Small(o, eyes, rows, parts=parts); F, A = p.map(flies); return p, F, A
+def mrun(o, r, b, rows=None, flies=0):
+    p = Small(o, [], rows, parts=lambda s, q, ph: running(q, np.pad(b if b is not None else r & False, ((s.T, q.shape[0] - s.T - b.shape[0] if b is not None else q.shape[0] - s.T - r.shape[0]), (s.L, q.shape[1] - s.L - r.shape[1]))), np.pad(r, ((s.T, q.shape[0] - s.T - r.shape[0]), (s.L, q.shape[1] - s.L - r.shape[1]))), ph)); F, A = p.map(flies); n = 9 # asleep, the lights are out
+    M_ = np.pad(r, ((p.T, F[9].shape[0] - p.T - r.shape[0]), (p.L, F[9].shape[1] - p.L - r.shape[1]))); 
+    for i in (9, 10): z = p.o.copy(); z = running(z, np.zeros(z.shape[:2], bool), M_, 0, 0); F[i] = p.low(z, max(2, R(p.h * .05)) + i - 9)
+    return p, F, A
+def balls(o, *what):
+    Y, X = np.mgrid[0:o.shape[0], 0:o.shape[1]]
+    for c, x, y, rx, ry in what: o[np.hypot((X - x) / rx, (Y - y) / ry) < 1] = hexc(c) if c else 0
+    return o
+def dabs(o, *what):
+    for c, x, y, w, h in what: o[y:y + h, x:x + w] = hexc(c) if c else 0
+    return o
+def front(k, tall):
+    p, F, A, ax = WHOS[k](); f = F[A['idle'][0]]; o = shrink(f, tall); Y, X = np.mgrid[0:o.shape[0], 0:o.shape[1]] # and by hand where it's too small to come out by itself
+    if k == 'captain': dabs(o, ('24384a', 9, 11, 15, 1), ('12141e', 11, 12, 11, 2), ('9cc0d0', 12, 10, 4, 1), ('f4ece0', 13, 14, 7, 1)); dabs(o, ('e8b848', 24, 31, 1, 2), ('e8b848', 26, 31, 1, 2), ('e8b848', 28, 31, 1, 2), ('d8a03c', 24, 33, 5, 5), ('7c5420', 26, 36, 1, 2))
+    if k == 'landlord': o[(Y < 12) & (X > 56)] = 0; dabs(o, ('4a4450', 59, 9, 5, 5), ('9c96a0', 60, 10, 2, 4)); balls(o, ('1c1626', 25, 47.5, 4.2, 4.2), ('fbf4e4', 25, 47.5, 3.1, 3.1), ('1c1626', 18.5, 50.5, 5, 5), ('fbf4e4', 18.5, 50.5, 3.9, 3.9)); dabs(o, ('1c1626', 22, 47, 2, 2), ('1c1626', 15, 50, 2, 3))
+    if k == 'undertow': m = (X < 34) & (Y > 14) & (Y < 32) & (o[..., 0] > 150) & (X < 33); o[(X < 32) & (Y > 14) & (Y < 32) & ~((np.abs(X - 26) < 3) & (Y < 21))] = 0; balls(o, ('5c3c14', 26, 23, 4.2, 4.2), ('ffd860', 26, 23, 3.2, 3.2), ('fffce0', 25.4, 22.4, 1.7, 1.7))
+    if k == 'umber': o[(X < 10) & (Y < 22)] = 0; dabs(o, ('24202a', 6, 20, 2, 12), ('0c0a10', 4, 19, 6, 2), ('443c48', 5, 18, 4, 2)); balls(o, ('f88a30', 6.6, 14, 2.4, 4.4), ('ffe080', 6.6, 15.4, 1.4, 2.6)); dabs(o, ('f88a30', 7, 8, 1, 2), ('e84838', 13, 12, 2, 1))
+    if k == 'asker': dabs(o, ('2c1812', 11, 14, 5, 1), ('ffd860', 12, 15, 3, 2), ('1c1010', 12, 15, 1, 2), ('2c1812', 17, 14, 6, 1), ('ffd860', 18, 15, 4, 2), ('1c1010', 19, 15, 1, 2), ('a85038', 13, 19, 4, 2), ('4a2c1c', 13, 23, 9, 1))
+    if k == 'cellarmother': dabs(o, ('1c1020', 27, 23, 2, 2), ('1c1020', 32, 22, 2, 2), ('fbfdff', 27, 30, 1, 3), ('fbfdff', 31, 30, 1, 3))
+    return o
+def m_mill():
+    o = his('mill'); p = Small(o); H, W = o.shape[:2]; Y, X = np.mgrid[0:H, 0:W]; cx, cy = W / 2, H * .44; warm = (light(o) > 30); body_ = (np.hypot((X - W / 2) / (W * .30), (Y - H * .38) / (H * .27)) < 1) | ((np.abs(X - W / 2) < W * .3) & (Y > H * .5) & (Y < H + 1) & ~((np.abs(np.abs(X - W / 2) - (Y - cy)) < 9) & (np.abs(X - W / 2) > W * .16))); return o, body_
+MB = {}
+def mb(f): MB[f.__name__[2:].replace('_', '-')] = f; return f
+@mb
+def b_twokings():
+    o = his('twokings'); W = o.shape[1]; l = lambda s, q, ph: over(slide(part(q, s.box(-20, -30, W // 2 + 20 - 1, 200)), 0, -R(1.4 * max(0, sin(ph)))), slide(part(q, ~s.box(-20, -30, W // 2 + 20 - 1, 200)), 0, -R(1.4 * max(0, -sin(ph))))); return msmall(o, parts=l, rows=(o.shape[0] - 14, o.shape[0] - 4))
+@mb
+def b_strawking(): o = his('strawking'); return msmall(o, parts=lambda s, q, ph: wave(q, s.box(-10, 16, 28, 44) | s.box(o.shape[1] - 18, 16, 28, 44), 1.3, 20, -ph, s.T + 40, s.T + 18))
+@mb
+def b_mill(): return msmall(his('mill'), rows=(60, 78))
+@mb
+def b_tangle(): o = his('tangle'); return msmall(o, [(22, 31, 12, 10, '1c6034'), (46, 31, 13, 10, '1c6034')], (20, 70), parts=lambda s, q, ph: wave(q, s.box(-10, 50, 110, 60), 1.4, 16, -ph, s.T + 56, s.T + 84))
+@mb
+def b_pond_man(): return msmall(his('pond-man'), [(26, 23, 9, 8, '3c8c28'), (47, 23, 9, 8, '3c8c28')], (12, 40))
+@mb
+def b_bookwyrm(): return msmall(his('bookwyrm'), rows=(30, 66))
+@mb
+def b_firstwarden():
+    o = his('firstwarden'); H, W = o.shape[:2]; Y, X = np.mgrid[0:H, 0:W]; r = np.hypot((X - 38.5) / 1., (Y - 18.5) / 1.) < 11; b = np.hypot(X - 38.5, Y - 58.5) < 4.4; q = steel(o, r, b); return mrun(q, r, b)
+@mb
+def b_doorkeeper():
+    q, r, b = wsteel('spear', (19, 23.5, 2.6), (18, 35.5, 3.6)); Y, X = np.mgrid[0:q.shape[0], 0:q.shape[1]]; r = (np.hypot(X - 16.5, Y - 23.5) < 1.6) | (np.hypot(X - 22.5, Y - 23.5) < 1.6); b = np.hypot(X - 18.5, Y - 36) < 3.6; q[(np.hypot(X - 18.5, Y - 36) < 4.8)] = hexc('10131e'); q[r] = hexc('ff3c30'); q[23, 16] = q[23, 22] = hexc('ffc89c'); d = np.hypot(X - 18.5, Y - 36); q[b] = hexc('1c7cd0'); q[d < 2.6] = hexc('3cb4f8'); q[np.hypot(X - 18, Y - 35.4) < 1.5] = hexc('e0ffff'); return mrun(q, r, b)
+@mb
+def b_bellringer(): return mrun(*wsteel('rustcrab', (22, 14, 5), (40, 14, 5)))
+@mb
+def b_lamplighter(): return mrun(*wsteel('eyeball', (36, 20, 9), None), flies=6)
+@mb
+def b_broom_robot():
+    q, r, b = wsteel('toy', (28, 14, 5), None); H, W = q.shape[:2]; Y, X = np.mgrid[0:H, 0:W]; q[poly(q.shape, (-1, 28), (15, 28), (17, 33), (16, 41), (13, 50), (-1, 50))] = 0; c = Clay(W, H, 3); c.limb([(18, 27, 2), (13, 33, 2.4)], STEELB[1:], z=2); c.limb([(18, 14, 1.3), (9, 42, 1.3)], ('3a2014', '6c4422', 'a87438', 'd8a45c'), z=6); c.ball(13, 33, 3.2, 3, STEELB[1:], z=12); c.limb([(9.4, 39, 2.4), (8, 44, 4), (7, 48, 5)], ('6c4a1c', 'a87a2c', 'd8ac48', 'f4d880'), z=8); o = c.done(line='10131e', check=.2, rough=.2)
+    q = over(q, o); q[H - 1:] = q[H - 1:]; [q.__setitem__((slice(42, 48), x), hexc('8a6024')) for x in (5, 8, 11) if q[43, x, 3]]; return mrun(q, r, None)
+@mb
+def b_sweeper(): return b_broom_robot()
+def tapes(k, tall, eyes=(), rows=None, parts=None): return msmall(front(k, tall), eyes, rows, parts=parts)
+@mb
+def b_captain(): return tapes('captain', 62)
+@mb
+def b_umber(): return tapes('umber', 62)
+@mb
+def b_landlord(): return tapes('landlord', 82)
+@mb
+def b_undertow(): return tapes('undertow', 78)
+@mb
+def b_asker(): return tapes('asker', 72)
+@mb
+def b_cellarmother(): return tapes('cellarmother', 68)
+def maps_(): return {k: f() for k, f in MB.items()}
+
+# ---- the very big ones that bigones.js brings down, gone over: his palettes, grain in place of flat ink
+def old_big(k):
+    import json, subprocess, io; from lift import OUT; from PIL import Image
+    a = json.load(open(OUT + '/atlas.json'))[k]; im = Image.open(f"{OUT}/{a['s']}.png").convert('RGBA'); return a, im
+def grain(o, inks, seed=1, amount=.16, k=5):
+    """inks: [(where, colours)]. The light on it stays, the colours are new and there's a grain in it."""
+    H, W = o.shape[:2]; n = (noise(H, W, k, seed) - .5) * amount * 1.4 + (np.random.default_rng(seed).random((H, W)) - .5) * amount * .8 + (np.tile(BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W] / 16 - .47) * .14; L = light(o); q = o.copy()
+    for m, c in inks:
+        m = m & (o[..., 3] > 0)
+        if not m.any(): continue
+        a, z = np.percentile(L[m], [2, 98]); t = np.clip(((L - a) / max(6, z - a) + n) * len(c), 0, len(c) - 1).astype(int)
+        for i, h in enumerate(c): q[m & (t == i)] = hexc(h)
+    return q
+CLAW = ('3c1024', '6c2030', 'a03c38', 'cc5c40', 'ec8450', 'f8b070', 'ffdca8'); BLADE = ('2a3644', '4c6074', '7c94a8', 'acc4d0', 'dcecf0', 'ffffff'); GOLDY = ('4a2a10', '84521c', 'c0882c', 'eabc4c', 'fce894'); LEAF = ('10261e', '1c4a2c', '2c6c34', '4c9438', '7cbc48', 'b4dc6c'); WOODY = ('1c1218', '38241e', '5c3e2a', '846040', 'ac8658', 'd0ae7c'); RUBY = ('4a0c1c', '8c1c2c', 'd03c40', 'f8908c'); DEEP = ('0c1a30', '123050', '1c5078', '2c7898', '50a8b4', '90d8d0', 'd4f8ec')
+def regrain(o, inks, seed=1, amount=.17, k=6, line='120e18', blur=2.2):
+    """An old one at twice the dots: its corners kept, its light smoothed out, and laid again in his inks with a grain and a check."""
+    q = bigger(o); on = q[..., 3] > 0; L = light(q); dark = on & (L < 13); out = q.copy(); n = grain_(q.shape[:2], seed, amount, k)
+    for m, c in inks(q):
+        m = m & on & ~dark
+        if not m.any(): continue
+        w = nd.gaussian_filter(m.astype(float), blur); S = nd.gaussian_filter(np.where(m, L, 0), blur) / np.maximum(w, 1e-3); a, z = np.percentile(S[m], [2, 98]); t = np.clip(((S - a) / max(6, z - a) + n) * len(c), 0, len(c) - 1).astype(int)
+        for i, h in enumerate(c): out[m & (t == i)] = hexc(h)
+    out[dark] = hexc(line); return out
+def grain_(hw, seed, amount, k): H, W = hw; return (noise(H, W, k, seed) - .5) * amount * 1.5 + (np.random.default_rng(seed).random((H, W)) - .5) * amount * .7 + (np.tile(BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W] / 16 - .47) * .17
+def ch(q): return tuple(q[..., i].astype(int) for i in range(3))
+def bigs():
+    I = {}; inks = {}
+    def claw(q): r, g, b = ch(q); pale = (r > 200) & (g > 190); l, n = nd.label(nd.binary_dilation(pale)); y = np.arange(q.shape[0])[:, None]; pale = pale & (y > 200) & (nd.minimum_filter(np.where(q[..., 3] > 0, 1, 0), 21) == 0) & (np.abs(np.arange(q.shape[1])[None] - 168) < 70); return [(~pale, CLAW[:6]), (pale, ('8c6c4c', 'd8b078', 'fcecbc', 'fffcec'))]
+    def sword(q): r, g, b = ch(q); red = (r > 120) & (g < 80); gold = (r > b + 50) & ~red & (light(q) > 34); wood = (r > b + 14) & ~red & ~gold; return [(~(red | gold | wood), BLADE), (gold, GOLDY), (wood, WOODY), (red, RUBY)]
+    def root(q): r, g, b = ch(q); red = (r > g + 60); leaf = (g > r + 12) & ~red; return [(~(red | leaf), WOODY), (leaf, LEAF[1:]), (red, RUBY)]
+    def hill(q): return [(q[..., 3] > 0, LEAF)]
+    def wave_(q): r, g, b = ch(q); foam = (light(q) > 84) & (r > 200); return [(~foam, DEEP), (foam & (b > r - 12), ('9cd0dc', 'd4f0f0', 'ffffff')), ((r > 140) & (g > b + 16), ('b4dcb8', 'f4e8a4', 'fff8d8'))]
+    def moon(q): return [(q[..., 3] > 0, BLADE[2:])]
+    for k, f in dict(claw=claw, sword=sword, root=root, hill=hill, wave=wave_, crescent=moon).items():
+        a, im = old_big('big/' + k); F = []
+        for x, y, w, h, ox, oy in a['q']: c = np.zeros((a['h'], a['w'], 4), np.uint8); c[oy:oy + h, ox:ox + w] = np.array(im.crop((x, y, x + w, y + h))); F.append(c)
+        G = [bigger(c) if k == 'crescent' else regrain(c, f, 3 + i, **(dict(blur=1.4, amount=.12) if k in ('hill', 'root') else dict(blur=2.6, line='0c1a30') if k == 'wave' else {})) for i, c in enumerate(F)]
+        if k == 'wave': # where it thins out at the back, a finer check
+            for j, q in enumerate(G):
+                w = bigger(F[j]); fo = (light(w) > 84) & (w[..., 0] > 200) & (w[..., 3] > 0) & (w[..., 2] > 200); g_ = grain_(fo.shape, j + 1, .7, 7); dn = nd.uniform_filter((~fo).astype(float), 13, origin=(5, 0)); q[fo] = hexc('ffffff'); q[fo & (dn + g_ > .5)] = hexc('d4f0f4'); q[fo & (dn + g_ > .8)] = hexc('9cd0dc')
+                on = q[..., 3] > 0; al = nd.gaussian_filter(on.astype(float), 7); X = np.arange(q.shape[1])[None] * np.ones((q.shape[0], 1)); z = X > 470; H, W = on.shape; B_ = (np.tile(BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W] + .5) / 16; i = nd.distance_transform_edt(~on, return_distances=False, return_indices=True); f = q[i[0], i[1]]; keep = z & (al > B_) & (nd.binary_closing(on, iterations=4) | on); q[z] = 0; q[keep] = f[keep]
+        if k == 'crescent':
+            H, W = G[0].shape[:2]; al = nd.gaussian_filter((G[0][..., 3] > 0).astype(float), 3); L = nd.gaussian_filter(light(G[0]) * (G[0][..., 3] > 0), 3) / np.maximum(al, .01); n = grain_((H, W), 2, .05, 6); v = L / 100 * al; q = np.zeros_like(G[0]); m = (al > .45) & (v + n * 1.4 > .5); q[m] = hexc('c8dce8'); q[m & (v + n > .66)] = hexc('eef8fc'); q[m & (v > .82)] = hexc('ffffff'); G = [q]
+        I['big/' + k] = (G, a['ax'] * 2, a['ay'] * 2, None, None)
+    return I
+# how much of each counts when places are worked out: left, right, how tall
+BODY = {'undertow': [62, 104, 134], 'mill': [90, 92, 200], 'landlord': [66, 68, 150], 'asker': [95, 115, 158], 'cellarmother': [112, 128, 155], 'becalyn': [74, 74, 222], 'pond-man': [86, 86, 141], 'strawking': [48, 52, 186], 'umber': [28, 40, 131], 'doorkeeper': [50, 49, 102], 'sweeper': [50, 49, 91], 'firstwarden': [74, 76, 166], 'tangle': [80, 80, 152], 'wreck': [80, 80, 67]}
+def pack(only=None, out='/tmp/n-bosses.pkl'):
+    I = {}
+    for k, f in WHOS.items():
+        if only and k not in only: continue
+        t = time.time(); p, F, A, ax = f(); L_ = {'mill': 60, 'becalyn': 104, 'gloam': 70}.get(k); X = (p.L if L_ is None else L_) + ax if p.L or L_ else ax; ys = [np.nonzero(q[..., 3].any(1))[0].max() for q in F[:A['idle'][1]]]; I['wee/' + k] = (F, X, max(ys) if k not in ('undertow',) else p.T + p.h - 8, A, dict(b=BODY[k]) if k in BODY else None); print(k, F[0].shape, X, I['wee/' + k][2], p.T + p.h - 1, round(time.time() - t, 1))
+    for k, f in MB.items():
+        if only and 'map/' + k not in only: continue
+        p, F, A = f(); I['map/' + k] = (F, p.L + p.w // 2, p.T + p.h - 1, A, None)
+    pickle.dump(I, open(out, 'wb'))
 def strip_(k, up, path, n=None):
     p, F, A, ax = WHOS[k](); print(k, F[0].shape, A); show(F, path, up, cols=8 if F[0].shape[1] < 240 else 6, gap=2)
 if __name__ == '__main__':
     if sys.argv[1] == 'look':
         P = {k: big_(k) for k in BIG_}; print({k: o.shape[:2] for k, o in P.items()}); it = list(P.items())
         for i in range(3): sheetgrid(it[i * 3:i * 3 + 3], f'/tmp/b{i}.png', 6, 3)
+    elif sys.argv[1] == 'pack': # all of them, or some (added to what's there)
+        import glob; pack(sys.argv[3:] or None, f'/tmp/n-bosses-{sys.argv[2]}.pkl')
+    elif sys.argv[1] == 'write': # after pack and bigs
+        import glob; I = {}; [I.update(pickle.load(open(f, 'rb'))) for f in sorted(glob.glob('/tmp/n-bosses-*.pkl'))]; I.update(pickle.load(open('/tmp/n-bigs.pkl', 'rb')))
+        for k, b in BODY.items(): f, x, y, a, _ = I['wee/' + k]; I['wee/' + k] = (f, x, y, a, dict(b=b))
+        sheets('n-bosses', I)
+    elif sys.argv[1] == 'bigs': I = bigs(); pickle.dump(I, open('/tmp/n-bigs.pkl', 'wb')); show([I['big/' + k][0][0] for k in ('claw', 'sword', 'root', 'crescent')], '/tmp/bs_bigs.png', 1, cols=4, gap=2); show([I['big/' + k][0][0] for k in ('wave', 'hill')], '/tmp/bs_bigs2.png', 1, cols=2, gap=2)
+    elif sys.argv[1] == 'map':
+        M = {k: MB[k]() for k in (sys.argv[2:] or MB)}; show([r[1][i] for r in M.values() for i in (0, 5, 8, 9)], '/tmp/bs_map.png', 2, cols=12, gap=2); sheetgrid([(k, r[0].o[r[0].T:r[0].T + r[0].h, r[0].L:r[0].L + r[0].w] if hasattr(r[0], 'w') else r[0].o) for k, r in M.items()], '/tmp/bs_mapg.png', 5, 5)
     else:
         for k in sys.argv[1:]: strip_(k, 2, f'/tmp/bs_{k}.png')
