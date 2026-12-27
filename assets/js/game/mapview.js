@@ -36,7 +36,7 @@ import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds, INSIDE } fr
 // Where somebody's looking: the whole of it, one shape with an edge, so you
 // can tell to the square where it stops. Red for a look, violet for an eye.
 // look1 and eye1: you're a step from it.
-const SIGHT = { look: ["#d83844", "rgba(176,56,68,.85)", "rgba(92,20,40,.6)"], look1: ["#e8303c", "#ffb0a0", "#7c1024"], eye: ["#8c3cdc", "rgba(140,84,196,.85)", "rgba(60,20,112,.6)"], eye1: ["#8c3cdc", "#ecd8ff", "#3c1470"], hunt: ["#ff2c1c", "#ffffff", "#8c0c10"] };
+const SIGHT = { look: ["#d83844", "rgba(176,56,68,.85)", "rgba(92,20,40,.6)"], look1: ["#e8303c", "#ffb0a0", "#7c1024"], eye: ["#8c3cdc", "rgba(140,84,196,.85)", "rgba(60,20,112,.6)"], eye1: ["#8c3cdc", "#ecd8ff", "#3c1470"], hunt: ["#ff2c1c", "#ffffff", "#8c0c10"], ring: [0, "rgba(216,72,84,.8)", "rgba(92,20,40,.55)"], ring1: [0, "#ffb0a0", "#7c1024"] }; // ring: a big one's, only the edge of it
 const hatches = new Map(), ways = {};
 // By the pink steps: the step in the ground, as bands from hedge to hedge. For every column of one: where it starts, and where its foot is (in squares).
 const cliffs = (p) => {
@@ -60,7 +60,7 @@ function hem(ctx, p, x, w, h, right) {
 const this_y = (ctx) => ctx.seenFrom || 0;
 const onHill = (p) => p.way === "homeward" && p.foes.some((f) => f.boss); // the last place of all: nothing up there but her
 // Whoever's part of the floor, and what they're set in: how big, how far its middle is over their foot, and what's in it.
-const SET = { pondman: [104, 84, 62, "pond"], undertow: [118, 58, 38, "sea"], tangle: [104, 54, 36, "earth"], mill: [96, 52, 36, "stone"] };
+const SET = { pondman: [108, 84, 77, "pond"], undertow: [118, 58, 38, "sea"], tangle: [104, 54, 36, "earth"], mill: [96, 52, 36, "stone"] };
 // A stub of candle, its foot at x, y: with a flame, or with only a wick.
 const stub = {};
 function candle(ctx, x, y, on) {
@@ -483,7 +483,7 @@ export class MapView {
     }
     if (g.bird) put("prop/bird", g.bird.x + PX * T, g.bird.y + PY * T, { flip: g.bird.vx > 0, frame: Math.floor(tick / 6) % 2 }, 60);
 
-    Look.scene(ctx, room, t, list, { top: PY * T + cy, end: PY * T + cy + h, floor: () => { this.under(g, p, tick); if (p.look === "temple-wardens") { San.pulse(ctx, p, tick, { PX, PY }); San.wheels(ctx, p, tick, { PX, PY, top: PY * T + cy, end: PY * T + cy + h }); } if (p.den) denFloor(ctx, p, { PX, PY }); this.water(p, t); this.sights(g, p, tick); this.beam(p, tick); this.going(g, tick); }, lights: lit });
+    Look.scene(ctx, room, t, list, { top: PY * T + cy, end: PY * T + cy + h, floor: () => { this.under(g, p, tick); if (p.look === "temple-wardens") { San.pulse(ctx, p, tick, { PX, PY }); San.wheels(ctx, p, tick, { PX, PY, top: PY * T + cy, end: PY * T + cy + h }); } if (p.den) denFloor(ctx, p, { PX, PY }); this.water(p, t); if (!g.still) this.slants(p, tick); this.sights(g, p, tick); this.beam(p, tick); this.going(g, tick); }, lights: lit });
 
     // Behind a tree you can still make yourself out.
     if (!hero.off && !hero.up && [1, 2].some((d) => [-1, 0, 1].some((e) => tileAt(p, hero.x + e, hero.y + d) === "o" && (d === 1 || !e)))) {
@@ -723,7 +723,7 @@ export class MapView {
     const on = new Map();
     const add = (x, y, how) => { const k = y * p.w + x; if (!on.has(k) || how === "hunt" || (how.endsWith("1") && on.get(k) !== "hunt")) on.set(k, how); };
     const { x: ux, y: uy } = g.hero, close = (all) => all.some(([x, y]) => Math.abs(x - ux) + Math.abs(y - uy) < 2) ? "1" : ""; // louder when you're a step away from it
-    for (const f of p.foes) if (!f.gone && !f.seems && f.state !== "alert" && !f.hid) { const all = seenBy(p, f, less), n = close(all); for (const [x, y] of all) add(x, y, f.watcher ? "eye" + n : f.state === "hunt" ? "hunt" : "look" + n); }
+    for (const f of p.foes) if (!f.gone && !f.seems && f.state !== "alert" && !f.hid) { const all = seenBy(p, f, less), n = close(all); for (const [x, y] of all) add(x, y, f.boss ? "ring" + n : f.watcher ? "eye" + n : f.state === "hunt" ? "hunt" : "look" + n); }
     // Where it stands is part of the shape when it sees all round itself, or there'd be a hole under it.
     for (const f of p.foes) if (!f.gone && [[0, -1], [0, 1], [-1, 0], [1, 0]].every(([i, j]) => on.has((f.y + j) * p.w + f.x + i))) add(f.x, f.y, on.get((f.y + 1) * p.w + f.x));
     for (const b of p.animals || []) if (b.key && !b.off) for (const [x, y] of seenBy(p, { ...b, face: b.dir, sight: 4, wide: true, state: "round" })) add(x, y, "look");
@@ -738,7 +738,7 @@ export class MapView {
       const x2 = S.x;
       for (const [k, how] of on) {
         const x = k % p.w, y = Math.floor(k / p.w), a = (x - l0) * T, b = (y - u0) * T;
-        x2.drawImage(hatch(how, step), a, b);
+        if (!how.startsWith("ring")) x2.drawImage(hatch(how, step), a, b);
         const [, edge, dark] = SIGHT[how], [u, d, l, r] = [!at(x, y - 1), !at(x, y + 1), !at(x - 1, y), !at(x + 1, y)];
         x2.fillStyle = dark;
         if (u) x2.fillRect(a, b, T, 1); if (d) x2.fillRect(a, b + T - 1, T, 1); if (l) x2.fillRect(a, b, 1, T); if (r) x2.fillRect(a + T - 1, b, 1, T);
@@ -827,7 +827,7 @@ export class MapView {
     if (up) spot(hx / T, hy / T - 0.5, 80 + ((tick >> 4) % 2), "rgba(255,140,40,A)"); else if (eerie) spot(hx / T, hy / T - 0.3, 58, "rgba(150,170,230,A)"); else if (p.under || p.glim) spot(hx / T, hy / T, p.glim ? 24 : 34, "rgba(120,150,220,A)");
     if (p.spooky) { if (!p.caps) keep(p, "caps", p.t.flatMap((r, y) => r.map((k, x) => (k === "b" && nameAt(p, x, y) === "glowcap" ? [x, y] : null)).filter(Boolean))); for (const [x, y] of p.caps) spot(x, y, 20 + (((tick >> 5) + x) % 2), "rgba(140,255,200,A)"); }
     if (eerie) for (const e of p.exits) spot(e.x + (e.w || 1) / 2 - 0.5, e.y, 40, "rgba(230,235,255,A)");
-    for (const f of p.foes) if (f.lead === "umber" && f.boss && !f.gone && !p.glim && !p.under) out.push({ x: Math.round((f.x + PX) * T + 4), y: Math.round((f.y + PY) * T - 4), r: 62 + ((tick >> 4) % 2), c: "rgba(255,170,84,A)", k: 0.12 });
+    for (const f of p.foes) if (f.lead === "umber" && f.boss && !f.gone && !p.glim && !p.under) out.push({ x: Math.round((f.x + PX) * T + 8), y: Math.round((f.y + PY) * T - 8), r: 62 + ((tick >> 4) % 2), c: "rgba(255,170,84,A)", k: 0.12, own: true }); // his own flame: warm on the floor in front of him, and his silver and black left as they are
     for (const f of p.foes) if (f.lead === "firstwarden" && !f.gone) spot(f.x, f.y - 1.6, 46 + ((tick >> 5) % 3), "rgba(120,200,255,A)"); // what runs in it lights the room
     if (p.look === "temple-wardens") { for (const [x, y] of San.beats(p, tick)) spot(x, y + 0.2, 22, "rgba(120,210,255,A)"); for (const f of p.foes) if (f.still) spot(f.home[0], f.home[1] - 0.2, 40 + ((tick >> 5) % 2), "rgba(110,190,255,A)"); for (const o of p.things) if (o.vault && !o.open) spot(o.x, o.y, 26, "rgba(255,214,150,A)"); }
     for (const o of p.things) {
@@ -957,6 +957,16 @@ export class MapView {
     f(); own.restore();
   }
 
+  // Slants of sun and the evening coming in from the edges. They lie on the ground, so a check never runs over anybody.
+  slants(p, tick) {
+    if (p.under || p.look === "inside" || CASTLE[p.look]) return;
+    const { ctx, w, h } = this, dim = p.hour === "sunset", clear = !p.weather || p.weather === "wind";
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if ((dim || (p.look === "forest" && p.hour === "day" && clear)) && p.weather !== "rain" && p.weather !== "fog") Glow.shafts(ctx, this.cx, this.cy, w, h, dim ? "#fff0b0" : "#f8ffc8", 6, tick);
+    if (dim || ["night", "dawn"].includes(p.hour)) Glow.edges(ctx, w, h, ...(dim ? Glow.EVENING : Glow.NIGHT));
+    ctx.restore();
+  }
+
   // Whatever's in the air. It belongs to the place and not to you.
   air(g, p, tick) {
     const faces = this.faces(g, p), over = (x, y, q = 0) => faces.some(([a, b, u, v]) => Math.abs(x - a) < Math.min(u, 13) && y > b - Math.min(v, 17) - q && y < b + Math.min(v, 17));
@@ -969,10 +979,7 @@ export class MapView {
     const { ctx, w, h } = this;
     const [ox, oy] = this.over();
     const drift = (i, vx, vy, wob) => [Math.floor((((grain(i, 1) * 999 + tick * vx - ox + Math.sin(tick / 40 + i) * wob) % w) + w) % w), Math.floor((((grain(i, 2) * 777 + tick * vy - oy) % h) + h) % h)];
-    const clear = !p.weather || p.weather === "wind", dim = p.hour === "sunset";
-    if (dim || (p.look === "forest" && p.hour === "day" && clear)) { if (p.weather !== "rain" && p.weather !== "fog") this.round(faces, () => Glow.shafts(ctx, this.cx, this.cy, w, h, dim ? "#fff0b0" : "#f8ffc8", dim ? 6 : 6, tick)); }
-    if (dim || ["night", "dawn"].includes(p.hour)) this.round(faces, () => Glow.edges(ctx, w, h, ...(dim ? Glow.EVENING : Glow.NIGHT)));
-    // Rain cools everything down. A blazing sun bleaches it, and the air over the ground won't keep still.
+        // Rain cools everything down. A blazing sun bleaches it, and the air over the ground won't keep still.
     const tint = { rain: "rgba(44,62,112,.2)", sun: "rgba(255,246,206,.17)", fog: "rgba(206,216,226,.14)" }[p.weather];
     if (tint) { ctx.fillStyle = tint; ctx.fillRect(0, 0, w, h); }
     if (p.weather === "sun") {

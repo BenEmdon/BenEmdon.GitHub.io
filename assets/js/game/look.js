@@ -270,7 +270,7 @@ export const Look = {
       own.save(); ctx.globalCompositeOperation = "multiply"; 
       if (!hot.length) { ctx.fillStyle = H; own.fillRect(0, 0, W, h); } else {
         const x = veil(0, W, h); x.globalCompositeOperation = "source-over"; x.fillStyle = H; x.fillRect(0, 0, W, h);
-        for (const l of hot) for (const [r, c] of [[1.15, "#b0889c"], [0.86, "#d89880"], [0.5, "#ffb88c"]]) { const p = pool(Math.round(l.R * r + Math.sin(t / 170 + l.x)), c); x.drawImage(p, l.X - (p.width >> 1), l.Y - (p.height >> 1)); }
+        for (const l of hot) for (const [r, c] of l.own ? [[1.15, "#8c84b8"], [0.86, "#b8a8b8"], [0.6, "#e8dcd4"]] : [[1.15, "#b0889c"], [0.86, "#d89880"], [0.5, "#ffb88c"]]) { const p = pool(Math.round(l.R * r + Math.sin(t / 170 + l.x)), c); x.drawImage(p, l.X - (p.width >> 1), l.Y - (p.height >> 1)); }
         own.drawImage(x.canvas, 0, 0);
       }
       own.restore();
@@ -283,7 +283,7 @@ export const Look = {
       x.globalCompositeOperation = "destination-out"; for (const [l, p] of some) x.drawImage(p, l.X - (p.width >> 1), l.Y - (p.height >> 1));
       for (const [on, i, j, w, v] of runs) if (on) own.drawImage(x.canvas, i, j, w, v, i, j, w, v);
     }
-    own.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.c || l.r > 60 || l.k) put(pool(Math.round(l.R * 0.9 + Math.sin(t / 170 + l.x) * 1.4), (l.c || "rgba(255,176,84,A)").replace("A", l.k ? 0.1 : l.r > 64 ? 0.17 : 0.15)), l);
+    own.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.own && (!l.c || l.r > 60 || l.k)) put(pool(Math.round(l.R * 0.9 + Math.sin(t / 170 + l.x) * 1.4), (l.c || "rgba(255,176,84,A)").replace("A", l.k ? 0.1 : l.r > 64 ? 0.17 : 0.15)), l);
       for (const l of all) if (l.c && l.r > 64 && !l.k) put(pool(Math.round(l.R * 0.55 + Math.sin(t / 230) * 1.2), l.c.replace("A", 0.1)), l); // nearest the lantern it's warmest
       own.restore();
   },
