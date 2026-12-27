@@ -370,6 +370,7 @@ export class MapView {
         spare();
         const q = new Plate((p.w + 4) * 24, 120);
         for (const [how, x, more] of tiles) how(q, (x + 2) * 24, 72, p, x, y, ...more);
+        if (snowy && tiles.some(([how]) => how === Rise.wall)) Rise.snowed(q);
         c = q.canvas();
         p.built.rows.set(key, c);
       }

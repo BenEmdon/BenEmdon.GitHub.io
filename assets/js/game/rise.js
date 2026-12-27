@@ -110,6 +110,11 @@ export function basin(w, h, _up, what) {
   if (what === "earth") for (let n = 0; n < 9; n += 1) { let x = cx + Math.cos(n * 0.7) * rx * 0.5, y = cy + Math.sin(n * 0.7) * ry * 0.5; for (let i = 0; i < 26; i += 1) { x += Math.cos(n * 0.7) * 1.1 + Math.sin(i / 4 + n) * 0.5; y += Math.sin(n * 0.7) * 0.6; const t = i > 18 ? 1 : 2; q.rect(Math.round(x), Math.round(y), 2, t + 1, c("moss:0")).rect(Math.round(x), Math.round(y), 2, t, c(i % 7 ? "mead:2" : "mead:4")); } }
   return q.canvas();
 }
+// Snow lying along the top of whatever's been painted.
+export function snowed(q) {
+  const K = run("blue:7 slate:10 slate:12 stone:12"), was = q.k.slice(), at = (i, j) => (j < 0 ? 0 : was[j * q.w + i]);
+  for (let i = 0; i < q.w; i += 1) for (let j = 0; j < q.h; j += 1) { if (!at(i, j) || at(i, j - 1)) continue; const deep = 4 + Math.round(Math.sin(i * 0.7) + noise(i / 6, 3, 5) * 3); for (let n = 0; n < deep && at(i, j + n); n += 1) q.set(i, j + n, K[n === deep - 1 ? 0 : n > deep / 2 ? 1 + (dith(i, j + n) > 0.5 ? 1 : 0) : 3]); }
+}
 // A run of clipped hedge, w by h squares: a flat pale top, and its front.
 export function hedge(w, h, n) {
   const W = w * S, F = 17, H = h * S + F - 4, q = new Plate(W + 2, H + 2), K = run("moss:0 mead:1 mead:2 mead:4 mead:6 turf:8 turf:10"), deep = H - F, R = 9;
