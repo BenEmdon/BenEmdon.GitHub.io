@@ -370,7 +370,7 @@ export class UI {
     const mins = Math.max(1, Math.round(s.ticks / 3600));
     const link = `${window.location.origin}${window.location.pathname}?seed=${encodeURIComponent(o.word)}`;
     const rows = [...(lost && o.fell && o.fell.length ? [["What got you", o.fell.map((id) => F.nameOf(id)).join(" and ")]] : []), ["Got as far as", lost ? `${o.chapter ? `${o.chapter}, ` : ""}${o.where}` : o.area], ["Fights", s.fights], ["Times seen", s.seen], ["Fires lit", o.lamps], ["People helped", s.met || 0], ["Minutes", mins]];
-    this.sheet(`<h2>${lost ? esc(o.wake) : E.name}</h2>${lost ? "" : E.lines.map((l) => `<p>${esc(l)}</p>`).join("")}
+    this.sheet(`<div class="dw-woke"><h2>${lost ? esc(o.wake) : E.name}</h2>${lost ? "" : E.lines.map((l) => `<p>${esc(l)}</p>`).join("")}</div>
       ${mine ? `<div class="dw-mine"><p><b>You</b>${esc(mine[1])}</p></div>` : ""}${F.levelBar(o.won)}
       <dl class="dw-stats">${rows.map(([k, v]) => `<div class="k-box k-night${typeof v === "string" ? " is-words" : ""}"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       <p class="dw-hint">This road's word is <b>${esc(o.word)}</b>.${o.odd ? ` ${esc(o.odd)}, that day.` : ""}</p>
