@@ -60,7 +60,7 @@ const PLACES = {
   shore: { sun: [0.66, -0.14], tint: [1, 0.98, 0.98], edge: "f6ecd0", k: 0.35, dark: "8f7a5e", tuck: ["sand", "ead9b4", "d3bd94", "b59c78"] },
   dunes: { sun: [0.34, -0.13], tint: [1.02, 0.98, 0.94], edge: "f6ecd0", k: 0.42, dark: "8f7a5e", tuck: ["sand", "f6ecd0", "ead9b4", "b59c78"] },
   great: { sun: [0.52, 0.12], tint: [0.98, 0.97, 0.98], edge: "f4e2ae", k: 0.32, dark: "35323f" },
-  vault: { lamps: [-190, 60, 230], near: 0.13, tint: [0.84, 0.84, 0.92], edge: "d4a24c", k: 0.45, dark: "17131c", tuck: ["dust", "656674", "4b4a58", "35323f"] },
+  vault: { lamps: [-60, 60, 230], near: 0.13, tint: [0.84, 0.84, 0.92], edge: "d4a24c", k: 0.45, dark: "17131c", tuck: ["dust", "656674", "4b4a58", "35323f"] },
   wall: { lamps: [-240, -120, 0, 120, 240], near: 0.14, tint: [0.84, 0.88, 0.98], edge: "d4a24c", k: 0.42, dark: "17131c" },
   spire: { lamps: [-160, 160], near: 0.12, tint: [0.9, 0.94, 1.02], edge: "a0b0c0", k: 0.45, dark: "1b2433" },
   blue: { lamps: [-160, 215], near: 0.12, tint: [0.74, 0.86, 1.06], edge: "b8cfde", k: 0.55, dark: "18203c", tuck: ["dust", "566680", "3d4b60", "26345c"] },

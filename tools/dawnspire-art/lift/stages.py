@@ -134,7 +134,10 @@ def barley():
     o, x = setin('80', 152, 300, lambda a: [F(plain[:, 230:])], lambda a: [F(plain[:, 230:]), plain[:, 230:]], a=a); m = o[..., 3] > 0; q = G.haze(o, LINE - 60, LINE + 8, '86a6c8', .3, .22, .7); X, Y = xy(o); oak = (X > x + 50) & (X < x + 236) & (Y > LINE - 124) & (Y < LINE + 24) & (lab(o[..., :3])[..., 2] > -4); q[oak] = o[oak]; q = G.haze(q, LINE + 8, LINE + 130, '7c9c5c', .25, .1, .5); q = light(q, sat=.8); q[~m] = 0
     q = G.lonely(G.on_pal(q, 'leaf moss blue slate sand wood', .5), 2); q[~m] = 0; cx = x + 268
     g, w, d = G.meadow_path(cx, lambda d: 44 + 62 * np.clip((d - 50) / 70, 0, 1), '6b5a48 8f7a5e b59c78 d3bd94', '3a5a38 567a48 7c9c5c a4ba7a', seed=11, sun=.2, bold=.2, lip='6b5a48'); edge_ = 74 + (at(9, np.broadcast_to(np.arange(W_)[None] * 1., d.shape), d * 0, 50) - .5) * 26; q = G.lay_ground(q, g, (d > edge_) | (w & (d > 54)))
-    off = ~w & (d > 82); inn = (d > 60) & w; strew(q, TUFT, 260, dict(a='a4ba7a', b='7c9c5c', c='3a5a38'), 7, off); strew(q, STONE, 26, dict(a='a5a6a6', b='84868f', c='656674', d='4b4a58'), 4, off); strew(q, G.FLOWER, 60, dict(a='f6ecd0', b='e8c878', c='3a5a38'), 5, off); strew(q, G.FLOWER, 34, dict(a='a68cb0', b='ccb8cc', c='3a5a38'), 6, off); strew(q, STONE[1:], 16, dict(a='c7c5bb', b='a5a6a6', c='84868f', d='656674'), 9, inn, sizes=(140, 62)); return q
+    off = ~w & (d > 82); inn = (d > 60) & w; strew(q, TUFT, 260, dict(a='a4ba7a', b='7c9c5c', c='3a5a38'), 7, off); strew(q, STONE, 26, dict(a='a5a6a6', b='84868f', c='656674', d='4b4a58'), 4, off); strew(q, G.FLOWER, 60, dict(a='f6ecd0', b='e8c878', c='3a5a38'), 5, off); strew(q, G.FLOWER, 34, dict(a='a68cb0', b='ccb8cc', c='3a5a38'), 6, off); strew(q, STONE[1:], 16, dict(a='c7c5bb', b='a5a6a6', c='84868f', d='656674'), 9, inn, sizes=(140, 62))
+    # his signpost stood just where a hand would hold it: grass there instead
+    from lightup import B8
+    Y, X = np.mgrid[374:422, 526:574]; f = np.clip(np.minimum(np.minimum(X - 526, 573 - X), np.minimum(Y - 374, 421 - Y)) / 7, 0, 1); b = (np.tile(np.array(B8), (6, 6)) + .5) / 64; m = (b < f) & (q[374:422, 526:574, 3] > 0); q[374:422, 526:574][m] = q[374:422, 806:854][m]; return q
 def shore():
     a = pict('86'); a = nosky(a, [(0, 96), (60, 100), (100, 104), (140, 110), (190, 120), (222, 126), (330, 134), (335, 128), (372, 130), (400, 134), (448, 135)], green=[(0, 0, 124, 120)], boxes=[(222, 100, 92, 40)]); L = lab(a[..., :3]); X, Y = xy(a); a[(Y < 134) & (X >= 212) & (L[..., 0] > 62) & (L[..., 1] > 1.4)] = 0
     a[:98, :150] = 0; Lg = lab(a[..., :3]); gr = (Lg[..., 2] > 3) & (Lg[..., 0] < 63) & (X < 224 - np.clip(Y - 130, 0, 90) * .7) & (Y < 262) & (Lg[..., 1] < 11); a[gr, :3] = tones(np.clip((Lg[..., 0] - 14) / 46, 0, .99), '263d2c 3a5a38 567a48 7c9c5c', .5)[gr][:, :3]; o, x = setin('86', 134, 226, lambda b: [F(b[:, :150]), b[:, :150]], lambda b: [F(b[:, 380:]), b[:, 380:]], lap=30, a=a); m = o[..., 3] > 0; q = G.haze(o, LINE - 40, LINE + 90, 'c7c5bb', .22, .06, .7); q = light(q, sat=.85); q[~m] = 0; q = G.lonely(G.on_pal(q, 'sand blue slate leaf moss wood', .5), 2); q[~m] = 0
@@ -199,7 +202,7 @@ def hill():
     return q
 def roof():
     """The top of the tower: a low wall with gaps in it, the land a long way down behind it, and the night. The wall stands where the walls stand indoors, so it's half your height there."""
-    o = np.zeros((H_, W_, 4), np.uint8); sky = np.array(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../assets/img/game/sky-night.png')).convert('RGBA')); n = sky.shape[0]; o[:LINE + 2] = sky[n - LINE - 2:]; X, Y = xy(o); o[210:232, 554:580] = o[210:232, 590:616]; m = (np.hypot(X - 566, Y - 250) < 9.4) & (np.hypot(X - 570.5, Y - 247) > 8.2); o[m] = [*rgb('ead9b4')[0], 255]; o[m & (np.hypot(X - 570.5, Y - 247) > 9.4)] = [*rgb('f6ecd0')[0], 255]; f = lambda a, b, k: sum(b * w * np.sin(X[0] / v + k * q) for v, w, q in ((a, 1, 1), (a / 2.3, .5, 2), (a / 5.1, .22, 3)))
+    o = np.zeros((H_, W_, 4), np.uint8); sky = np.array(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../assets/img/game/sky-night.png')).convert('RGBA')); n = sky.shape[0]; o[:LINE + 2] = sky[n - LINE - 2:]; X, Y = xy(o); f = lambda a, b, k: sum(b * w * np.sin(X[0] / v + k * q) for v, w, q in ((a, 1, 1), (a / 2.3, .5, 2), (a / 5.1, .22, 3)))
     for top, c in ((LINE - 20 - f(130, 9, 1), '26345c'), (LINE - 6 - f(80, 5, 4), '1b2433'), (LINE + 6 - f(50, 3, 2), '18203c')): o[Y > top] = [*rgb(c)[0], 255]
     r = np.random.default_rng(8)
     for _ in range(46): x, y = r.integers(4, W_ - 4), r.integers(LINE - 4, LINE + 22); o[y, x] = [*rgb('d4a24c' if r.random() < .6 else '8a5424')[0], 255]
@@ -288,16 +291,16 @@ def great():
         else: foot(o, ban, 640 + x, 300)
         for d in (-29, 29): glow(o, 640 + x + d, 292, 34, k=.4); foot(o, TORCH(), 640 + x + d, 312)
     st = thing('47', (146, 152, 172, 200), lambda L, a, b: (L < 62) & (b < 2.4), 1, .3)
-    for x in (-190, -120, 120, 190, -330, 330, -470, 470, -560, 560): foot(o, PLANT() if abs(x) in (120, 470) else st, 640 + x, 396)
+    for x in (-206, -160, 160, 206, -330, 330, -470, 470, -560, 560): foot(o, PLANT() if abs(x) in (160, 470) else st, 640 + x, 396)
     return stand(o, G.runner(G.tiles('4b4a58 656674 84868f', '656674 84868f a5a6a6', joint='4b4a58', seed=12), 40, '64202a 8e2f32 b44a40', 'd4a24c', mark='d4a24c'), 'stone slate wood red gold leaf', .5, 'lantern', .85, '35323f', .16)
 def vault():
     like = rm('41', 40, 22, 100, 48); w = bricks(W_, 374, like, 5); o = room(even(w, 10, .5)); dusk_up(o, ((120, .8), (60, .7)))
     r1 = rm('41', 105, 18, 171, 65); r2 = rm('41', 193, 18, 328, 65); br = [thing('41', (x0, 84, x1, 115), warm, 1, .3) for x0, x1 in ((104, 126), (126, 148), (148, 171))]; cr = rm('41', 105, 62, 149, 86); well = thing('41', (14, 44, 100, 118), lambda L, a, b: (L > 40) | (b > 4), 2, .2)
     x = 0
     for x, p, y in ((-560, r2, 374), (-420, r1, 374), (-250, r2, 374), (-250, r2, 318), (-82, r1, 374), (92, r2, 374), (92, r2, 318), (270, r1, 374), (270, r1, 318), (440, r2, 374), (590, r1, 374)): foot(o, p, 640 + x, y)
-    for x, k in ((-150, 0), (-128, 1), (-139, 2), (176, 1), (198, 2), (330, 0), (352, 1), (-330, 1), (-352, 0), (-500, 2), (520, 0)): foot(o, br[k], 640 + x, 398 if x != -139 else 408)
+    for x, k in ((-196, 0), (-174, 1), (-185, 2), (176, 1), (198, 2), (330, 0), (352, 1), (-330, 1), (-352, 0), (-500, 2), (520, 0)): foot(o, br[k], 640 + x, 398 if x != -185 else 408)
     foot(o, cr, 640 + 385, 392); foot(o, cr, 640 - 460, 392)
-    for x, y in ((-190, 392), (60, 390), (230, 396), (-400, 396), (480, 396)): glow(o, 640 + x, y - 10, 66, k=.5); foot(o, CANDLE(), 640 + x, y)
+    for x, y in ((-60, 392), (60, 390), (230, 396), (-400, 396), (480, 396)): glow(o, 640 + x, y - 10, 66, k=.5); foot(o, CANDLE(), 640 + x, y)
     return stand(o, G.tiles('2a3548 35323f 4b4a58', '35323f 4b4a58 656674', size=46, joint='241f2b', seed=14, wear=.8), 'stone slate wood gold moss', .5, 'lantern', .85, '241f2b', .16)
 def spire():
     like = rm('37', 192, 24, 240, 38); w = alike(bricks(W_, 374, None, 8), rm('38', 60, 20, 330, 60)); o = room(even(w, 10, .5)); dusk_up(o, ((120, .8), (60, .75)))

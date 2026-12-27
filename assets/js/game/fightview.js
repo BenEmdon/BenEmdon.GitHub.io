@@ -108,7 +108,7 @@ export function layout(w, h, foes, boss = false, under = 54, pals = [], z = 1) {
 }
 
 // The same big figures as the cards, with ink all the way round so they read on anything.
-const FIGS = {"x":[2,"#...#",".#.#.","..#..","..#..",".#.#.","#...#"],"0":[0,".###.","#...#","#...#","#...#","#...#","#...#","#...#",".###."],"1":[0,".#.","##.",".#.",".#.",".#.",".#.",".#.","###"],"2":[0,".###.","#...#","....#","...#.","..#..",".#...","#....","#####"],"3":[0,".###.","#...#","....#","..##.","....#","....#","#...#",".###."],"4":[0,"...#.","..##.",".#.#.","#..#.","#####","...#.","...#.","...#."],"5":[0,"#####","#....","#....","####.","....#","....#","#...#",".###."],"6":[0,".###.","#....","#....","####.","#...#","#...#","#...#",".###."],"7":[0,"#####","....#","....#","...#.","...#.","..#..","..#..","..#.."],"8":[0,".###.","#...#","#...#",".###.","#...#","#...#","#...#",".###."],"9":[0,".###.","#...#","#...#","#...#",".####","....#","....#",".###."],"+":[2,"..#..","..#..","#####","..#..","..#.."],"×":[3,"#..#",".##.",".##.","#..#"]};
+const FIGS = {"x":[2,"#...#",".#.#.","..#..","..#..",".#.#.","#...#"],"0":[0,".###.","#...#","#...#","#...#","#...#","#...#","#...#",".###."],"1":[0,".#.","##.",".#.",".#.",".#.",".#.",".#.","###"],"2":[0,".###.","#...#","....#","...#.","..#..",".#...","#....","#####"],"3":[0,".###.","#...#","....#","..##.","....#","....#","#...#",".###."],"4":[0,"....#.","...##.","..#.#.",".#..#.","#...#.","######","....#.","....#."],"5":[0,"#####","#....","#....","####.","....#","....#","#...#",".###."],"6":[0,".###.","#....","#....","####.","#...#","#...#","#...#",".###."],"7":[0,"#####","....#","....#","...#.","...#.","..#..","..#..","..#.."],"8":[0,".###.","#...#","#...#",".###.","#...#","#...#","#...#",".###."],"9":[0,".###.","#...#","#...#","#...#",".####","....#","....#",".###."],"+":[2,".....",".....",".....",".....","....."],"×":[3,"#..#",".##.",".##.","#..#"]};
 // Twice as fine, corners rounded off, as many times as it takes: every dot stays the size of everybody else's.
 function rounder(g) {
   const at = (x, y) => !!(g[y] && g[y][x]); const out = [];
@@ -137,7 +137,10 @@ function figures(text, k, size) {
   let g = Array.from({ length: 10 }, () => Array(list.reduce((n, q) => n + wide(q) + 1, 1) + 1).fill(false));
   let at = 1;
   for (const q of list) { q.slice(1).forEach((r, y) => [...r].forEach((d, i) => { if (d === "#") { g[y + q[0] + 1][at + i] = true; g[y + q[0] + 1][at + i + 1] = true; } })); at += wide(q) + 1; }
+  let plus = 1; const pluses = list.flatMap((q, n) => { const at = plus; plus += wide(q) + 1; return text[n] === "+" ? [at] : []; });
   for (let n = size; n > 1; n = n % 3 ? n / 2 : n / 3) g = n % 3 ? rounder(g) : third(g);
+  const thick = Math.max(1, Math.round(size * 1.6)); // a plus is two plain bars: with its corners off it's a diamond
+  for (const p of pluses) for (const [x, y, w, h] of [[(p + 2.5) * size - thick / 2, 3 * size, thick, 5 * size], [p * size, 5.5 * size - thick / 2, 5 * size, thick]]) for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) if (g[Math.round(y) + j]) g[Math.round(y) + j][Math.round(x) + i] = true;
   const [W, H] = [g[0].length, g.length]; const edge = Math.max(1, size >> 1);
   const c = make(W, H + edge); const x = c.getContext("2d"); c.dots = true;
   const on = (i, j) => !!(g[j] && g[j][i]);
@@ -403,9 +406,9 @@ export class FightView {
     const clock = a ? ms : still ? 0 : tick * 16.67 + i * 400;
     if (!f.gone && !(f.grow < 1) && !(f.climb < 1)) this.under("foe", { now: [act, clock], flat: deep }, drawnAs(f), x0 + push, by, Math.max(0, -lift));
     if (will || can) {
-      const n = will ? 2 : 1;
+      const e = 1 / this.D, n = will ? 2 * e : e; // in the picture's own dots
       const o = { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "bone4", alpha: will ? 1 : 0.75 };
-      for (const [dx, dy] of will ? [[n, 0], [-n, 0], [0, n], [0, -n], [1, 1], [-1, 1], [1, -1], [-1, -1]] : [[n, 0], [-n, 0], [0, n], [0, -n]]) one(ctx, o, x0 + push + sway + dx, by + lift + dy);
+      for (const [dx, dy] of will ? [[n, 0], [-n, 0], [0, n], [0, -n], [e, e], [-e, e], [e, -e], [-e, -e]] : [[n, 0], [-n, 0], [0, n], [0, -n]]) one(ctx, o, x0 + push + sway + dx, by + lift + dy);
     }
     const body$ = { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat } };
     // It starts out her size.
@@ -458,7 +461,7 @@ export class FightView {
     if (!f.gone) this.ills(f, x0, by + lift, f.tall, tick);
     if (f.asleep && tick % 70 < 60) for (let n = 0; n < 2; n += 1) { const u = ((tick + n * 35) % 70) / 70; this.word("z", x0 + 14 + u * 16, f.top + 6 - u * 16); }
     if (f.charge > 0) for (let n = 0; n < 26; n += 1) { const u = ((tick * 1.4 + n * 17) % 64) / 64; const z = n * 2.4 + tick / 90; const r = (1 - u) * 78 + 6; const c = hue(f.type); for (let j = 3; j > 0; j -= 1) this.bead(x0 + Math.cos(z - j * 0.04) * (r + j * 2), f.mid + Math.sin(z - j * 0.04) * (r + j * 2) * 0.8, 1, c[2]); this.bead(x0 + Math.cos(z) * r, f.mid + Math.sin(z) * r * 0.8, u > 0.6 ? 7 : u > 0.3 ? 5 : 3, c[n % 3 ? 1 : 0]); }
-    for (let n = 0; n < (f.eaten || 0) && n < 4; n += 1) { const z = tick / 30 + n * 1.6; this.rect(x0 + Math.cos(z) * 8 - 1, f.mid + Math.sin(z) * 5, 4, 4, "gold4"); this.rect(x0 + Math.cos(z) * 8, f.mid + Math.sin(z) * 5 + 1, 2, 2, "bone4"); }
+    for (let n = 0; n < (f.eaten || 0) && n < 4; n += 1) { const z = tick / 30 + n * 1.6; this.bead(x0 + Math.cos(z) * 8, f.mid + Math.sin(z) * 5, 5, "gold4"); }
   }
 
   // Whoever's looking into the mirror, the wrong way round and a bit too pleased about it.

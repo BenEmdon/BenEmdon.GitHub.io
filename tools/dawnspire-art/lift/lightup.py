@@ -92,7 +92,7 @@ def vault(o):
     """The cellar: no daylight, only the candles, so it's bright by them and black between."""
     o = steps(o, -.45); o = beam_ceiling(o, 236, 'wood', 84)
     for x in (-420, -168, 178, 430): o = column(o, 640 + x, FOOT_, 246, 26, 'slate', (0, 5), side=1 if x in (-420, 178) else -1, flutes=False)
-    for x, y in ((-190, 392), (60, 390), (230, 396), (-400, 396), (480, 396)): o = pool(o, 640 + x, y + S - 14, 78, 1.6, .7); o = pool(o, 640 + x, y + S + 16, 140, 1.2, .5, .34)
+    for x, y in ((-60, 392), (60, 390), (230, 396), (-400, 396), (480, 396)): o = pool(o, 640 + x, y + S - 14, 78, 1.6, .7); o = pool(o, 640 + x, y + S + 16, 140, 1.2, .5, .34)
     return corners(o, -1.1, 230, .9)
 @place
 def spire(o):

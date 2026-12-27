@@ -1065,10 +1065,10 @@ class Screen {
     // One number for each of them: hits that come close together add up.
     const float = (o, text, k, { big = false, small = false } = {}) => {
       const n = /^\d+$/.test(text) ? Number(text) : null;
-      const was = n !== null && o.uid && m.floats.find((x) => x.of === o.uid && x.age < 34);
+      const was = n !== null && m.floats.find((x) => x.of === (o.uid || "me") && x.age < 34);
       if (was) { was.sum += n; was.text = `${was.sum}`; was.age = Math.min(was.age, 3); if (n) was.k = k; was.big = was.big || big || was.sum >= 20; was.small = false; return; }
       if (n === null) m.floats = m.floats.filter((x) => x.of !== `${o.uid || "me"}+`);
-      m.floats.push({ of: n === null ? `${o.uid || "me"}+` : o.uid, sum: n || 0, text, x: Math.max(16, Math.min(this.view.w - 16, Math.round(o.x + side(o)))), y: Math.round((o.top ?? 40) + 9), age: 0, for: big ? 60 : 48, k, big, small, k2: o.boss ? 1.3 : (o.tall || 90) < 62 ? 0.75 : 1 });
+      m.floats.push({ of: n === null ? `${o.uid || "me"}+` : o.uid || "me", sum: n || 0, text, x: Math.max(16, Math.min(this.view.w - 16, Math.round(o.x + side(o)))), y: Math.round((o.top ?? 40) + 9), age: 0, for: big ? 60 : 48, k, big, small, k2: o.boss ? 1.3 : (o.tall || 90) < 62 ? 0.75 : 1 });
     };
     const boom = (o, type, { big = false, small = false, twice = false } = {}) => m.fx.push({ x: o.x, y: o.mid ?? o.y, type: type || "plain", big, small, twice, age: 0, for: big ? 34 : small ? 18 : 25, seed: (this.seed = (this.seed || 0) + 7), k: (big ? 1.35 : small ? 0.6 : 1) * bulk(o) });
     const flash = (n, key = "bone4") => { if (!still()) { m.white = Math.max(m.white, n); m.whiteKey = key; } };
