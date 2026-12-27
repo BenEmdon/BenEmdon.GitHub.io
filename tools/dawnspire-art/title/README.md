@@ -20,3 +20,11 @@ So here one dot is 2 css pixels everywhere (picture, name, button, words), tones
 2. `python3 pictures.py def`: the pictures, 640 by 422 dots. No model: the tower is drawn wall by wall round a bent middle line. `dither.py` holds the parts (pattern, clouds, whirl, walls, roofs, land, trees, mist).
 3. `python3 frames.py out-folder old-title.png`: phone, phone in a browser, wide window, and the sheet with all three. `name-letters.png` is the name at a phone's width.
 4. `python3 moving.py out.gif`: d, moving. The storm turns by one arm, so the loop closes.
+
+## Round three: g (day), h (dusk)
+
+The tower is the one first drawn: straight up, grey stone, royal blue roofs and banners, one cold light on top and every other window dark. Clouds are heaps of round bumps cut off level (`SHAPES` and `puff` in `round3.py`), all behind the tower. The sky is one fade in the same regular pattern. Same dot, name, button and frames as round two.
+
+1. `python3 round3.py gh`: the pictures.
+2. `python3 pages3.py out-folder`: both side by side, and each at full size.
+3. `python3 moving3.py work-folder`, then `python3 moving3.py work-folder gif out.gif`: g, moving.
