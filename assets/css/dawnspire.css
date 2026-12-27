@@ -42,7 +42,8 @@ html, body { margin: 0; height: 100%; background: #17131c; overscroll-behavior: 
 .dw-sheet.is-over.has-mine .dw-woke { box-sizing: border-box; width: 100%; max-width: calc(var(--d) * 250); margin: 0 auto; padding: calc(var(--d) * 2) 0 calc(var(--d) * 6); }
 .dw-sheet.is-over.has-mine .dw-woke h2 { padding: 0; margin: 0 0 calc(var(--d) * 3); background: none; text-wrap: balance; }
 .dw-sheet.is-over.has-mine .dw-woke p { max-width: none; margin: 0 0 calc(var(--d) * 3); text-wrap: balance; }
-.dw-sheet.is-over .dw-mine { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; min-height: calc(var(--d) * 92); margin-top: 0; padding-right: calc(var(--d) * 104); }
+.dw-sheet.is-over .dw-mine { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; min-height: calc(var(--d) * 92); margin-top: 0; padding-right: calc(var(--d) * 88); }
+.dw-sheet.is-over .dw-mine p { text-align: left; text-wrap: pretty; }
 .dw-sheet.is-over .dw-mine .dw-bust { bottom: 0; right: calc(var(--d) * 2); }
 @media (max-height: 520px) { .dw-sheet.is-over .dw-mine { min-height: 0; padding-right: calc(var(--d) * 8); } .dw-sheet.is-over .dw-mine .dw-bust { display: none; } }
 .dw-close { display: block; width: calc(var(--d) * 128); height: calc(var(--d) * 104); margin: 0 auto calc(var(--d) * 5); image-rendering: pixelated; box-shadow: 0 0 0 calc(var(--d) * 1) var(--ink), 0 0 0 calc(var(--d) * 2) #e8c878, 0 0 0 calc(var(--d) * 4) var(--ink); }

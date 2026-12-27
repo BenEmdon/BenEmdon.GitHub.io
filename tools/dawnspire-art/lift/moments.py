@@ -468,8 +468,8 @@ def u3():
     return sheet_('cure-3', dict(back=[b], face=[L(sq, i) for i in range(4)], laugh=[L(la, 0), at(mouth_, cx, 448)], glad=[L(gl, i) for i in range(4)], grass=blades(130, 404, 452, 5, (12, 30)), **who)), {}
 def h2():
     """Him with his tea, as near as his talking picture is, at his own table."""
-    import teaking; b = light(hall(46), (.9, .88, .92)); ban = thing('47', (194, 0, 238, 56), warm, 1, .1); T = 356; k = [on_(teaking.king(i), 240, 392) for i in (0, 1, 2, 5)]; tb = table_(T); W5 = '855a3a a67a50 c49c70 dcc096'
-    disc(tb, 176, T - 2, 20, 5, 'a5a6a6 c7c5bb e4e0d2', '4b4a58'); [disc(tb, x, T - 6 - dy, 9, 6, W5, '452b22', .8) for x, dy in ((168, 0), (185, 0), (177, 5))]; return sheet_('home-2', dict(back=[b], king=k, table=[tb], steam=steam(239, 308, tall=40))), {}
+    import teaking; b = light(hall(46), (.9, .88, .92)); ban = thing('47', (194, 0, 238, 56), warm, 1, .1); T = 332; k = [on_(teaking.king(i), 240, 368) for i in (0, 1, 2, 5)]; tb = table_(T); W5 = '855a3a a67a50 c49c70 dcc096'
+    disc(tb, 176, T - 2, 20, 5, 'a5a6a6 c7c5bb e4e0d2', '4b4a58'); [disc(tb, x, T - 6 - dy, 9, 6, W5, '452b22', .8) for x, dy in ((168, 0), (185, 0), (177, 5))]; return sheet_('home-2', dict(back=[b], king=k, table=[tb], steam=steam(239, 284, tall=40))), {}
 def table_(T):
     t = pane(); Y, X = np.mgrid[:H, :W]; m = (Y >= T - 10) & (Y < T); lay(t, m, tone((H, W), .9 - (Y - T + 10) / 18 + .2 * np.sin(X * .05 + Y * 1.9), '452b22 63402c 855a3a a67a50', .8)); m = Y >= T; lay(t, m, tone((H, W), .8 - (Y - T) / 90 + .16 * np.sin(X * .21), '3c141c 64202a 8e2f32 b44a40', .8)); dots(t, ('2b1a18', 0, T - 11, W, 1), ('e8c878', 0, T, W, 2), ('2b1a18', 0, T + 2, W, 1), ('d4a24c', 0, 428, W, 2)); return t
 def h3():
