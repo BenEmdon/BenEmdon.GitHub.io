@@ -125,14 +125,14 @@ export const SPELLS = {
   },
   // Nothing in particular, hard: a star where it landed, and what came off.
   plain(buf, e, t, k, K) {
-    const u = 1 - (1 - part(t, 0, 0.3)) ** 2, off = part(t, 0.3, 0.75), R = 34 * k * u, n = 9;
+    k = min(k, 2); const u = 0.5 + 0.5 * part(t, 0, 0.08), off = part(t, 0.1, 0.32), R = 15 * k * u, n = 7; // never more than sixty dots across, and gone in half a dozen frames
     if (off < 1) for (let y = max(0, floor(e.y - R)); y <= min(buf.h - 1, e.y + R); y += 1) for (let x = max(0, floor(e.x - R)); x <= min(buf.w - 1, e.x + R); x += 1) {
       const d = hypot(x - e.x, y - e.y) / (R + 0.01); if (d > 1.21 || d < off * 1.15) continue;
       const a = (atan2(y - e.y, x - e.x) / TAU) * n + e.seed, i = floor(a), v = abs(a - i - 0.5) * 2, long = 0.55 + r(((i % n) + n) % n, e.seed) * 0.45, q = long * (1 - v ** 0.6) + 0.2 - d; // points of different lengths
       if (q < 0) continue;
       const z = q * 2.2 + (at(x, y) - 0.5) * 0.5; buf.set(x, y, z > 0.75 ? "bone4" : z > 0.42 ? K[1] : z > 0.16 ? K[2] : K[3]);
     }
-    bits(buf, e, t, k, K, 16, 44);
+    bits(buf, e, t, k, K, 9, 22);
   },
   // In one side and out the other.
   pierce(buf, e, t, k, K) {

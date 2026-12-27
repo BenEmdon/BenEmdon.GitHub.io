@@ -20,7 +20,7 @@ import * as FX from "./effects.js?v=k3";
 import { found } from "./levels.js?v=k3";
 import * as Log from "./log.js?v=k3";
 import * as V from "./voice.js?v=k3";
-import { FightView, layout, enough, roomy, tops, hue } from "./fightview.js?v=k3";
+import { FightView, LANDS, layout, enough, roomy, tops, hue } from "./fightview.js?v=k3";
 import { loadLook, want, picture, long, portrait, somebody, load, fineAt, setFine } from "./figures.js?v=k3";
 import { kit, count, kick, Lean, tips, frame, PAINT } from "./kit.js?v=k3";
 
@@ -1077,6 +1077,7 @@ class Screen {
     const flash = (n, key = "bone4") => { if (!still()) { m.white = Math.max(m.white, n); m.whiteKey = key; } };
     const pan = (o) => { try { if (sound && sound.from) sound.from((o.x / this.view.w) * 1.4 - 0.7); } catch { /* mono, then */ } };
     const shake = (n) => { if (!still()) m.shake = Math.max(m.shake, n); };
+    const lands = (uid) => { const o = uid && m.foes.find((q) => q.uid === uid); return Math.max(1, o && !(o.anim && o.anim.act === "ult") ? LANDS(o.id) : 1); };
     switch (e.type) {
       case "turn": noise("yourturn"); return e.n > 1 ? 8 : 4;
       case "draw": noise("draw", 1); return 3;
@@ -1093,7 +1094,7 @@ class Screen {
         if (d.ops.some((o) => o.do === "hit") || K.aims(e.card)) {
           const all = d.ops.some((o) => o.all) ? m.foes.filter((o) => !o.gone && !(FOES[o.id].gentle)) : [foe(f.target)];
           for (const t of all) m.beams.push({ x0: from / this.v, y0: this.view.h + 4, x1: t.x, y1: t.mid ?? 60, left: 13, for: 13, arc: swing ? 4 : 20, k: hue(d.type) });
-          return 11;
+          return swing ? 14 : 17; // it's there before the number is
         }
         if (["spell", "potion"].includes(d.kind)) this.spray(me.x, me.mid, 18, hue(d.type), { speed: 1.4, up: 1, g: -0.01 });
         return d.rare >= 4 ? 16 : 7;
@@ -1185,12 +1186,12 @@ class Screen {
         act(o, "attack", o.id, { way, tx: to[0] ? to[0].x : o.x, ty: to[0] ? to[0].y : o.y });
         o.anim.long = way === "throw" ? 360 : 460;
         voice(o.id, "a");
-        if (way === "throw") { noise({ fire: "ember", ice: "glass", lightning: "zap" }[k] || "swing"); for (const t of to) m.beams.push({ x0: o.x, y0: o.mid, x1: t.x, y1: t.mid ?? 60, left: 12, for: 12, arc: k === "lightning" ? 0 : 22, k: hue(k) }); return 12; }
+        if (way === "throw") { noise({ fire: "ember", ice: "glass", lightning: "zap" }[k] || "swing"); for (const t of to) m.beams.push({ x0: o.x, y0: o.mid, x1: t.x, y1: t.mid ?? 60, left: 12, for: 12, arc: k === "lightning" ? 0 : 22, k: hue(k) }); return 16; }
         noise(way === "slam" ? "crumble" : "swing");
         if (way === "slam") this.after(12, () => shake(12));
-        return 11;
+        return 15;
       }
-      case "allyhit": { const o = pal(e.uid); act(o, "hurt"); float(o, `${e.n}`, "red3", { small: true }); boom(o, "plain", { small: true }); noise("hit", 1, "plain"); this.swing(e.from, foe); return 11; }
+      case "allyhit": { const o = pal(e.uid), late = lands(e.from); this.swing(e.from, foe); this.after(late, () => { act(o, "hurt"); float(o, `${e.n}`, "red3", { small: true }); boom(o, "plain", { small: true }); noise("hit", 1, "plain"); }); return 11 + late; }
       case "allyfall": { const o = pal(e.uid); o.dying = true; o.gone = 0.01; noise("fall"); this.spray(o.x, o.mid, 20, ["bone4", "purple3"], { up: 1, g: -0.01 }); return 16; }
       case "act": {
         const o = foe(e.uid);
@@ -1205,7 +1206,9 @@ class Screen {
       case "ouch": {
         this.swing(e.from, foe);
         if (e.how === "thorns" || e.how === "burn" || e.how === "heavyheart") { float(me, `${e.n}`, "red3"); mine("hurt"); noise("ember"); m.hurt = 8; return 15; }
-        if (!e.n) { noise("blocked"); boom(me, "frost", { small: true }); float(me, "0", "ice3", { small: true }); return 9; }
+        const late = lands(e.from); // whatever it is has to get here first
+        if (!e.n) { this.after(late, () => { noise("blocked"); boom(me, "frost", { small: true }); float(me, "0", "ice3", { small: true }); }); return 9 + late; }
+        this.after(late, () => {
         mine("hurt");
         noise("ouch", Math.min(8, Math.floor(e.n / 4)));
         if (m.hp < m.max * 0.34 && this.boss !== "becalyn") tell("energy", 2);
@@ -1213,7 +1216,8 @@ class Screen {
         float(me, `${e.n}`, "red3", { big: e.n >= 14 });
         boom(me, "plain", { big: e.n >= 14 });
         this.jolt();
-        return 12;
+        });
+        return 12 + late;
       }
       case "charge": { const o = foe(e.uid); act(o, "trick"); noise("gather"); voice(o.id, "g"); this.say(`${o.name} is gathering something`, `Do ${e.n} damage before it lands and it's half as big.`); return 50; }
       case "paid": { const o = foe(e.uid); noise("coins", 6); noise("fizzle"); this.pop(o, "Paid in full. For now.", "is-good"); return 30; }

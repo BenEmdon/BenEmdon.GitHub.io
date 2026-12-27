@@ -220,6 +220,19 @@ export function feet(kind, id, who, more = 0) {
   const [l, r, up] = soles.get(name), D = FINE.wee; return [l / D, r / D, up / D];
 }
 
+// Where each foot is, for somebody with a wide stance: [dots from the middle, dots over the line, half its width].
+const toes = new Map();
+export function spotsOf(kind, id, who, more = 0) {
+  const name = nameOf(kind, id, who, more), a = has(name) && Look.size(name).d; if (!a || !a.acts || !came(a.s).ok) return null;
+  if (!toes.has(name)) {
+    const [first] = a.acts.idle || a.acts.stand || [0], [qx, qy, qw, qh, ox, oy] = a.q[first], n = Math.min(qh, Math.round(qh * 0.3)), c = make(qw, n), x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(came(a.s).im, qx, qy + qh - n, qw, n, 0, 0, qw, n);
+    const d = x.getImageData(0, 0, qw, n).data, low = Array.from({ length: qw }, (_, i) => { for (let j = n - 1; j >= 0; j -= 1) if (d[(j * qw + i) * 4 + 3] > 200) return j; return -1; }), out = [];
+    for (let i = 0; i < qw; i += 1) { if (low[i] < 0) continue; let l = i, r = i; while (l > 0 && low[l - 1] >= low[i] - 2 && low[l - 1] <= low[i]) l -= 1; while (r < qw - 1 && low[r + 1] >= low[i] - 2 && low[r + 1] <= low[i]) r += 1; if ((l > 0 && low[l - 1] > low[i]) || (r < qw - 1 && low[r + 1] > low[i])) continue; out.push([Math.round((l + r) / 2) + ox - a.ax, oy + qh - n + low[i] - a.ay + 1, Math.round((r - l) / 2) + 3]); i = r; }
+    toes.set(name, out.length < 12 ? out : out.sort((p, q) => q[1] - p[1]).slice(0, 12));
+  }
+  return toes.get(name);
+}
+
 /*
   one({ kind: "foe" | "pal" | "hero", id, act, t, ... }) draws somebody
   standing with their feet at x, y. Returns how tall they came out.

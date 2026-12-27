@@ -11,9 +11,9 @@ import { Surface, IDX, bayer, grain } from "./pixels.js?v=k3";
 import { boom, ULTS, HUES } from "./fx.js?v=k3";
 import { curtain, dotted, edges, fade, fill, flame, ink, pixels, soft } from "./dots.js?v=k3";
 import { dense } from "./dense.js?v=k3";
-import { one, body, reach, place, long, fresh, make, bigUlt, feet, standIn, castBy, finer, LIT, TALL } from "./figures.js?v=k3";
+import { one, body, reach, place, long, fresh, make, bigUlt, feet, spotsOf, standIn, castBy, finer, LIT, TALL } from "./figures.js?v=k3";
 import { STAGE } from "./backs.js?v=k3";
-import { lightOf } from "./light.js?v=k3";
+import { byLantern, lightOf, near, settle } from "./light.js?v=k3";
 import { CARDS } from "./cards.js?v=k3";
 
 const hex = (k) => { const v = LIT[IDX[k]]; return `rgb(${v & 255},${(v >> 8) & 255},${(v >> 16) & 255})`; };
@@ -45,7 +45,12 @@ function apart(p, q, z, badges) {
   return Math.max((BAR / 2) * z + half(near) * 0.9, badges ? half(far) * 0.9 + 12 * z : 0, badges ? half(near) + 17 * z : 0, (half(far) + half(near)) * 0.86);
 }
 const OWN = new Set(["barrel", "mossback"]); // a shut lid or a shell is all the shield they need
-const HEAVY = { asker: 0.12, twokings: 0.5, twoking: 0.5, mill: 0.5, bookwyrm: 0.35, cellarmother: 0.3, firstwarden: 0.3, becalyn: 0.12, doorkeeper: 0.6, gloam: 0.2, lamplighter: 0.4 }; // some don't come over to you. Their arms do, or what they throw
+const HEAVY = { asker: 0.3, twokings: 0.9, twoking: 0.9, mill: 0.95, firstwarden: 0.95, becalyn: 0.12, gloam: 0.12 }; // the big ones. Whoever stays where they are sends something across (SENDS)
+const SENDS = { asker: "sand", becalyn: "arm", gloam: "dark" };
+// How many frames after an attack starts it gets to you.
+export const LANDS = (id) => (SENDS[id] ? 9 : 3);
+// The whole of somebody in one colour, for the first moment of a hit and no longer, even while everything hangs.
+const flat = (a, tick) => { if (!a || a.act !== "hurt") return false; if (a.at === undefined) a.at = tick; return tick - a.at < 3; };
 const lanky = (o) => o.tall > 70 && o.tall < 99;
 function side(list, z, badges) {
   const flip = badges && list.length > 0 && list.length < 4 && lanky(list[list.length - 1]); // a tall one at the edge stands at the front, or his head's behind the buttons
@@ -174,6 +179,14 @@ export class FightView {
     this.w = 0;
   }
 
+  // A shake pulls the place in from the side: what's missing there is what's beside it, once more.
+  mend(x, y) {
+    const { ctx, D } = this, c = this.canvas, [W, H] = [c.width, c.height], X = Math.round(Math.abs(x) * D) + 1, Y = Math.round(Math.abs(y) * D) + 1;
+    const put = ctx.own.drawImage;
+    if (x) for (let i = 0; i < X; i++) { const to = x > 0 ? X - 1 - i : W - X + i, from = x > 0 ? X + i : W - X - 1 - i; put(c, from, 0, 1, H, to, 0, 1, H); }
+    if (y) for (let i = 0; i < Y; i++) { const to = y > 0 ? Y - 1 - i : H - Y + i, from = y > 0 ? Y + i : H - Y - 1 - i; put(c, 0, from, W, 1, 0, to, W, 1); }
+  }
+
   // Everything's counted in units. D is how many dots there are to one.
   size(w, h, D = 1) {
     if (this.w === w && this.h === h && this.D === D) return;
@@ -207,22 +220,54 @@ export class FightView {
 
   // Under everybody's feet, in a check that thins out towards the edge. up: how far off the ground they are.
   // In the ground's own dark colour. This is only the dark where they touch it. The shadow that lies away from the light is castBy's.
-  shade(x, y, l, r, up = 0) {
-    const { ctx, D } = this, k = Math.max(0.5, 1 - up / 80), A = Math.max(4, Math.round(((l + r) / 2 + 5) * k * D)), B = Math.max(3, Math.round(A * 0.26)), key = `${A}|${up > 6}|${this.lamp.dark}`;
+  // spots: where each foot is, in dots from the middle and up from the line. The darkest of it is under those.
+  shade(x, y, l, r, up = 0, spots = null) {
+    const { ctx, D } = this, k = Math.max(0.5, 1 - up / 80), A = Math.max(4, Math.round(((l + r) / 2 + 5) * k * D)), B = Math.max(3, Math.min(24, Math.round(A * 0.26))), wide = A > 40, key = `${A}|${up > 6}|${this.lamp.dark}`;
     this.shades = this.shades || new Map(); if (this.shades.size > 60) this.shades.clear();
     if (!this.shades.has(key)) {
-      const c = dotted(A * 2 + 2, B * 2 + 2, this.lamp.dark, (i, j) => { const v = (j - B) / B, u = (i - A) / A, d = Math.hypot(u, v), n = up > 6 ? (1 - d) * 9 : d < 0.62 ? 16 : (1 - (d - 0.62) / 0.38) * 11; return d < 1 && n > bayer(i, j) + 0.5; }); c.dots = true;
+      const c = dotted(A * 2 + 2, B * 2 + 2, this.lamp.dark, (i, j) => { const v = (j - B) / B, u = (i - A) / A, d = Math.hypot(u, v), n = up > 6 ? (1 - d) * 9 : wide ? 9.5 * Math.min(1, (1 - d) * 1.9) : d < 0.62 ? 16 : (1 - (d - 0.62) / 0.38) * 11; return d < 1 && n > bayer(i, j) + 0.5; }); c.dots = true;
       this.shades.set(key, c);
     }
     const c = this.shades.get(key); ctx.stamp(c, 0, 0, c.width, c.height, x + (r - l) / 2, y, -A, -B);
+    if (spots && up < 3) for (const [sx, sy, sw] of spots) { const q = Math.max(4, Math.min(13, sw)), id = `spot${q}|${this.lamp.dark}`; if (!this.shades.has(id)) { const e = dotted(q * 2 + 3, 7, this.lamp.dark, (i, j) => (1 - Math.hypot((i - q - 1) / (q + 1), (j - 3) / 3.2)) * 26 > bayer(i, j) + 0.5); e.dots = true; this.shades.set(id, e); } const e = this.shades.get(id); ctx.stamp(e, 0, 0, e.width, e.height, x, y + 1.5, sx - q - 1, sy - 3); }
   }
   under(kind, o, id, x, y, up = 0) { if (!fresh(kind, id, o.who, o.more)) return; const f = feet(kind, id, o.who, o.more), b = body(kind, id, o.who, o.more), [l, r, off] = f || [b.l * 0.8, b.r * 0.8, 0]; const way = this.lamp.from((x - this.w / 2) * this.D);
     if (!way.soft && !o.flat) { const c = castBy({ kind, id, who: o.who, more: o.more, gear: o.gear, act: o.now ? o.now[0] : "idle", t: o.now ? o.now[1] : 0 }, way, this.lamp.dark); if (c) { const lift = Math.max(up, off); this.ctx.stamp(c, 0, 0, c.width, c.height, x + lift * way.skew, y - 1 + lift * way.near, -c.ox, -c.oy); } }
-    this.shade(x, y - 1.5, l, r, Math.max(up, off)); }
+    this.shade(x, y - 1.5, l, r, Math.max(up, off), b.l + b.r > 46 ? spotsOf(kind, id, o.who, o.more) : null); }
   // Turned to the light where they're standing, not where they've jumped to.
-  facing(x) { standIn(this.lamp, this.lamp.from((x - this.w / 2) * this.D).side); }
+  // With the lantern up, everybody's lit by that: you in front, and them on the side they're turned to you with.
+  facing(x, mine = false) { if (this.held) standIn(this.held, mine ? -1 : 1); else standIn(this.lamp, this.lamp.from((x - this.w / 2) * this.D).side); }
   // A flash of fire or lightning is on everybody for a moment, on the side it comes from.
   flash(m, o, x, y, tall) { for (const e of m.fx) if (e.age < 6 && !e.small && (e.type === "fire" || e.type === "lightning")) { const n = 6 - e.age; this.over$(o, x, y, tall, e.type === "fire" ? "gold4" : "bone4", (v) => (v > 0.25 ? n : n * 0.5)); return; } }
+  // Somebody who's just been hit has a red edge for a moment. The rest of them is as it was.
+  sore(o, x, y) { const e = 1 / this.D; for (const [dx, dy] of [[e, 0], [-e, 0], [0, e], [0, -e]]) one(this.ctx, { ...o, tint: "red3", alpha: 0.9 }, x + dx, y + dy); }
+  // The light of the lantern on the ground and the air round you: the place itself, warmer, and coming apart in dots towards the edge.
+  pool(x, y, area) {
+    const { ctx, D } = this, key = `${x}|${y}|${area}|${this.w}x${this.h}`;
+    if (!this.pooled || this.pooled.key !== key) {
+      const own = this.canvas.getContext("2d"), X0 = Math.max(0, Math.round((x - 84) * D)), Y0 = Math.max(0, Math.round((y - 84) * D)), W = Math.min(this.canvas.width - X0, Math.round(168 * D)), H = Math.min(this.canvas.height - Y0, Math.round(110 * D)); if (W < 8 || H < 8) return;
+      const im = own.getImageData(X0, Y0, W, H), px = new Uint32Array(im.data.buffer), cx = x * D - X0, cy = y * D - Y0;
+      for (let j = 0; j < H; j += 1) for (let i = 0; i < W; i += 1) {
+        const a = 1 - Math.hypot((i - cx) / (80 * D), (j - cy) / (21 * D)), b = (1 - Math.hypot(i - cx, j - cy + 33 * D) / (50 * D)) * 0.8, v = j > cy - 21 * D ? Math.max(a, b * 0.6) : b, p = j * W + i, q = (bayer(i + X0, j + Y0) + 0.5) / 16;
+        const n = v * 2.1 > q ? (v * 2.1 - 1.05 > q ? 2 : 1) : 0; if (!n) { px[p] = 0; continue; }
+        const c = px[p], m = n === 2 ? [2.0, 1.52, 1.0] : [1.5, 1.24, 0.96], s = n === 2 ? [30, 17, 2] : [16, 9, 2];
+        px[p] = ((255 << 24) | (Math.min(255, ((c >> 16) & 255) * m[2] + s[2]) << 16) | (Math.min(255, ((c >> 8) & 255) * m[1] + s[1]) << 8) | Math.min(255, (c & 255) * m[0] + s[0])) >>> 0;
+      }
+      settle(px, W, H);
+      const c = make(W, H); c.getContext("2d").putImageData(im, 0, 0); c.dots = true; this.pooled = { key, c, X0, Y0 };
+    }
+    const { c, X0, Y0 } = this.pooled; ctx.stamp(c, 0, 0, c.width, c.height, 0, 0, X0, Y0);
+  }
+  // What the ones who stay where they are send across the floor at you. u: 0 when it leaves, 1 when it's there.
+  sent(f, x0, by, u, tick) {
+    const { ctx, D } = this, to = this.m$.at.hero, how = SENDS[f.id], from = x0 - body("foe", drawnAs(f)).l * 0.8, go = Math.min(1, u), x = from + (to[0] - from) * go, y = by + (to[1] - by) * go, gone = Math.max(0, (u - 1) / 0.9);
+    if (gone >= 1) return;
+    if (how === "sand") { for (let n = 0; n < 16; n += 1) { const w = Math.max(0, go - n * 0.045), X = from + (to[0] - from) * w, up = Math.abs(Math.sin(n * 1.7 + tick)) * (13 - n * 0.5); soft(ctx, X + (n % 3) * 3, y - up - 2, 11 - n * 0.45 + gone * 7, ["#ead9b4", "#d3bd94", "#b59c78"][n % 3], (0.95 - n * 0.04) * (1 - gone), 0.7); } for (let n = 0; n < 9; n += 1) this.bead(x + 6 - n * 4, y - 8 - Math.abs(Math.sin(n * 2.1 + tick * 0.7)) * 20, 3, n % 2 ? "paper3" : "paper2"); return; }
+    if (how === "dark") { const Y = by - 60 + (to[1] - 34 - by + 60) * go; for (let n = 8; n >= 0; n -= 1) soft(ctx, x + n * 5, Y - Math.sin(go * 3 + n * 0.7) * 3, 10 - n * 0.8, n % 2 ? "purple1" : "ink", (1 - n * 0.08) * (1 - gone)); soft(ctx, x, Y, 5, "purple3", 1.2 * (1 - gone)); return; }
+    // An arm, out of the dark at her feet, along the floor and up round you.
+    const n = Math.round(Math.abs(to[0] + 6 - from) * D * go), z = 1 / D;
+    for (const pass of [0, 1]) for (let i = 0; i <= n; i += 1) { const v = i / Math.max(1, Math.abs(to[0] + 6 - from) * D), X = from - v * Math.abs(to[0] + 6 - from), lift = 6 + Math.sin(v * 5.2 + tick * 0.12) * 9 * (1 - v * 0.4) + v * v * 34, r = (7 * (1 - v) + 2.2) * (1 - gone); const Y = by + (to[1] - by) * v - lift; if (!pass) { ctx.fillStyle = col("ink"); ctx.fillRect(X - r * 0.5, Y - r, Math.max(z, r), r * 2); } else for (let j = 0; j < r * D * 0.7; j += 1) if (0.9 - j / (r * D * 0.7) > (bayer(i, j) + 0.5) / 16) { ctx.fillStyle = col(j < 2 ? "purple2" : "shade2"); ctx.fillRect(X, Y - r + j * z, z, z); } if (pass && i % 22 === 0) { ctx.fillStyle = col("ink"); for (let j = 0; j < 7; j += 1) ctx.fillRect(X + j * z * 0.6, Y - r - j * z, Math.max(z, (7 - j) * 0.4 * z), z); } }
+  }
   // What grows or lies in front of their feet, so they stand in the place and not on top of it.
   tuck(kind, o, id, x, y) {
     const t = this.lamp.tuck; if (!t || !fresh(kind, id, o.who, o.more)) return; const f = feet(kind, id, o.who, o.more); if (!f || f[2] > 3) return;
@@ -236,7 +281,7 @@ export class FightView {
   draw(m, tick) {
     const { ctx, w, h } = this;
     const at = layout(w, h, m.foes, m.boss, m.under, m.pals.filter((o) => !o.gone), m.z);
-    m.at = at;
+    m.at = at; this.m$ = m;
     const sh = m.shake > 0 ? Math.min(6, Math.ceil(m.shake / 3)) : 0;
     const jx = sh ? Math.round(Math.sin(tick * 2.3) * sh) : 0;
     const jy = sh ? Math.round(Math.cos(tick * 1.9) * sh * 0.6) : 0;
@@ -247,7 +292,10 @@ export class FightView {
     const area = m.foes.some((o) => o.id === "landlord") ? "wreck" : m.area, stage = STAGE.of ? STAGE.of(area, m.sky) : null, info = STAGE.info && STAGE.info(stage);
     this.lamp = lightOf(stage, m.sky, !!(info && info.inside));
     place(ctx, area, w, h, at.sky, tick * 16.67, m.sky);
+    if (jx || jy) this.mend(jx, jy);
     standIn(this.lamp);
+    this.held = m.lit ? byLantern(this.lamp) : null;
+    if (m.lit) this.pool(at.me[0] + 17, at.me[1], area); else this.pooled = null;
 
     this.air(m, tick, at);
     // Something enormous being gathered takes the daylight with it.
@@ -297,7 +345,8 @@ export class FightView {
     standIn(null);
     this.front(m, tick, at);
     for (const n of m.floats) this.number(n);
-    if (m.hurt > 0) edges(ctx, "red2", m.hurt / 20, w, h);
+    if (jx || jy) ctx.translate(-jx, -jy);
+    if (m.hurt > 0) edges(ctx, "red2", Math.min(0.5, m.hurt / 36), w, h);
     if (m.white > 0) fade(ctx, m.whiteKey || "bone4", Math.min(0.75, m.white / 14), w, h);
     if (m.dark > 0 && m.shut) curtain(ctx, "#120d2b", m.dark, Math.round(h * 0.6), w, h); else if (m.dark > 0) fade(ctx, "#120d2b", m.dark, w, h);
   }
@@ -449,20 +498,22 @@ export class FightView {
     }
     if (f.heap) { wreck(ctx, f.heap.x, by, false); wreck(ctx, f.heap.x, by, true); }
     if (f.gone) { this.crumble(f, body$, x0 + push + sway, by + lift, f.tall || TALL(f.id), f.dying ? f.type : null); return; }
+    if (f.guard && !OWN.has(f.id)) { const H = Math.min(17, Math.max(11, Math.round((f.tall || 40) * 0.3))); this.board(x0 - Math.round(body("foe", drawnAs(f)).l * 0.96) - Math.round(H * 0.45), by + lift - H - 4, H, tick); } // held out on your side, half behind them, low enough to leave the face
     const glass = f.id === "mirror"; // the frame stays put, it's you that steps out
+    if (a && a.act === "hurt" && a.age < 10 && !flat(a, tick)) this.sore(body$, x0 + push + sway, by + lift);
     const tall = one(ctx, body$, x0 + (glass && a && act === "attack" ? 0 : push + sway), by + lift);
     if (!f.up && lift > -1 && Math.abs(push) < 6) this.tuck("foe", f, drawnAs(f), x0, by);
     if (glass && act === "attack" && Math.abs(push) > 5) this.inside(m, x0, by, push, tick); // out of the frame, wearing your face
     this.coat(f, body$, x0 + push + sway, by + lift, f.tall || tall, tick);
+    if (a && act === "attack" && SENDS[f.id]) this.sent(f, x0 + push, by, a.age / 9, tick);
     this.flash(m, body$, x0 + push + sway, by + lift, f.tall || tall);
     if (can && !will) one(ctx, { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "ink", alpha: 0.35 }, x0 + push + sway, by + lift);
-    if (a && a.act === "hurt" && a.age < 5) one(ctx, { kind: "foe", id: drawnAs(f), act, t: ms, mad: f.raging, type: f.type, tint: f.tint || "bone4" }, x0 + push + sway, by + lift);
+    if (flat(a, tick)) one(ctx, { kind: "foe", id: drawnAs(f), act, t: ms, mad: f.raging, type: f.type, tint: f.tint || "bone4" }, x0 + push + sway, by + lift);
     f.tall = f.tall || body("foe", f.id).tall || tall;
     f.top = by + lift - (deep && !a ? Math.round(f.tall * 0.34) : f.tall);
     f.mid = by + lift - Math.round(f.tall * (deep && !a ? 0.12 : 0.5));
     if (m.lit && f.type === "dark") for (let n = 0; n < 10; n += 1) { const z = n * 0.63 + tick / 40; this.bead(x0 + Math.cos(z) * 34, f.mid + Math.sin(z) * f.tall * 0.55, n % 2 ? 5 : 4, n % 2 ? "glow4" : "gold4"); }
     if (f.solid) this.block(f, x0, by + lift);
-    if (f.guard && !OWN.has(f.id)) { const H = Math.min(30, Math.max(17, Math.round(f.tall * 0.5))); this.board(x0 - Math.round(body("foe", f.id).l * 0.9) - Math.round(H * 0.6), by + lift - H - 3, H, tick); } // in front of them on your side, low enough to leave the face
     if (!f.gone) this.ills(f, x0, by + lift, f.tall, tick);
     if (f.asleep && tick % 70 < 60) for (let n = 0; n < 2; n += 1) { const u = ((tick + n * 35) % 70) / 70; this.word("z", x0 + 14 + u * 16, f.top + 6 - u * 16); }
     if (f.charge > 0) for (let n = 0; n < 26; n += 1) { const u = ((tick * 1.4 + n * 17) % 64) / 64; const z = n * 2.4 + tick / 90; const r = (1 - u) * 78 + 6; const c = hue(f.type); for (let j = 3; j > 0; j -= 1) this.bead(x0 + Math.cos(z - j * 0.04) * (r + j * 2), f.mid + Math.sin(z - j * 0.04) * (r + j * 2) * 0.8, 1, c[2]); this.bead(x0 + Math.cos(z) * r, f.mid + Math.sin(z) * r * 0.8, u > 0.6 ? 7 : u > 0.3 ? 5 : 3, c[n % 3 ? 1 : 0]); }
@@ -485,7 +536,8 @@ export class FightView {
 
   // The shield it's behind, if it's behind one.
   board(x, y, h, tick) {
-    const { ctx, D } = this, H = Math.round(h * D), W = Math.round(H * 0.8), key = `${W},${H}`;
+    const { ctx, D } = this, H = Math.round(h * D), W = Math.round(H * 0.8), L = this.held || this.lamp, key = `${W},${H},${L.key}`;
+    const seen = new Map(), here = (k) => { if (!seen.has(k)) { const v = LIT[IDX[k]]; seen.set(k, `rgb(${near([v & 255, (v >> 8) & 255, (v >> 16) & 255].map((n, i) => Math.min(255, n * L.tint[i])))})`); } return seen.get(k); };
     this.boards = this.boards || new Map();
     if (!this.boards.has(key)) { // planks with an iron rim, studs, and a boss in the middle that's seen some use
       const c = make(W + 2, H + 2), x$ = c.getContext("2d"), wide = (v) => (v < 0.42 ? 1 : Math.sqrt(Math.max(0, 1 - ((v - 0.42) / 0.58) ** 2))) * (W / 2), rim = Math.max(3, Math.round(W * 0.09));
@@ -497,7 +549,7 @@ export class FightView {
         let k;
         if (e < 1.2) k = "ink"; else if (d < 1) k = d > 0.86 ? "steel0" : pick(["steel1", "steel2", "steel3", "steel4"], lit + 0.36 - Math.hypot(i - W * 0.46, j - H * 0.39) / (W * 0.34)); else if (e < rim) k = stud ? "steel4" : pick(["steel0", "steel1", "steel2", "steel3"], lit + (e < 2.4 ? 0.2 : 0)); else if (e < rim + 1.2) k = "bark0";
         else { const plank = Math.floor(i / (W * 0.21)), seam = i % Math.round(W * 0.21) === 0; k = seam ? "bark0" : pick(["bark1", "bark2", "bark3", "copper3"], lit * 0.9 + (grain(plank, 1, 4) - 0.5) * 0.24 + (grain(i, j >> 3, 9) - 0.5) * 0.3); if (d < 1.5 && i > W / 2 && j > H * 0.42 && b < 0.5) k = "bark0"; }
-        x$.fillStyle = col(k); x$.fillRect(i, j, 1, 1);
+        x$.fillStyle = here(k); x$.fillRect(i, j, 1, 1);
       }
       c.dots = true; if (this.boards.size > 20) this.boards.clear(); this.boards.set(key, c);
     }
@@ -521,9 +573,10 @@ export class FightView {
       push = Math.max(9, d.x - x) * n; up = (d.y - y) * n - Math.sin(go(ms, 45, 165) * Math.PI) * 7 - Math.sin(go(ms, 300, 470) * Math.PI) * 9;
     }
     m.hx = x; m.hy = y; m.tall = tall;
-    const now = [a ? a.act : "idle", a ? ms : tick * 16.67]; this.facing(x);
+    const now = [a ? a.act : "idle", a ? ms : tick * 16.67]; this.facing(x, true);
     this.under("hero", { who: m.who, gear: m.gear, now }, "hero", x + push, y + Math.max(0, up), Math.max(0, -up));
-    one(this.ctx, { kind: "hero", id: "hero", who: m.who, gear: m.gear, neck: m.neck, act: now[0], t: now[1], blink: tick % 170 < 6, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y + up);
+    if (a && a.act === "hurt" && a.age < 10 && !flat(a, tick)) this.sore({ kind: "hero", id: "hero", who: m.who, gear: m.gear, act: now[0], t: now[1] }, x + push, y + up);
+    one(this.ctx, { kind: "hero", id: "hero", who: m.who, gear: m.gear, neck: m.neck, act: now[0], t: now[1], blink: tick % 170 < 6, tint: flat(a, tick) ? "red3" : null }, x + push, y + up);
     if (Math.abs(push) < 5) this.tuck("hero", { who: m.who }, "hero", x, y);
     if (m.lit) for (let n = 0; n < 22; n += 1) { const v = ((tick + n * 9) % 46) / 46; this.bead((n * 47) % w + Math.sin(v * 6 + n) * 3, h - v * 40, v < 0.3 ? 5 : v < 0.6 ? 4 : 2, v < 0.3 ? "glow4" : v < 0.6 ? "ember4" : "ember2"); }
     const me = m.me || {};
@@ -552,7 +605,7 @@ export class FightView {
     o.x = x; o.y = y; this.facing(x);
     if (!o.gone) this.under("pal", { ...o, now: [a && a.act !== "join" ? a.act : "idle", a ? ms : tick * 16.67 + i * 300] }, o.id, x + push, y + Math.max(0, drop), Math.max(0, -drop));
     if (o.gone) { this.crumble(o, { kind: "pal", id: o.id, more: o.more, act: "idle", t: 0 }, x + push, y + drop, o.tall || 40, null); return; }
-    const tall = one(this.ctx, { kind: "pal", id: o.id, more: o.more, act: a && a.act !== "join" ? a.act : "idle", t: a ? ms : tick * 16.67 + i * 300, blink: (tick + i * 50) % 160 < 6, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y + drop);
+    const tall = one(this.ctx, { kind: "pal", id: o.id, more: o.more, act: a && a.act !== "join" ? a.act : "idle", t: a ? ms : tick * 16.67 + i * 300, blink: (tick + i * 50) % 160 < 6, tint: flat(a, tick) ? "red3" : null }, x + push, y + drop);
     if (!a && drop === 0) this.tuck("pal", o, o.id, x, y);
     o.tall = body("pal", o.id, null, o.more).tall || tall;
     o.mid = y - o.tall / 2;

@@ -11,7 +11,7 @@ import { SPELLS } from "./spells.js?v=k3";
 
 // Brightest first.
 export const HUES = {
-  plain: ["bone4", "bone3", "gold3", "gold2"], fire: ["ember4", "ember3", "ember2", "ember1"], frost: ["ice4", "ice3", "ice2", "ice1"], storm: ["gold4", "gold3", "purple3", "purple2"],
+  plain: ["bone4", "bone3", "paper2", "stone3"], fire: ["ember4", "ember3", "ember2", "ember1"], frost: ["ice4", "ice3", "ice2", "ice1"], storm: ["gold4", "gold3", "purple3", "purple2"],
   steel: ["steel4", "steel3", "steel2", "steel1"], root: ["leaf4", "leaf3", "leaf2", "leaf1"], stone: ["stone4", "stone3", "stone2", "stone1"], light: ["glow4", "gold4", "gold3", "glow3"], shadow: ["purple4", "purple3", "purple2", "purple1"],
 };
 for (const [now, was] of [["crush", "stone"], ["pierce", "steel"], ["ice", "frost"], ["lightning", "light"], ["dark", "shadow"], ["growth", "root"]]) HUES[now] = HUES[was];
@@ -53,9 +53,10 @@ function after(buf, e, t, k) {
 }
 // The light off it, on the air round it: brightest colour in the middle, and gone at the edge.
 function halo(buf, e, t, k, K) {
-  const v = Math.sin(Math.min(1, t * 1.9 + 0.12) * Math.PI) * (e.type === "plain" ? 0.24 : 0.36);
+  if (e.type === "plain") return; // a thump has no light in it
+  const v = Math.sin(Math.min(1, t * 1.9 + 0.12) * Math.PI) * 0.36;
   if (v <= 0.03) return;
-  const R = (e.type === "plain" ? 22 + t * 12 : 32 + t * 20) * k;
+  const R = (32 + t * 20) * k;
   puff(buf, e.x, e.y, R * 1.35, K[3], v * 0.8, 0.9);
   puff(buf, e.x, e.y, R, K[2], v, 0.9);
   puff(buf, e.x, e.y, R * 0.55, K[1], v, 0.9);
@@ -69,9 +70,8 @@ export function boom(view, e, tick) {
   const K = HUES[e.type] || HUES.plain;
   halo(view.buf, e, t, k, K);
   after(view.buf, e, t, k);
-  if (e.big && t < 0.6) for (let i = 0; i < 3; i += 1) ring(view.buf, e.x, e.y, t * 90 * k - i * 1.4, K[Math.min(3, i)], Math.round((110 + t * 420) / (i + 1)), 0.75);
+  if (e.big && e.type !== "plain" && t < 0.6) for (let i = 0; i < 3; i += 1) ring(view.buf, e.x, e.y, t * 90 * k - i * 1.4, K[Math.min(3, i)], Math.round((110 + t * 420) / (i + 1)), 0.75);
   (SPELLS[WAS[e.type] || e.type] || SPELLS.plain)(view.buf, e, t, k, K);
-  if (t < 0.7) view.light(e.x, e.y, (70 - t * 40) * k, 1.2);
   void tick;
 }
 
