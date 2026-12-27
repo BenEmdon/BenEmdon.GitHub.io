@@ -70,7 +70,7 @@ const coming = {};
 const fetchSheet = (n) => (coming[n] ||= image(new URL(n + ".png?v=" + V, BASE)).then(async (i) => {
   // Unpacked now, while nobody's moving, and not halfway through a step. What's on the map all the time is kept unpacked.
   try { await i.decode(); } catch { /* it'll unpack when it's drawn */ }
-  if (/^(people|props|beasts2?|builds|gear|camp|court|hall)$/.test(n)) { const c = canvas(i.width, i.height); c.getContext("2d").drawImage(i, 0, 0); sheets[n] = c; } else sheets[n] = i;
+  if (/^(people|n-people|n-gear|props|beasts2?|builds|gear|camp|court|hall)$/.test(n)) { const c = canvas(i.width, i.height); c.getContext("2d").drawImage(i, 0, 0); sheets[n] = c; } else sheets[n] = i;
 }, () => {}));
 // What goes on over what: shoes, then a cape, gloves, the torch, and a hat last.
 const layer = (g) => (g === "slippers" ? 0 : /cloak|cape/.test(g) ? 1 : /gloves/.test(g) ? 2 : g === "torch" ? 3 : 4);
@@ -103,8 +103,14 @@ export const Look = {
     let fr = 0, row = 0, flip = !!o.flip, up = 0, cut = 0;
     if (a.k === "p") {
       row = ROW[o.dir || "down"]; if (o.dir === "left") flip = !flip;
-      if (act === "walk") fr = Math.floor((t / 1000) * FPS.walk) % 4;
-      else if (act === "cheer") { const u = (t % 520) / 520; up = Math.round(Math.sin(u * Math.PI) * 5); fr = u < 0.5 ? 1 : 3; }
+      const eight = a.f > 4, d = o.dir || "down"; // the new ones: eight frames of walking, then standing, a breath and a blink
+      if (eight) {
+        // The legs go by the ground covered, two squares to a round, so a foot that's down stays where it is.
+        const gone = o.step ?? (d === "down" ? y - 13 : d === "up" ? 13 - y : d === "left" ? 8 - x : x - 8), u = (t + 9e6) % 4700;
+        fr = act === "walk" ? (((Math.floor(gone / 4) + 1) % 8) + 8) % 8 : act === "still" ? 8 : u < 130 ? 10 : (t + 9e6) % 3200 < 1500 ? 9 : 8;
+        if (act === "pace") fr = Math.floor((t / 1000) * 15) % 8;
+      } else if (act === "walk") fr = Math.floor((t / 1000) * FPS.walk) % 4;
+      if (act === "cheer") { const u = (t % 520) / 520; up = Math.round(Math.sin(u * Math.PI) * 5); fr = eight ? (u < 0.5 ? 4 : 8) : u < 0.5 ? 1 : 3; }
       else if (act === "startled") up = Math.round(Math.sin(Math.min(1, t / 260) * Math.PI) * 6);
       else if (act === "sit") { cut = 5; up = -4; }
       else if (act === "hide") cut = 9;
@@ -115,11 +121,11 @@ export const Look = {
       const k = Math.floor((t / 1000) * (r[2] || FPS[act] || 6)); fr = r[0] + (ONCE[act] ? Math.min(r[1] - 1, k) : k % r[1]);
     } else if (typeof o.frame === "number") fr = Math.min(a.f - 1, o.frame);
     else if (a.f > 1) fr = Math.floor((t / 1000) * 6) % a.f;
-    if (typeof o.frame === "number") fr = Math.min((a.k === "p" ? 4 : a.f) - 1, o.frame);
+    if (typeof o.frame === "number") fr = a.k === "p" && a.f > 4 ? [8, 0, 8, 4][o.frame & 3] : Math.min((a.k === "p" ? 4 : a.f) - 1, o.frame);
     const put = (b, tint) => {
       if (!sheets[b.s]) { fetchSheet(b.s); return; }
       if (b.d) { // one of the new ones, dot for dot
-        const n = b.k === "p" ? row * 4 + fr : fr, [qx, qy, qw, qh, ox, oy] = b.q[Math.min(n, b.q.length - 1)], im = tint ? tinted(b.s, tint) : sheets[b.s], k = fine(name), low = Math.min(qh, Math.max(0, b.h - Math.round(cut * k) - oy));
+        const n = b.k === "p" ? row * b.f + fr : fr, [qx, qy, qw, qh, ox, oy] = b.q[Math.min(n, b.q.length - 1)], im = tint ? tinted(b.s, tint) : sheets[b.s], k = fine(name), low = Math.min(qh, Math.max(0, b.h - Math.round(cut * k) - oy));
         if (low <= 0) return;
         if (ctx.stamp) ctx.stamp(im, qx, qy, qw, low, x, y - up, ox - b.ax, oy - b.ay, flip);
         else { ctx.save(); ctx.translate(x, y - up); ctx.scale((flip ? -1 : 1) / k, 1 / k); ctx.drawImage(im, qx, qy, qw, low, ox - b.ax, oy - b.ay, qw, low); ctx.restore(); }
@@ -136,7 +142,7 @@ export const Look = {
       else ctx.drawImage(im, sx, sy, b.w, h, x - b.ax, y - b.ay - up, b.w, h);
     };
     const was = ctx.globalAlpha; if (o.alpha != null) ctx.globalAlpha = was * o.alpha;
-    const gear = (o.gear || []).length > 1 ? [...o.gear].sort((g, h) => layer(g) - layer(h)) : o.gear || [], pre = name.startsWith("wee/hero-") ? `wee-gear/${name.slice(9)}-` : name.startsWith("fight/") ? "fight-gear/" : "gear/", under = gear.map((g) => atlas[pre + g + "-back"]).filter(Boolean);
+    const gear = (o.gear || []).length > 1 ? [...o.gear].sort((g, h) => layer(g) - layer(h)) : o.gear || [], pre = name.startsWith("wee/hero-") ? `wee-gear/${name.slice(9)}-` : name.startsWith("fight/") ? "fight-gear/" : a.f > 4 && atlas[`gear/${name.slice(9)}-hat`] ? `gear/${name.slice(9)}-` : "gear/", under = gear.map((g) => atlas[pre + g + "-back"]).filter(Boolean);
     for (const g of under) put(g, o.flash);
     put(a, o.flash || (o.neck && o.neck.toLowerCase() !== "#d9594c" ? o.neck.toLowerCase() : null));
     for (const g of gear) { const e = atlas[pre + g]; if (e) put(e, o.flash || (g === "cloak" && o.neck && o.neck.toLowerCase() !== "#d9594c" ? o.neck.toLowerCase() : null)); }

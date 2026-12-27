@@ -449,7 +449,7 @@ export class MapView {
       const t = (tick * 1000) / 60;
       x.globalCompositeOperation = "destination-out";
       const gear = inHand(run);
-      Look.draw(x, `map/hero-${run && run.who === "her" ? "her" : "him"}`, hx + T / 2 - cx, hy + T - 3 - cy, { act: hero.go > 0 ? "walk" : "stand", dir: DIR[hero.dir], t: hero.since ? t - hero.since : t, gear, neck: run ? run.neck : undefined });
+      Look.draw(x, `map/hero-${run && run.who === "her" ? "her" : "him"}`, hx + T / 2 - cx, hy + T - 3 - cy, { act: hero.go > 0 ? "walk" : "stand", dir: DIR[hero.dir], step: { d: hy, u: -hy, l: -hx, r: hx }[hero.dir], t: hero.since ? t - hero.since : t, gear, neck: run ? run.neck : undefined });
     }
     // What was over the way out gives way to the new ground a dot at a time, and
     // the line where the two meet is ragged, so nothing ever switches.
