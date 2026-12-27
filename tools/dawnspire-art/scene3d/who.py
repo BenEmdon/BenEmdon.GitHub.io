@@ -3,7 +3,7 @@ import os, numpy as np
 from ground import *
 OUT = os.environ.get('OUT', '/home/claude/work/people')
 MAN = 1.66 / 90                         # metres to a dot of the side-scroll figures: the heroine's 90 dots are 1.66 m
-FRONT = [('her', 'back-her-1', .09, 1.), ('becalyn', 'back-becalyn-1', .86, 1.), ('smith', 'side-smith-1.3', -1.19, 1.3), ('queen', 'side-queen-1.3', 1.35, 1.3), ('bard', 'side-bard-1', -.80, 1.), ('knight', 'side-knight-0.4', 1.35, .4), ('lamp', 'side-lamp-0.4', 2.75, .4)]
+FRONT = [('her', 'back-her-1', -.10, 1.), ('becalyn', 'back-becalyn-1', .60, 1.), ('smith', 'side-smith-1.3', -.97, 1.3), ('queen', 'side-queen-1.3', 1.03, 1.3), ('bard', 'side-bard-1', -.77, 1.)]
 TOP = [('her', 'mini-her_back', .55, 14.4), ('becalyn', 'mini-bec_back', 2.9, 14.8), ('smith', 'mini-smith', -2.7, 17.6), ('bard', 'mini-bard', -2.6, 12.4), ('witch', 'mini-red', 4.9, 19.6), ('queen', 'mini-queen', 1.95, 24.4), ('knight', 'mini-knight', -.55, 24.8), ('maid', 'mini-maid', 4.9, 11.7)]
 def crowd(view):
     d = np.load(OUT + '/cast.npz'); r = []

@@ -99,7 +99,8 @@ LOOK = dict(evening=dict(sky=1.05, sun=2.6, gate=1., lamp=1., lo=.12, hi=1.7), )
 def tones(D, sky=2.5, sun=6.2, high=0., gate=9., lamp=11., base=.15, bow=.8):
     """How light each dot is, in steps, from the four lights; and how much of it is lamp light."""
     L = D['L']; turf = np.where((D['P_land'] == D['id']) & ~D['road'], .55, np.where(D['P_land'] == D['id'], .8, 1.)); cool = turf * sky * np.clip(L['sky'], 0, 1.2) ** bow + sun * np.clip(L['sun'], 0, 1) ** .95 + high * np.clip(L['high'], 0, 1) ** .95; warm = 3.2 * np.log1p(gate * np.clip(L['gate'], 0, 9) * (np.abs((D['p'][..., :2] - G) @ U) < 7.6)) / np.log(12) * (D['y'] < 60) + 3.0 * np.log1p(lamp * np.clip(L['lamp'], 0, 9)) / np.log(12); warm_ = gate * np.clip(L['gate'], 0, 3) ** .6 * (D['y'] < 60) * .62 + lamp * np.clip(L['lamp'], 0, 3) ** .6 * .5; q = D['p'][..., :2] - G; ins = -(q @ N); inside = (D['y'] < 40) & (np.abs(q @ U) < 2.6) & (ins > -.68) & (ins < 7.5) & (D['p'][..., 2] < BASE + 5.4) & (D['p'][..., 2] > BASE - .2); warm = np.where(inside & (gate > 0), 1.25 + np.clip((ins + .7) / 4.6, 0, 1) * 2.3 + .7 * (np.abs(D['n'][..., 2]) < .3), np.minimum(warm, 5.2)); cool = np.where(inside, cool * .55, cool)
-    if CAM['view'] == 'top': warm = np.where((ins > 2) & ~inside, np.minimum(warm * .45, 1.6), warm)       # from above you'd see the lamps in the yard: a glow, not a fire
+    D['inside'] = inside; onland = D['P_land'] == D['id']
+    if CAM['view'] == 'top': warm = np.where((ins > 2) & ~inside, np.minimum(warm * .45, 1.6), warm); warm = np.where(onland & ~D['road'], np.minimum(warm * .55, 1.5), warm)       # from above you'd see the lamps in the yard: a glow, not a fire
     cool = np.minimum(cool + base, 5.); c = D['cell']; lab_ = np.unique(c)[1:]
     if len(lab_):  # a stone, a slate or a cobble has one tone, unless a shadow's edge runs over it
         for a in (cool, warm):
@@ -122,7 +123,7 @@ def paint(D, dith=.34, **k):
         else: lay(m, r, g, dith if mt in ('wall', 'tower') else 0, .25 if mt == 'trim' else 0)
         e = m & D['out'] 
         far = np.median(y[m])
-        if mt in ('land', 'hill', 'court'): e &= False
+        if mt in ('land', 'hill', 'court') or a['name'] == 'gatehouse' and CAM['view'] == 'top': e &= ~(D['inside'] | (mt in ('land', 'hill', 'court')))
         if far < 38: o[e] = np.where((D['lit'][e] & (cool[e] > 3.2))[:, None], r[1 if far < 12 else 2], r[0 if far < 30 else 1])
         elif far < 70: o[e & ~D['lit']] = r[1]
     # air: far things paler, in three steps

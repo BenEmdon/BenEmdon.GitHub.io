@@ -8,7 +8,7 @@ For story pictures only. Python 3.13 with `bpy`, `OpenEXR`, `scipy` and `pillow`
 5. `render.py front|top [quick] [slides]`: what's where, how each light falls on the place, and how it falls on the people. About a minute for each place the eye slides to.
 6. `todots.py`: a dot takes the thing it shows most of; its light in clean steps on that thing's own ramp; stones, slates and cobbles from where they really are, each one tone; outlines on near things only; far things paler.
 7. `over.py`: the hand pass: sky and clouds, leaves, ivy, tufts, banners, window bars, the grille, strings of flags.
-8. `stand.py front|top [evening|morning|night]`: the still, people in it: contact patch, shadow, four steps of light.
+8. `stand.py front|top [evening|morning|night]`: the still, people in it: contact patch, shadow, the figure's own colours a step up or down, a one dot rim, the face left alone.
 9. `slide.py front|top [file.gif]`: the moving picture. Things move by whole dots by their distance, what's behind them is filled from the ends of the slide, and it says how many dots flicker.
 
 Another scene: a new `castle.py` and `ground.py`, a new list in `who.py`, and the names of the pieces that move together in `slide.py`.

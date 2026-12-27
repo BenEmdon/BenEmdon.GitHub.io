@@ -11,31 +11,46 @@ def lamps(view):
     for g in ('sky', 'sun', 'high', 'gate', 'lamp'):
         a = ch['Combined_' + g][..., :3].mean(-1) * 2; q = a.shape[0] // H; L[g] = np.median(a.reshape(H, q, W, q).swapaxes(1, 2).reshape(H, W, q * q), -1)
     A = ch['Combined'][..., 3] if 'Combined' in ch and ch['Combined'].shape[-1] == 4 else (L['sky'] + L['sun'] > 0).astype(float).repeat(1); q = A.shape[0] // H; L['hit'] = A.reshape(H, q, W, q).mean((1, 3)) > .5 if A.shape[0] != H else A > .5; return L
-STEP = dict(evening=dict(  # shade, half, lit by the low sun, lit by the gate or a lamp: what each does to a colour (times, then plus)
-    shade=((.60, .56, .76), (8, 4, 20)), half=((.82, .77, .88), (6, 4, 10)), sun=((1.05, .97, .86), (10, 5, -2)), warm=((1.07, .93, .74), (15, 7, -4))),
-    night=dict(shade=((.42, .50, .78), (4, 8, 22)), half=((.62, .70, .95), (4, 8, 22)), sun=((.74, .84, 1.06), (4, 10, 24)), warm=((1.04, .86, .62), (18, 6, -6))),
-    morning=dict(shade=((.80, .86, 1.0), (0, 4, 8)), half=((.95, .98, 1.02), (2, 3, 4)), sun=((1.06, 1.04, .98), (8, 6, 0)), warm=((1.04, 1.0, .92), (4, 2, 0))))
+HOUR = dict(  # what the hour does to everybody alike (times, plus), then how far shade and light move a colour (lightness, red, yellow), then the rim's colour and strength
+    evening=dict(all=((.93, .87, .92), (4, 2, 6)), shade=(-13, 1, -5), lit=(5, 0, 4), rim=('ffd9a0', .5)),
+    night=dict(all=((.66, .72, .94), (6, 10, 22)), shade=(-10, 0, -5), lit=(7, 0, 5), rim=('f6c078', .5)),
+    morning=dict(all=((1.0, 1.0, .99), (3, 3, 3)), shade=(-11, 0, -4), lit=(3, 0, 2), rim=('fffbea', .45)))
 def smooth_(a, m, r=2):
     w = nd.uniform_filter(m.astype(float), 2 * r + 1); return nd.uniform_filter(np.where(m, a, 0), 2 * r + 1) / np.maximum(w, 1e-6)
+def moved(Lum, rgb, m, by, floor=9):
+    """A colour a step lighter or darker on the figure's own ramps: the nearest of its own colours, so blue stays blue and hair stays hair."""
+    out = rgb.astype(float).copy(); u, n = np.unique(rgb[m], axis=0, return_counts=True); own = u[n > 2]; LO = tolab(own); LU = tolab(u); by = np.array(by, float); to = {}
+    for c, l in zip(map(tuple, u), LU):
+        t = l + by * [1, 1, min(1., np.hypot(l[1], l[2]) / 14)]; t[0] = max(t[0], min(l[0], floor)); d = np.sqrt((LO[:, 0] - t[0]) ** 2 + 2.2 * (LO[:, 1] - t[1]) ** 2 + 2.2 * (LO[:, 2] - t[2]) ** 2); j = int(d.argmin()); right = (LO[j, 0] - l[0]) * by[0] > 0
+        to[c] = own[j] if d[j] < 9 and right else np.clip(np.array(c, float) * (max(t[0], 1) / max(l[0], 1)) ** 1.15, 0, 255)
+    ys, xs = np.where(m); out[ys, xs] = [to[tuple(c)] for c in rgb[ys, xs]]; return out
+def face_of(a, Lum):
+    """The face with its eyes, nose and mouth in it: no lamp ever draws there."""
+    h, w = a.shape[:2]; m = a[..., 3] > 0; f = m & (np.arange(h)[:, None] < h * .33); skin = f & (Lum[..., 0] > 60) & (Lum[..., 1] > 1) & (Lum[..., 2] > 10) & (Lum[..., 2] < 44)
+    l, n = nd.label(skin); 
+    if not n: return np.zeros((h, w), bool)
+    big = nd.sum(skin, l, range(1, n + 1)); k = l == int(np.argmax(big)) + 1; k = nd.binary_closing(np.pad(k, 6), np.ones((3, 3)), iterations=3)[6:-6, 6:-6] & m; return nd.binary_fill_holes(k)
 def relit(p, L, hour='evening', view='front'):
-    """One figure in the place's light: four steps, whole patches, its own colours moved together."""
-    a = p['art']; h, w = a.shape[:2]; m = a[..., 3] > 0; y0, x0 = p['v'] - h + 1, p['u'] - p['col']; pad = 12
+    """One figure in the place's light. The drawing's own folds decide where a patch of shade ends, so it never ends in a straight line; the face keeps its drawing; the light's edge is one dot."""
+    a = p['art']; h, w = a.shape[:2]; m = a[..., 3] > 0; y0, x0 = p['v'] - h + 1, p['u'] - p['col']; pad = 12; back = p['key'].startswith('back') or p['key'].endswith('_back')
     def take(g): return np.pad(L[g], pad, mode='edge')[y0 + pad:y0 + pad + h, max(0, x0 + pad):x0 + pad + w]
     if x0 + pad < 0 or x0 + w > W + pad: raise ValueError(p['name'] + ' is off the picture')
     hit = take('hit') & m; near = nd.distance_transform_edt(~hit, return_indices=True)[1]; V = {}
-    for g in ('sky', 'sun', 'high', 'gate', 'lamp'): V[g] = smooth_(take(g)[near[0], near[1]], m, 1 if h < 70 else 2)
-    direct = V['sun'] if hour == 'evening' else V['high']; warm = 1.3 * V['gate'] + 1.6 * V['lamp']; Lum = tolab(a[..., :3].reshape(-1, 3)).reshape(h, w, 3)
-    S = STEP[hour]; step = np.full((h, w), 1); step[(V['sky'] < .30) & (direct < .16)] = 0; step[direct > .30] = 2; step[(warm > (.34 if hour == 'evening' else .16)) & (direct < .55)] = 3
-    f = np.zeros((h, w), bool); f[:int(h * .24)] = True; skin = f & (Lum[..., 0] > 62) & (Lum[..., 1] > 2) & (Lum[..., 2] > 8); face = nd.binary_dilation(nd.binary_opening(skin, iterations=1), iterations=2) & f; step[face & (step == 0)] = 1     # a face is never in the dark
-    step = nd.median_filter(step, 3 if h < 70 else 5); inn = nd.binary_erosion(m); top_ = inn & ~np.roll(nd.binary_erosion(inn), 1, 0) & ~np.roll(inn, 2, 0)
-    if p['key'].startswith('back') or p['key'].endswith('_back'): step[top_ & (np.arange(h)[:, None] < h * .6)] = 3                    # the gate's behind them: it rims their hair and shoulders
-    o = a.astype(float).copy()
-    if h < 50: step[face] = 2
-    blue = np.where((Lum[..., 2] < 4) & (Lum[..., 1] < 6), .45, 1.)[..., None]                       # lamp light on blue or teal cloth only lifts it, or it would turn green
-    for i, k in enumerate(('shade', 'half', 'sun', 'warm')): t, b = map(np.array, S[k]); q = m & (step == i); t = 1 + (t - 1) * (blue[q] if i == 3 else 1); b = b * (blue[q] if i == 3 else 1); o[q, :3] = a[q, :3] * t + b * np.clip(Lum[q][:, :1] / 45, .15, 1)
-    dep = p['deep']; air = np.clip((dep - 12) / 60, 0, .3); 
+    for g in ('sky', 'sun', 'high', 'gate', 'lamp'): V[g] = smooth_(take(g)[near[0], near[1]], m, max(2, h // 16))
+    Lum = tolab(a[..., :3].reshape(-1, 3)).reshape(h, w, 3); S = HOUR[hour]; direct = V['sun'] if hour == 'evening' else V['high']; warm = 1.3 * V['gate'] + 1.6 * V['lamp']; Y, X = np.mgrid[:h, :w]
+    fold = (Lum[..., 0] - smooth_(Lum[..., 0], m, 4)) / 26; v = np.minimum(1.5 * direct, .8) + np.minimum(.8 * warm, .5) + .45 * np.minimum(V['sky'], 1); s = v + .42 * np.clip(fold, -1, 1); q = np.quantile(v[m], (.3, .85))
+    face = np.zeros((h, w), bool) if back else face_of(a, Lum); inn = nd.binary_erosion(m); body = m & ~face & inn; cut = min(.42, q[0] + .06)
+    dark = nd.binary_opening(body & (s < cut) & (Lum[..., 0] > 16), iterations=1); dark &= ~(nd.binary_dilation(face, iterations=2) & (Y < h * .4))
+    lit = nd.binary_opening(body & (s > max(.95, q[1])) & (Lum[..., 0] > 24) & (Lum[..., 0] < 82), iterations=1)
+    rgb = a[..., :3].astype(int); o = np.dstack([rgb.astype(float), a[..., 3]]); o[dark, :3] = moved(Lum, rgb, dark | m, S['shade'])[dark]; o[lit, :3] = moved(Lum, rgb, lit | m, S['lit'])[lit]
+    t, b = map(np.array, S['all']); o[m, :3] = o[m, :3] * t + b * np.clip(Lum[m][:, :1] / 45, .15, 1)
+    col, k = hx(S['rim'][0])[0], S['rim'][1]; side = np.roll(m, 2, 1) & np.roll(m, 1, 1); top = np.roll(m, 2, 0) & np.roll(m, 1, 0)
+    if back: rim = inn & ~top & (Y < h * .62) | inn & ~np.roll(m, -2, 1) & (Y < h * .45)       # the gate is in front of them: it rims their hair and shoulders
+    else: rim = inn & ~side & (Y < h * .6) & (direct > .22 if hour != 'night' else warm > .1)
+    rim &= ~face & (Lum[..., 0] > 20); o[rim, :3] = o[rim, :3] * (1 - k) + col * k * np.clip(.45 + Lum[rim][:, :1] / 120, 0, 1.1)
+    dep = p['deep']; air = np.clip((dep - 7) / 40, 0, .22)
     if view == 'front' and air > 0: o[m, :3] = o[m, :3] * (1 - air) + HAZE * air
-    glow = (a[..., 0] > 235) & (a[..., 1] > 190) & (a[..., 2] < 170); o[glow, :3] = a[glow, :3]; o[..., :3] = np.clip(np.round(o[..., :3]), 0, 255); p['lit'] = o; p['step'] = step; return p
+    glow = (a[..., 0] > 235) & (a[..., 1] > 190) & (a[..., 2] < 170) & (Y > h * .4); o[glow, :3] = a[glow, :3]; o[..., :3] = np.clip(np.round(o[..., :3]), 0, 255); p['lit'] = o; return p
 def footing(D, people, tx=0., pivot=None):
     """Darkest just where they touch the ground: a patch as wide as their feet, softer at its rim."""
     Y, X = np.mgrid[:H, :W]; g = D['id'] == D['P_land']
