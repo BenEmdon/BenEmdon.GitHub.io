@@ -23,8 +23,30 @@ SHIFT = {'becalyn': 5}   # a tone darker or lighter
 W = np.array([1.05, .85, .85]); HUE = {'hero-her': (.95, 1.15, 1.15), 'hero-him': (.95, 1.15, 1.15), 'cat': (1, 1, 1), 'bat': (.8, 1, 1)}   # who keeps more of their own colour
 def allowed(name):
     k = next((v for n, v in GLOW.items() if name == n or name.endswith('-' + n)), ''); no = NOT.get(name, '').split() if name not in ONLY else [r for r in RAMPS if r not in ONLY[name].split()]; base = np.concatenate([rgb(v) for r, v in RAMPS.items() if r not in no]); return len(base), np.concatenate([base] + [rgb(LIGHTS[g]) for g in k.split()])
+# His own drawings keep his own tones: put on the palette they went flat (a grey turned to brown patches, a clear green to drab).
+# They come as near to it as they can without that: a little calmer, a third of the way to the nearest colour of the game's. light.js then leaves them their tones too (own: 1 in the list).
+OWN = {n: .2 for n in 'jelly sailor storm-crow ball ball-2 ball-3 ratking sand-golem dune-ogre cave-wolf mill strawking bookwyrm tangle landlord'.split()}
+CALMER = {'jelly': .78, 'sand-golem': .86, 'landlord': .92}
+def ownly(name, frames, sat=1.):
+    u = np.unique(np.concatenate([f[f[..., 3] > 0][:, :3] for f in frames if (f[..., 3] > 0).any()]), axis=0); lu = _l(u); lu[:, 1:] *= sat * CALMER.get(name, .92); lp = _l(CALM); D = (((lu[:, None] - lp[None]) * W) ** 2).sum(2); t = lp[D.argmin(1)]; b = OWN[name]
+    lu[:, 1:] += (t[:, 1:] - lu[:, 1:]) * b; bright = np.zeros(len(u), bool)
+    from skimage.color import lab2rgb
+    # colours nobody could tell apart become one, the commoner of the two
+    n = np.zeros(len(u)); key = lambda a: (a[..., 0].astype(int) << 16) | (a[..., 1].astype(int) << 8) | a[..., 2]; ku = key(u); o = np.argsort(ku); ks = ku[o]
+    for f in frames: v, c = np.unique(key(f[f[..., 3] > 0]), return_counts=True); n[o[np.searchsorted(ks, v)]] += c
+    to = np.arange(len(u)); kept = []
+    for i in np.argsort(-n):
+        near = [j for j in kept if np.linalg.norm(lu[i] - lu[j]) < 2.4]; to[i] = near[0] if near else i
+        if not near: kept.append(i)
+    c = np.round(np.clip(lab2rgb(lu[None])[0], 0, 1) * 255).astype(np.uint8)[to]; g = {(r_ << 16) | (g_ << 8) | b_ for r_, g_, b_ in rgb(' '.join(LIGHTS.values())).tolist()}
+    for i in range(len(u)):
+        if int(ku[i]) in g: c[i] = u[i]
+    c = c[o]; out = []
+    for f in frames: q = f.copy(); m = f[..., 3] > 0; q[m, :3] = c[np.searchsorted(ks, key(f[m]))]; q[m, 3] = 255; out.append(clear(q))
+    return out
 def dress(name, frames, sat=1.):
     """One figure's frames, all through the same table, so nothing flickers."""
+    if name in OWN: return ownly(name, frames, sat)
     u = np.unique(np.concatenate([f[f[..., 3] > 0][:, :3] for f in frames if (f[..., 3] > 0).any()]), axis=0); n0, P = allowed(name); w = np.array(HUE.get(name, W)); LP = _l(P); lu = _l(u); lu[:, 1:] *= sat; lu[:, 0] += SHIFT.get(name, 0); D = (((lu[:, None] - LP[None]) * w) ** 2).sum(2)
     D[:, n0:] += 60 * (lu[:, 0] < 45)[:, None] if len(P) > n0 else 0; to = P[D.argmin(1)] if not name.startswith('hero-') else by_stuff(u)
     if name.startswith('hero-') or name.endswith('cloak'):

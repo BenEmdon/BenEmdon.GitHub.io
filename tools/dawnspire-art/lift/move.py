@@ -116,12 +116,13 @@ def screen(o, v):
 class Pup:
     """Somebody with one drawing. acts() makes the lot: idle, wind, attack, hurt, trick, sleep, fall."""
     L, T, Rt = 40, 30, 40
-    def __init__(s, o, eyes=(), rows=None, k=None, breath=1, parts=None, line='1a1428', strike=None, trick=None, floats=0, fall=None, room=None, wind=None):
+    def __init__(s, o, eyes=(), rows=None, k=None, breath=1, parts=None, line='1a1428', strike=None, trick=None, floats=0, fall=None, room=None, wind=None, u=1):
+        s.u = u; eyes = [(R(x * u), R(y * u), R(w * u), R(h * u), *r) for x, y, w, h, *r in eyes] if u != 1 else eyes; rows = tuple(R(v * u) for v in rows) if rows and u != 1 else rows
         if room: s.L, s.T, s.Rt = room
         s.o = pad(o, s.L, s.T, s.Rt); s.w, s.h = o.shape[1], o.shape[0]; s.eyes = [(x + s.L, y + s.T, *r) for x, y, *r in eyes]; a, b = rows or (R(s.h * .35), R(s.h * .8)); s.rows = (a + s.T, b + s.T); s.k = k or max(3, R(s.h * .11)); s.breath = breath; s.parts = parts; s.line = line; s.strike = strike; s.trick = trick; s.floats = floats; s.fallen = fall; s.windup = wind
-    def poly(s, *p): return poly(s.o.shape, *[(x + s.L, y + s.T) for x, y in p])
-    def box(s, x, y, w, h): return box(s.o.shape, x + s.L, y + s.T, w, h)
-    def at(s, x, y): return x + s.L, y + s.T
+    def poly(s, *p): return poly(s.o.shape, *[(x * s.u + s.L, y * s.u + s.T) for x, y in p])
+    def box(s, x, y, w, h): return box(s.o.shape, R(x * s.u) + s.L, R(y * s.u) + s.T, R(w * s.u), R(h * s.u))
+    def at(s, x, y): return x * s.u + s.L, y * s.u + s.T
     def base(s, ph=0., closed=False):
         o = s.parts(s, s.o, ph) if s.parts else s.o.copy(); return shut(o, *s.eyes, line=s.line) if closed and s.eyes else o
     def low(s, o, n): return drop(o, n, *s.rows)
@@ -169,7 +170,7 @@ def topple(s, way=1, x=None):
 def sheets(name, items, own=('wee/', 'big/'), wide=1024):
     """Writes the drawings: a picture each for the ones in a fight (they load when they're wanted), one between them for the rest, and one list.
        items: {key: (frames, ax, ay, acts, extra)}."""
-    import json, os; from PIL import Image; from lift import OUT, Pack; from dress import dress
+    import json, os; from PIL import Image; from lift import OUT, Pack; from dress import dress, OWN
     items = {k: (dress("map-twokings" if k == "map/twokings" else k.split("/")[-1], v[0]), *v[1:]) for k, v in items.items()}
     def lay(sheet, group):
         P = Pack(sheet); P.name = sheet; cells = {}; at = {}
@@ -190,15 +191,22 @@ def sheets(name, items, own=('wee/', 'big/'), wide=1024):
             for i in range(len(fr)):
                 if (key, i) not in cells: qs.append([0, 0, 1, 1, 0, 0]); continue
                 c, ox, oy = cells[key, i]; qs.append([*map(int, at[c.shape, c.tobytes()]), c.shape[1], c.shape[0], ox, oy])
-            out[key] = dict(s=sheet, d=1, w=int(fr[0].shape[1]), h=int(fr[0].shape[0]), ax=int(ax), ay=int(ay), f=len(fr), k='b' if key.startswith(own) else 'm', q=qs, **({'acts': acts} if acts else {}), **(extra or {}))
+            out[key] = dict(s=sheet, d=1, w=int(fr[0].shape[1]), h=int(fr[0].shape[0]), ax=int(ax), ay=int(ay), f=len(fr), k='b' if key.startswith(own) else 'm', q=qs, **({'acts': acts} if acts else {}), **({'own': 1} if key.startswith(own) and key.split('/')[1] in OWN else {}), **(extra or {}))
         v = im.astype(np.uint32); v = (v[..., 0] << 24) | (v[..., 1] << 16) | (v[..., 2] << 8) | v[..., 3]; v[im[..., 3] == 0] = 0; u, idx = np.unique(v, return_inverse=True)
         if len(u) <= 256: # few enough to be a list of colours, which is a third of the size
             i = Image.fromarray(idx.reshape(v.shape).astype(np.uint8), 'P'); i.putpalette([b for c in u for b in ((int(c) >> 24) & 255, (int(c) >> 16) & 255, (int(c) >> 8) & 255)]); i.save(OUT + sheet + '.png', optimize=True, transparency=bytes([0 if int(c) & 255 == 0 else 255 for c in u]))
         else: Image.fromarray(im).save(OUT + sheet + '.png', optimize=True)
         return out, os.path.getsize(OUT + sheet + '.png'), len(u)
+    # what's there already and isn't ours to write stays exactly as it is (other hands write in the same list)
+    path = OUT + name + '.json'; there = lambda: json.load(open(path)) if os.path.exists(path) else {}
+    def back(e):
+        im = np.array(Image.open(OUT + e['s'] + '.png').convert('RGBA')); fr = []
+        for x, y, w, h, ox, oy in e['q']: q = np.zeros((e['h'], e['w'], 4), np.uint8); q[oy:oy + h, ox:ox + w] = im[y:y + h, x:x + w]; fr.append(q)
+        return fr, e['ax'], e['ay'], e.get('acts'), {k: v for k, v in e.items() if k not in ('s', 'd', 'w', 'h', 'ax', 'ay', 'f', 'k', 'q', 'acts')}
     L = {}; total = 0; rest = {}
     for key, it in items.items():
         if key.startswith(own): o, s, n = lay(f"{name}-{key.split('/')[1]}", {key: it}); L.update(o); total += s
         else: rest[key] = it
-    if rest: o, s, n = lay(name, rest); L.update(o); total += s; print(name, 'shared', s // 1024, 'KB', n, 'colours')
-    json.dump(L, open(OUT + name + '.json', 'w'), separators=(',', ':')); print(name, len(L), 'drawings', total // 1024, 'KB')
+    if rest: # one picture between them: the ones we haven't got come back out of it first
+        rest = {**{k: back(e) for k, e in there().items() if not k.startswith(own) and k not in rest}, **rest}; o, s, n = lay(name, rest); L.update(o); total += s; print(name, 'shared', s // 1024, 'KB', n, 'colours')
+    D = there(); D.update(L); json.dump(D, open(path, 'w'), separators=(',', ':')); print(name, len(L), 'of', len(D), 'drawings', total // 1024, 'KB')

@@ -79,3 +79,23 @@ def fillin(o, *boxes):
     h = nd.binary_fill_holes(o[..., 3] > 0) & (o[..., 3] == 0); m = np.zeros_like(h)
     for b in boxes: m |= box(o.shape, *b)
     h &= m; i = nd.distance_transform_edt(o[..., 3] == 0, return_distances=False, return_indices=True); o[h] = o[i[0][h], i[1][h]]; return o
+def redrawn(o, f, seed=1, rough=.3, clump=2., crisp=.62, fur=None):
+    """Somebody the owner drew too small for where they have to stand, drawn over at a bigger size: his outline taken as a curve, his colours as patches with clean borders, his checks laid again a dot at a time, and fur or grit put back in clumps of the right size.
+       Not a dot is just a bigger one of his. fur: (how much, how long, how thick, which way it lies, in degrees)."""
+    H, W = o.shape[:2]; h, w = R(H * f), R(W * f); g = np.random.default_rng(seed); m = o[..., 3] > 0; u, inv = np.unique(o[m][:, :3], axis=0, return_inverse=True); inv = inv.ravel(); lb = np.full((H, W), -1); lb[m] = inv; L = lab(u.astype(float))
+    def field(s): n = nd.gaussian_filter(g.standard_normal((h, w)), clump * .5); return n / n.std() * s
+    Y, X = np.mgrid[0:h, 0:w].astype(float); sy, sx = (Y + .5) / f - .5, (X + .5) / f - .5; al = nd.map_coordinates(nd.gaussian_filter(np.pad(m, 3).astype(float), crisp * .8), [sy + 3, sx + 3], order=1) > .5
+    jy, jx = sy + field(rough), sx + field(rough); V = np.stack([nd.map_coordinates(nd.gaussian_filter(np.pad(lb == i, 3).astype(float), crisp), [jy + 3, jx + 3], order=1) for i in range(len(u))]); o1 = V.argmax(0); v1 = V.max(0); np.put_along_axis(V, o1[None], -1, 0); o2 = V.argmax(0); v2 = V.max(0)
+    b = (np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w] + .5) / 16; t = v2 / np.maximum(v1 + v2, 1e-6); d = np.linalg.norm(L[o1] - L[o2], axis=-1); lo = np.minimum(o1, o2); share = np.where(lo == o1, 1 - t, t); who_ = np.where((t > .34) & (d < 24), np.where(b < share, lo, np.maximum(o1, o2)), o1)
+    if fur:
+        much, long, thick, deg = fur; a = np.radians(deg); n = g.standard_normal((h + 60, w + 60)); n = nd.gaussian_filter(nd.rotate(n, 0), .01); k = np.zeros((31, 31)); yy, xx = np.mgrid[-15:16, -15:16]; p, q_ = xx * np.cos(a) + yy * np.sin(a), -xx * np.sin(a) + yy * np.cos(a); k = np.exp(-(p / long) ** 2 - (q_ / thick) ** 2); n = nd.convolve(n, k / np.sqrt((k ** 2).sum()))[30:-30, 30:-30]; inn = nd.binary_erosion(al, iterations=3)
+        up, dn = np.arange(len(u)), np.arange(len(u))
+        for i in range(len(u)):
+            for sgn, to in ((1, up), (-1, dn)):
+                c = [(np.hypot(L[j, 1] - L[i, 1], L[j, 2] - L[i, 2]) + abs(sgn * (L[j, 0] - L[i, 0]) - 7) * .5, j) for j in range(len(u)) if 3.5 < sgn * (L[j, 0] - L[i, 0]) < 15]
+                if c and min(c)[0] < 9: to[i] = min(c)[1]
+        cut = np.quantile(np.abs(n), 1 - much); who_ = np.where(inn & (n > cut), up[who_], np.where(inn & (n < -cut), dn[who_], who_))
+    q = np.zeros((h, w, 4), np.uint8); q[al, :3] = u[who_[al]]; q[al, 3] = 255
+    # a line round them one dot thick, as dark as his is there
+    e = al & ~nd.binary_erosion(al); dark = L[:, 0] < np.percentile(L[inv][:, 0], 22); d = nd.distance_transform_edt(~(dark[lb] & m & ~nd.binary_erosion(m, iterations=2)), return_distances=False, return_indices=True); iy, ix = np.clip(np.round(sy).astype(int), 0, H - 1), np.clip(np.round(sx).astype(int), 0, W - 1); q[e, :3] = o[d[0][iy, ix], d[1][iy, ix]][e][:, :3]
+    return trim(alone(tidy(q)))

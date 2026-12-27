@@ -150,43 +150,58 @@ def mum_eyes(o,x=62,y=90,shut_=0):
 # ---- the Moss Stag
 DEER='18261f 2c3a38 4a5a50 6b7a68 93a088 bcc4a4 dfe2c4'
 BK='2b1a18 452b22 63402c 855a3a a67a50 c49c70'; MO='18261f 263d2c 3a5a38 567a48 7c9c5c a4ba7a'
-def stag_body(k=.8):
-    OY=26; W,H=134,166
+def stag_body(k=.78):
+    OY=15; W,H=134,155
     s=Sculpt(int(W*k),int(H*k),5,oy=OY,k=k); X,Y=s.X,s.Y; T=-.12
     def leg(pts,joints,z,t,sd):
-        l=s.layer(DEER,[('b',pts)]+[('e',x,y,r,r*.95) for x,y,r in joints],k=1.4,z=z,tint=T+t,deep=3); s.fur(l,lambda x,y:(.25,1),6,4,1.6,sd,.18,where=Y<96); return l
+        l=s.layer(DEER,[('b',pts)]+[('e',x,y,r,r*.95) for x,y,r in joints],k=1.4,z=z,tint=T+t,deep=3); s.fur(l,lambda x,y:(.25,1),6,4,1.6,sd,.18,where=Y<96); l.check=.14; return l
     # far legs: elbow, knee, fetlock, hoof
-    for pts,j,h,z in (([(44,82,6.6),(37,94,4),(34,106,2.5),(36,120,1.9),(33,130,2.1)],[(34.4,106,3.3),(36,121,2.5)],(31.5,133),-10),([(92,78,9),(98,92,5.4),(104,103,3.4),(99,119,2.4),(97,130,2.5)],[(104,103,4.2),(99,120,3)],(95.5,133),-11)): leg(pts,j,z,-.2,3); s.layer('17131c 241f2b 452b22 63402c',[('e',h[0],h[1],4,2.6)],z=z+1,tint=-.2)
+    for pts,j,h,z in (([(44,82,6.6),(37,94,4.8),(34,106,3.3),(36,120,2.7),(33,130,2.9)],[(34.4,106,4.1),(36,121,3.3)],(31.5,133),-10),([(92,78,9),(98,92,6),(104,103,4),(99,119,2.8),(97,130,3)],[(104,103,4.8),(99,120,3.5)],(95.5,133),-11)): leg(pts,j,z,-.2,3); s.layer('17131c 241f2b 452b22 63402c',[('e',h[0],h[1],4.6,3.2)],z=z+1,tint=-.2)
     b=s.layer(DEER,[('e',50,70,17,20,12),('e',68,70,22,16,0),('e',90,66,17,17,10),('b',[(48,58,8),(68,58,8),(92,54,8)]),('e',42,72,11,15,20)],k=6,z=0,deep=8,tint=T)
     # neck rising, long throat hair
     nk=s.layer(DEER,[('b',bez([(48,66,13),(38,52,9.5),(33,40,7.2),(31,32,6.4)]))],k=4,z=3,deep=5,tint=T)
-    s.fur(b,lambda x,y:(1,.18+(y-66)*.012),8,5,2.2,4,.2); s.fur(nk,lambda x,y:(.35,1),8,4.6,2.1,6,.22)
-    ruff=s.layer(DEER,[('b',bez([(26,44,4),(30,58,6.5),(37,72,8)]))],z=4,tint=T+.10); s.fur(ruff,lambda x,y:(-.12,1),10,4.4,2.2,7,.26)
+    s.fur(b,lambda x,y:(1,.18+(y-66)*.012),12,8.5,3.8,4,.3); s.fur(nk,lambda x,y:(.35,1),11,7,3.2,6,.28)
+    ruff=s.layer(DEER,[('b',bez([(26,44,4),(30,58,6.5),(37,72,8)]))],z=4,tint=T+.10); s.fur(ruff,lambda x,y:(-.12,1),13,6.5,3.2,7,.32)
     tl=s.layer(DEER,[('b',bez([(105,58,4),(110,64,4),(111,72,2)]))],z=-2,tint=.05); s.fur(tl,(.2,1),7,4,1.8,8,.2)
-    sh=s.layer(DEER,[('e',50,72,10,15,12,6),('b',[(52,82,8,3),(47,93,4.6,3),(46,107,2.8,3),(48.5,121,2,3),(46,132,2.2,3)]),('e',46,107,3.7,3.7,0,3),('e',48.6,122,2.7,2.7,0,3)],k=2.4,z=8,tint=T,deep=4); s.fur(sh,lambda x,y:(.3 if y<92 else .1,1),7,4.6,1.9,9,.2,where=Y<100)
-    ha=s.layer(DEER,[('e',94,68,14,17,-12,6),('b',[(92,80,9.5,3),(100,93,5.4,3),(109,103,3.2,3),(105,120,2.1,3),(102,132,2.3,3)]),('e',109,103.5,4,3.8,0,3),('e',104.6,121.5,2.8,2.7,0,3)],k=3,z=8,tint=T,deep=4); s.fur(ha,lambda x,y:(.45 if y<92 else .1,1),7,4.6,1.9,10,.2,where=Y<100)
+    sh=s.layer(DEER,[('e',50,72,10,15,12,6),('b',[(52,82,8,3),(47,93,5.4,3),(46,107,3.5,3),(48.5,121,2.8,3),(46,132,3,3)]),('e',46,107,4.4,4.2,0,3),('e',48.6,122,3.5,3.3,0,3)],k=2.4,z=8,tint=T,deep=4); s.fur(sh,lambda x,y:(.3 if y<92 else .1,1),10,7,3,9,.26,where=Y<100)
+    ha=s.layer(DEER,[('e',94,68,14,17,-12,6),('b',[(92,80,9.5,3),(100,93,6.2,3),(109,103,4,3),(105,120,2.9,3),(102,132,3.1,3)]),('e',109,103.5,4.8,4.4,0,3),('e',104.6,121.5,3.6,3.4,0,3)],k=3,z=8,tint=T,deep=4); s.fur(ha,lambda x,y:(.45 if y<92 else .1,1),10,7,3,10,.26,where=Y<100)
     s.shadow(sh,b,4,3,.14); s.shadow(ha,b,-3,3,.1)
-    for x,y in ((44.5,135),(100.5,135)): s.layer('17131c 241f2b 452b22 63402c 855a3a',[('e',x,y,4.2,2.8)],z=9,tint=-.05)
+    for x,y in ((44.5,135),(100.5,135)): s.layer('17131c 241f2b 452b22 63402c 855a3a',[('e',x,y,4.8,3.4)],z=9,tint=-.05)
     # head: skull, cheek, muzzle
-    er=s.layer(DEER,[('b',[(39,27,2.8),(47,23,3.4),(54,20,1.2)])],z=6,tint=T-.02); s.bands(er,lambda X,Y:np.exp(-((Y-24+(X-46)*.35)/1.4)**2)*(X>41)*-1,.3)
-    er2=s.layer(DEER,[('b',[(30,24,2.4),(27,17,2.8),(23,12,1)])],z=1,tint=T-.14)
-    hd=s.layer(DEER,[('e',33,29,8.6,7.6,20),('e',34,34,6.6,5.6,0,1),('b',[(28,34,5.6),(19,39,4.6),(12.5,42,3.7)]),('b',[(30,27,3.4,3),(20,33,2.4,3)])],k=2.5,z=10,deep=4,tint=T); s.fur(hd,lambda x,y:(1,-.35),5,4,1.5,11,.14,where=X>24)
+    er=s.layer(DEER,[('b',[(40,25,3.2),(49,20,4),(57,16,1.4)])],z=6,tint=T-.02); s.bands(er,lambda X,Y:np.exp(-((Y-20.5+(X-48)*.4)/1.4)**2)*(X>42)*-1,.3)
+    er2=s.layer(DEER,[('b',[(29,21,2.8),(25,13,3.2),(21,7,1.2)])],z=1,tint=T-.14)
+    hd=s.layer(DEER,[('e',33,27.5,10.4,9.2,20),('e',34.5,34,8,6.8,0,1),('b',[(27,33.5,7),(16.5,39.5,5.7),(9,43,4.7)]),('b',[(29.5,25,4,3),(17.5,32,2.9,3)])],k=2.5,z=10,deep=4,tint=T); s.fur(hd,lambda x,y:(1,-.35),8,6,2.4,11,.2,where=X>24)
     # antlers
     def ant(z,t,dx,sx=1.):
-        P=lambda x,y,r:(33+dx+(x)*sx,24+y,r); m=[('b',bez([P(0,0,3.4),P(3,-10,3.1),P(14,-20,2.8),P(24,-32,2.2),P(25,-46,1)],7))]
-        for q in ((P(2,-7,2.4),P(-6,-13,2),P(-11,-22,.8)),(P(9,-16,2.4),P(6,-27,1.9),P(9,-38,.8)),(P(18,-25,2.3),P(29,-30,1.8),P(38,-39,.8)),(P(12,-18.5,2.3),P(25,-19,1.8),P(35,-25,.8))): m.append(('b',bez(q,7)))
-        l=s.layer(BK,m,k=.8,z=z,tint=T+t); l.V+=np.where(((X*.5+Y*1.3+noise(s.h,s.w,4,3)*6)%6)<1.3,-.17,.03); return l
-    ant(12,.0,0); ant(-3,-.22,-10,-.62)
+        P=lambda x,y,r:(36+dx+x*sx,21+y,r); m=[('b',bez([P(0,0,3.6),P(5,-10,3.1),P(18,-14,2.6),P(31,-22,2.2),P(33,-32,1.3)],7))]; T_=[(P(10,-11,2.4),P(13,-21,2),P(9,-31,1.3)),(P(21,-16,2.3),P(33,-14,1.9),P(43,-20,1.3))]
+        if sx>0: T_.append((P(2,-4,2.3),P(-7,-8,1.9),P(-10,-16,1.2)))
+        for q in T_: m.append(('b',bez(q,7)))
+        l=s.layer(BK,m,k=.4,z=z,tint=T+t); l.V+=np.where(((X*.5+Y*1.3+noise(s.h,s.w,4,3)*6)%6)<1.3,-.17,.03); return l
+    ant(12,.0,0); ant(-3,-.2,-9,-.66)
     # moss: grows out of the back in cushions, hangs down in beards
-    mo=s.layer(MO,[('e',56,55,14,7,-6),('e',74,54,14,7.5),('e',91,52,12,7,8),('e',64,60,9,7),('e',84,59,9,7),('e',45,56,8,7,20)],k=3,z=14,tint=T-.02); s.fur(mo,lambda x,y:(.1*np.sin(x),1),6,4,2.2,12,.26)
+    mo=s.layer(MO,[('e',56,55,14,7,-6),('e',74,54,14,7.5),('e',91,52,12,7,8),('e',64,60,9,7),('e',84,59,9,7),('e',45,56,8,7,20)],k=3,z=14,tint=T-.02); s.fur(mo,lambda x,y:(.1*np.sin(x),1),9,6.5,3.6,12,.3)
     for x,y,n in ((50,62,12),(60,64,17),(68,64,11),(78,64,18),(87,62,13),(97,58,10)):
-        q=s.layer(MO,[('b',[(x,y-4,4.4),(x+1,y+n*.5,3),(x,y+n,1)])],z=13,tint=T-.06); s.fur(q,(.05,1),7,3.4,1.6,int(x),.26)
-    for x,y,n in ((49,5,9),(62,-3,6),(20,8,6)): q=s.layer(MO,[('b',[(x-2,y,2.4),(x+3,y,2.4)]),('b',[(x,y,2),(x+.5,y+n,.8)])],z=15,tint=T); s.fur(q,(.05,1),5,3,1.4,int(x),.24)
-    d=np.hypot((X-40)/9.,(Y-72)/11.)
+        q=s.layer(MO,[('b',[(x,y-4,4.4),(x+1,y+n*.5,3),(x,y+n,1)])],z=13,tint=T-.06); s.fur(q,(.05,1),8,5,2.4,int(x),.28)
+    for x,y,n in ((56,8,8),(67,1,7)): q=s.layer(MO,[('b',[(x-3,y,2),(x+3,y-1,2)]),('b',[(x,y,1.8),(x+.5,y+n,.9)])],z=15,tint=T); s.fur(q,(.05,1),5,3,1.4,int(x),.24)
+    for l in s.layers: l.check=min(l.check,.16)
     return s
-def stag_face(s,o,ph=0.,shut_=0):
-    K=dict(k='17131c',w='f6ecd0',d='2c3a38',b='4a5a50',p='241f2b')
-    x,y=s.at(35,74); o=ember(o,x,y,9*max(.62,s.k/.8),v=1+.08*np.sin(ph*6.28)); x,y=s.at(27,31); text(o,x-2,y-1,[' ddd','dkkk','dkwk',' kkd'] if not shut_ else ['    ',' ddd','kkkk','    '],K); x,y=s.at(8.6,41); text(o,x-1,y-1,['pp','pp'],K); x,y=s.at(14,44.6); text(o,x-2,y,['ddddd'],K)
+def stag_chest(s,o,ph=0.):
+    """A light in the chest: a few tufts of its hair shine, and the ones round them a little."""
+    g=1+.1*np.sin(ph*6.28); x,y=s.at(35,68); f=s.k/.78
+    for c,pts in (('bcc4a4',((-5,-3,7),(5,-3,8),(0,-6,6),(-3,4,8),(4,5,7))),('e8e6b8',((-3,-1,7),(3,0,8),(0,4,7))),('fff4b0',((0,-1,6*g),(-3,3,3*g),(3,4,3*g)))):
+        for dx,dy,l in pts:
+            X,Y=s.X0-x-dx*f,s.Y0-y-dy*f; m=(np.abs(X+Y*.12)<np.clip((1-np.clip(Y,0,99)/(l*f))*2.6*f,0,2.6))&(Y>-1.5*f)&(Y<l*f)&(o[...,3]>0); o[m]=hexc(c)
+    return o
+def outlined(o):
+    """The line round it all the way, brown on wood and green on the rest."""
+    from lift import lab
+    m=o[...,3]>0; e=m&~nd.binary_erosion(m); L=lab(o[...,:3].reshape(-1,3))[:,0].reshape(m.shape); w=o[...,0].astype(int)>o[...,1].astype(int)+14; o=o.copy(); o[e&(L>24)&w]=hexc('2b1a18'); o[e&(L>24)&~w]=hexc('18261f'); return o
+def stag_face(s,o,ph=0.,shut_=0,chest=True):
+    K=dict(k='17131c',w='f6ecd0',d='2c3a38',b='4a5a50',p='241f2b',l='dfe2c4'); big=s.k>.7
+    if chest: stag_chest(s,o,ph)
+    if big:
+        x,y=s.at(22,28.5); text(o,x,y,['  dddd','dddkkk',' kkkkk',' kwkkk',' kkkkd','  ddd '] if not shut_ else ['      ','      ',' dddd ','kkkkkk','      ','      '],K); x,y=s.at(4.6,40); text(o,x,y,['kkkk','kkkk',' kk '],K); x,y=s.at(8,46.2); text(o,x,y,['kkkkkk','     dd'],K)
+    else: x,y=s.at(23,28.5); text(o,x-1,y,[' ddd','dkkk','dkwk',' kkd'] if not shut_ else ['    ',' ddd','kkkk','    '],K); x,y=s.at(5,41); text(o,x,y,['kk','kk'],K)
     return o
 
 
@@ -365,7 +380,7 @@ def idol(glow=1.,W=84,H=104,mouth=0,k=1.):
     text(o,23,44,[' kkkkkkkk ','kkkabbckkk',' kkabccbkk','  kkaabak '],ink); text(o,46,45,[' kkkkkkkk ','kkkcbbakkk','kkbccbakk ',' kabaakk  '],ink)
     return o
 
-def stag_parts(k=.8):
+def stag_parts(k=.78):
     """The stag as three pieces that lap over one another: (body, neck, head), each a function of nothing, all on one canvas. Head: with its antlers and what hangs from them."""
     s=stag_body(k); L=s.layers; z=lambda l:l.z; i=[j for j,l in enumerate(L) if l.z==10][0]; hd=[l for j,l in enumerate(L) if l.z in (10,6,1,12,-3,15) and j>=i-2]; nk=[l for l in L if l.z in (3,4)]; back=[l for l in L if l not in hd and l not in nk and l.z<3]; front=[l for l in L if l not in hd and l not in nk and l.z>=3]
     return s,s.only(*back),s.only(*nk),s.only(*front),s.only(*hd)
