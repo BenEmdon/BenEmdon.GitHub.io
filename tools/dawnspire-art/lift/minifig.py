@@ -24,14 +24,18 @@ WHO = {
     'him_back': ('114', (20, 545, 236, 1145), 550, 668, 130, 128, [(825, 13), (1011, 25), (1136, 35)], 8.5, 3),
 }
 SMALLHEAD = {'pip': 20}
+SQ = {}                            # hats too wide for the map: half the width that stays, how much narrower beyond it, the row (from the chin) above which it's lower, how much
 CUT = {'bard': [(738, 327, 776, 520), (744, 327, 776, 420)], 'smith': [(322, 342, 355, 545)], 'wiz': [(1056, 190, 1100, 851), (715, 190, 716, 191)], 'red': [(1190, 610, 1480, 700), (1175, 690, 1480, 905), (1215, 905, 1480, 1120), (1230, 905, 1480, 1000)],
        'her_back': [(255, 435, 262, 965)], 'him_back': [(228, 545, 236, 700)]}
 ORDER = ['her', 'him', 'bec', 'smith', 'bard', 'red', 'lamp', 'knight', 'queen', 'maid', 'wiz', 'pip']
-def sample(n, box, crown, chin, hx, bx, rows, across, ease=8, head=HEAD, k=34, dark=1.15, N=5, soft=.5, reach=.2, cut=()):
+def sample(n, box, crown, chin, hx, bx, rows, across, ease=8, head=HEAD, k=34, dark=1.15, N=5, soft=.5, reach=.2, cut=(), sq=None):
     """The figure on the dots, once: the head at the head's size, the body at the body's (torso, skirt and legs each by its own step), easing from one to the other below the chin."""
     a = sheet(n); SH, SW = a.shape[:2]; x0, y0, x1, y1 = box; hd = (chin - crown) / head; tall = rows[-1][1]; chinrow = FOOT - tall
     w = 1 + 2 * reach; u = (np.arange(N) + .5) / N * w - reach; ry = (np.arange(H)[:, None] + u[None]).ravel(); rx = (np.arange(W)[:, None] + u[None]).ravel(); r = ry - chinrow; q = [(chin, 0)] + list(rows)
-    sy = np.where(r < 0, chin + r * hd, np.interp(r, [v[1] for v in q], [v[0] for v in q])); sy = np.where(r > tall, y1 + 9, sy); t = np.clip(r / ease, 0, 1); t = t * t * (3 - 2 * t); sc = hd + (across - hd) * t; cx = hx + (bx - hx) * t; sx = cx[:, None] + (rx[None] - MID) * sc[:, None]
+    sy = np.where(r < 0, chin + r * hd, np.interp(r, [v[1] for v in q], [v[0] for v in q])); sy = np.where(r > tall, y1 + 9, sy); t = np.clip(r / ease, 0, 1); t = t * t * (3 - 2 * t); sc = hd + (across - hd) * t; cx = hx + (bx - hx) * t; d_ = np.repeat(rx[None] - MID, len(ry), 0)
+    if sq:                                                    # a wide brim drawn in: beyond the head it gets narrower by so much, and a tall hat lower
+        i_, g_, top, tg = sq; d_ = d_ + np.sign(d_) * np.maximum(0, np.abs(d_) - i_) * (g_ - 1) * (1 - t[:, None]); sy = np.where(r < top, sy + (r - top) * hd * (tg - 1), sy)
+    sx = cx[:, None] + d_ * sc[:, None]
     iy = np.clip(np.repeat(sy.astype(int)[:, None], len(rx), 1), 0, SH - 1); ix = np.clip(sx.astype(int), 0, SW - 1); out = (sy[:, None] < y0) | (sy[:, None] >= y1) | (sx < x0) | (sx >= x1)
     for c in cut: out |= (sy[:, None] >= c[1]) & (sy[:, None] < c[3]) & (sx >= c[0]) & (sx < c[2])
     B = bare_of(n)[iy, ix] | out; P = a[iy, ix]; g0 = ground(a); L_ = lab(P)
@@ -47,7 +51,7 @@ def polym(*pts):
     from PIL import ImageDraw
     i = Image.new('1', (W, H)); ImageDraw.Draw(i).polygon(list(pts), fill=1); return np.array(i)
 def base(k):
-    n, *r = WHO[k]; o = sample(n, *r, head=SMALLHEAD.get(k, HEAD), cut=CUT.get(k, ())); return witch(o) if k == 'red' else o
+    n, *r = WHO[k]; o = sample(n, *r, head=SMALLHEAD.get(k, HEAD), cut=CUT.get(k, ()), sq=SQ.get(k)); return witch(o) if k == 'red' else o
 CURLS = '3a1016 641a1c 8c2a20 b04028 cc5c38'
 def witch(o):
     """Her hat at the size of his small drawings (a head and a half wide), put on the dots by itself, and her long curls down both sides."""
