@@ -87,7 +87,7 @@ const wrapped = (cw, ch, s) => { // hills and hollows that join up at the edges
   const n = FW / cw, m = FH / ch, H = Array.from({ length: (n + 1) * (m + 1) }, (_, i) => grain((i % (n + 1)) % n, Math.floor(i / (n + 1)) % m, s)), at = (t) => t * t * (3 - 2 * t);
   return (x, y) => { const i = Math.floor(x / cw), j = Math.floor(y / ch), f = at(x / cw - i), g = at(y / ch - j), q = j * (n + 1) + i, a = H[q] + (H[q + 1] - H[q]) * f; return a + (H[q + n + 1] + (H[q + n + 2] - H[q + n + 1]) * f - a) * g; };
 };
-const fogOf = (thick) => (fogs[thick] ||= (() => { const A = wrapped(96, 32, 7), B = wrapped(36, 16, 8); return fine(FW, FH, (i, j) => { const w = A(i, j), v = w * 0.62 + B(i, j) * 0.38, d = (v - (thick ? 0.44 : 0.56)) * (thick ? 1.25 : 1.1); return d > dith(i, j) ? (A(i, (j + 5) % FH) < w ? "rgba(236,242,246,.42)" : "rgba(190,206,222,.42)") : 0; }); })());
+const fogOf = (thick) => (fogs[thick] ||= (() => { const A = wrapped(96, 32, 7), B = wrapped(36, 16, 8); return fine(FW, FH, (i, j) => { const w = A(i, j), v = w * 0.62 + B(i, j) * 0.38, d = (v - (thick ? 0.47 : 0.55)) * 7; if (d <= dith(i, j)) return 0; const up = A(i, (j + 5) % FH) < w && (d - 0.7) * 1.4 > dith(i, j); return thick ? (up ? "rgba(214,226,234,.44)" : "rgba(184,202,216,.36)") : up ? "rgba(112,142,190,.3)" : "rgba(92,118,170,.26)"; }); })());
 function fog(ctx, w, h, ox, oy, slide, thick) {
   const im = fogOf(thick), x0 = Math.round(((((slide - ox) * MAP) % FW) + FW) % FW) - FW, y0 = Math.round((((-oy * MAP) % FH) + FH) % FH) - FH;
   for (let y = y0; y < h * MAP; y += FH) for (let x = x0; x < w * MAP; x += FW) ctx.own.drawImage(im, x, y);
@@ -824,17 +824,18 @@ export class MapView {
     const spot = (x, y, r, c) => out.push({ x: Math.round((x + PX) * T + 8), y: Math.round((y + PY) * T + 4), r, c });
     const [hx, hy] = g.heroAt();
     const up = g.run && g.run.torch && g.run.torchUp;
-    if (up && !p.under && !p.glim && !p.spooky) out.push({ x: Math.round(hx + PX * T + 8), y: Math.round(hy + PY * T - 2), r: 54 + ((tick >> 4) % 2), c: "rgba(255,160,70,A)", k: 0.12 }); /* out at night under the sky: warm round you, and the blue goes on past it */ else if (up) spot(hx / T, hy / T - 0.5, 80 + ((tick >> 4) % 2), "rgba(255,140,40,A)"); else if (eerie) spot(hx / T, hy / T - 0.3, 58, "rgba(150,170,230,A)"); else if (p.under || p.glim) spot(hx / T, hy / T, p.glim ? 24 : 34, "rgba(120,150,220,A)");
+    if (up && !p.under && !p.glim && (!p.spooky || p.way === "homeward")) out.push({ x: Math.round(hx + PX * T + 8), y: Math.round(hy + PY * T - 2), r: 54 + ((tick >> 4) % 2), c: "rgba(255,160,70,A)", k: 0.12, soft: 1 }); /* out at night under the sky: warm round you, and the blue goes on past it */ else if (up) spot(hx / T, hy / T - 0.5, 80 + ((tick >> 4) % 2), "rgba(255,140,40,A)"), out[out.length - 1].warm = 1; else if (eerie) spot(hx / T, hy / T - 0.3, 58, "rgba(150,170,230,A)"); else if (p.under || p.glim) spot(hx / T, hy / T, p.glim ? 24 : 34, "rgba(120,150,220,A)");
     if (p.spooky) { if (!p.caps) keep(p, "caps", p.t.flatMap((r, y) => r.map((k, x) => (k === "b" && nameAt(p, x, y) === "glowcap" ? [x, y] : null)).filter(Boolean))); for (const [x, y] of p.caps) spot(x, y, 20 + (((tick >> 5) + x) % 2), "rgba(140,255,200,A)"); }
+    if (onHill(p)) for (const f of p.foes) if (f.lead === "becalyn" && !f.gone) out.push({ x: Math.round((f.x + PX) * T + 8), y: Math.round((f.y + PY) * T - 6), r: 40, c: "rgba(255,190,120,A)", k: 0.1, own: true }); // your lamp's on her face
     if (eerie) for (const e of p.exits) spot(e.x + (e.w || 1) / 2 - 0.5, e.y, 40, "rgba(230,235,255,A)");
     for (const f of p.foes) if (f.lead === "umber" && f.boss && !f.gone && !p.glim && !p.under) out.push({ x: Math.round((f.x + PX) * T + 8), y: Math.round((f.y + PY) * T - 8), r: 62 + ((tick >> 4) % 2), c: "rgba(255,170,84,A)", k: 0.12, own: true }); // his own flame: warm on the floor in front of him, and his silver and black left as they are
     for (const f of p.foes) if (f.lead === "firstwarden" && !f.gone) spot(f.x, f.y - 1.6, 46 + ((tick >> 5) % 3), "rgba(120,200,255,A)"); // what runs in it lights the room
     if (p.look === "temple-wardens") { for (const [x, y] of San.beats(p, tick)) spot(x, y + 0.2, 22, "rgba(120,210,255,A)"); for (const f of p.foes) if (f.still) spot(f.home[0], f.home[1] - 0.2, 40 + ((tick >> 5) % 2), "rgba(110,190,255,A)"); for (const o of p.things) if (o.vault && !o.open) spot(o.x, o.y, 26, "rgba(255,214,150,A)"); }
     for (const o of p.things) {
       if (o.off) continue;
-      if (o.name === "torch") spot(o.x, o.y, 48);
+      if (o.name === "torch") { spot(o.x, o.y, 48); out[out.length - 1].warm = 1; }
       else if (o.name === "warden") spot(o.x, o.y - 0.7, 26 + ((tick >> 5) % 2), "rgba(120,200,255,A)");
-      else if (o.name === "torch-stand") { if (o.lit) spot(o.x, o.y - 0.5, 50); else if (g.run && g.run.torch) spot(o.x, o.y - 0.5, 8, "rgba(120,150,220,A)"); }
+      else if (o.name === "torch-stand") { if (o.lit) { spot(o.x, o.y - 0.5, 50); out[out.length - 1].warm = 1; } }
       else if (o.name === "candle" && o.lit) spot(o.x, o.y, p.glim ? 42 : 24, "rgba(255,190,110,A)");
       else if (o.name === "brazier") spot(o.x, o.y, p.glim ? 52 : 40, "rgba(255,180,96,A)");
       else if ((["house", "bakery", "stall"].includes(o.name) || o.name.startsWith("wagon")) && night) spot(o.x + o.w / 2 - 0.5, o.y + 1, 34);
@@ -846,7 +847,7 @@ export class MapView {
     if (p.under || p.glim) {
       for (const l of Object.values(p.links)) if (!l.shut) spot(l.x, l.y, 26, "rgba(220,230,255,A)");
       for (const e of p.exits) if (!e.shut) spot(e.x + (e.w || 1) / 2 - 0.5, e.y, 34, "rgba(220,230,255,A)");
-      spot(p.start[0], p.start[1], 30, "rgba(220,230,255,A)");
+      if (p.look !== "cellars") spot(p.start[0], p.start[1], 30, "rgba(220,230,255,A)");
       for (const f of p.foes) if (!f.gone && f.state !== "lurk") spot(f.x, f.y, f.lead === "torchbearer" ? 44 : 14, "rgba(255,120,120,A)");
     }
     for (const o of p.people) if (!o.off && o.who === "lampsister") spot(o.x, o.y - 1.6, 58 + ((tick >> 5) % 2), "rgba(255,232,170,A)"); else if (!o.off && o.who === "owl") spot(o.x, o.y, 46); else if (!o.off && (p.glim || p.under)) spot(o.x, o.y, 40, "rgba(255,214,150,A)");
@@ -857,6 +858,8 @@ export class MapView {
   // One of them has a lamp that nobody's holding. It's drawn after the dark is, so it shines.
   halo(p, tick) {
     const { ctx } = this;
+    // A cold bowl you've got the lantern for: two embers in it, no more.
+    if (p.under) for (const o of p.things) if (o.name === "torch-stand" && !o.lit && !o.off) { const x = Math.round(o.x * T + 8 - this.cx), y = Math.round((o.y + 1) * T - 3 - 13 - this.cy); ctx.fillStyle = (tick >> 5) % 3 ? "#c4583c" : "#8c3c3c"; ctx.fillRect(x - 3, y, 2, 1); ctx.fillStyle = (tick >> 5) % 3 === 1 ? "#e8904c" : "#8c3c3c"; ctx.fillRect(x + 1, y + 1, 2, 1); }
     for (const o of p.people) if (!o.off && o.who === "lampsister") {
       const [x, y] = [Math.round(o.x * T + 8 - this.cx), Math.round(o.y * T + 14 - 47 - this.cy + Math.round(Math.sin(tick / 26) * 2))];
       const n = Math.round(Math.sin(tick / 12) + 1);

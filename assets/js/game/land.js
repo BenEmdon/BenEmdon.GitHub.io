@@ -170,7 +170,7 @@ function outdoors(room, L, out) {
     if (a && bare(x - 5, y) && bare(x + 5, y) && bare(x, y - 6)) { if (name.startsWith("shell") || name.startsWith("star") || name.startsWith("peb") || name.startsWith("bone")) shadeUnder(p, x, y, a.w); if (snow && name === "twig") continue; grow(p, a, x, y, g * 1e4 % 2 > 1, snow); }
   }
   // ---- what can't be walked on
-  const fronts = [], lights = []; if (room.bare) { hill(p, { mass, at, Z }); planks(p, room, kind); Object.assign(out, { p, rows: {}, wmask, still: [], blades: L.blades }); return; }
+  const fronts = [], lights = []; if (room.bare) { hill(p, { mass, at, Z, room }); planks(p, room, kind); Object.assign(out, { p, rows: {}, wmask, still: [], blades: L.blades }); return; }
   const light = hourly(room.hour, room.weather);
   // the shade of it on the ground, away from the light
   const [sx, sy] = [light.x * 9, light.y * 7 + 3];
@@ -197,19 +197,32 @@ function sunk(p, room, solid) {
     const r = Math.hypot((x - cx) / 1.05, y - cy) / S; return r < 2.6 ? 0.9 : r < 4.4 ? 0.9 - (r - 2.6) * 0.75 : -0.45 - (r - 4.4) * 0.5; // the round of light on the floor
   });
 }
-// The top of a hill with nothing on it: the grass comes to an edge, goes over in a bank, and there's the whole dark country underneath, with a lamp lit here and there.
-function hill(p, { mass, at, Z }) {
-  const V = run("ink:1 slate:0 blue:0 slate:1 blue:1 moss:0 slate:2 moss:1"), B = run("wood:1 wood:2 leaf:3 leaf:5 leaf:6");
-  p.light((x, y) => { const v = at(mass, x, y); return v > 0.3 && v <= 0.5 ? (y % 3 === 0 ? 0.6 : 0) : (noise(x / 60 + y / 200, y / 16, Z + 71) - 0.5) * 1.6; });
-  p.each(0, 0, p.w, p.h, (x, y, k) => {
-    const m = at(mass, x, y); if (m <= 0.5) return m > 0.46 ? c("leaf:12") : k;
-    let up = 0; for (let n = 1; n <= 30; n += 1) if (at(mass, x, y - n) <= 0.5) { up = n; break; }
-    if (up || m < 0.62) { const v = up ? up / 30 : (m - 0.5) * 3, t = 3.8 - v * 3.6 + (noise(x / 5, y / 11, Z + 72) - 0.5) * 1.6; if (!up || v < 0.8 + noise(x / 9, 3, Z) * 0.3) { const f = Math.floor(t); return B[Math.max(0, Math.min(4, f + (t - f > dith(x, y) ? 1 : 0)))]; } }
-    // woods and fields a long way down
-    const row = Math.floor(y / 6), o = x + (row % 2) * 5 + Math.floor(hash(row, 3, Z) * 9), n = Math.floor(o / 10), u = (o % 10) - 4.5, w = (y % 6) - 2.5, far = noise(x / 70, y / 40, Z + 73), wood = far > 0.46, t = wood ? 3 - (u * u) / 9 - w * 0.55 + (hash(n, row, Z) - 0.5) * 1.6 : 4.6 + (noise(x / 22, y / 9, Z + 74) - 0.5) * 2 - ((x + y * 3) % 31 < 1 ? 1.6 : 0), f = Math.floor(t);
-    return V[Math.max(0, Math.min(7, f + (t - f > dith(x, y) ? 1 : 0)))];
+// The top of a hill with nothing on it: the grass goes over the edge and on down, darker and darker, to a country with a few lamps lit in it. Past the gate the road goes over the brow, and there's the sky.
+function hill(p, { mass, at, Z, room }) {
+  const W = p.w, H = p.h, gy = Math.max(1, room.grid.findIndex((r) => r.includes("path") && r.includes("edge") && r.indexOf("path") > 3)) * S, door = room.grid[Math.round(H / S / 2)].indexOf("path"); void door;
+  const row = (y) => { let a = -1, b = -1; const r = room.grid[Math.min(room.h - 1, Math.floor(y / S))]; r.forEach((k, i) => { if (k === "path") { if (a < 0) a = i; b = i + 1; } }); return [a * S, b * S]; };
+  const gate = Math.max(gy, 10 * S), brow = gate - 74, sky = brow - 30, [l0, r0] = row(gate + 2), cx = (l0 + r0) / 2;
+  const crest = (x) => brow + ((x - cx) / 150) ** 2 * 58 + (noise(x / 22, 4, Z + 81) - 0.5) * 7, far = new Float32Array(W * H).fill(999);
+  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) { const u = (y - brow) / (gate - brow), on = y >= gate ? at(mass, x, y) <= 0.5 : y > crest(x) && Math.abs(x - cx) < 40 + 34 * Math.sqrt(Math.max(0, u)) + (noise(x / 9, y / 9, Z + 70) - 0.5) * 10; if (on) far[y * W + x] = 0; }
+  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) { const i = y * W + x; if (x) far[i] = Math.min(far[i], far[i - 1] + 1); if (y) far[i] = Math.min(far[i], far[i - W] + 0.8, x ? far[i - W - 1] + 1.3 : 999, x < W - 1 ? far[i - W + 1] + 1.3 : 999); }
+  for (let y = H - 1; y >= 0; y -= 1) for (let x = W - 1; x >= 0; x -= 1) { const i = y * W + x; if (x < W - 1) far[i] = Math.min(far[i], far[i + 1] + 1); if (y < H - 1) far[i] = Math.min(far[i], far[i + W] + 1.8, x ? far[i + W - 1] + 2 : 999, x < W - 1 ? far[i + W + 1] + 2 : 999); }
+  const G = run("mead:5 mead:4 mead:3 leaf:4 leaf:3 leaf:2 moss:1"), V = run("slate:0 blue:1 slate:2 blue:2 slate:3"), N = run("ink:1 slate:0 blue:0 blue:1 blue:2 blue:3"), P = run("clay:4 clay:6 clay:7"), long = 96;
+  p.light((x, y) => (noise(x / 60 + y / 200, y / 16, Z + 71) - 0.5) * 1.6);
+  p.each(0, 0, W, H, (x, y, k) => {
+    const d = far[y * W + x];
+    if (!d) { // on the top of it. Past the gate the road gets narrower and goes over the brow
+      if (y >= gate) return k; const u = (y - brow) / (gate - brow), w = (r0 - l0) / 2 * (0.42 + 0.58 * u) + (noise(y / 7, 3, Z) - 0.5) * 5, q = Math.abs(x - cx - Math.sin(u * 3) * 6);
+      if (y < crest(x) + 2) return c("mead:8"); if (q < w) return q > w - 2 ? P[0] : noise(x / 9, y / 6, Z + 12) > 0.62 ? P[2] : P[1]; return noise(x / 30, y / 18, Z + 4) > 0.5 ? c("mead:6") : c("mead:5"); }
+    const edge = long * (0.82 + (noise(x / 26, y / 22, Z + 76) - 0.5) * 0.5);
+    if (y > crest(x) - 1 && (d < edge || y < gate + 30)) { if (y < crest(x) + 1) return c("mead:4"); const t = (d / edge) * 6.4 + (noise(x / 19, y / 12, Z + 72) - 0.5) * 1.5, f = Math.floor(t), g = G[Math.max(0, Math.min(6, f + (t - f > 0.7 + dith(x, y) * 0.3 ? 1 : 0)))], b = hash(x >> 1, Math.floor((y + (x >> 1) % 5) / 7), Z + 77); return b > 0.93 && (y + (x >> 1) % 5) % 7 < 4 ? step(g, 1) : g; }
+    if (y < sky + Math.round(noise(x / 34, 2, Z + 78) * 16 + noise(x / 9, 5, Z + 78) * 3) - 8) { const t = (y / sky) ** 1.6 * 4.6, f = Math.floor(t); return N[Math.max(0, Math.min(5, f + (t - f > 0.5 + dith(x, y) * 0.5 ? 1 : 0)))]; }
+    // fields and woods a long way down: flat pieces of them, with hedges between
+    const a = Math.floor((x + y * 0.6 + noise(x / 60, y / 40, Z) * 30) / 46), b = Math.floor((y - x * 0.16 + noise(x / 50, y / 50, Z + 1) * 22) / 22), h = hash(a, b, Z + 73); return ((x + y * 0.6 + noise(x / 60, y / 40, Z) * 30) / 46 - a) * 46 < 1.5 || ((y - x * 0.16 + noise(x / 50, y / 50, Z + 1) * 22) / 22 - b) * 22 < 1.5 ? V[0] : h > 0.72 ? (dith(x, y) > 0.8 ? V[3] : V[2]) : h > 0.34 ? V[1] : (hash(x >> 2, y >> 1, Z) > 0.7 ? V[1] : V[0]);
   });
-  for (let n = 0; n < (p.w * p.h) / 5200; n += 1) { const x = Math.floor(hash(n, 1, Z + 75) * p.w), y = Math.floor(hash(n, 2, Z + 75) * p.h); if ([[0, 0], [-6, 0], [6, 0], [0, -34], [0, 8]].some(([i, j]) => at(mass, x + i, y + j) < 0.9)) continue; p.rect(x - 1, y, 4, 2, c("clay:4")).rect(x, y - 1, 2, 4, c("clay:4")).rect(x, y, 2, 2, c("gold:9")); }
+  for (let n = 0; n < W / 26; n += 1) { const x = Math.floor(hash(n, 5, Z + 82) * W), y = Math.floor(sky + 6 + hash(n, 6, Z + 82) * Math.max(4, crest(x) - sky - 14)); if (y < crest(x) - 5 && y > 3) p.rect(x - 1, y, 4, 2, c("wood:4")).rect(x, y - 1, 2, 4, c("wood:4")).rect(x, y, 2, 2, c(n % 3 ? "gold:8" : "gold:10")); }
+  // stars, and lamps in the windows of places too small to have a name
+  for (let n = 0; n < W / 9; n += 1) { const x = Math.floor(hash(n, 1, Z + 79) * W), y = Math.floor(hash(n, 2, Z + 79) * (sky - 14)); p.set(x, y, c(n % 4 ? "slate:8" : "slate:12")); if (n % 9 === 0) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.set(x + i, y + j, c("slate:6")); }
+  for (let n = 0; n < (W * H) / 9000; n += 1) { const X = Math.floor(hash(n, 1, Z + 75) * W), Y = Math.floor(sky + 12 + hash(n, 2, Z + 75) * (H - sky)); for (let q = 0; q < 2 + (n % 4); q += 1) { const x = X + Math.floor((hash(n, q, Z + 80) - 0.5) * 34), y = Y + Math.floor((hash(q, n, Z + 80) - 0.5) * 12); if (y < 2 || y >= H - 2 || x < 2 || x > W - 3 || far[y * W + x] < long * 1.1) continue; p.rect(x - 1, y, 4, 2, c("wood:4")).rect(x, y - 1, 2, 4, c("wood:4")).rect(x, y, 2, 2, c(q ? "gold:8" : "gold:10")); } }
 }
 function shadeUnder(p, x, y, w) { for (let i = -(w >> 1); i <= (w >> 1) + 1; i += 1) { p.shade(x + i, y + 1, -1); if (Math.abs(i) < w / 3) p.shade(x + i + 1, y + 2, -1); } }
 // Where the light comes from at each hour: how far a shadow's thrown, and how dark it is.
@@ -341,7 +354,7 @@ function under(room, L, out) {
   }
   planks(p, room, kind); pits(p, room, kind, ["wood:3", "wood:4", "wood:5", "wood:7"].map(c));
   const rows = {}; for (let gy = 0; gy < room.h; gy += 1) for (let gx = 0; gx < room.w; gx += 1) if (kind(gx, gy) === "hide") for (let r = 0; r < 3; r += 1) for (let q = 0; q < 2; q += 1) { const v = hash(gx * 2 + q, gy * 3 + r, Z), bx = gx * 16 + q * 8 + 4 + (r % 2) * 4, by = gy * 16 + 8 + r * 5; (rows[by] ||= []).push([bx, by, Math.floor(v * 3)]); }
-  Object.assign(out, { p, rows, wmask, still: [], blades: L.sandy ? ["wood:5", "sand:2", "gold:6", "gold:8", "gold:10"] : ["moss:1", "moss:3", "leaf:7", "leaf:9", "leaf:11"] });
+  Object.assign(out, { p, rows, wmask, still: [], blades: L.sandy || L === HALLS.cellars ? ["wood:5", "sand:2", "gold:6", "gold:8", "gold:10"] : ["moss:1", "moss:3", "leaf:7", "leaf:9", "leaf:11"] });
 }
 // What's grown or blown over a floor: moss, sand, straw, in patches with thin edges.
 function grown(p, L, Z, x0, y0, w, h, ok) {
@@ -448,8 +461,12 @@ export function wayOut(kind, w, shut) {
     const inside = (i, j, g = 0) => { const u = Math.abs(i + 0.5 - mid) / (R + g), v = (foot - j) / (tall + g), z = u ** 2.6 + v ** 2.6 + (noise(i / 5, j / 5, 4) - 0.5) * 0.12; return z < 1; };
     p.each(0, 0, W, H, (i, j) => { if (inside(i, j)) { const v = (foot - j) / tall, u = Math.abs(i + 0.5 - mid) / R, q = Math.hypot(u * 1.15, (v - 0.36) * 1.5); return q + (dith(i, j) - 0.5) * 0.3 < 0.14 ? c("slate:5") : q + (dith(i, j) - 0.5) * 0.34 < 0.38 ? c("slate:3") : q + (dith(i, j) - 0.5) * 0.3 < 0.7 ? c("slate:1") : c("ink:0"); } return 0; });
     if (shut) { for (let i = x + 3; i < x + w0 - 3; i += 8) for (let j = 8; j < foot; j += 1) if (inside(i + 1, j)) p.rect(i, j, 4, 1, c("ink:0")).rect(i, j, 3, 1, c("slate:4")).rect(i, j, 1, 1, c("slate:9")); for (const j of [foot - 32, foot - 12]) for (let i = x; i < x + w0; i += 1) if (inside(i, j, 2)) p.rect(i, j, 1, 4, c("ink:0")).rect(i, j, 1, 3, c("slate:5")).rect(i, j, 1, 1, c("slate:9")); p.rect(x, foot - 1, w0, 2, c("ink:0")); }
-    // stones set round it, big and flat faced, each lit from above on its left
-    const n = 9; for (let q = 0; q <= n; q += 1) { const a = Math.PI * (q / n), X = Math.round(mid - Math.cos(a) * (R + 5)), Y = Math.round(foot - 6 - Math.sin(a) * (tall + 1)), rx = 8 + (q * 5) % 3, ry = 7 + (q * 7) % 3; p.each(X - rx - 1, Y - ry - 1, rx * 2 + 3, ry * 2 + 3, (i, j, k) => { const u = (i - X) / rx, v = (j - Y) / ry, d = Math.abs(u) ** 3 + Math.abs(v) ** 3; if (d > 1.22) return k; if (d > 0.86) return T[0]; const t = 2.6 - u * 1 - v * 1.5 + (u + v * 0.6 > 0.35 ? -0.7 : 0) + (noise(i / 4, j / 4, q) - 0.5) * 0.8, f = Math.floor(t); return T[Math.max(1, Math.min(4, f + (t - f > dith(i, j) ? 1 : 0)))]; }); }
+    // one arch round it, of stones that fit: wide at the outside, narrow at the hole, lit from above on the left, and nothing over the bars
+    p.each(0, 0, W, H, (i, j, k) => {
+      if (inside(i, j, 0)) return j < foot && !inside(i, j - 3) && inside(i, j) && !shut ? c("ink:0") : k; const du = i + 0.5 - mid, straight = j > foot - tall * 0.42, y0 = foot - tall * 0.42;
+      if (!inside(i, j, 11)) return 0; if (inside(i, j, 1) || !inside(i, j, 10)) return T[0];
+      const a = straight ? 0 : Math.atan2(y0 - j, Math.abs(du) * 0.86) / (Math.PI / 2), n = straight ? 20 + Math.floor((foot - j) / 12) : Math.floor(a * 3.5 + 0.0001), e = straight ? (foot - j) % 12 : (a * 3.5 - n) * 12; if (e < 1) return T[0];
+      const t = 2.4 - (du / R) * 0.7 + (e > 9 ? 0.9 : e < 3 ? -0.6 : 0) + (hash(n, du < 0 ? 1 : 2, 6) - 0.5) * 0.9 + (noise(i / 4, j / 4, 3) - 0.5) * 0.7, f = Math.floor(t); return T[Math.max(1, Math.min(4, f + (t - f > dith(i, j) ? 1 : 0)))]; });
     return p.canvas();
   }
   const L = HALLS.cellars, F = [c("slate:1"), ...run("slate:3 slate:5 slate:6 slate:8 slate:10")], K = L.cap.map(c), w0 = w * S, top = foot - 56;

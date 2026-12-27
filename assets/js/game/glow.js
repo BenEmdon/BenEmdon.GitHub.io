@@ -65,15 +65,16 @@ export function smoke(ctx, x, y, tick, seed, wind = 1, colour = "#e8e4e4") {
 }
 
 // Evening and night come in from the edges.
-const rim = (w, h, colour, how) => {
-  const thick = [], over = (w >> 2) + 1;
-  return once(`edges${w},${h},${colour},${how}`, w, h, colour, (i, j) => {
-    const at = (j >> 2) * over + (i >> 2); if (thick[at] !== undefined) return thick[at];
-    const a = (i | 3) - 1.5, b = (j | 3) - 1.5, d = Math.max(Math.abs(a - w / 2) / (w / 2), Math.abs(b - h / 2) / (h / 2)) * 0.6 + Math.hypot((a - w / 2) / w, (b - h / 2) / h) * 0.75;
-    return (thick[at] = (d - 0.62) * how * 2.6);
+// Two flat steps of it with a thin check between, so the ground's never under a net.
+const rim = (w, h, colour, from) => {
+  const thick = [], over = (w >> 1) + 1;
+  return once(`edges${w},${h},${colour},${from}`, w, h, colour, (i, j) => {
+    const at = (j >> 1) * over + (i >> 1); if (thick[at] !== undefined) return thick[at];
+    const a = (i | 1) - 0.5, b = (j | 1) - 0.5, d = Math.max(Math.abs(a - w / 2) / (w / 2), Math.abs(b - h / 2) / (h / 2)) * 0.6 + Math.hypot((a - w / 2) / w, (b - h / 2) / h) * 0.75;
+    return (thick[at] = (d - from) * 180);
   });
 };
-export function edges(ctx, w, h, colour, how) { ctx.drawImage(rim(w, h, colour, how), 0, 0); }
+export function edges(ctx, w, h, colour, ...from) { for (const f of from) ctx.drawImage(rim(w, h, colour, f), 0, 0); }
 // What a place will want by this hour, one piece at a time, before anybody's there to wait for it.
-export const EVENING = ["rgba(80,24,84,.3)", 5], NIGHT = ["rgba(6,6,34,.5)", 8];
-export const ahead = (hour, w, h) => (hour === "day" ? [0, 1, 2].map((n) => () => cloud(n)) : hour === "sunset" || hour === "dusk" ? [() => rim(w, h, ...EVENING), () => shaft(Math.ceil(h / 16) * 16, "#fff0b0", 8)] : [() => rim(w, h, ...NIGHT)]);
+export const EVENING = ["rgba(80,24,84,.12)", 0.86, 1], NIGHT = ["rgba(6,6,34,.2)", 0.78, 0.94];
+export const ahead = (hour, w, h) => (hour === "day" ? [0, 1, 2].map((n) => () => cloud(n)) : hour === "sunset" || hour === "dusk" ? [() => rim(w, h, EVENING[0], EVENING[1]), () => rim(w, h, EVENING[0], EVENING[2]), () => shaft(Math.ceil(h / 16) * 16, "#fff0b0", 8)] : [() => rim(w, h, NIGHT[0], NIGHT[1]), () => rim(w, h, NIGHT[0], NIGHT[2])]);
