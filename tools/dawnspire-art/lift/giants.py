@@ -50,15 +50,22 @@ def tube(H, W, pts, ws):
 # ---- the Landlord's claw. Frame 0 open, 1 shut, 2 one length of the arm (120 dots) to go on top as often as it takes.
 def claw():
     W, H = 300, 392; out = []; PER = 120
-    def shell(o, m, r, seed, base=0., rough=.10, hot=None):
-        v = light(m, r) + clumps(H, W, seed, 3.2, 2.2) * rough * .55 + clumps(H, W, seed + 9, 8, 6) * rough * .7 + base; lay(o, m, v * .82 + .06, CRAB[1:5], .3)
-        y = m & (nd.distance_transform_edt(m) > 5) & (v > 1.02) & (clumps(H, W, seed + 4, 3, 2) > .1); y = nd.binary_opening(y, np.ones((2, 3))); o[y] = hexc(CRAB[5])
-        d = m & (v < .12); o[d & nd.binary_erosion(m)] = hexc(CRAB[0])
+    INK_ = '17131c'
+    def shell(o, m, r, seed, base=0., rough=.10, hot=None): # hard shell: a light plane, a middle one and a dark one, meeting along broken edges, as on the rest of him
+        v = light(m, r) + base; n = clumps(H, W, seed, 3.4, 3.4) * .05 + clumps(H, W, seed + 9, 9, 7) * .06; z = v + n; d = nd.distance_transform_edt(m); i = np.full((H, W), 2); i[z > .60] = 3; i[(z > .90) & (d > 3)] = 4; i[z < .30] = 1; i[z < .08] = 0
+        o[m] = np.array([hexc(c) for c in ('4a1a24', '6e2228', '8e2f32', 'b44a40', 'cf7460')], np.uint8)[i[m]]; f = m & (np.abs(z - .60) < .035) & ((X_ + Y_) % 2 == 0); o[f] = hexc('8e2f32'); f = m & (np.abs(z - .90) < .03) & (d > 3) & ((X_ + Y_) % 2 == 0); o[f] = hexc('b44a40')
+        o[m & (d <= 1.5)] = hexc(INK_); up = m & (d > 1.5) & (d <= 2.6) & (v > .7); o[up] = hexc('e2a48c')
+    def joint(o, m, pts, w=1.7): # where one plate goes under the next: ink, and the lip below it catching the light
+        t, _, _ = tube(H, W, pts, (w,) * len(pts)); inn = nd.binary_erosion(m, iterations=2); lip = (np.roll(t, 3, 0) | np.roll(t, 2, 0)) & ~t & inn & (X_ < 175); o[lip] = hexc('cf7460'); sh_ = (np.roll(t, -2, 0) | np.roll(t, -3, 0)) & ~t & inn; o[sh_] = hexc('6e2228'); o[t & m] = hexc(INK_)
+    def chip(o, m, pts):
+        for x, y, r_ in pts:
+            k = poly(H, W, [(x - r_, y - r_ * .5), (x + r_ * .2, y - r_), (x + r_, y + r_ * .1), (x + r_ * .1, y + r_ * .9)], False); o[k] = 0; e = nd.binary_dilation(k, iterations=2) & ~k & (o[..., 3] > 0); o[e] = hexc('e2a48c'); e = nd.binary_dilation(k, iterations=1) & ~k & (o[..., 3] > 0); o[e] = hexc(INK_)
+    Y_, X_ = np.mgrid[:H, :W]
     def arm(o, y0, n):
         for i in range(n): # plates like tiles, the lower ones over the upper
             y = y0 + i * 40; w = 46 + (3 if i % 3 == 1 else 0); m = poly(H, W, [(150 - w, y + 4), (150 - w * .5, y - 2), (150 + w * .5, y - 2), (150 + w, y + 4), (150 + w - 3, y + 34), (150 + w * .45, y + 45), (150 - w * .45, y + 45), (150 - w + 3, y + 34)]); shell(o, m, 24, 5 + i % 3, -.02)
             for j, x in enumerate((-30, -8, 16)): # a few bumps where the plate folds
-                k = oval(H, W, 150 + x + (i % 3) * 4, y + 34, 5, 3.6); lay(o, k, light(k, 5) + .2, CRAB[2:6], 0)
+                k = oval(H, W, 150 + x + (i % 3) * 4, y + 32, 4, 3); o[k] = hexc('8e2f32'); o[k & ~np.roll(k, 1, 0)] = hexc('e2a48c')
     for f in (0, 1):
         o = np.zeros((H, W, 4), np.uint8); g = 0 if f == 0 else 1
         arm(o, -32, 3)
@@ -68,15 +75,15 @@ def claw():
         # the big half: a palm that swells and a beak that hooks in
         b = [(118, 100), (176, 98), (208, 134), (210, 186), (184, 218), (152, 228), (134, 252), (126, 296), (122, 336), (110, 378), (78, 350), (44, 300), (22, 238), (24, 178), (54, 126)] if not g else [(118, 100), (176, 98), (210, 134), (214, 190), (192, 226), (166, 248), (152, 280), (150, 330), (158, 388), (110, 364), (62, 314), (30, 244), (28, 178), (56, 126)]
         m = poly(H, W, b); shell(o, m, 46, 31, .02, .13)
-        # a seam where the palm is made of two plates
-        s, _, _ = tube(H, W, [(58, 150), (96, 178), (140, 180), (196, 150)], (1.2, 1.6, 1.6, 1.)); o[s & nd.binary_erosion(m, iterations=3)] = hexc(CRAB[1]); s2 = np.roll(s, 2, 0) & ~s & nd.binary_erosion(m, iterations=3); o[s2] = hexc(CRAB[4])
-        # teeth along both edges
-        T = [(150, 232, 7), (134, 254, 8), (127, 276, 8), (124, 298, 7), (121, 320, 6), (117, 341, 5)] if not g else [(168, 250, 6), (155, 270, 7), (151, 292, 7), (150, 314, 6), (152, 336, 6)]
-        U = [(190, 236, 6), (199, 258, 7), (205, 280, 7), (205, 302, 6), (205, 324, 5)] if not g else [(180, 262, 5), (180, 284, 6), (175, 306, 6), (168, 328, 5)]
+        # three plates to the big half and two to the thumb, a saw edge down the inside, and bits broken off
+        joint(o, m, [(26, 196), (62, 214), (112, 214), (160, 198), (206, 204)] if not g else [(28, 196), (64, 216), (116, 216), (166, 204), (208, 210)]); joint(o, m, [(40, 296), (66, 302), (98, 296), (128, 284)] if not g else [(50, 300), (80, 304), (116, 296), (152, 284)], 1.4)
+        mt = poly(H, W, a) & ~m; joint(o, mt, [(200, 236), (226, 246), (252, 242), (270, 232)] if not g else [(184, 246), (212, 256), (240, 250), (262, 238)], 1.4)
+        T = [(150, 234, 7), (133, 262, 9), (125, 292, 8), (121, 320, 7), (116, 346, 5)] if not g else [(168, 252, 7), (153, 276, 8), (151, 302, 7), (153, 330, 6)]
+        U = [(198, 250, 7), (205, 278, 8), (206, 306, 7), (206, 334, 5)] if not g else [(180, 270, 7), (177, 298, 7), (168, 326, 6)]
         for q, side in ((T, 1), (U, -1)):
-            for x, y, r in q: k = poly(H, W, [(x - side * 5, y - r), (x + side * r * .9, y + 1), (x - side * 5, y + r)], False); lay(o, k, light(k, 6) + .1, ('8f7a5e', 'd3bd94', 'f6ecd0'), 0)
-        # knobs on the back of it
-        for x, y, r in ((44, 168, 6), (38, 200, 7), (42, 234, 6), (56, 268, 5), (84, 128, 6), (120, 120, 5)): k = oval(H, W, x, y, r, r * .8); lay(o, k, light(k, r) + .25, CRAB[2:6], 0, CRAB[1])
+            for x, y, r in q: k = poly(H, W, [(x - side * 7, y - r), (x + side * r * .8, y - 1), (x + side * r * .5, y + 3), (x - side * 7, y + r)], False); o[k] = hexc('b44a40'); up = k & ~np.roll(k, 2, 0); o[up] = hexc('e2a48c'); ed = k & ~nd.binary_erosion(k) & ((X_ - x) * side > -3); o[ed] = hexc(INK_)
+        chip(o, m, [(24, 226, 7), (58, 128, 6), (62, 330, 6)] if not g else [(30, 226, 7), (58, 128, 6), (88, 344, 6)])
+        for x, y, r in ((84, 150, 5), (70, 168, 4), (104, 142, 4), (60, 246, 5), (76, 262, 4)): k = oval(H, W, x, y, r, r * .8); o[k] = hexc('8e2f32'); o[k & ~np.roll(k, 2, 0)] = hexc('e2a48c')
         # the cuff, over the top of it
         m = poly(H, W, [(92, 84), (150, 76), (208, 84), (212, 104), (190, 122), (150, 128), (110, 122), (88, 104)]); shell(o, m, 22, 41, .04)
         out.append(o)
@@ -124,37 +131,21 @@ def earth():
 
 # ---- the Pond Man from underneath, coming down feet first: pale folded belly, warts up the sides, two webbed feet with the toes spread.
 def frog():
-    K = .74; W, H = int(368 * K), int(402 * K); o = np.zeros((H, W, 4), np.uint8); cx = 184; Y, X = np.mgrid[:H, :W] / K
-    P_, O_, T_, L_ = globals()['poly'], globals()['oval'], globals()['tube'], globals()['light']
-    poly = lambda H, W, p, c=True: P_(H, W, [(x * K, y * K) for x, y in p], c); oval = lambda H, W, x, y, a, b: O_(H, W, x * K, y * K, a * K, b * K); tube = lambda H, W, p, w: T_(H, W, [(x * K, y * K) for x, y in p], [max(.6, z * K) for z in w]); light = lambda m, r: L_(m, r * K)
-    body = poly(H, W, [(cx, 6), (cx + 78, 14), (cx + 132, 62), (cx + 152, 140), (cx + 150, 214), (cx + 118, 276), (cx + 56, 306), (cx, 312), (cx - 56, 306), (cx - 118, 276), (cx - 150, 214), (cx - 152, 140), (cx - 132, 62), (cx - 78, 14)])
-    v = light(body, 74) + clumps(H, W, 3, 5, 3) * .05 + clumps(H, W, 5, 2, 1.6) * .035; lay(o, body, v * .74 + .02, FROG, .3)
-    for a in (-1, 1): # eyes on top, half shut, looking down at who's under him
-        x = cx + a * 74; k = oval(H, W, x, 26, 36, 32); lay(o, k, light(k, 30) * .8 + clumps(H, W, 9, 3, 2) * .05, FROG, .25); e = oval(H, W, x, 32, 23, 17); lay(o, e, .55 + .3 * (X - x < -4) - .2 * (X - x > 12), ('8a5424', 'd4a24c', 'e8c878'), 0); lay(o, oval(H, W, x - a * 2, 39, 11, 9) & e, 0, (INK, INK), 0, None); o[oval(H, W, x - 6, 35, 3, 3)] = hexc('f6ecd0')
-        lid = e & (Y < 27); lay(o, lid, light(k, 30) * .8, FROG[1:], 0, None); o[e & (np.abs(Y - 27.5) < .9)] = hexc(INK)
-    row = 74 + 16 * ((X - cx) / 116.) ** 2 + 3 * np.sin(X / 17.); mo = np.abs(X - cx) < 122; o[body & mo & (np.abs(Y - row) < 1.6)] = hexc(INK); o[body & mo & (Y - row > 1.6) & (Y - row < 5)] = hexc(FROG[3]); o[body & mo & (row - Y > 1.6) & (row - Y < 4)] = hexc(FROG[1])
-    for a in (-1, 1): o[oval(H, W, cx + a * 11, 58, 3.4, 2.4)] = hexc(INK)
-    # the belly: lighter, in soft folds that sag
-    bel = poly(H, W, [(cx, 92), (cx + 66, 98), (cx + 104, 132), (cx + 112, 190), (cx + 84, 256), (cx + 40, 288), (cx, 294), (cx - 40, 288), (cx - 84, 256), (cx - 112, 190), (cx - 104, 132), (cx - 66, 98)]); w = light(bel, 60) * .72 + .08 + clumps(H, W, 8, 6, 2.5) * .045
-    for y0, dy, a in ((134, 30, .13), (182, 38, .16), (230, 38, .16), (268, 24, .12)):
-        row = y0 + dy * (1 - ((X - cx) / 118.) ** 2) * .9 - dy * .4; d = Y - row; w = w - a * np.exp(-np.maximum(d, 0) / 6.) * (d >= 0) * 1.3 + a * .5 * np.exp(-np.maximum(-d, 0) / 5.) * (d < 0)
-    lay(o, bel, w, BELLY, .3, '263d2c')
-    for y0, dy in ((134, 30), (182, 38), (230, 38), (268, 24)): # and the crease itself, thin, broken near the ends
-        row = np.round(y0 + dy * (1 - ((X - cx) / 118.) ** 2) * .9 - dy * .4); k = (np.abs(Y - row) < .68) & nd.binary_erosion(bel, iterations=9) & (np.abs(X - cx + 6 * np.sin(y0)) < 92); o[k] = hexc('3a5a38')
-    r = np.random.default_rng(5)
-    for i in range(46): # warts where he's green
-        a = r.uniform(0, 6.3); q = r.uniform(.8, .97); x, y, z = cx + np.cos(a) * 150 * q, 160 + np.sin(a) * 146 * q, r.uniform(3, 6.5); k = oval(H, W, x, y, z, z * .8)
-        if (k & ~nd.binary_erosion(body, iterations=5)).any() or (k & bel).any(): continue
-        lay(o, k, light(k, z) + .2, FROG[2:], 0, FROG[0])
-    def leg(s): # thigh out, shin in, foot flat to us
-        P = lambda x: cx + s * x; th = poly(H, W, [(P(58), 214), (P(112), 184), (P(160), 214), (P(166), 262), (P(138), 306), (P(92), 316), (P(60), 288)]); lay(o, th, light(th, 40) * .8 + clumps(H, W, 11 + s, 4, 3) * .05, FROG, .3)
-        for i in range(7): x, y, z = P(84 + (i * 37) % 66), 206 + (i * 53) % 84, 3 + i % 3; k = oval(H, W, x, y, z, z * .8); (k & ~nd.binary_erosion(th, iterations=3)).any() or lay(o, k, light(k, z) + .2, FROG[2:], 0, FROG[0])
-        web = poly(H, W, [(P(66), 296), (P(118), 292), (P(150), 330), (P(164), 366), (P(136), 358), (P(116), 384), (P(96), 364), (P(66), 386), (P(56), 360), (P(20), 366), (P(40), 328)]); lay(o, web, light(web, 26) * .62 + .16 + clumps(H, W, 14, 3, 3) * .04, BELLY[1:5], .25)
-        for tx, ty in ((166, 368), (118, 388), (66, 390), (16, 368)):
-            m, u, _ = tube(H, W, [(P(92), 304), (P(92 + (tx - 92) * .5), 304 + (ty - 304) * .52), (P(tx), ty)], (13, 8.5, 6)); lay(o, m, .55 - u * .3 * 1 + clumps(H, W, 17, 2.5, 2.5) * .05, FROG[1:], .25); k = oval(H, W, P(tx), ty - 1, 9, 8); lay(o, k, light(k, 9) * .8 + .22, BELLY[1:6], 0)
-            for q in (.45, .72): k, _, _ = tube(H, W, [(P(92 + (tx - 92) * q) - 4, 304 + (ty - 304) * q + 1), (P(92 + (tx - 92) * q) + 4, 304 + (ty - 304) * q + 1)], (.7, .7)); o[k & m] = hexc(FROG[1])
-        sole = oval(H, W, P(92), 306, 28, 18); lay(o, sole, light(sole, 16) * .75 + .1, BELLY[1:5], .25)
-    leg(-1); leg(1); return [o], int(cx * K), int(392 * K), {}
+    """The Pond Man himself, his own drawing with nothing round him but air: no reeds, no lilies, hands out in front and his back feet hanging. The size is his own dots' again, not the small one made bigger."""
+    import bosses as Bo; lum = Bo.light
+    o = Bo.big_('pond-man', size=1.75, eyes=0); H, W = o.shape[:2]; Y, X = np.mgrid[:H, :W]
+    y_ = (o[..., 1] > 150) & (X > 70) & (X < 205) & (Y > 26) & (Y < 48); L = lum(o)
+    body = poly(H, W, [(82, 2), (100, 0), (112, 12), (126, 15), (148, 14), (166, 4), (186, 0), (203, 14), (206, 34), (216, 54), (226, 76), (242, 82), (256, 92), (260, 112), (258, 128), (246, 132), (240, 142), (226, 158), (208, 168), (204, 177), (193, 176), (189, 166), (168, 172), (160, 164), (160, 156), (172, 148), (150, 150), (136, 151), (122, 150), (104, 146), (117, 154), (112, 160), (111, 168), (98, 168), (88, 162), (86, 175), (74, 174), (66, 164), (46, 152), (34, 142), (28, 130), (15, 122), (14, 96), (24, 84), (44, 80), (52, 58), (66, 42), (70, 18)], False)
+    b = o.copy(); b[~body] = 0; reeds = body & (X < 58) & (Y < 82) & (L < 30) | body & (X > 212) & (Y < 82) & (L < 30); b[reeds] = 0; k = b[..., 3] > 0; thin = k & ~nd.binary_opening(k, np.ones((5, 5))) & (Y > 40) & (Y < 90); b[thin] = 0; l, c = nd.label(b[..., 3] > 0); b[(l != 1 + np.argmax(nd.sum(b[..., 3] > 0, l, range(1, c + 1))))] = 0
+    fix = (X > 33) & (X < 44) & (Y > 103) & (Y < 126) & (b[..., 3] > 0) & (o[..., 2] > o[..., 1] * .8); b[fix] = b[127, 50]
+    for lo, c in ((0, 'b57c34'), (175, 'd4a24c'), (200, 'e8c878')): b[y_ & (o[..., 1] > lo)] = hexc(c)
+    for x in (84, 180): b[31:33, x:x + 3] = hexc('f6ecd0')
+    # a back foot is one of his hands, further away: darker, and turned out
+    hand = np.zeros_like(o); h = poly(H, W, [(30, 120), (62, 112), (90, 132), (117, 154), (112, 160), (111, 168), (98, 168), (88, 162), (86, 175), (74, 174), (60, 158), (38, 146)], False); hand[h] = o[h]; q = np.zeros((H + 30, W, 4), np.uint8)
+    for flip, dx in ((True, -48), (False, 48)):
+        z = hand[:, ::-1] if flip else hand; z = np.roll(z, (W * 0 + (dx - 60 if flip else dx + 60)), 1); ys, xs = np.nonzero(z[..., 3]); t = z[ys, xs].astype(float); t[:, :3] *= .78; q[ys + 26, xs] = t.astype(np.uint8)
+    k = b[..., 3] > 0; q[:H][k] = b[k]; on = q[..., 3] > 0; pd = np.pad(on, 1); e = on & ~(pd[:-2, 1:-1] & pd[2:, 1:-1] & pd[1:-1, :-2] & pd[1:-1, 2:]); q[e] = hexc(INK)
+    from dress import dress; q = dress('pond-man', [q])[0]; ys, xs = np.nonzero(q[..., 3]); q = q[:ys.max() + 1]; return [q], W // 2, q.shape[0] - 6, {}
 
 # ---- the Captain's own sword, sixty times too big: hard bands of metal, one edge that catches everything.
 def sword():
@@ -185,8 +176,9 @@ def wave():
         # how high up the water you are: bands follow the swell, and the hollow side of the curl is in its own shade
         q = 1 - (Y - 70) / 450. + .03 * np.sin(X / 460. * 2 * np.pi * 2 + ph) + .014 * np.sin(X / 460. * 2 * np.pi * 5 + ph)
         if not body: hol = poly(H, W, [(70, 640), (84, 470), (120, 350), (150, 262), (156, 200), (134, 160), (150, 128), (190, 150), (214, 220), (206, 300), (176, 390), (150, 480), (140, 640)]); q = q - .34 * nd.gaussian_filter(hol.astype(float), 13) - .10 * np.clip((180 - X) / 180., 0, 1) * (Y < 230)
-        cuts = (.80, .52, .24); lv = [4, 3, 2, 1]; i = np.full((H, W), 1); 
-        for c, u in zip(cuts[::-1], (2, 3, 4)): i[q + B * .06 > c] = u
+        q = q + clumps(H, W, 31, 9, 2.2) * .012; i = np.full((H, W), 2) # three flat bands, each with a hard edge, and the hollow of it darker still
+        for c, u in ((.37, 3), (.69, 4)): i[q > c] = u
+        if not body: i[(hol & (q < .34) & (Y < 440))] = 1
         o[m] = np.array([hexc(c) for c in SEA], np.uint8)[i[m]]
         r = np.random.default_rng(12) # long lines that lean with it, light in the light bands and dark in the dark
         for n in range(26):

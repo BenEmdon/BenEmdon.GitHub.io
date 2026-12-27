@@ -49,7 +49,7 @@ const fig = (id) => FIG[id] || FIG[LIKE[id]] || FIG.shade;
 // All to one scale, like the map: a cat's a cat and an ogre's an ogre. Grandfather Moss is drawn three times, young to old.
 export const artName = (id) => (FIG[id] || !LIKE[id] || (Look && Look.has && Look.has(`wee/${id}`)) ? `wee/${FIG[id] ? FIG[id][0] : id}` : `wee/${fig(id)[0]}`);
 const nameOf = (kind, id, who, more = 0) => (kind === "hero" ? `wee/hero-${who}` : id === "bear" && more < 3 ? "wee/bear-1" : id === "bear" && more >= 6 ? "wee/bear-3" : artName(id));
-export const TALL = (id) => ({ landlord: 128, tangle: 140, captain: 140, undertow: 140, umber: 150, pondman: 150, shade: 56, crab: 74, jelly: 78, toadstool: 84, firstwarden: 200, becalyn: 200, mill: 170, asker: 150, bookwyrm: 150, cellarmother: 150, twokings: 120, twoking: 110, strawking: 130, gloam: 100, egg: 30, hatchling: 40, bee: 26, ball: 60, acorns: 48, scree: 50 }[id] || 100);
+export const TALL = (id) => ({ landlord: 128, tangle: 140, captain: 140, undertow: 140, umber: 156, pondman: 150, shade: 56, crab: 74, jelly: 78, toadstool: 84, firstwarden: 200, becalyn: 200, mill: 170, asker: 150, bookwyrm: 150, cellarmother: 150, twokings: 120, twoking: 110, strawking: 130, gloam: 100, egg: 30, hatchling: 40, bee: 26, ball: 60, acorns: 48, scree: 50 }[id] || 100);
 
 /* ---------- a drawing turned into something a canvas can stamp ---------- */
 

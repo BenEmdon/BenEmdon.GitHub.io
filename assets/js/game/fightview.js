@@ -360,7 +360,8 @@ export class FightView {
     for (const n of m.floats) this.number(n);
     if (jx || jy) ctx.translate(-jx, -jy);
     if (m.hurt > 0) edges(ctx, "red2", Math.min(0.5, m.hurt / 36), w, h);
-    if (m.white > 0) fade(ctx, m.whiteKey || "bone4", Math.min(0.75, m.white / 14), w, h);
+    if (m.white > 0 && (m.whiteKey || "bone4") === "bone4") soft(ctx, (m.hx || w * 0.2) + 4, (m.hy || h * 0.8) - 22, 58, "bone4", Math.min(1, m.white / 12), 0.8); // where it lands, never the whole window
+    else if (m.white > 0) fade(ctx, m.whiteKey, Math.min(0.75, m.white / 14), w, h);
     if (m.dark > 0 && m.shut) curtain(ctx, "#120d2b", m.dark, Math.round(h * 0.6), w, h); else if (m.dark > 0) fade(ctx, "#120d2b", m.dark, w, h);
   }
 

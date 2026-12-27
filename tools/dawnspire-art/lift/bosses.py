@@ -69,10 +69,47 @@ def kings():
         L = light(bl); on_ = bl[..., 3] > 0; as_gold = bl.copy(); qs = np.quantile(L[on_], np.linspace(0, 1, len(GOLD) + 1)); gl = light(o); gm = ~m & (o[..., 3] > 0); ramp = np.quantile(gl[gm], np.linspace(.02, .98, 24)); gp = o[gm]; go = gl[gm]; rank = np.searchsorted(np.sort(L[on_]), L) / max(1, on_.sum()); srt = gp[np.argsort(go, kind='stable')]; as_gold[on_] = srt[np.clip((rank[on_] * (len(srt) - 1)).astype(int), 0, len(srt) - 1)]
         w = np.zeros((H, W + 20, 4), np.uint8); X0 = R(37.5 + 6 - c); lo = as_gold.copy(); lo[:128] = 0; w[H - bl.shape[0]:, X0:X0 + bl.shape[1]] = lo; gg = np.zeros_like(w); gg[:, 6:6 + W] = g; gg[134:] = 0; w = over(w, gg); _kings['gold'] = trim(tidy(w)); _kings['blue'] = bl
     return _kings
+def turned(o, y0, y1, c, w, th):
+    """The head of it turned: what's on the front of it goes round to the left, as on a drum."""
+    q = o.copy(); H, W = o.shape[:2]
+    for y in range(y0, y1):
+        on_ = np.where(o[y, :, 3] > 0)[0]
+        if not len(on_): continue
+        a, b = on_[0], on_[-1]; m, h = (a + b) / 2., (b - a) / 2. + .5; k = th * min(1., (y - y0 + 1) / 3., (y1 - y) / 3.)
+        for x in range(a + 1, b): u = np.clip((x - m) / h, -.999, .999); v = np.arcsin(u) + k; q[y, x] = o[y, int(np.clip(R(m + h * np.sin(min(v, 1.45))), a + 1, b - 1))]
+    q[..., 3] = o[..., 3]; return q
+def worn(o, k):
+    """A long time on the board: bits off the edges, cracks down it, and the side that's stood in the weather gone rough."""
+    o = o.copy(); H, W = o.shape[:2]; d, m_, l = {'gold': ('43341d', '97803a', 'f0e09a'), 'blue': ('1b2433', '4b6a86', 'a9c6d8')}[k]; ink = '17131c'; l2 = {'gold': 'd6c06a', 'blue': '7d9cb4'}[k]
+    chips = {'gold': [(27, 10, 'aabb', 1), (13, 31, 'abcdcb', 1), (62, 77, 'abccb', -1), (12, 135, 'abbccdda', 1), (76, 163, 'abcdeedcb', -1)], 'blue': [(52, 9, 'abccdc', -1), (66, 31, 'abcdeedc', -1), (14, 76, 'abcba', 1), (69, 134, 'abccdd', -1), (4, 158, 'abcddcbb', 1)]}[k]
+    for x, y, rows, s in chips: # a bite with a flat face where it broke, and its own edge drawn again: how deep it goes, row by row
+        for j, z in enumerate(rows):
+            row = np.where(o[y + j, :, 3] > 0)[0]
+            if not len(row): continue
+            n = ord(z) - 96; e = row[0] if s > 0 else row[-1]
+            for i in range(n): o[y + j, e + s * i] = 0
+            o[y + j, e + s * n] = hexc(ink)
+            for i in range(1, 2 + (j > len(rows) // 2) + (n > 3)): o[y + j, e + s * (n + i)] = hexc(l if s > 0 and j > len(rows) // 2 else m_ if s > 0 or j > len(rows) // 2 else d)
+    cracks = {'gold': [[(47, 84), (44, 90), (46, 95), (41, 103), (43, 108), (39, 117)], [(46, 95), (51, 99), (50, 104)], [(20, 32), (23, 36), (22, 40), (26, 43)], [(24, 146), (28, 152), (26, 157), (31, 163)], [(28, 152), (34, 153)]],
+              'blue': [[(31, 130), (34, 123), (32, 117), (37, 110), (35, 104), (39, 97)], [(37, 110), (43, 108), (45, 104)], [(56, 32), (53, 37), (55, 41), (50, 44)], [(52, 145), (48, 150), (50, 156), (45, 162)], [(50, 156), (56, 159)]]}[k]
+    for c in cracks:
+        for (a, b), (c_, d_) in zip(c, c[1:]):
+            n = max(abs(c_ - a), abs(d_ - b))
+            for i in range(n + 1):
+                x, y = R(a + (c_ - a) * i / n), R(b + (d_ - b) * i / n)
+                if o[y, x, 3]: o[y, x] = hexc(ink if i % 5 else d)
+                if o[y, x + 1, 3] and i % 3 and tuple(o[y, x + 1, :3]) != tuple(hexc(ink)[:3]): o[y, x + 1] = hexc(l2 if x < W * .55 else m_)
+    # the far side: pits, in twos and threes, each with a lit lower lip
+    g = np.random.default_rng(5 if k == 'gold' else 9)
+    for _ in range(26):
+        y = int(g.integers(84, H - 6)); row = np.where(o[y, :, 3] > 0)[0]; x = row[-1] - int(g.integers(3, max(5, len(row) // 4))); w = int(g.integers(1, 4)); o[y, x:x + w] = hexc(d); o[y + 1, x:x + w][o[y + 1, x:x + w, 3] > 0] = hexc(m_)
+    return o
 def king(k, eyes):
-    o = kings()[k]; H, W = o.shape[:2]; col = {'gold': 'fff6c0', 'blue': 'd8f4ff'}[k]; em = lambda s: sum((s.box(x - 1, y - 1, w + 2, h + 2) for x, y, w, h in eyes), np.zeros(s.o.shape[:2], bool)) & (light(s.o) > 58)
-    from sculpt import text; o = o.copy(); K = dict(k='17131c', d='452b22', y='ffd048', w='fff4b0', o='ff9a30') if k == 'gold' else dict(k='17131c', d='201830', y='96f8f8', w='e0ffff', o='3cb4f8')
-    for x, y, *_ in eyes: text(o, x, y, ['kkkkkk  ', 'owykkkkk', 'dowykkkk', ' ddddkk '] if x < 40 else [' kkkkkk ', 'kkowykkk', 'kkkowykk', ' kkdddd '], K)   # coals far in, both turned to the left
+    o = worn(turned(kings()[k], 30, 68, 0, 0, .27), k); H, W = o.shape[:2]; col = {'gold': 'fff6c0', 'blue': 'd8f4ff'}[k]; em = lambda s: sum((s.box(x - 1, y - 1, w + 2, h + 2) for x, y, w, h in eyes), np.zeros(s.o.shape[:2], bool)) & (light(s.o) > 58)
+    from sculpt import text; o = o.copy(); L_ = light(o)
+    for x, y, *_ in eyes: k_ = L_[y - 1:y + 5, x + 3:x + 11] > 60; o[y - 1:y + 5, x + 3:x + 11][k_] = hexc('43341d' if k == 'gold' else '26345c')
+    K = dict(k='17131c', d='452b22', y='ffd048', w='fff4b0', o='ff9a30') if k == 'gold' else dict(k='17131c', d='201830', y='96f8f8', w='e0ffff', o='3cb4f8')
+    for x, y, *_ in eyes: text(o, x, y, ['kkkkkk  ', 'owykkkkk', 'dowykkkk', ' ddddkk '] if x < 30 else [' kkkkkk ', 'kkowykkk', 'kkkowykk', ' kkdddd '], K)   # coals far in, both turned to the left
     def parts(s, o, ph): return mixed(o, em(s), col, .5 + .5 * sin(ph))
     p = Boss(o, eyes, (R(H * .5), R(H * .72)), parts=parts, breath=1); f = lambda d, x=0, y=0, side=0: slide(turn(p.base(.3), d, *p.at(W * (.5 + side), H - 2)), x, y)
     p.idle = lambda n=8: [turn(p.base(i / 8, i == 6), 1.1 * sin(i / 8), *p.at(W / 2, H)) for i in range(8)]
@@ -97,10 +134,10 @@ def king(k, eyes):
     return p, W // 2, lambda: [slide(turn(crack(p.base(.3, True), 5), 6, *p.at(W * .8, H)), 2), heap_(.35), heap_(.7), heap_(1.)]
 @boss
 def twokings():
-    p, ax, fall = king('gold', [(23, 47, 8, 4), (43, 47, 8, 4)]); fr = fall(); F, A = p.acts(fall=fr, rise=[fr[3], fr[2], fr[1], fr[0]]); return p, F, A, ax
+    p, ax, fall = king('gold', [(18, 47, 8, 4), (37, 47, 8, 4)]); fr = fall(); F, A = p.acts(fall=fr, rise=[fr[3], fr[2], fr[1], fr[0]]); return p, F, A, ax
 @boss
 def twoking():
-    p, ax, fall = king('blue', [(21, 47, 8, 4), (43, 47, 8, 4)]); fr = fall(); F, A = p.acts(fall=fr, rise=[fr[3], fr[2], fr[1], fr[0]]); return p, F, A, ax
+    p, ax, fall = king('blue', [(16, 47, 8, 4), (37, 47, 8, 4)]); fr = fall(); F, A = p.acts(fall=fr, rise=[fr[3], fr[2], fr[1], fr[0]]); return p, F, A, ax
 
 # ---- the straw king
 def straw_(o):
@@ -420,8 +457,42 @@ def girl():
     """Her as he drew her in 09, at her own size here; the face by hand, eyes to the left, where the hero stands. On the palette, and it stays as it is (dress.py leaves her alone)."""
     from sculpt import text; from people import PINK; from palette import _l, rgb, RAMPS, W
     o = trim(alone(rimfix(rimfix(redot('09', (0, 142, 216, 682), tall=90, k=40), bad=PINK), bad=PINK)))
-    text(o, 11, 7, ['..HtttttH..', '.HbttttbbH.', 'hssttttssHh', 'hkkktttkkkh', 'hglwtttglwh', 'hggstttggsh', 'htttnttttth', 'hctttttttch', '.hstmmttsh.', '..hsttsch..', '...hscsh...'],
+    # turned a little to whoever she's talking to: the front of the dress goes round to the left, and she stands on one leg
+    H, W = o.shape[:2]; q = o.copy()
+    def round_(y0, y1, a, b, th):
+        for y in range(y0, y1):
+            m, h = (a + b) / 2., (b - a) / 2. + .5
+            for x in range(a, b + 1):
+                X = int(np.clip(R(m + h * np.sin(min(np.arcsin(np.clip((x - m) / h, -.999, .999)) + th, 1.4))), a, b))
+                if o[y, x, 3] and o[y, X, 3]: q[y, x] = o[y, X]
+    round_(18, 38, 10, 22, .3); round_(38, 58, 9, 23, .34)
+    for y in range(58, H): row = np.where(o[y, :, 3] > 0)[0]; round_(y, y + 1, row[0], row[-1], .34)
+    o = q
+    text(o, 11, 7, ['..tttttHH..', '.tttttbbHH.', 'hhhttthhsHh', 'hkktttkkkhh', 'hgwttglwshh', 'hggttggwsbh', 'htntttttshb', 'hcttttttshb', '.smmtttshh.', '..sttssch..', '...sscch...'],
          dict(k='2b1a18', b='63402c', s='f0c09c', t='fbe0c4', c='dc9a74', g='3a5a38', l='7c9c5c', w='f6ecd0', m='8e2f32', h='855a3a', H='a67a50', n='dc9a74'))
+    o = pad(o, 2, 0, 2); q = np.zeros_like(o) # the hip out to one side, the shoulders back over it, and the far foot forward
+    for y in range(H): q[y] = np.roll(o[y], R(-1.2 * (y < 24) + 1.4 * np.exp(-((y - 42) / 11.) ** 2) - 1.2 * max(0, (y - 66) / (H - 66.))), 0)
+    o = trim(q)
+    # the skirt again by hand: the pale front, its two gold edges, and three long folds going back round her
+    H, W = o.shape[:2]; T0 = 46
+    for y in range(T0, H - 4):
+        u = (y - T0) / (H - 5. - T0); row = np.where(o[y, :, 3] > 0)[0]; a, b = R(13.4 - 5.2 * u ** 1.1), R(16.6 + 1.6 * u); r_ = row[-1] if y > 57 else 23
+        for x in range(a + 1, b):
+            if y < H - 12: o[y, x] = hexc('dcc096' if x == R(a + (b - a) * .62 - .5) and 6 < y - T0 < 30 and b - a > 4 else 'f4e2ae')
+        o[y, a] = o[y, b] = hexc('d4a24c' if (y + 2) % 9 else 'e8c878')
+        for x in range(b + 1, r_ + 1):
+            v = (x - b) / max(1., r_ - b); o[y, x] = hexc('44746a' if v < .16 else '2c504c' if v < .3 else '44746a' if v < .52 else '1c3434' if v < .6 else '2c504c' if v < .8 else '1c3434' if x < r_ else '1c3434')
+        if y > 57:
+            for x in range(row[0], a): v = (a - x) / max(1., a - row[0]); o[y, x] = hexc('1c3434' if x == row[0] else '44746a' if v < .45 else '2c504c' if v < .62 else '44746a')
+    for x in range(W): # the hem, dipping toward us in the middle
+        on_ = np.where(o[:, x, 3] > 0)[0]; e = min(on_[-1], R(H - 1 - 3.4 * (abs(x - 15.) / 17.) ** 2)); o[e + 1:, x] = 0
+        if e < H - 9: continue
+        o[H - 9:e + 1, x] = [*hexc('44746a' if x < 19 or x % 5 > 2 else '2c504c')[:3], 255] if x > 0 and x < W - 1 else o[H - 10, x]; o[e, x] = hexc('8a5424'); o[e - 1, x] = hexc('d4a24c'); o[e - 2, x] = hexc('1c3434')
+    for x in (4, 12, 20, 27): o[H - 10, x] = o[H - 9, x - 1] = o[H - 9, x] = o[H - 9, x + 1] = o[H - 8, x] = hexc('d4a24c')
+    for y in range(24, 45):
+        for x in range(9, 24):
+            z = o[y, x].astype(int)
+            if o[y, x, 3] and (z[:3].max() < 40 or z[0] > z[1] * 1.5 and z[0] < 130): o[y, x] = hexc('2c504c')
     m = o[..., 3] > 0; L = lab(o[..., :3]); hue = np.degrees(np.arctan2(L[..., 2], L[..., 1])) % 360; yy, xx = np.mgrid[0:o.shape[0], 0:o.shape[1]]
     hair = m & (hue < 78) & (L[..., 0] < 72) & (yy < 40) & ~((yy > 6) & (yy < 18) & (xx > 10) & (xx < 22)) & ~((yy > 19) & (xx > 11) & (xx < 21)); warm = m & ~hair
     for q, names in ((hair, ['wood', 'ink']), (warm, ['ink', 'wood', 'sand', 'skin', 'gold', 'moss', 'red', 'leaf'])):
