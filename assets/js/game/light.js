@@ -96,24 +96,33 @@ export function lightOf(name, sky, inside) {
 /* ---------- somebody in it ---------- */
 
 const lit = new Map();
-// a: the drawing's own entry (its frames), im: its sheet. Gives back the sheet as it looks here.
+let desk = null; // where one frame at a time is worked on
+// a: the drawing's own entry (its frames), im: its sheet, fr: which frame's wanted. Gives back a sheet with that one on it as it looks here.
+// Only the frames somebody asks for are put through the light: a big sheet takes a tenth of a second.
 // side: 1 with the light on their left, -1 on their right.
-export function litSheet(a, im, L, neck = null, side = 1) {
-  const key = `${a.s}|${L.key}|${neck || ""}|${side}`; if (lit.has(key)) return lit.get(key);
-  if (lit.size > 60) lit.clear();
-  const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0);
-  const data = x.getImageData(0, 0, c.width, c.height), was = new Uint32Array(data.data.buffer.slice(0)), px = new Uint32Array(data.data.buffer), W = c.width, to = new Map(), rim = new Map();
+export function litSheet(a, im, L, neck = null, side = 1, fr = 0) {
+  const key = `${a.s}|${L.key}|${neck || ""}|${side}`; let e = lit.get(key);
+  if (!e) {
+    if (lit.size > 60) lit.clear();
+    const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+    lit.set(key, e = { c, x: c.getContext("2d"), done: new Set(), to: new Map(), rim: new Map() });
+    if (neck) { const [r, g, b] = rgb(neck); for (const [c, d] of [[[217, 89, 76], [r, g, b]], [[168, 58, 66], [r * 0.74, g * 0.68, b * 0.78]]]) e.to.set(pack(c), pack(near(d.map((n, i) => Math.min(255, n * L.tint[i]))))); } // the neckerchief they chose
+  }
+  const [sx, sy, sw, sh] = a.q[fr], here = sy * 8192 + sx; if (e.done.has(here)) return e.c; e.done.add(here);
+  if (!desk || desk.canvas.width < sw || desk.canvas.height < sh) { const c = document.createElement("canvas"); c.width = Math.max(sw, desk ? desk.canvas.width : 0); c.height = Math.max(sh, desk ? desk.canvas.height : 0); desk = c.getContext("2d", { willReadFrequently: true }); }
+  desk.clearRect(0, 0, sw, sh); desk.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+  const { to, rim } = e, data = desk.getImageData(0, 0, sw, sh), px = new Uint32Array(data.data.buffer), was = px.slice(), W = sw;
   const tinted = (v) => { let q = to.get(v); if (q === undefined) { q = GLOW.has(v) ? v : pack(near([v & 255, (v >> 8) & 255, (v >> 16) & 255].map((n, i) => Math.min(255, n * L.tint[i])))); to.set(v, q); } return q; };
-  if (neck) { const [r, g, b] = rgb(neck); for (const [c, d] of [[[217, 89, 76], [r, g, b]], [[168, 58, 66], [r * 0.74, g * 0.68, b * 0.78]]]) to.set(pack(c), pack(near(d.map((n, i) => Math.min(255, n * L.tint[i]))))); } // the neckerchief they chose
   const light = (v) => (v & 255) * 0.3 + ((v >> 8) & 255) * 0.59 + ((v >> 16) & 255) * 0.11;
   const lift = (v) => { let q = rim.get(v); if (q === undefined) { const c$ = [v & 255, (v >> 8) & 255, (v >> 16) & 255]; q = pack(near(c$.map((n, i) => n + (L.edge[i] - n) * L.k))); rim.set(v, q); } return q; };
-  for (let i = 0; i < px.length; i += 1) if (was[i] >>> 24) px[i] = tinted(was[i]);
-  for (const [sx, sy, sw, sh] of a.q) for (let j = 0; j < sh; j += 1) for (let i = 0; i < sw; i += 1) {
-    const at = (b0, d) => { const b = b0 * side; return (i + b < 0 || j + d < 0 || i + b >= sw || j + d >= sh ? 0 : was[(sy + j + d) * W + sx + i + b]); }, v = at(0, 0); if (!(v >>> 24) || GLOW.has(v)) continue;
+  for (let i = 0, last = 0, now = 0; i < px.length; i += 1) { const v = was[i]; if (v >>> 24) { if (v !== last) { last = v; now = tinted(v); } px[i] = now; } }
+  for (let j = 0; j < sh; j += 1) for (let i = 0, p = j * W; i < sw; i += 1, p += 1) {
+    if (!(was[p] >>> 24) || (j && was[p - W] >>> 24 && i - side >= 0 && i - side < sw && was[p - side] >>> 24)) continue; // only the outline
+    const at = (b0, d) => { const b = b0 * side; return (i + b < 0 || j + d < 0 || i + b >= sw || j + d >= sh ? 0 : was[(j + d) * W + i + b]); }, v = was[p]; if (GLOW.has(v)) continue;
     const L0 = !(at(-1, 0) >>> 24), U0 = !(at(0, -1) >>> 24); if (!(L0 || U0) || !(at(2, 1) >>> 24) || !(at(1, 2) >>> 24) || !(at(3, 2) >>> 24)) continue;
     if (!(U0 && L0) && !(L0 ? at(0, -1) >>> 24 && !(at(-1, 1) >>> 24) && (j & 1) === 0 : !(at(1, -1) >>> 24) && !(at(-1, -1) >>> 24))) continue; // all of a slope, the top of a flat, every other dot of a side
     let inner = at(1, 1); if (light(at(2, 2) || inner) > light(inner)) inner = at(2, 2) || inner;
-    if (light(inner) < light(v)) continue; px[(sy + j) * W + sx + i] = lift(tinted(inner));
+    if (light(inner) < light(v)) continue; px[p] = lift(tinted(inner));
   }
-  x.putImageData(data, 0, 0); lit.set(key, c); return c;
+  e.x.putImageData(data, sx, sy); return e.c;
 }

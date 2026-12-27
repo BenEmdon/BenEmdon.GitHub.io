@@ -7,7 +7,8 @@
 */
 import { bayer, grain } from "./pixels.js?v=k3";
 
-const TAU = Math.PI * 2, { sin, cos, abs, min, max, hypot, floor, round, atan2 } = Math;
+const TAU = Math.PI * 2, { sin, cos, abs, min, max, floor, round, atan2, sqrt } = Math;
+const hypot = (a, b) => sqrt(a * a + b * b); // Math.hypot minds about numbers nobody has here, and takes its time over it
 const r = (n, k) => grain(n, k, 171);
 const lim = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const part = (t, a, b) => lim((t - a) / (b - a));
@@ -28,9 +29,9 @@ function shape(buf, P, how) {
 }
 // A cut: white along the front of it, and coming apart in dots behind. u: how much of it's there, from one end; v: how much has gone, from the same end.
 function cut(buf, cx, cy, R, a0, a1, fat, K, u, v) {
-  const X = [cx - R - 2, cx + R + 2].map(round), Y = [cy - R - 2, cy + R + 2].map(round);
+  const X = [cx - R - 2, cx + R + 2].map(round), Y = [cy - R - 2, cy + R + 2].map(round), far = (R + 0.5) ** 2, near = max(0, R - fat - 1.5) ** 2;
   for (let y = max(0, Y[0]); y <= min(buf.h - 1, Y[1]); y += 1) for (let x = max(0, X[0]); x <= min(buf.w - 1, X[1]); x += 1) {
-    const d = R - hypot(x - cx, y - cy); if (d < 0 || d > fat + 1) continue;
+    const g2 = (x - cx) * (x - cx) + (y - cy) * (y - cy); if (g2 > far || g2 < near) continue; const d = R - hypot(x - cx, y - cy); if (d < 0 || d > fat + 1) continue;
     let q = (atan2(y - cy, x - cx) - a0) / (a1 - a0); if (q < 0) q += TAU / abs(a1 - a0); if (q > u || q < v || q > 1) continue;
     const w = sin(min(1, q / max(0.2, u)) * Math.PI) ** 0.7 * fat; if (d > w) continue;
     const z = d / (w + 0.01); if (z > 0.35 && (z - 0.35) * 1.5 > at(x, y)) continue;
@@ -44,11 +45,11 @@ export const SPELLS = {
   fire(buf, e, t, k, K) {
     const W = 33 * k, H = 88 * k, foot = round(e.y + 32 * k), on = min(1, t * 5) * (1 - part(t, 0.55, 1) ** 1.5), lift = part(t, 0.5, 1) * 34 * k;
     for (let y = max(0, round(foot - H)); y <= min(buf.h - 1, foot); y += 1) { const v = (foot - y) / H, sway = sin(v * 5 - t * 15 + e.seed) * 6 * v * k; for (let x = max(0, round(e.x - W * 1.35)); x <= min(buf.w - 1, e.x + W * 1.35); x += 1) {
-      const s = (x - e.x - sway) / W; if (on * 1.8 - abs(s) ** 1.7 * (0.75 + v * 1.1) - v * 1.5 + 0.62 < 0.12) continue;
+      const s = (x - e.x - sway) / W; const down = abs(s) ** 1.7 * (0.75 + v * 1.1), cold = v * 1.5; if (on * 1.8 - down - cold + 0.62 < 0.12) continue;
       const n = swell(x / (7 * k) + e.seed, y / (13 * k) + t * 13) * 0.62 + swell(x / (3.4 * k), y / (6 * k) + t * 21 + 31) * 0.38;
       if (y > foot - (abs(s) ** 2.4 * 5 + (n - 0.42) * 13) * k) continue; // it doesn't stand on a ruler
       const tongue = 0.62 + 0.38 * sin(s * 6.5 + e.seed * 1.7 + t * 5) * (1 - v);
-      let q = on * (1.55 * tongue + 0.25) - abs(s) ** 1.7 * (0.75 + v * 1.1) - v * 1.5 + (n - 0.5) * 1.25;
+      let q = on * (1.55 * tongue + 0.25) - down - cold + (n - 0.5) * 1.25;
       if (lift && v < lift / H) q -= (lift / H - v) * 7; // the last of it leaves the ground
       if (q <= 0.12) continue;
       const z = q + (at(x, y) - 0.5) * 0.2;
@@ -126,8 +127,9 @@ export const SPELLS = {
   plain(buf, e, t, k, K) {
     const u = 1 - (1 - part(t, 0, 0.3)) ** 2, off = part(t, 0.3, 0.75), R = 34 * k * u, n = 9;
     if (off < 1) for (let y = max(0, floor(e.y - R)); y <= min(buf.h - 1, e.y + R); y += 1) for (let x = max(0, floor(e.x - R)); x <= min(buf.w - 1, e.x + R); x += 1) {
-      const d = hypot(x - e.x, y - e.y) / (R + 0.01), a = (atan2(y - e.y, x - e.x) / TAU) * n + e.seed, i = floor(a), v = abs(a - i - 0.5) * 2, long = 0.55 + r(((i % n) + n) % n, e.seed) * 0.45, q = long * (1 - v ** 0.6) + 0.2 - d; // points of different lengths
-      if (q < 0 || d < off * 1.15) continue;
+      const d = hypot(x - e.x, y - e.y) / (R + 0.01); if (d > 1.21 || d < off * 1.15) continue;
+      const a = (atan2(y - e.y, x - e.x) / TAU) * n + e.seed, i = floor(a), v = abs(a - i - 0.5) * 2, long = 0.55 + r(((i % n) + n) % n, e.seed) * 0.45, q = long * (1 - v ** 0.6) + 0.2 - d; // points of different lengths
+      if (q < 0) continue;
       const z = q * 2.2 + (at(x, y) - 0.5) * 0.5; buf.set(x, y, z > 0.75 ? "bone4" : z > 0.42 ? K[1] : z > 0.16 ? K[2] : K[3]);
     }
     bits(buf, e, t, k, K, 16, 44);

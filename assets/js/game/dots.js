@@ -20,12 +20,22 @@ import { nearAll } from "./light.js?v=k3";
 
 const [, , LIT] = tables({ look: "field", cloak: "cobalt" });
 const col = (k) => { if (IDX[k] === undefined) return k; const v = LIT[IDX[k]]; return `rgb(${nearAll([v & 255, (v >> 8) & 255, (v >> 16) & 255])})`; };
+export const ink = (k) => inkOf(col(k)); // a colour by its name in the palette, as one number
 const at = (x, y) => (bayer(x, y) + 0.5) / 16;
+// A little picture put down all at once: how(x, y) says which colour goes there, or nothing.
+const inks = new Map(); let nib = null;
+export const inkOf = (k) => { let v = inks.get(k); if (v === undefined) { nib ||= document.createElement("canvas").getContext("2d"); nib.fillStyle = k; const n = parseInt(nib.fillStyle.slice(1), 16); inks.set(k, v = ((255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0); } return v; };
+export function pixels(w, h, how) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"), I = x.createImageData(w, h), px = new Uint32Array(I.data.buffer);
+  for (let j = 0, p = 0; j < h; j += 1) for (let i = 0; i < w; i += 1, p += 1) { const k = how(i, j); if (k) px[p] = inkOf(k); }
+  x.putImageData(I, 0, 0); return c;
+}
+export const dotted = (w, h, colour, is) => pixels(w, h, (i, j) => (is(i, j) ? colour : null)); // all of it one colour
 const make = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 const shelf = new Map();
 const kept = (key, fn) => { let v = shelf.get(key); if (!v) { v = fn(); shelf.set(key, v); if (shelf.size > 700) shelf.delete(shelf.keys().next().value); } return v; };
 // Dots wherever there's enough of it. how(x, y) is 0 to 1.
-const paint = (w, h, k, how) => { const c = make(w, h); const x = c.getContext("2d"); x.fillStyle = col(k); for (let j = 0; j < c.height; j += 1) for (let i = 0; i < c.width; i += 1) if (how(i, j) > at(i, j)) x.fillRect(i, j, 1, 1); return c; };
+const paint = (w, h, k, how) => dotted(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), col(k), (i, j) => how(i, j) > at(i, j));
 
 export const tile = (ctx, k, n) => kept(`tile${k}${n}`, () => ctx.createPattern(paint(4, 4, k, () => n / 16), "repeat"));
 export function fill(ctx, k, n, x, y, w, h) {
@@ -74,32 +84,27 @@ export function flame(ctx, x, y, tick, size = 1) {
   const f = Math.floor(tick / 4) % 8;
   const [w, h] = [Math.round(9 * size) | 1, Math.round(25 * size)];
   const c = kept(`flame${f},${w},${h}`, () => {
-    const s = make(w + 4, h);
-    const g = s.getContext("2d");
-    for (let j = 0; j < h; j += 1) {
-      const v = j / h; // 0 at the foot
-      const half = (w / 2) * Math.min(1, 0.7 + v * 2) * (1 - v) ** 0.8;
-      const mid = w / 2 + 2 + Math.sin(v * 4 + (f / 8) * Math.PI * 2) * 0.38 * w * v;
-      for (let i = 0; i < w + 4; i += 1) {
-        const d = Math.abs(i + 0.5 - mid) / (half + 0.1);
-        if (d > 1) continue;
-        const heat = (1 - d * 0.75) * (1.24 - v * 1.05 + 0.12 * Math.sin((f / 8) * Math.PI * 2)); // 1.5 hot, 0 out
-        const q = heat + (at(i, h - j) - 0.5) * 0.5;
-        if (q < 0.14) continue;
-        g.fillStyle = col(FIRE[q > 1.05 ? 0 : q > 0.72 ? 1 : q > 0.4 ? 2 : 3]);
-        g.fillRect(i, h - 1 - j, 1, 1);
-      }
-    }
-    return s;
+    const hot = FIRE.map(col), rows = Array.from({ length: h }, (_, j) => { const v = j / h; return [v, (w / 2) * Math.min(1, 0.7 + v * 2) * (1 - v) ** 0.8, w / 2 + 2 + Math.sin(v * 4 + (f / 8) * Math.PI * 2) * 0.38 * w * v, 1.24 - v * 1.05 + 0.12 * Math.sin((f / 8) * Math.PI * 2)]; }); // v: 0 at the foot
+    return pixels(w + 4, h, (i, y) => {
+      const j = h - 1 - y, [v, half, mid, warm] = rows[j], d = Math.abs(i + 0.5 - mid) / (half + 0.1); void v;
+      if (d > 1) return null;
+      const q = (1 - d * 0.75) * warm + (at(i, h - j) - 0.5) * 0.5; // 1.5 hot, 0 out
+      return q < 0.14 ? null : hot[q > 1.05 ? 0 : q > 0.72 ? 1 : q > 0.4 ? 2 : 3];
+    });
   });
   if (ctx.D) ctx.stamp(c, 0, 0, c.width, c.height, x, y, -(c.width >> 1), -h); else ctx.drawImage(c, Math.round(x) - (c.width >> 1), Math.round(y) - h);
 }
 
 export function puff(buf, x, y, r, k, v = 1, flat = 0.85) {
-  const [X, Y] = [Math.round(x), Math.round(y)];
-  const F = r * flat;
-  for (let j = -Math.floor(F); j <= F; j += 1) for (let i = -Math.floor(r); i <= r; i += 1) {
-    if (X + i < 0 || X + i >= buf.w || Y + j < 0 || Y + j >= buf.h) continue;
-    if ((1 - Math.hypot(i / r, j / F)) * 2 * v > at(X + i, Y + j)) buf.set(X + i, Y + j, k);
+  const [X, Y] = [Math.round(x), Math.round(y)], F = r * flat, { w, h, px } = buf, c = typeof k === "string" ? IDX[k] : k;
+  if (!(v > 0) || !(r > 0)) return;
+  // How far out a dot can still be, for each of the four places in a row of the pattern.
+  const far = new Float64Array(4), from = Math.max(-Math.floor(r), -X), to = Math.min(Math.floor(r), w - 1 - X);
+  for (let j = Math.max(-Math.floor(F), -Y), e = Math.min(Math.floor(F), h - 1 - Y); j <= e; j += 1) {
+    const b = Y + j, up = (j / F) ** 2; let most = 0;
+    for (let q = 0; q < 4; q += 1) { const d = 1 - at(q, b) / (2 * v); far[q] = d > 0 ? d * d - up : 0; if (far[q] > most) most = far[q]; }
+    if (most <= 0) continue;
+    const n = Math.min(Math.floor(r), Math.ceil(Math.sqrt(most) * r)), o = b * w + X, rr = r * r;
+    for (let i = Math.max(from, -n), z = Math.min(to, n); i <= z; i += 1) if ((i * i) / rr < far[(X + i) & 3]) px[o + i] = c;
   }
 }

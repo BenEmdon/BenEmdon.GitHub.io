@@ -12,6 +12,7 @@ import { draw, drawPal, PALS } from "./beasts.js?v=k3";
 import { drawSmall, setHero } from "./people.js?v=k3";
 import { dense, sheetOf } from "./dense.js?v=k3";
 import { litSheet, nearAll } from "./light.js?v=k3";
+import { dotted } from "./dots.js?v=k3";
 
 let Look = null;
 let FINE = { wee: 2 };
@@ -81,7 +82,7 @@ export async function want(who, foes = [], area = "") {
   await loadLook();
   if (!Look || !Look.want) return;
   const names = [`wee/hero-${who || "her"}`, `wee-gear/${who || "her"}-torch`, ...foes.map(artName), ...foes.filter((id) => BIG[id]).map((id) => `big/${BIG[id]}`)];
-  const ready = Promise.all([Look.want(names), area && Look.wantBack ? Look.wantBack(area) : 0]);
+  const ready = Promise.all([Look.want(names).then(() => Promise.all(names.filter(has).map((n) => Look.size(n).d).filter(Boolean).map((d) => came(d.s).come))), area && Look.wantBack ? Look.wantBack(area) : 0]);
   try { await Promise.race([ready, new Promise((r) => { setTimeout(r, 2000); })]); } catch { /* the stand-ins will do */ }
   if (Look.flashes) Look.flashes(names.slice(2).filter((n) => n[0] === "w"));
 }
@@ -126,6 +127,9 @@ function person(p, who, gear, scale) {
 // Whether they're one of the new drawings, which have no shadow of their own.
 export const fresh = (kind, id, who, more) => { const n = nameOf(kind, id, who, more); return has(n) && !!Look.size(n).d; };
 
+// How far a drawing goes to each side of their feet, in dots, whatever they do.
+export function reach(o) { const name = nameOf(o.kind, o.id, o.who, o.more), a = has(name) && Look.size(name).d; return a && !(o.gear || []).length ? [Math.max(a.ax, a.w - a.ax), Math.max(a.ax, a.w - a.ax)] : null; }
+
 // How much room somebody takes up, standing still: left and right of their
 // feet, and how tall. Measured from the drawing itself, once.
 const sizes = new Map();
@@ -164,7 +168,7 @@ let LIGHT = null, SIDE = 1;
 export const standIn = (L, side = 1) => { LIGHT = L; SIDE = side; };
 const raw = new Map(); // the drawings as they came, to be put through the light
 function came(s) {
-  if (!raw.has(s)) { const im = new Image(), p = { im, ok: false }; im.src = new URL(`../../img/game/${s}.png?v=k3`, import.meta.url).href; im.decode().then(() => { p.ok = true; }, () => raw.delete(s)); raw.set(s, p); if (raw.size > 40) raw.delete(raw.keys().next().value); }
+  if (!raw.has(s)) { const im = new Image(), p = { im, ok: false, come: null }; im.src = new URL(`../../img/game/${s}.png?v=k3`, import.meta.url).href; p.come = im.decode().then(() => { p.ok = true; }, () => { raw.delete(s); }); raw.set(s, p); if (raw.size > 40) raw.delete(raw.keys().next().value); }
   return raw.get(s);
 }
 const ONCE = { rise: 1, wind: 1, attack: 1, cast: 1, swing: 1, hurt: 1, fall: 1, trick: 1, ult: 1, split: 1, spot: 1 }, FPS = { idle: 5, stand: 2, walk: 8, wind: 7, attack: 12, swing: 12, cast: 10, hurt: 10, fall: 8, trick: 8, ult: 9, sleep: 2, up: 6, split: 9 };
@@ -180,7 +184,7 @@ function layers(name, a, act, t, gear) {
 // That frame out of the sheet as it looks in this light.
 function lit(ctx, name, a, x, y, act, t, gear, neck) {
   const all = layers(name, a, act, t, gear); if (!all) return false; const [fr, put] = all;
-  for (const b of put) { const [qx, qy, qw, qh, ox, oy] = b.q[Math.min(fr, b.q.length - 1)]; if (qw && qh) ctx.stamp(litSheet(b, came(b.s).im, LIGHT, neck && (b === a || /-cloak$/.test(b.s)) ? neck : null, SIDE), qx, qy, qw, qh, x, y, ox - b.ax, oy - b.ay); }
+  for (const b of put) { const f = Math.min(fr, b.q.length - 1), [qx, qy, qw, qh, ox, oy] = b.q[f]; if (qw && qh) ctx.stamp(litSheet(b, came(b.s).im, LIGHT, neck && (b === a || /-cloak$/.test(b.s)) ? neck : null, SIDE, f), qx, qy, qw, qh, x, y, ox - b.ax, oy - b.ay); }
   return true;
 }
 // Their shadow on the ground: the same frame laid down flat, leaning away from the light, and thinner the further it gets from their feet.
@@ -195,8 +199,9 @@ export function castBy(o, way, dark) {
   const x = page$.getContext("2d", { willReadFrequently: true }); x.clearRect(0, 0, page$.width, page$.height);
   for (const b of put) { const [qx, qy, qw, qh, ox, oy] = b.q[Math.min(fr, b.q.length - 1)]; if (qw && qh) x.drawImage(came(b.s).im, qx, qy, qw, qh, ox - b.ax + a.ax, oy - b.ay + a.ay, qw, qh); }
   const d = x.getImageData(0, 0, W, H).data, S = Math.ceil(H * Math.abs(way.skew)) + 1, N = Math.ceil(H * Math.abs(way.near)) + 2; let top = 0; find: for (; top < H; top += 1) for (let i = 0; i < W; i += 1) if (d[(top * W + i) * 4 + 3] > 200) break find;
-  const tall = Math.max(1, H - top); c = make(W + S * 2, N * 2 + 2); c.ox = a.ax + S; c.oy = N; const q = c.getContext("2d"); q.fillStyle = dark;
-  for (let j = H - 1; j >= top; j -= 1) { const up = H - 1 - j, dx = S + Math.round(up * way.skew), dy = N + Math.round(up * way.near), thin = 13.5 - (up / tall) * 9; for (let i = 0; i < W; i += 1) if (d[(j * W + i) * 4 + 3] > 200 && bayer(i + dx, dy) + 0.5 < thin) q.fillRect(i + dx, dy, 1, 1); }
+  const tall = Math.max(1, H - top), cw = W + S * 2, ch = N * 2 + 2, on = new Uint8Array(cw * ch);
+  for (let j = H - 1; j >= top; j -= 1) { const up = H - 1 - j, dx = S + Math.round(up * way.skew), dy = N + Math.round(up * way.near), thin = 13.5 - (up / tall) * 9; for (let i = 0; i < W; i += 1) if (d[(j * W + i) * 4 + 3] > 200 && bayer(i + dx, dy) + 0.5 < thin && dy >= 0 && dy < ch && i + dx >= 0 && i + dx < cw) on[dy * cw + i + dx] = 1; }
+  c = dotted(cw, ch, dark, (i, j) => on[j * cw + i]); c.ox = a.ax + S; c.oy = N;
   cast$.set(key, c); return c;
 }
 // Where the feet are: how far to the left and right of the middle the lowest part of somebody goes, in units.

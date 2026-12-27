@@ -9,9 +9,9 @@
 
 import { Surface, IDX, bayer, grain } from "./pixels.js?v=k3";
 import { boom, ULTS, HUES } from "./fx.js?v=k3";
-import { curtain, edges, fade, fill, flame, soft } from "./dots.js?v=k3";
+import { curtain, dotted, edges, fade, fill, flame, ink, pixels, soft } from "./dots.js?v=k3";
 import { dense } from "./dense.js?v=k3";
-import { one, body, place, long, fresh, make, bigUlt, feet, standIn, castBy, finer, LIT, TALL } from "./figures.js?v=k3";
+import { one, body, reach, place, long, fresh, make, bigUlt, feet, standIn, castBy, finer, LIT, TALL } from "./figures.js?v=k3";
 import { STAGE } from "./backs.js?v=k3";
 import { lightOf } from "./light.js?v=k3";
 import { CARDS } from "./cards.js?v=k3";
@@ -142,19 +142,10 @@ function figures(text, k, size) {
   const thick = Math.max(1, Math.round(size * 1.6)); // a plus is two plain bars: with its corners off it's a diamond
   for (const p of pluses) for (const [x, y, w, h] of [[(p + 2.5) * size - thick / 2, 3 * size, thick, 5 * size], [p * size, 5.5 * size - thick / 2, 5 * size, thick]]) for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) if (g[Math.round(y) + j]) g[Math.round(y) + j][Math.round(x) + i] = true;
   const [W, H] = [g[0].length, g.length]; const edge = Math.max(1, size >> 1);
-  const c = make(W, H + edge); const x = c.getContext("2d"); c.dots = true;
   const on = (i, j) => !!(g[j] && g[j][i]);
-  const dark = TWO.get(k) || k;
-  for (let j = 0; j < H + edge; j += 1) for (let i = 0; i < W; i += 1) {
-    if (on(i, j)) {
-      const v = (j / H - 0.42) * 2.4; // light at the top, coming apart into the darker one
-      x.fillStyle = size > 1 && !on(i, j - 1) ? col("bone4") : col(size > 1 && v > (bayer(i, j) + 0.5) / 16 ? dark : k);
-    } else {
-      let near = false; for (let b = -edge - 1; b <= edge && !near; b += 1) for (let a = -edge; a <= edge && !near; a += 1) if (Math.abs(a) + Math.abs(b) < edge * 2 + (edge === 1 ? 1 : 0) && on(i + a, j + b)) near = true;
-      if (!near) continue; x.fillStyle = col("ink");
-    }
-    x.fillRect(i, j, 1, 1);
-  }
+  const dark = TWO.get(k) || k, [lit, main, low, line] = ["bone4", k, dark, "ink"].map(col), near = new Uint8Array(W * (H + edge));
+  for (let j = 0; j < H; j += 1) for (let i = 0; i < W; i += 1) if (g[j][i]) for (let b = -edge - 1; b <= edge; b += 1) for (let a = -edge; a <= edge; a += 1) if (Math.abs(a) + Math.abs(b) < edge * 2 + (edge === 1 ? 1 : 0) && i - a >= 0 && i - a < W && j - b >= 0 && j - b < H + edge) near[(j - b) * W + i - a] = 1;
+  const c = pixels(W, H + edge, (i, j) => (on(i, j) ? (size > 1 && !on(i, j - 1) ? lit : size > 1 && (j / H - 0.42) * 2.4 > (bayer(i, j) + 0.5) / 16 ? low : main) : near[j * W + i] ? line : null)); c.dots = true; // light at the top, coming apart into the darker one
   return c;
 }
 
@@ -200,6 +191,7 @@ export class FightView {
     this.octx = this.over.getContext("2d");
     this.img = this.octx.createImageData(W, H);
     this.px = new Uint32Array(this.img.data.buffer);
+    this.eight = new Uint32Array(this.fx.buf.px.buffer, 0, this.fx.buf.px.length >> 2); // four of them looked at in one go
   }
 
   rect(x, y, w, h, k) { this.ctx.fillStyle = col(k); this.ctx.fillRect(x, y, w, h); }
@@ -219,8 +211,7 @@ export class FightView {
     const { ctx, D } = this, k = Math.max(0.5, 1 - up / 80), A = Math.max(4, Math.round(((l + r) / 2 + 5) * k * D)), B = Math.max(3, Math.round(A * 0.26)), key = `${A}|${up > 6}|${this.lamp.dark}`;
     this.shades = this.shades || new Map(); if (this.shades.size > 60) this.shades.clear();
     if (!this.shades.has(key)) {
-      const c = make(A * 2 + 2, B * 2 + 2), q = c.getContext("2d"); c.dots = true; q.fillStyle = this.lamp.dark;
-      for (let j = 0; j < c.height; j += 1) for (let i = 0; i < c.width; i += 1) { const v = (j - B) / B, u = (i - A) / A, d = Math.hypot(u, v), n = up > 6 ? (1 - d) * 9 : d < 0.62 ? 16 : (1 - (d - 0.62) / 0.38) * 11; if (d < 1 && n > bayer(i, j) + 0.5) q.fillRect(i, j, 1, 1); }
+      const c = dotted(A * 2 + 2, B * 2 + 2, this.lamp.dark, (i, j) => { const v = (j - B) / B, u = (i - A) / A, d = Math.hypot(u, v), n = up > 6 ? (1 - d) * 9 : d < 0.62 ? 16 : (1 - (d - 0.62) / 0.38) * 11; return d < 1 && n > bayer(i, j) + 0.5; }); c.dots = true;
       this.shades.set(key, c);
     }
     const c = this.shades.get(key); ctx.stamp(c, 0, 0, c.width, c.height, x + (r - l) / 2, y, -A, -B);
@@ -290,10 +281,17 @@ export class FightView {
       const big = (o) => ({ id: o.id, x: o.x * D, mid: o.mid * D, top: o.top === undefined ? undefined : o.top * D });
       for (const e of m.fx) boom(this.fx, { ...e, x: e.x * D, y: e.y * D, k: e.k * D }, tick);
       if (m.ult && ULTS[m.ult.id]) ULTS[m.ult.id](this.fx, m.ult.age / m.ult.for, tick, { foes: m.foes.map(big), hx: (m.hx || 0) * D, hy: (m.hy || 0) * D });
-      const { px } = this;
-      for (let i = 0; i < px.length; i += 1) px[i] = buf.px[i] ? LIT[buf.px[i]] : 0;
-      this.octx.putImageData(this.img, 0, 0);
-      ctx.drawImage(this.over, 0, 0);
+      // Only the part of it that has anything on it goes any further.
+      const { px, eight } = this, W = buf.w, H = buf.h; let [u, d, l, r] = [0, eight.length - 1, W, -1];
+      while (u <= d && !eight[u]) u += 1; while (d > u && !eight[d]) d -= 1;
+      if (u > d && (W * H) & 3 && buf.px[W * H - 1]) u = d;
+      if (u <= d) {
+        u = Math.floor((u * 4) / W); d = Math.min(H - 1, Math.floor((d * 4 + 3) / W));
+        for (let y = u; y <= d; y += 1) { const o = y * W; let i = 0; while (i < l && !buf.px[o + i]) i += 1; if (i < l) l = i; i = W - 1; while (i > r && !buf.px[o + i]) i -= 1; if (i > r) r = i; }
+        for (let y = u; y <= d; y += 1) for (let i = y * W + l, e = y * W + r; i <= e; i += 1) { const v = buf.px[i]; px[i] = v ? LIT[v] : 0; }
+        this.octx.putImageData(this.img, 0, 0, l, u, r - l + 1, d - u + 1);
+        ctx.stamp(this.over, l, u, r - l + 1, d - u + 1, 0, 0, l, u);
+      }
       if (m.ult) bigUlt(ctx, m.ult.id, { t: m.ult.age / m.ult.for, tick, w, h, hx: Math.round(m.hx || w * 0.15), hy: Math.round(m.hy || h - 50), floor: at.floor || h - 80 });
     }
     standIn(null);
@@ -362,8 +360,15 @@ export class FightView {
     const y0 = Math.round((h - m.level * (h - at.floor) * 0.9) * D) / D, deep = h - y0;
     const top = (x) => Math.sin(x / 15 + tick / 14) * 2 + Math.sin(x / 6 - tick / 9);
     for (let j = 0; j < 8; j += 1) fill(ctx, j < 3 ? "teal2" : j < 6 ? "teal1" : "teal0", 6 + j * 1.1, -8, y0 + 2 + (j * deep) / 8, w + 16, deep / 8 + z);
-    for (let n = 0; n < (w * deep) / 260; n += 1) { const y = y0 + 4 + ((n * 37) % 97) / 97 * (deep - 4), long = (5 + (n % 5) * 3) * (0.6 + (y - y0) / deep), x = ((n * 53 + Math.sin(tick / 22 + n) * 9 + tick * 0.15) % (w + 20)) - 10, v = 0.5 + 0.5 * Math.sin(tick / 12 + n * 1.7); if (v > 0.35) { ctx.fillStyle = col(v > 0.8 ? "ice4" : "ice3"); for (let i = 0; i < long * D; i += 1) if (Math.sin((i / (long * D)) * Math.PI) * v * 1.2 > (bayer(i, n) + 0.5) / 16) ctx.fillRect(x + i * z, y, z, z); } }
-    for (let i = -8 * D; i < (w + 8) * D; i += 1) { const x = i * z, y = Math.round((y0 + top(x)) * D) / D, foam = 1 + Math.round((1 + Math.sin(x / 9 - tick / 17)) * 1.6); ctx.fillStyle = col("teal2"); if ((i & 1) === 0) ctx.fillRect(x, y, z, 4); ctx.fillStyle = col("ice3"); ctx.fillRect(x, y + foam * z, z, 2 * z); ctx.fillStyle = col("bone4"); ctx.fillRect(x, y, z, foam * z); }
+    // The light on it and the foam along the top, all on one sheet, from a little over the line down.
+    const W = this.canvas.width, from = Math.max(0, Math.round((y0 - 5) * D)), H = this.canvas.height - from; if (H <= 0) return;
+    if (!this.wave || this.wave.width !== W || this.wave.height < H) { const c = this.wave = make(W, this.canvas.height); c.pen = c.getContext("2d"); c.img = c.pen.createImageData(W, c.height); c.px = new Uint32Array(c.img.data.buffer); }
+    const { px, pen, img } = this.wave, [ice4, ice3, teal, bone] = ["ice4", "ice3", "teal2", "bone4"].map(ink); px.fill(0, 0, W * H);
+    const dot = (X, Y, k) => { if (X >= 0 && X < W && Y >= from && Y < from + H) px[(Y - from) * W + X] = k; };
+    for (let n = 0; n < (w * deep) / 260; n += 1) { const y = y0 + 4 + ((n * 37) % 97) / 97 * (deep - 4), long = (5 + (n % 5) * 3) * (0.6 + (y - y0) / deep), x = ((n * 53 + Math.sin(tick / 22 + n) * 9 + tick * 0.15) % (w + 20)) - 10, v = 0.5 + 0.5 * Math.sin(tick / 12 + n * 1.7); if (v > 0.35) { const k = v > 0.8 ? ice4 : ice3, X = Math.round(x * D), Y = Math.round(y * D); for (let i = 0; i < long * D; i += 1) if (Math.sin((i / (long * D)) * Math.PI) * v * 1.2 > (bayer(i, n) + 0.5) / 16) dot(X + i, Y, k); } }
+    const thick = Math.round(4 * D);
+    for (let i = -8 * D; i < (w + 8) * D; i += 1) { const x = i * z, X = Math.round(i), Y = Math.round((y0 + top(x)) * D), foam = 1 + Math.round((1 + Math.sin(x / 9 - tick / 17)) * 1.6); if (X < 0 || X >= W) continue; if ((i & 1) === 0) for (let j = 0; j < thick; j += 1) dot(X, Y + j, teal); dot(X, Y + foam, ice3); dot(X, Y + foam + 1, ice3); for (let j = 0; j < foam; j += 1) dot(X, Y + j, bone); }
+    pen.putImageData(img, 0, 0, 0, 0, W, H); ctx.stamp(this.wave, 0, 0, W, H, 0, 0, 0, from);
   }
 
   foe(m, f, i, at, tick) {
@@ -593,11 +598,14 @@ export class FightView {
   over$(o, x, y, tall, k, how) {
     const mask = this.spare(0); const page = this.spare(1);
     one(mask, { ...o, tint: "bone4" }, x, y);
-    const top = Math.floor((y - tall) / 4) * 4;
-    for (let j = top - 8; j < y + 8; j += 4) fill(page, k, how(Math.max(0, Math.min(1, (y - j - 2) / tall))), 0, j, this.w, 4);
+    const top = Math.floor((y - tall) / 4) * 4, b = reach(o), D = this.D, W = page.canvas.width, l = b ? Math.max(0, Math.round(x * D) - b[0] - 3) : 0, r = b ? Math.min(W, Math.round(x * D) + b[1] + 3) : W, H = page.canvas.height; // no further to the sides than their own drawing goes
+    if (r <= l) return;
+    for (let j = top - 8; j < y + 8; j += 4) fill(page, k, how(Math.max(0, Math.min(1, (y - j - 2) / tall))), l / D, j, (r - l) / D, 4);
+    page.save(); page.own.beginPath(); page.own.rect(l, 0, r - l, H); page.own.clip();
     page.globalCompositeOperation = "destination-in";
-    page.drawImage(mask.canvas, 0, 0);
-    this.ctx.drawImage(page.canvas, 0, 0);
+    page.own.drawImage(mask.canvas, l, 0, r - l, H, l, 0, r - l, H);
+    page.restore();
+    this.ctx.stamp(page.canvas, l, 0, r - l, H, 0, 0, l, 0);
   }
 
   // What's on them shows on them: frost creeping up from the feet, a glow where they're burning.
