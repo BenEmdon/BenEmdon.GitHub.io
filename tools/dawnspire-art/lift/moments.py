@@ -142,7 +142,9 @@ def royal(which, prop=False):
 def kingly():
     """The king without his staff, and his hand by itself."""
     k = royal('king'); L = lab(k[..., :3]); Y, X = np.mgrid[:k.shape[0], :k.shape[1]]; hand = k[47:58, 2:9].copy(); hand[lab(hand[..., :3])[..., 0] < 45] = 0; k[(X < 9) & (Y > 26) & ~((X > 7) & (Y > 60))] = 0; k[(X < 11) & (Y > 26) & (hue(L) > 40) & (np.hypot(L[..., 1], L[..., 2]) > 8)] = 0; return up2(trim(tidy(k)))[:, ::-1], up2(hand)[:, ::-1]
-QUEEN = lambda: redot('75', figures('75')[0], own=True, solo=True)
+def QUEEN():
+    """As tall as he is: his sheet has her a third bigger, so she's put on dots at the king's size, and her eye and mouth set by hand."""
+    import biglift; q = trim(tidy(biglift.figure('75', tuple(int(v) for v in figures('75')[0]), 102, k=60, face=(.1, .24)))); dots(q, ('2c1c18', 17, 15, 1, 3), ('2c1c18', 18, 15, 1, 1), ('fcd0b4', 16, 16, 1, 1), ('b85c54', 15, 20, 2, 1), ('f0a890', 18, 19, 2, 1)); return q
 def strands(p, f, n, a, b, y0, amp=1.6):
     """The hair at the sides moves, the face between columns a and b doesn't."""
     q = p.copy(); s = sway(p, f, n, y0, amp, 13.)[:, 4:-4]; q[:, :a] = s[:, :a]; q[:, b:] = s[:, b:]; return q
@@ -361,7 +363,7 @@ def letter(f):
     for j in range(4): w = [16, 14, 17, 10][j]; [dots(o, ('656674', 5 + i, 7 + j * 4, 2, 1)) for i in range(0, w, 3)]
     dots(o, ('8e2f32', 17, 26, 4, 3)); return sway(o, f, 4, 6, 1.4, 7.)
 def o4():
-    b = hall(46); k, h = kingly(); q = QUEEN(); shade_(b, 194, 358, 34); shade_(b, 288, 359, 40); king = on_(k, 194, 358); queen = on_(q, 286, 359); pp = []; hx = 194 + k.shape[1] // 2 - 4
+    b = hall(46); k, h = kingly(); q = QUEEN(); shade_(b, 194, 358, 34); shade_(b, 288, 359, 40); king = on_(k, 194, 358); queen = on_(q, 280, 359); pp = []; hx = 194 + k.shape[1] // 2 - 4
     for f in range(4): o = pane(); stick(o, letter(f), hx, 358 - k.shape[0] + 34); put(o, h, hx + 4, 358 - k.shape[0] + 58); pp.append(o)
     return sheet_('opening-4', dict(back=[b], king=[king], paper=pp, queen=[queen])), dict(tip=(240, 158))
 FACES = {}
@@ -456,9 +458,7 @@ def c5():
     for k in who: put(who[k][0], L, 243, 395)
     return sheet_('change-5', dict(back=[b], demon=fr, fire=lanternlight(243, 383, 7), **who)), dict(tip=(243, 383))
 def u2():
-    b = field('dawn', 170, 390, 300, k=(1.0, .92, .88)); n, bx = FIG['bec']; p = redot(n, bx, size=(5.0, 5.33), solo=True); p = unpink(rimfix(p)); p = trim(tidy(p)); h = p.shape[0]; fx = p.shape[1] // 2
-    # she's lying down: turned over on her side, and a third thinner, since you see her from in front
-    p = redot(n, bx, size=(7.4, 5.0), solo=True, k=44); p = trim(tidy(unpink(rimfix(p)))); L = lab(p[..., :3]); head_ = np.arange(p.shape[0])[:, None] < p.shape[0] * .2; e = head_ & (L[..., 0] < 45) & (np.abs(np.arange(p.shape[1])[None] - p.shape[1] / 2) < 6) & (np.arange(p.shape[0])[:, None] > 10) & (np.arange(p.shape[0])[:, None] < 18); sl = np.rot90(p, 1); shade_(b, 262, 372, 62); S = [on_(sl, 262, 374)] * 4
+    import lying; b = field('dawn', 170, 390, 300, k=(1.0, .92, .88)); q = lying.asleep(); shade_(b, 266, 391, 62); S = [on_(q, 268, 404)] * 4
     hk, mk = tucked(body('her_kneel'), 46, (14, 24, 24, 13)), body('him_kneel'); who = dict(her=[on_(hk, 206, 362)] * 4, him=[on_(mk, 206, 362)] * 4); shade_(b, 206, 360, 34); sc = []
     for f in range(10): o = pane(); t = f / 9; x, y = 300 + t * 60, 330 - t * 200; disc(o, x, y, 7 * (1 - t * .7), 5 * (1 - t * .7), '17131c 241f2b', None); sc.append(o)
     return sheet_('cure-2', dict(back=[b], sleeper=S, scrap=sc, grass=blades(110, 366, 430, 2, (6, 14)), **who)), {}
@@ -467,13 +467,13 @@ def u3():
     for k in ('her', 'him'): a = closer(k, ('arch' if 0 else 'open', 'smile', .7)); who[k] = [at(a[i], 356, 452 if k == 'her' else 468) for i in range(4)]
     return sheet_('cure-3', dict(back=[b], face=[L(sq, i) for i in range(4)], laugh=[L(la, 0), at(mouth_, cx, 448)], glad=[L(gl, i) for i in range(4)], grass=blades(130, 404, 452, 5, (12, 30)), **who)), {}
 def h2():
-    b = hall(); b = light(b, (.9, .9, .92)); import biglift; k = biglift.king(); c = pane(); x, y = 236, 372; h = big.hand(); 
-    for sx in (0, 1):                                                              # sleeves that come from his shoulders, wide at the elbow
-        m_ = lambda q: [(470 - u, v) for u, v in q] if sx else q; RB = '0c1430 14224c 1c3468 284884 3c62a0 5880b8'
-        poly(c, m_([(146, 322), (164, 330), (184, 350), (208, 352), (212, 366), (206, 384), (188, 398), (166, 404), (146, 396), (140, 360)]), RB, lambda u, v: np.clip((.86 if not sx else .62) - v * .5 - .10 * np.sin((u if not sx else 1 - u) * 13 + v * 5), .05, .98), .3, '0c1430')
-    stick(c, big.teacup(1.4), x - 28, y - 34); stick(c, h, x + 22, y - 32); stick(c, big.hand(), x - 80, y - 26, True); return sheet_('home-2', dict(back=[b], king=[on_(k, 240, 456)], cup=[c], steam=steam(x - 2, y - 32))), {}
+    """Him with his tea, as near as his talking picture is, at his own table."""
+    import teaking; b = light(hall(46), (.9, .88, .92)); ban = thing('47', (194, 0, 238, 56), warm, 1, .1); T = 356; k = [on_(teaking.king(i), 240, 392) for i in (0, 1, 2, 5)]; tb = table_(T); W5 = '855a3a a67a50 c49c70 dcc096'
+    disc(tb, 176, T - 2, 20, 5, 'a5a6a6 c7c5bb e4e0d2', '4b4a58'); [disc(tb, x, T - 6 - dy, 9, 6, W5, '452b22', .8) for x, dy in ((168, 0), (185, 0), (177, 5))]; return sheet_('home-2', dict(back=[b], king=k, table=[tb], steam=steam(239, 308, tall=40))), {}
+def table_(T):
+    t = pane(); Y, X = np.mgrid[:H, :W]; m = (Y >= T - 10) & (Y < T); lay(t, m, tone((H, W), .9 - (Y - T + 10) / 18 + .2 * np.sin(X * .05 + Y * 1.9), '452b22 63402c 855a3a a67a50', .8)); m = Y >= T; lay(t, m, tone((H, W), .8 - (Y - T) / 90 + .16 * np.sin(X * .21), '3c141c 64202a 8e2f32 b44a40', .8)); dots(t, ('2b1a18', 0, T - 11, W, 1), ('e8c878', 0, T, W, 2), ('2b1a18', 0, T + 2, W, 1), ('d4a24c', 0, 428, W, 2)); return t
 def h3():
-    b = hall(); k, _ = kingly(); q = QUEEN(); T = 384; fa = [on_(k, 186, 408)] * 4; mo = [on_(q, 296, 408)] * 4; g1_, bl = body('bec_glad'), body('bec_glad').copy(); e = bl[11:15]; L = lab(e[..., :3]); m = (L[..., 1] < -4) & (e[..., 3] > 0); e[m] = hexc('63402c'); gl = [on_(g1_, 240, 408), on_(bob(g1_), 240, 409)] + [on_(bl, 240, 408 + (f > 1)) for f in range(4)]
+    b = hall(); k, _ = kingly(); q = QUEEN(); T = 384; fa = [on_(k, 186, 408)] * 4; mo = [on_(q, 292, 408)] * 4; g1_, bl = body('bec_glad'), body('bec_glad').copy(); e = bl[11:15]; L = lab(e[..., :3]); m = (L[..., 1] < -4) & (e[..., 3] > 0); e[m] = hexc('63402c'); gl = [on_(g1_, 240, 408), on_(bob(g1_), 240, 409)] + [on_(bl, 240, 408 + (f > 1)) for f in range(4)]
     t = pane(); Y, X = np.mgrid[:H, :W]; m = (Y >= T - 10) & (Y < T); lay(t, m, tone((H, W), .9 - (Y - T + 10) / 18 + .2 * np.sin(X * .05 + Y * 1.9), '452b22 63402c 855a3a a67a50', .8)); m = Y >= T; lay(t, m, tone((H, W), .8 - (Y - T) / 90 + .16 * np.sin(X * .21), '3c141c 64202a 8e2f32 b44a40', .8)); dots(t, ('2b1a18', 0, T - 11, W, 1), ('e8c878', 0, T, W, 2), ('2b1a18', 0, T + 2, W, 1), ('d4a24c', 0, 428, W, 2))
     c = big.teacup(.62)
     for x in (170, 224, 272): stick(t, c, x, T - 21)
