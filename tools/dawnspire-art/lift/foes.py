@@ -108,7 +108,7 @@ def jelly():
     return p, dict(split=split)
 @who
 def cave_wolf():
-    # Ben's wolf stands no higher than a hen, so he's drawn over at a wolf's size, face by hand
+    # the owner's wolf stands no higher than a hen, so he's drawn over at a wolf's size, face by hand
     o = redrawn(fillin(fetch('cave-wolf', unbg=True), (0, 0, 65, 22)), 1.62, fur=(.3, 4., 1.2, 28)); I = dict(k='17131c', d='2e2a36', m='4b4a58', l='84868f', w='f6ecd0', b='b8cfde')
     o = text(o, 13, 17, ['llllm   ', 'kkkllm  ', ' kkkkkk ', ' dkbwkkk', '  kbbkk ', '   kkk  '], I); o = text(o, 1, 26, ['kkkk ', 'kldkk', 'kkkkk', ' kkk '], I); o = text(o, 3, 32, ['  dkkkkkkkkkk', '  kwkkwkkwkd ', ' kkwkkkkkkd  ', ' dkkddddkk   ', '  dkkkkk     '], I)
     p, m = hound(o, [(15, 19, 6, 4)], (79, 13), (32, 23), 19, howl=15); hd = lambda s: s.poly((-2, -2), (34, -2), (36, 26), (28, 44), (-2, 48))

@@ -125,7 +125,7 @@ export function litSheet(a, im, L, neck = null, side = 1, fr = 0) {
   desk.clearRect(0, 0, sw, sh); desk.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
   const kept = (OWN.find(([r]) => r.test(a.s)) || [])[1], half = (HALF.find(([r]) => r.test(a.s)) || [])[1], dim = BRIGHT.test(a.s) && L.tint[0] < 0.9, K = L.all ? L.k : BRIGHT.test(a.s) ? Math.min(0.95, L.k + 0.35) : L.k, up = dim ? 1.28 : 1, floor = dim ? 10 : 0;
   const { to, rim } = e, data = desk.getImageData(0, 0, sw, sh), px = new Uint32Array(data.data.buffer), was = px.slice(), W = sw;
-  const snap = a.own ? (c3) => c3.map(Math.round) : near; // drawings in Ben's own tones keep them, only the light changes
+  const snap = a.own ? (c3) => c3.map(Math.round) : near; // drawings in the owner's own tones keep them, only the light changes
   const tinted = (v) => { let q = to.get(v); if (q === undefined) { q = GLOW.has(v) || (kept && kept.has(v)) ? v : pack(snap([v & 255, (v >> 8) & 255, (v >> 16) & 255].map((n, i) => Math.min(255, (n + floor) * (half && half.has(v) ? ((v & 255) > 235 && ((v >> 16) & 255) > 150 ? [0.9, 0.86, 0.84][i] : L.tint[i] * 0.4 + 0.58) : L.tint[i]) * up)))); to.set(v, q); } return q; };
   const light = (v) => (v & 255) * 0.3 + ((v >> 8) & 255) * 0.59 + ((v >> 16) & 255) * 0.11;
   const lift = (v) => { let q = rim.get(v); if (q === undefined) { const c$ = [v & 255, (v >> 8) & 255, (v >> 16) & 255]; q = pack(snap(c$.map((n, i) => n + (L.edge[i] - n) * K))); rim.set(v, q); } return q; };

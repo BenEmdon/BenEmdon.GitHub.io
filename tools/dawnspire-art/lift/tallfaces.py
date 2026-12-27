@@ -81,7 +81,7 @@ USED = {}          # the colours each face came to: its own few, beside the shar
 def rows(t): a, _, b = t.partition(':'); return range(int(a), int(b or a) + 1)
 def face(o, up, half, kind, who, scale=1.):
     k = ('near' if scale > 1.2 else kind, who)
-    if scale < 1: return o
+    if scale < 1 or kind == 'back': return o                 # nobody has a face on the back of the head
     if who == 'queen': o = gold(o, up, half, scale)
     if k not in F: return o
     from charsys import WEARS

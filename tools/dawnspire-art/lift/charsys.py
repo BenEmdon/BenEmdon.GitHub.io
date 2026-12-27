@@ -192,6 +192,7 @@ def write(o, rows, X0, Y0, who):
 WOMEN = ('her', 'becalyn', 'cook', 'lamp', 'baker', 'maid', 'queen')
 def features(o, kind, who, up, half, scale=1.):
     import tallfaces
+    if kind == 'back': return o                               # nobody has a face on the back of the head
     big = scale > 1.2; k = ('near' if big else kind, who)
     if scale >= 1 and k in tallfaces.F: return o              # set by hand at the very end
     f = FACE.get(('near' if big else kind, who)) if scale >= 1 else None
