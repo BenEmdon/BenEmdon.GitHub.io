@@ -238,24 +238,38 @@ def more(C, P, A):
     return A
 def Yk(o): return np.mgrid[:o.shape[0], :o.shape[1]][0]
 def owl():
-    """No owl in his pictures, so a new one, dithered the way his creatures are."""
-    o = np.zeros((90, 100, 4), np.uint8); F = '3a2418 5a3a24 80583a a87c54 cca47c'; L_ = '241410'
-    disc(o, 50, 76, 34, 40, F, L_, .9); Y, X = np.mgrid[:90, :100]
-    belly = ((X - 50) / 20) ** 2 + ((Y - 84) / 26) ** 2 < 1; lay(o, belly, tone(belly.shape, .95 - (Y - 58) / 60 - np.abs(X - 44) / 60, 'a88460 ccaa80 ead0a8 fbecd0', .8))
+    """No owl in his pictures, so a new one with his creatures' depth: clumps of feathers in rows, each lit at its shoulder and dark under its tip."""
+    from borrow import blob, area, strand, LCH
+    BR = '2a1a14 43291c 5e3c28 7c5438 9c7048 bc9264 d8b888'; CR = '6e4c34 97714c c09c70 dcc098 f0dcb8 fcf0d8'; o = np.zeros((90, 100, 4), np.uint8); Y, X = np.mgrid[:90, :100]; hx = lambda c: np.array(hexc(c)[:3])
+    def el(cx, cy, rx, ry): return ((X - cx) / rx) ** 2 + ((Y - cy) / ry) ** 2 <= 1
+    def rows(m, ramp, sx=6, sy=5, lo=.2, hi=.75, seed=1, lean=0):
+        """Feathers in overlapping rows, from the bottom up."""
+        r = ramp.split(); n = len(r); ys = range(int(np.where(m.any(1))[0].max()) + sy, int(np.where(m.any(1))[0].min()) - sy, -sy); R = np.random.RandomState(seed)
+        for j, y in enumerate(ys):
+            for x in range(-3 + (j % 2) * (sx // 2), 104, sx):
+                x_ = x + int(round(lean * (y - 40))); f = m & (((X - x_) / (sx * .62)) ** 2 + ((Y - y) / (sy * 1.25)) ** 2 <= 1) & (Y >= y - sy)
+                if not f.any(): continue
+                b = lo + (hi - lo) * np.clip(.62 - (x_ - 50) / 90 - (y - 45) / 130, 0, 1) + R.uniform(-.05, .05); v = b + .16 * (y - Y) / sy - .10 * (X - x_) / sx; k = np.clip((v * n).astype(int), 0, n - 1); edge = f & ~(((X - x_) / (sx * .62)) ** 2 + ((Y - y + 1) / (sy * 1.25)) ** 2 <= 1); k[edge] = np.maximum(k[edge] - 2, 0); k[f & (X == x_) & (Y < y + sy // 2)] = np.minimum(k[f & (X == x_) & (Y < y + sy // 2)] + 1, n - 1)
+                pal = np.array([hx(c) for c in r]); o[..., :3][f] = pal[k][f]; o[..., 3][f] = 255
+    body = el(50, 82, 34, 36) & (Y > 44); rows(body, BR, 7, 6, seed=2); belly = el(50, 88, 19, 30) & (Y > 58); rows(belly, CR, 6, 5, .35, .95, seed=3)
     for j in range(5):
         for i in range(-3, 4):
-            x, y = 50 + i * 7 + (j % 2) * 3, 63 + j * 6
-            if ((x - 50) / 19) ** 2 + ((y - 84) / 25) ** 2 < 1: dots(o, ('80583a', x, y, 3, 1), ('80583a', x + 1, y + 1, 1, 1))
-    for sx in (-1, 1):
-        w = ((X - 50 - sx * 29) / 11) ** 2 + ((Y - 78) / 28) ** 2 < 1; lay(o, w, tone(w.shape, .6 - (X - 50) / 110 - (Y - 70) / 90 + .2 * (((Y + (X * sx) // 2) % 8) < 2), F, .5)); e = w & ~nd.binary_erosion(w) & ((X - 50) * sx > 28); lay(o, e, np.array(hexc(L_)[:3]))
-        poly(o, [(50 + sx * 16, 14), (50 + sx * 30, 0), (50 + sx * 33, 22)], F, lambda u, v: .3 + .5 * v, .6, L_)
-    disc(o, 50, 34, 33, 27, F, L_, .9)
-    for sx in (-1, 1):
-        disc(o, 50 + sx * 14, 36, 16, 17, 'b08c68 d4b48c f0dcb8 fff4dc', '6a4630', .7); disc(o, 50 + sx * 13, 35, 9, 9, 'd88c1c f4b832 ffdc5c fff0a0', L_, .5); disc(o, 50 + sx * 12, 35, 5, 6, '100c14 1c1622', None); dots(o, ('ffffff', 47 + sx * 12, 31, 3, 3), ('b8c4d8', 51 + sx * 12, 38, 2, 1))
-    poly(o, [(50, 24), (40, 13), (32, 13), (34, 19), (48, 30), (52, 30), (66, 19), (68, 13), (60, 13)], '5a3a24 80583a a87c54', lambda u, v: 1 - v, .6); poly(o, [(45, 42), (55, 42), (50, 54)], '9a5a18 d08a28 f4c050', lambda u, v: 1 - u, line='4a2810'); return o
-
+            x, y = 50 + i * 6 + (j % 2) * 3, 66 + j * 5
+            if el(50, 88, 17, 26)[min(89, y), min(99, x)]: dots(o, ('7c5438', x - 1, y, 3, 1), ('5e3c28', x, y + 1, 1, 1))
+    for sx in (-1, 1): w = el(50 + sx * 30, 84, 11, 34) & (Y > 54); rows(w, BR, 5, 8, .22, .86, seed=5 + sx, lean=-.05 * sx); q = w & ~nd.binary_erosion(w) & ((X - 50) * sx < 30) & (Y > 58); o[..., :3][q] = hx('2a1a14')
+    head = el(50, 35, 31, 26); ears = area([(24, 24), (19, 5), (27, 9), (41, 14)], False) | area([(76, 24), (81, 5), (73, 9), (59, 14)], False); blob(o, ears, BR, .5); [strand(o, q, (.8, 1.6, .8), BR, .75, amp=0) for q in ([(21, 9), (27, 14), (33, 19)], [(79, 9), (73, 14), (67, 19)])]; rows(head, BR, 6, 5, .2, .8, seed=7)
+    for sx in (-1, 1):                                                       # the two pale dishes round the eyes, their feathers running out like rays
+        cx, cy = 50 + sx * 13, 40; d = np.hypot((X - cx) / 15.5, (Y - cy) / 15.5); f = (d <= 1) & ((X - 50) * sx >= 0); an = np.arctan2(Y - cy, X - cx); r = CR.split(); v = .86 - .34 * d ** 2 - (X - 50) / 130 - .10 * (np.sin(an * 15) > .35); k = np.clip((v * 6).astype(int), 0, 5); k[d > .93] = 0; k[(d > .84) & (d <= .93)] = np.minimum(k[(d > .84) & (d <= .93)], 2); o[..., :3][f] = np.array([hx(c) for c in r])[k][f]
+        e = np.hypot((X - cx + sx) / 7.6, (Y - 46) / 7.2); o[..., :3][e <= 1] = hx('1c100e'); i = e <= .82; v = .5 + (Y - 46) / 16 - (X - cx) / 40; ir = ['8c4c10', 'c47c18', 'ecb030', 'fcd860']; o[..., :3][i] = np.array([hx(c) for c in ir])[np.clip((v * 4).astype(int), 0, 3)][i]; pu = np.hypot(X - cx + sx, (Y - 45.5)) <= 3.4; o[..., :3][pu] = hx('0e0a10'); x = cx - sx
+        dots(o, ('ffffff', x - 2, 44, 2, 2), ('c8a878', x + 2, 48, 1, 1)); lid = (e <= 1.02) & (Y < 42.4 - sx * (X - 50 - sx * 12) * .14); o[..., :3][lid] = hx('7c5438'); o[..., :3][lid & ~nd.binary_erosion(lid, np.ones((3, 1)))] = hx('1c100e')
+        strand(o, [(50 + sx * 2, 40), (50 + sx * 10, 33), (50 + sx * 21, 27), (50 + sx * 29, 21)], (1.6, 2.2, 1.8, .7), '7c5438 bc9264 dcc098 f0dcb8', .56, amp=0)
+    k = area([(46, 44), (54, 44), (55, 50), (50, 60), (45, 50)], False); blob(o, k, '4a2410 8c5018 c88028 ecac48 fcd484', .62); dots(o, ('4a2410', 48, 48, 1, 1), ('4a2410', 52, 48, 1, 1))
+    m = o[..., 3] > 0; e = m & ~nd.binary_erosion(np.pad(m, ((0, 1), (0, 0)), mode='edge'))[:90]; o[..., :3][e] = hx('1c100e'); return o
 def lidded(o):
-    for sx in (-1, 1): disc(o, 50 + sx * 13, 35, 9, 9, '80583a a87c54 cca47c', '241410', .5); dots(o, ('241410', 45 + sx * 13, 38, 11, 2))
+    Y, X = np.mgrid[:90, :100]
+    for sx in (-1, 1):
+        e = np.hypot((X - 50 - sx * 12) / 7.6, (Y - 46) / 7.2) <= 1
+        for c, m in (('9c7048', e), ('bc9264', e & (Y < 44)), ('7c5438', e & (Y > 48)), ('1c100e', e & ((Y == 49) | (Y == 50) & (np.abs(X - 50 - sx * 12) < 5)))): o[..., :3][m] = hexc(c)[:3]
     return o
 def calm(o, box, t=9):
     """Odd dots left over from a change of colour take the commonest colour round them."""
@@ -285,29 +299,60 @@ def slim(path, n=255):
         if q.any(): pal[k + 1] = np.round((u[q] * w[q, None]).sum(0) / w[q].sum())
     ix = np.zeros(m.shape, np.uint8); ix[m] = near[inv] + 1; p = Image.fromarray(ix, 'P'); p.putpalette(pal.tobytes()); p.save(path, transparency=0, optimize=True); print(path.split('/')[-1], os.path.getsize(path) // 1024, 'KB, worst', round(float(np.sqrt(((L - cen[near]) ** 2).sum(-1)).max()), 1))
 
+OLD = ['idle', 'talk', 'talk2', 'blink']; SETS = ['glad', 'laugh', 'sad', 'shock', 'cross', 'cry', 'dizzy', 'tired', 'hit']; SAYS = ['glad', 'sad', 'shock', 'tired', 'cross', 'cry']
 def everybody():
-    """(base drawing, face) for each: his own close-ups (placed.py) and the ones built up by hand (cast.py)."""
-    import placed, cast as people
-    A = {k: f() for k, f in {**placed.ALL_, **people.ALL_}.items()}; return A
-HERO = ('hero-her', 'hero-him', 'becalyn')
-SETS = ['glad', 'laugh', 'sad', 'shock', 'cross']; MORE = ['cry', 'dizzy', 'tired', 'hit']; SAYS = ['glad', 'sad', 'shock', 'tired', 'cross', 'cry']
-def pictures(k, o, F):
-    from cast import faces
-    names = ['idle', 'talk', 'talk2', 'blink'] + SETS + (MORE + [f'{m}+{x}' for m in SAYS for x in 'ab'] if k in HERO else []); f = faces(F, o, names); f.insert(1, nod(f[0], 65)); a = dict(idle=[0, 2, 1.6], talk=[2, 2, 6], blink=[4, 1])
-    for i, m in enumerate(SETS + (MORE if k in HERO else [])): a[m] = [5 + i, 1, 1]
-    if k in HERO:
-        for i, m in enumerate(SAYS): a['talk-' + m] = [5 + len(SETS) + len(MORE) + 2 * i, 2, 6]
-    a['surprised'] = a['shock']; return f, a
+    """{id: {mood: picture}}: his own close-ups (artist.py), the ones built on them (borrow.py), and the owl and the barrel."""
+    from concurrent.futures import ProcessPoolExecutor
+    import artist, borrow
+    K = [k for k in artist.SPOT if k != 'dizzy']
+    with ProcessPoolExecutor(4) as ex: D = dict(zip(K, ex.map(artist.frames, K))); D.update(zip(borrow.ALLB, ex.map(borrow.one, borrow.ALLB)))
+    return D | {'owl': owlish(), 'barrel': barrelish()}
+def owlish():
+    from palette import calm as onpal
+    ow = onpal(on(owl(), W, H, None, H)); s_ = owl(); OX, OY = 50 - s_.shape[1] // 2, H - s_.shape[0]; say_ = lambda i: onpal(dots(ow.copy(), *[(c, x + OX, y + OY, w, h) for c, x, y, w, h in (('4a1420', 48, 56, 4, 5 - i * 2), ('2a0c10', 48, 56, 4, 1), ('c88028', 48, 61 - i * 2, 4, 1), ('8c5018', 49, 62 - i * 2, 2, 1))])); return dict(idle=ow, talk=say_(0), talk2=say_(1), blink=onpal(on(lidded(s_.copy()), W, H, None, H)))
+def barrelish():
+    """The friendly barrel out of picture 72, turned to look at you: his staves and hoops dot for dot, the face put in the middle."""
+    b = figures('72')[0]; o = redot('72', b, size=4.35, k=26, solo=True); o = on(o, W, H, o.shape[1] // 2 - 2, H + o.shape[0] - 88); L = lab(o[..., :3])
+    y0, y1 = 37, 66; bad = np.zeros((H, W), bool); bad[y0:y1, 4:34] = True; bad &= o[..., 3] > 0; src = o.copy()
+    for y in range(y0, y1):
+        r = np.where(src[y, :, 3] > 0)[0]
+        for x in range(r[0] + 1, 38):
+            q = src[y, max(0, min(W - 1, r[-1] - (x - r[0]))), :3]; o[y, x, :3] = q
+    o[:, :8][o[:, :8, 3] > 0] = 0; r = np.where(o[83, :, 3] > 0)[0]                # his little feet are out of the picture: the staves run on instead
+    for y in range(84, H): i = (y - 82) // 2; a_, b_ = r[0] + i, r[-1] - i; o[y] = 0; o[y, a_:b_ + 1] = o[83 - (y - 83) // 2, a_:b_ + 1]; o[y, a_:b_ + 1, :3] = np.round(o[y, a_:b_ + 1, :3] * (1 - .05 * (y - 83)))
+    m = o[..., 3] > 0; e = m & ~nd.binary_erosion(np.pad(m, ((0, 1), (0, 0)), mode='edge'), border_value=0)[:-1]; o[..., :3][e] = hexc('2a140c')[:3]
+    def face(o, eye='open', mouth='smile'):
+        o = o.copy(); c = dict(K='1c0e0c', w='fff4e0', b='6a3414', o='4a1410', r='c05a44', t='f8e8d0', c='e08c50', d='8a4a1c')
+        def st(x, y, rows, flip=False):
+            for j, r in enumerate(rows):
+                for i, q in enumerate(r[::-1] if flip else r):
+                    if q != '.': o[y + j, x + i, :3] = hexc(c[q])[:3]
+        E_ = dict(open=['.KKKK.', 'KKKKKK', 'KwwKKK', 'KwwKKK', 'KKKKKK', 'KKKKcK', '.KKKK.'], shut=['......', '......', '......', 'K....K', 'KK..KK', '.KKKK.', '......'], glad=['......', '..KK..', '.KKKK.', 'KK..KK', 'K....K', '......', '......'], shock=['.KKKK.', 'KwwwwK', 'KwKKwK', 'KwKKwK', 'KwwwwK', '.KKKK.', '......'])[eye]
+        st(37, 42, E_); st(57, 42, E_); br = dict(sad=['...bbb', '.bbb..', 'bb....']).get(mouth, ['.bbbb.', 'bb..bb']); st(37, 38 if mouth != 'sad' else 37, br); st(57, 38 if mouth != 'sad' else 37, br, True); [st(x, 51, ['cccc', '.cc.']) for x in (34, 62)]
+        st(44, 53, dict(smile=['K..........K', 'KK........KK', '.KKKKKKKKKK.', '...dddddd...'], a=['.KKKKKKKKKK.', 'KttttttttttK', 'KoooooooooK.'.replace('oK.', 'ooK'), '.KoorrrrooK.', '..KKKKKKKK..'], b=['............', '..KKKKKKKK..', '..KooooooK..', '...KKKKKK...'], sad=['............', '..KKKKKKKK..', '.KK......KK.', 'KK........KK'], oh=['....KKKK....', '...KooooK...', '...KooooK...', '...KorroK...', '....KKKK....'])[mouth]); return o
+    return dict(idle=face(o), talk=face(o, 'open', 'a'), talk2=face(o, 'open', 'b'), blink=face(o, 'shut'), glad=face(o, 'glad'), sad=face(o, 'open', 'sad'), shock=face(o, 'shock', 'oh'))
+def fewer(F, n=250):
+    """A sheet holds 255 colours: the rarest go to the nearest of the rest."""
+    c = np.concatenate([o[o[..., 3] > 0][:, :3] for o in F.values()]); u, k = np.unique(c, axis=0, return_counts=True)
+    if len(u) <= n: return F
+    keep = u[np.argsort(-k)[:n]]; LK = lab(keep); to = {tuple(a): keep[((lab(a) - LK) ** 2).sum(-1).argmin()] for a in u}; out = {}
+    for m, o in F.items(): o = o.copy(); q = o[o[..., 3] > 0]; q[:, :3] = [to[tuple(v)] for v in q[:, :3]]; o[o[..., 3] > 0] = q; out[m] = o
+    return out
+def pictures(F):
+    f = [F['idle'], nod(F['idle'], 65), F['talk'], F['talk2'], F['blink']]; a = dict(idle=[0, 2, 1.6], talk=[2, 2, 6], blink=[4, 1])
+    for m in SETS:
+        if m in F: a[m] = [len(f), 1, 1]; f.append(F[m])
+    for m in SAYS:
+        if m + '+a' in F: a['talk-' + m] = [len(f), 2, 6]; f += [F[m + '+a'], F[m + '+b']]
+    if 'shock' in a: a['surprised'] = a['shock']
+    return f, a
 if __name__ == '__main__':
-    import pickle; from palette import calm as onpal, off
-    p = Pack('n-busts'); out = {}
-    for k, (o, F) in everybody().items():
-        f, a = pictures(k, o, F); check(f[0][:88], k); w = np.where(f[0][..., 3].any(0))[0]
+    import pickle, glob; D = everybody(); L = {}; total = 0
+    for f in glob.glob(OUT + 'n-busts*.png'): os.remove(f)
+    for k, F in D.items():
+        F = D[k] = fewer(F); f, a = pictures(F); check(f[0][:88], k); w = np.where(f[0][..., 3].any(0))[0]
         if w[0] < 1 or w[-1] > W - 2: print('  touches the side', k, w[0], w[-1])
-        if off(f[0]): print('  off the palette', k, off(f[0]))
-        p.add('bust/' + k, f, 50, H, acts=a); out[k] = f
-    ow = onpal(on(owl(), W, H, None, H)); say_ = lambda i: onpal(dots(ow.copy(), *[(c, x + OX, y + OY, w, h) for c, x, y, w, h in (('9a5a18', 46, 43, 8, 1), ('4a1420', 47, 45, 6, 5 - i * 2), ('d08a28', 49, 50 - i * 2, 2, 2))])); s_ = owl(); OX, OY = 50 - s_.shape[1] // 2, H - s_.shape[0]; f = [ow, nod(ow, 65), say_(0), say_(1), onpal(on(lidded(s_.copy()), W, H, None, H))]; p.add('bust/owl', f, 50, H, acts=dict(idle=[0, 2, 1.6], talk=[2, 2, 6], blink=[4, 1])); out['owl'] = f
-    p.write(1400); im = Image.open(OUT + 'n-busts.png').convert('RGBA'); a = np.array(im); u = np.unique(a[a[..., 3] > 0][:, :3], axis=0); ix = {tuple(c): i + 1 for i, c in enumerate(u)}; key = np.zeros(a.shape[:2], np.uint8); code = a[..., 0].astype(int) << 16 | a[..., 1].astype(int) << 8 | a[..., 2]
-    for c, i in ix.items(): key[(code == (int(c[0]) << 16 | int(c[1]) << 8 | int(c[2]))) & (a[..., 3] > 0)] = i
-    q = Image.fromarray(key, 'P'); q.putpalette([0, 0, 0] + [int(v) for c in u for v in c]); q.save(OUT + 'n-busts.png', transparency=0, optimize=True); print(len(u), 'colours,', os.path.getsize(OUT + 'n-busts.png') // 1024, 'KB')
-    pickle.dump(out, open('/tmp/lift-busts-out.pkl', 'wb'))
+        q = Pack('n-busts-' + k); q.add('bust/' + k, f, 50, H, acts=a).write(620); L.update(json.load(open(OUT + f'n-busts-{k}.json'))); os.remove(OUT + f'n-busts-{k}.json'); n = OUT + f'n-busts-{k}.png'; im = np.array(Image.open(n).convert('RGBA')); m = im[..., 3] > 0; u, inv = np.unique(im[m][:, :3], axis=0, return_inverse=True)
+        if len(u) > 255: print('  too many colours', k, len(u)); continue
+        key = np.zeros(m.shape, np.uint8); key[m] = inv.ravel() + 1; q = Image.fromarray(key, 'P'); q.putpalette([0, 0, 0] + [int(v) for c in u for v in c]); q.save(n, transparency=0, optimize=True); total += os.path.getsize(n)
+    json.dump(L, open(OUT + 'n-busts.json', 'w'), separators=(',', ':')); print(len(L), 'people', total // 1024, 'KB'); pickle.dump(D, open('/tmp/scenes_busts.pkl', 'wb'))
