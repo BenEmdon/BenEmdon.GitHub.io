@@ -416,11 +416,18 @@ def gloam():
     A['idle'] += [6]; p.T, p.h = T_, H; return p, F, A, 33
 
 # ---- the thing that isn't the princess
-def becalyn_face(o):
-    """Her face by hand, as big as it is here: turned a little to the left, where the hero stands. Lash, iris, a light dot, a nose and a mouth."""
-    from sculpt import text
-    K = dict(k='2a1410', b='6b3a24', s='f6d2b0', t='fce4c8', c='e8a88c', g='2c7a3c', l='58b04c', w='fffaf0', n='d08a70', m='b4504c', e='d89a78', y='ffd860', h='8a4a2a', H='b46a38')
-    text(o, 11, 9, ['    HttttsHH   ', '   HttttttsHh  ', '  Httttttttssh ', '  hbbtttbbbssh ', ' hkkktttkkkksch', ' hkwgttkkwgkkch', ' hslgtttslgksch', ' httttttttttsch', '  hctntttctsceh', '  httttttttsch ', '   htmmtttsch  ', '    ettttsceh  ', '     eessce    '], K); return o
+def girl():
+    """Her as he drew her in 09, at her own size here; the face by hand, eyes to the left, where the hero stands. On the palette, and it stays as it is (dress.py leaves her alone)."""
+    from sculpt import text; from people import PINK; from palette import _l, rgb, RAMPS, W
+    o = trim(alone(rimfix(rimfix(redot('09', (0, 142, 216, 682), tall=90, k=40), bad=PINK), bad=PINK)))
+    text(o, 11, 7, ['..HtttttH..', '.HbttttbbH.', 'hssttttssHh', 'hkkktttkkkh', 'hglwtttglwh', 'hggstttggsh', 'htttnttttth', 'hctttttttch', '.hstmmttsh.', '..hsttsch..', '...hscsh...'],
+         dict(k='2b1a18', b='63402c', s='f0c09c', t='fbe0c4', c='dc9a74', g='3a5a38', l='7c9c5c', w='f6ecd0', m='8e2f32', h='855a3a', H='a67a50', n='dc9a74'))
+    m = o[..., 3] > 0; L = lab(o[..., :3]); hue = np.degrees(np.arctan2(L[..., 2], L[..., 1])) % 360; yy, xx = np.mgrid[0:o.shape[0], 0:o.shape[1]]
+    hair = m & (hue < 78) & (L[..., 0] < 72) & (yy < 40) & ~((yy > 6) & (yy < 18) & (xx > 10) & (xx < 22)) & ~((yy > 19) & (xx > 11) & (xx < 21)); warm = m & ~hair
+    for q, names in ((hair, ['wood', 'ink']), (warm, ['ink', 'wood', 'sand', 'skin', 'gold', 'moss', 'red', 'leaf'])):
+        C = np.concatenate([rgb(RAMPS[n]) for n in names]); C = C if q is hair else C; l = _l(o[q][:, :3]); D = (((l[:, None] - _l(C)[None]) * W) ** 2).sum(2); v = o[q]; v[:, :3] = C[D.argmin(1)]; o[q] = v
+    return o
+GIRL = {}
 @boss
 def becalyn():
     b0 = big_('becalyn'); b0 = grow(pad(b0, 0, 26, 0), 26, 148, 186); H, W = b0.shape[:2]; e = big_('eye'); eh, ew = e.shape[:2]; ey_, ex_ = np.mgrid[0:eh, 0:ew]
@@ -461,7 +468,7 @@ def becalyn():
     fr['pull'] = [her(slide(full(i / 6, (-14, 10, -18, 6, -10, 12)[i], 2, 3, jit=5, top=lambda b: glare(b, .3) if i % 2 else b), (-3, 2, -2, 3, -1, 1)[i]), .8, i / 3) for i in range(6)]
     fr['shut'] = [her(full(i / 6, -34, 4 + R(1 - cos(i / 6)), 2, top=lambda b: lid(b, 1.)), 1., i / 6) for i in range(6)]
     # it starts out her size
-    pr = rimfix(redot('09', (16, 150, 232, 684), size=5.5, k=44), PINK_); pk_ = (pr[..., 0].astype(int) > pr[..., 1] + 60) & (pr[..., 2].astype(int) > pr[..., 1] + 40) & (pr[..., 3] > 0); pr[pk_, :3] = hexc('8a4a2a')[:3]; becalyn_face(pr); ph_, pw = pr.shape[:2]; P0 = np.zeros_like(body); P0[Hc - ph_:, cx - pw // 2:cx - pw // 2 + pw] = pr; g_ = []; bay = (np.tile(BAYER, (Hc // 4 + 1, Wc // 4 + 1))[:Hc, :Wc] + .5) / 16; on_ = P0[..., 3] > 0; sil = P0.copy(); sil[on_, :3] = np.round(P0[on_, :3] * np.array([.12, .08, .16])).astype(np.uint8)
+    pr = girl(); ph_, pw = pr.shape[:2]; P0 = np.zeros_like(body); P0[Hc - ph_:, cx - pw // 2:cx - pw // 2 + pw] = pr; g_ = []; bay = (np.tile(BAYER, (Hc // 4 + 1, Wc // 4 + 1))[:Hc, :Wc] + .5) / 16; on_ = P0[..., 3] > 0; sil = P0.copy(); sil[on_, :3] = np.round(P0[on_, :3] * np.array([.12, .08, .16])).astype(np.uint8)
     for i in range(12):
         if i == 0: g_.append(P0); continue
         if i < 5: # the dark comes up her
@@ -470,7 +477,7 @@ def becalyn():
             if i == 4: Q = Hc - ph_ + 13; q[Q - 2:Q + 3, cx - 5:cx + 6] = hexc('fff4e4'); q[Q - 2:Q + 3, cx - 2:cx + 3] = hexc('d02028'); q[Q - 1:Q + 2, cx] = hexc('0a0610')
             g_.append(q); continue
         k = (i - 4) / 7; gone = R((H - ph_) * (1 - k) ** 1.4); b = drop(full(i / 6, -30 + 34 * k, 0, 8, top=lambda b: glare(b, .5)), gone, EY + 24, Hc - 12); g_.append(b)
-    fr['grow'] = g_
+    fr['grow'] = g_; GIRL.clear(); GIRL.update({sum(len(v) for k, v in fr.items() if k != 'grow') + i: (g_[i], on_ & (g_[i] == P0).all(2)) for i in range(5)}); pickle.dump(dict(GIRL), open('/tmp/n-girl.pkl', 'wb')) # for dress.py, when the sheet's written
     fr['fall'] = [her(slide(full(.3, 24, 4, 6, jit=10, top=lambda b: lid(b, .5)), 4), .8, .2), her(drop(full(.5, 10, 0, 6, jit=12, top=lambda b: lid(b, 1.)), 40, EY + 24, Hc - 12), 1.1, .3), screen(her(drop(full(.7, -20, 0, 6, jit=12, top=lambda b: lid(b, 1.)), 84, EY + 24, Hc - 12), 1.4, .3), .7), screen(over(P0, screen(drop(full(.9, -30, 0, 6, top=lambda b: lid(b, 1.)), 120, EY + 24, Hc - 12), .4)), 1.)]
     F = []; A = {}
     for k, v in fr.items(): A[k] = [len(F), len(v)]; F += v

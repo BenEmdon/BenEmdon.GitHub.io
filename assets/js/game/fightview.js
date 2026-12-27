@@ -266,9 +266,18 @@ export class FightView {
     if (gone >= 1) return;
     if (how === "sand") { for (let n = 0; n < 16; n += 1) { const w = Math.max(0, go - n * 0.045), X = from + (to[0] - from) * w, up = Math.abs(Math.sin(n * 1.7 + tick)) * (13 - n * 0.5); soft(ctx, X + (n % 3) * 3, y - up - 2, 11 - n * 0.45 + gone * 7, ["#ead9b4", "#d3bd94", "#b59c78"][n % 3], (0.95 - n * 0.04) * (1 - gone), 0.7); } for (let n = 0; n < 9; n += 1) this.bead(x + 6 - n * 4, y - 8 - Math.abs(Math.sin(n * 2.1 + tick * 0.7)) * 20, 3, n % 2 ? "paper3" : "paper2"); return; }
     if (how === "dark") { const Y = by - 60 + (to[1] - 34 - by + 60) * go; for (let n = 8; n >= 0; n -= 1) soft(ctx, x + n * 5, Y - Math.sin(go * 3 + n * 0.7) * 3, 10 - n * 0.8, n % 2 ? "purple1" : "ink", (1 - n * 0.08) * (1 - gone)); soft(ctx, x, Y, 5, "purple3", 1.2 * (1 - gone)); return; }
-    // An arm, out of the dark at her feet, along the floor and up round you.
-    const n = Math.round(Math.abs(to[0] + 6 - from) * D * go), z = 1 / D;
-    for (const pass of [0, 1]) for (let i = 0; i <= n; i += 1) { const v = i / Math.max(1, Math.abs(to[0] + 6 - from) * D), X = from - v * Math.abs(to[0] + 6 - from), lift = 6 + Math.sin(v * 5.2 + tick * 0.12) * 9 * (1 - v * 0.4) + v * v * 34, r = (7 * (1 - v) + 2.2) * (1 - gone); const Y = by + (to[1] - by) * v - lift; if (!pass) { ctx.fillStyle = col("ink"); ctx.fillRect(X - r * 0.5, Y - r, Math.max(z, r), r * 2); } else for (let j = 0; j < r * D * 0.7; j += 1) if (0.9 - j / (r * D * 0.7) > (bayer(i, j) + 0.5) / 16) { ctx.fillStyle = col(j < 2 ? "purple2" : "shade2"); ctx.fillRect(X, Y - r + j * z, z, z); } if (pass && i % 22 === 0) { ctx.fillStyle = col("ink"); for (let j = 0; j < 7; j += 1) ctx.fillRect(X + j * z * 0.6, Y - r - j * z, Math.max(z, (7 - j) * 0.4 * z), z); } }
+    // One of her arms, longer than it ought to be: out from her side, over the floor, and its tip round you.
+    const z = 1 / D, reach = go * (1 - gone), A = [from + 14, by - 66], C = [from - (from - to[0]) * 0.42, by - 104], B = [to[0] - 6, to[1] - 28], n = Math.max(2, Math.round(Math.abs(A[0] - B[0]) * D * 0.62));
+    const at = (v) => { const w = 1 - v, sway = Math.sin(v * 9 - tick * 0.22) * 3.2 * v * w * 4, tip = Math.max(0, v - 0.86) / 0.14; return [w * w * A[0] + 2 * w * v * C[0] + v * v * B[0] + tip * tip * 7, w * w * A[1] + 2 * w * v * C[1] + v * v * B[1] + sway + tip * 7]; };
+    const pts = []; for (let i = 0; i <= n; i += 1) { const v = (i / n) * reach; if (v > reach) break; const [X, Y] = at(v); pts.push([Math.round(X * D), Math.round(Y * D), Math.max(1, Math.round((6.2 * (1 - v / Math.max(0.2, reach)) ** 0.8 + 0.9) * D)), i]); }
+    const disc = (X, Y, r, ink) => { ctx.fillStyle = ink; for (let j = -r; j <= r; j += 1) { const w = Math.round(Math.sqrt(r * r - j * j)); ctx.fillRect((X - w) * z, (Y + j) * z, (w * 2 + 1) * z, z); } };
+    for (const [X, Y, r] of pts) disc(X, Y, r + 1, "#17131c");
+    for (const [X, Y, r] of pts) disc(X, Y, r, "#241f2b");
+    for (const [X, Y, r, i] of pts) { // light from above, along the top of it, and a row of suckers under
+      for (let j = 0; j < r; j += 1) { const t = 1 - j / r; if (t * 0.95 > (bayer(X, Y - r + j) + 0.5) / 16) { ctx.fillStyle = j < r * 0.3 && i % 9 > 1 ? "#566680" : j < r * 0.62 ? "#3d4b60" : "#2a3548"; ctx.fillRect(X * z, (Y - r + 1 + j) * z, z, z); } }
+      if (i % 9 === 4 && r > 3) { ctx.fillStyle = "#7c6290"; ctx.fillRect((X - 1) * z, (Y + r - 3) * z, 2 * z, 2 * z); ctx.fillStyle = "#38284c"; ctx.fillRect((X - 1) * z, (Y + r - 1) * z, 3 * z, z); }
+      if (i % 16 === 9 && r > 3) { ctx.fillStyle = "#17131c"; for (let j = 0; j < 5; j += 1) ctx.fillRect((X + (j >> 1)) * z, (Y - r - 1 - j) * z, Math.max(1, 3 - (j >> 1)) * z, z); }
+    }
   }
   // What grows or lies in front of their feet, so they stand in the place and not on top of it.
   tuck(kind, o, id, x, y) {

@@ -54,6 +54,9 @@ def dress(name, frames, sat=1.):
     key = lambda a: (a[..., 0].astype(int) << 16) | (a[..., 1].astype(int) << 8) | a[..., 2]; ku = key(u); o = np.argsort(ku); ks, to = ku[o], to[o]; out = []
     for f in frames:
         q = f.copy(); m = f[..., 3] > 0; q[m, :3] = to[np.searchsorted(ks, key(f[m]))]; q[m, 3] = 255; q = clear(q); out.append(fewer(q, FEWER[name] if m.any(1).sum() > 100 else 2) if name in FEWER else q)
+    if name == 'becalyn': # the princess in the first few pictures keeps the dots she was given
+        import pickle, os
+        for i, (g, m) in (pickle.load(open('/tmp/n-girl.pkl', 'rb')) if os.path.exists('/tmp/n-girl.pkl') else {}).items(): out[i][m] = g[m]
     return out
 def clear(o, times=2):
     """Nobody on their own: a dot unlike all eight round it takes the colour most of them have. Bright specks of light and the darkest dots stay, they're eyes and glints."""
