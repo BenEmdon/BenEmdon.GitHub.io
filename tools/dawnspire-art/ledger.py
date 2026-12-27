@@ -41,7 +41,7 @@ def of(name, sheet, places):
     return ''
 KIND = lambda n, sheet: 'faces' if n.startswith('bust/') else 'story pictures' if n.startswith(('fight/', 'moment', 'title', 'logo')) else 'places in fights' if n.startswith(('stage', 'sky')) else 'the map: places and props' if n.startswith(('prop/', 'nook/', 'land/')) else 'things you wear' if 'gear/' in n else 'cards' if n.startswith(('pic/card', 'pic/work')) else 'keepsakes' if n.startswith('pic/keep') else 'icons' if n.startswith('pic/') else 'effects' if n.startswith('big/') else 'bosses' if sheet.startswith('n-boss') else 'summons and helpers' if sheet.startswith('n-pals') else 'people' if sheet.startswith(('n-people', 'n-gear', 'n-fighters')) else 'creatures'
 def rows():
-    places = json.load(open(PLAN + 'places-from.json')) if os.path.exists(PLAN + 'places-from.json') else {}; old = json.load(open(IMG + 'atlas.json')); new = {}; out = []
+    places = json.load(open(PLAN + 'places-from.json')) if os.path.exists(PLAN + 'places-from.json') else {}; old = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/first-atlas.json')); new = {}; out = []
     for f in sorted(glob.glob(IMG + 'n-*.json')):
         for k in json.load(open(f)): new[k] = os.path.basename(f)[:-5]
     for k, s in new.items(): out.append((KIND(k, s), k, s, of(k, s, places), 'yes'))

@@ -77,7 +77,7 @@ const pics = new Map();
 function picture(id, n) {
   const key = `${id}-${n}`;
   if (!ART[id] || !ART[id][n - 1]) return null;
-  if (!pics.has(key)) { const im = new Image(); im.src = new URL(`../../img/game/moment-${key}.png?v=k5`, import.meta.url).href; pics.set(key, im); im.decode().then(() => createImageBitmap(im)).then((b) => { im.bits = b; im.ok = true; }, () => { im.ok = im.complete && im.naturalWidth > 0; }); }
+  if (!pics.has(key)) { const im = new Image(); im.src = new URL(`../../img/game/moment-${key}.png?v=k3`, import.meta.url).href; pics.set(key, im); im.decode().then(() => createImageBitmap(im)).then((b) => { im.bits = b; im.ok = true; }, () => { im.ok = im.complete && im.naturalWidth > 0; }); }
   return pics.get(key);
 }
 export const ready = (id) => { picture(id, 1); picture(id, 2); };

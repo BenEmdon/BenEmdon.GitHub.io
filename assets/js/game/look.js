@@ -1,5 +1,5 @@
 // The Long Road to Dawnspire: everything you can see goes through here.
-// Drawings live in assets/img/game (sheets + atlas.json). A name with no drawing yet gets a plain stand-in.
+// Drawings live in assets/img/game (n-*.png, with a list beside each). A name with no drawing yet gets a plain stand-in.
 import { MAP } from "./dense.js?v=k3";
 import { enough, rest, spare } from "./slack.js?v=k3";
 import * as Places from "./places.js?v=k3";
@@ -112,17 +112,15 @@ export const Look = {
   flashes(names) { const x = canvas(1, 1).getContext("2d"); for (const n of new Set(names.map((v) => atlas[v] && atlas[v].s).filter((v) => sheets[v]))) for (const how of ["white", "dark"]) x.drawImage(tinted(n, how), 0, 0, 1, 1, 0, 0, 1, 1); },
   load() {
     return (ready ||= (async () => {
-      atlas = await (await fetch(new URL("atlas.json?v=" + V, BASE))).json();
-      // The new drawings, laid over the old list as they're done. Each is made of the picture's own dots (d: 1, see dense.js).
+      // Each list says where its drawings are on their sheet. All are made of the picture's own dots (d: 1, see dense.js).
       const lists = await Promise.all(NEW.map((n) => fetch(new URL(n + ".json?v=" + V, BASE)).then((r) => (r.ok ? r.json() : {}), () => ({}))));
       for (const l of lists) Object.assign(atlas, l);
-      if (lists.every((l) => Object.keys(l).length)) for (const n of Object.keys(atlas)) if (!atlas[n].d) delete atlas[n]; // the first drawings, only wanted if a list didn't come
       const names = [...new Set(Object.values(atlas).filter((a) => a.k !== "b").map((a) => a.s))];
       await Promise.all(names.map(fetchSheet));
     })());
   },
   // Fight figures are big, so each comes in when it's first wanted. Ask early: Look.want(["fight/vulture", ...]) resolves when they're here.
-  want: (names) => Promise.all(names.flatMap((n) => { const a = atlas[n]; return a ? [fetchSheet(a.s), ...(n.startsWith("wee/hero-") ? [fetchSheet("wee-gear")] : [])] : []; })),
+  want: (names) => Promise.all(names.flatMap((n) => { const a = atlas[n]; return a ? [fetchSheet(a.s), ...(n.startsWith("wee/hero-") ? Object.keys(atlas).filter((g) => g.startsWith(`wee-gear/${n.slice(9)}-`)).map((g) => fetchSheet(atlas[g].s)) : [])] : []; })),
   has: (name) => !!atlas[name],
   size(name) { const a = atlas[name]; if (a && a.d) { const k = fine(name); return { w: Math.ceil(a.w / k), h: Math.ceil(a.h / k), ax: Math.round(a.ax / k), ay: Math.round(a.ay / k), d: a }; } if (a) return { w: a.w, h: a.h, ax: a.ax, ay: a.ay }; return standIn(name); },
   // How long an act runs, in ms
