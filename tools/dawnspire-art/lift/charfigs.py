@@ -37,25 +37,7 @@ EDIT = {}
 def own(who):
     """The light tone of the sheet's own face."""
     a, m = cut('side', who); n, b, cr, ch, so, cx, _ = C.SRC['side', who]; q = a[PAD + (cr + ch) // 2:PAD + ch, PAD + cx - (ch - cr) // 3:PAD + cx + (ch - cr) // 3].reshape(-1, 3); L = cie(q); h = hue(L); c = np.hypot(L[:, 1], L[:, 2]); k = (L[:, 0] > 70) & (L[:, 0] < 93) & (h > 40) & (h < 82) & (c > 14); return tuple(np.median(L[k], 0)) if k.sum() > 50 else SKIN['fair']
-FACES = {   # set dot by dot, as in charsys.py: first column from the middle of the head, first row up from the chin
-    'king': (-3, -11, 'mmbmmmbmmm bbmmmmmbbm mmmmmmmmmm mKKmmmKKKm mWDmmmDDWm mmImmmmImm cmmmtmmmcm mmmmtmmmmm vmmmmmmmvv gvmdddmvvg ngvvvvvvgn .ngvvvvgn.'),
-    'fisher': (-4, -9, 'KKKmmKKKm WDDmmDDWm mIImmIImm mmmmmmmmm cmmtmmmcm mmmmmmmmm mmdddmmmm'),
-    'farmer': (-4, -10, 'bbbmmmbbb mKKKmmKKK mWDDmmDDW mmIImmIIm mmmmmmmmm cmmmmtmmc mmmmmmmmt mmdmmmdm. .mmdddm..'),
-    'nobleman': (-5, -11, 'mmmmmmmm mmmmmmmm KKKmmKKK WDDmmDDW mmmmmmmm mmmtmmmm mmmtmmmt mmmmmmdt .mmdddmt'),
-    'captain': (-3, -12, 'bbmmmmmbbb mbbmmbbbmm KKKmmKKKmm WDDmmDDWmm mmmmmmmmmm mmmtmmmmmm mmmttmmmm. mmmmmmmmm. mmddddmmm. ..mmmmmmm.'),
-    'priestess': (-4, -9, 'KKKmmmKKK KDDmmmDDK mIImmmIIm mmmmmmmmm cmmmtmmmc mmmmmmmmm mmmrrmmmm .mmmmmmm. ..mmmmm..'),
-    'sand-merchant': (-4, -12, 'mmmmmbbbm bbbmmmmbm mmmmmmmmm KKKmmKKKK WDDmmDDWm mIImmIImm mmmmmmmmm mmmtmmmcm cmmmmmdmm .mddddmm.'),
-    'carpenter': (-4, -9, 'KKKmmKKKm WDDmmDDWm mIImmIImm mmmmmmmmm cmmtmmmcm mmmmmmmmm .mWWWWmm. ..mrrmm..'),
-    'witch': (-7, -11, 'bbmmmmbbbm mmmmmmmmmm KKKmmmKKKK WDDmmmDDWm mIImmmIImm mmmmmmmmmm cmmtmmmmmc .mmmmmmmmm ..mLLmmmm. ..mLLmmm..'),
-    'moth-seller': (-5, -11, 'bbbmmmbbb mmmmmmmmm KKKmmmKKK WDDmmmDDW mIImmmIIm mmmmmmmmm cmmmtmmmc mmmmmmmmm mmmLLmmm. .mmLLmm..'),
-    'net-mender': (-5, -10, 'bbbmmbbbb mmmmmmmmm KKKmmKKKm WDDmmDDWm mIImmIImm mmmmmmmmm mmmtmmmmm mmmmmmdmm .mmdddmm.'),
-    'beekeeper': (-5, -10, 'bbbmmmbbb KKKmmmKKK WDDmmmDDW mIImmmIIm mmmmmmmmm cmmtmmmmc mmmmmmmmm mmdddmmm.'),
-    'umber': (-6, -11, 'bmmmmmmbb mbbmmbbmm KKKmmKKKK mDImmIDWm mmmmmmmmt mmmtmmmt. mmmtmmmt. .mmmmmt.. .mdddmt..'),
-    'hat-seller': (-3, -11, 'bbbmmmmm.. KKKmmmbbbm KDDmmmmmmm WDImmmKKmm mIImmKmmKm mmmmmmmmm. cmmtmmmmc. mmmmmmmmm. .mmrrrmm.. ..mLLmm...'),
-    'sweeper': (-3, -11, 'bbbmmbbb mmmmmmmm KKKmmKKK mDDmmDDm mIImmIIm mmmtmmmm cmmtmmmc mmmmmmmm'),
-    'windblown-lord': (-2, -10, 'mmmKKKm mmKmmmm mmmmmmm mtmmmmc mmmmmmm dWWWWdm mrrrrmm mmddmm.')}
 for w, v in P.items():
-    if w in FACES: C.PATCH['side', w] = FACES[w]
     C.SRC['side', w] = v[:7]; C.TALL[w], C.HEAD[w] = v[7:9]; C.WEARS[w] = v[9] or 'fair'; C.EYES[w] = v[10]; C.BROW[w] = v[11]; C.OWN[w] = cut; C.HUES[w] = more
 def one(who):
     C.CHEEK[who] = own(who) if P[who][9] else SKIN['fair']; o, up, half, q = C.final('side', who); return touch(o, up, half, who), up, half, q
@@ -98,7 +80,7 @@ def lordumber(o, at, X, Y, m):
 def asker(o, at, X, Y, m):
     e = '100c10'; w = 'f8ecd0'; stamp(o, ['.wwwwwww.', '.kkwwwkk.', '.kkwwwkk.', '.kkwwwkk.', '.kkwwwkk.', '.kkwwwkk.', '.wwwwwww.'], at[1] - 7, at[0] - 14, dict(k=e, w=w))
 def priest(o, at, X, Y, m):
-    stamp(o, ['hhhhsmmmmsh', '.hhhhssssh.', '..hhsttts..', '..hhssss...'], at[1] - 6, at[0] - 1, dict(h='ecd0a4', m='f8d8b8', t='e0a884', s='b8845c', G='e0ac44', g='a87424')); path(o, [(-6, -9), (-6, -2)], 'c4a070', at); path(o, [(-7, -9), (-7, -1)], 'ecd0a4', at); path(o, [(5, -8), (5, -2)], 'c4a070', at)
+    stamp(o, ['hhhhsmmmmsh', '.hhhhssssh.', '..hhsttts..', '..hhssss...'], at[1] - 6, at[0] - 1, dict(h='ecd0a4', m='f8d8b8', t='ecc09c', s='d8a47c', G='e0ac44', g='a87424')); path(o, [(-6, -9), (-6, -2)], 'c4a070', at); path(o, [(-7, -9), (-7, -1)], 'ecd0a4', at); path(o, [(5, -8), (5, -2)], 'c4a070', at)
 TOUCH = {'fisher': fisher, 'sand-merchant': merchant, 'net-mender': netman, 'hat-seller': purple, 'sweeper': sweeper, 'windblown-lord': lordwind, 'umber': lordumber, 'asker': asker, 'priestess': priest, 'moth-seller': lambda o, at, X, Y, m: lone(o[at[0] + 34:], 60)}
 def touch(o, up, half, who):
     """What the size broke, drawn again: x from the middle of the head, y from the chin."""

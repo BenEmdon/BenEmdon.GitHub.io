@@ -75,23 +75,19 @@ HEART = ['.kkk.kkk.', 'kabbkaaak', 'kabaaaaak', 'kaaaaaadk', '.kaaaadk.', '..kaa
 LANTERN = ['...kkk...', '..k...k..', '..k...k..', '...kgk...', '..kGggk..', '.kGGggok.', 'kkkkkkkkk', '.kYkYkok.', '.kWkWkYk.', '.kWkWkYk.', '.kYkYkok.', 'kkkkkkkkk', 'kGGggggok', '.kkkkkkk.']; HERS = dict(k='3a2010', g='b06a24', G='e8a03c', o='7a4418', Y='ffb83c', W='fff4c0', O='e07c24'); LAMPINK = dict(k='3a281c', g='a8803c', G='e0b860', o='74502a', Y='ffd45c', W='fffaf0')
 def staff(p, head, tilt, path, more=()):
     """Dark wood with a silver fork that closes round a blue stone."""
-    for q, w in [(path, None)] + list(more): p.stroke(q, 1.05, WOOD, where=w)
+    for q, w in [(path, ~p.has() if tilt > 0 else None)] + list(more): p.stroke(q, 1.05, WOOD, where=w)
     x, y = head; ring = [(x + 1.2 * tilt, y + 6), (x - 3.6, y + 3.2), (x - 4.6, y - .8), (x - 3, y - 4.2), (x, y - 6), (x + 3.2, y - 4), (x + 4.4, y - .4), (x + 3, y + 3), (x + 1.2 * tilt, y + 6)]
     p.rub(p.area(*ring)); p.stroke(ring, .95, SILVER); r = p.s
     d = np.abs(p.x - x) / 2.3 + np.abs(p.y - y) / 3.2; k = d <= 1.05; v = np.where(p.x - x < -.3, .8 - (p.y - y) * .16, -.3 - (p.y - y) * .16); p.edge(k, '14183c'); p.tone(k, v, '5c7cc8 2c58c4 1440a8 142c78')
     p.ink((np.abs(p.x - x + 1) < .55) & (np.abs(p.y - y + 1.2) < .55), 'ffffff')
-FIST = ['.ooo.', 'oMMmo', 'ottto', 'oMMmo', 'ottto', 'oMmto', '.ooo.']; FIST2 = ['.ooooo.', 'oMMMMmo', 'ottttto', 'oMMMMmo', 'ottttto', 'oMMMMmo', 'ottttto', 'oMMmmto', '.ooooo.']
 def ink_of(t): r = SKIN[t].split(); return dict(o='4c241c', M=r[0], m=r[1], t=r[2], d=r[3])
 def wizard(p, kind):
     big = p.s > 1.2; F = ink_of('fair')
     if kind == 'side':
         p.rub(p.area((-23, -25), (-9, -25), (-6.6, -17), (-6.6, -14.4), (-16, -12.4), (-16, -11), (-9, -10.6), (-7.4, -8), (-7.4, 2), (-12.6, 2.4), (-14, 1)))
-        body = p.has(); ln = p.y > 33; line_ = lambda y: -10 - (y - 3) * .118
-        staff(p, (-13.6, -18), 1, [(-12.4, -11.6), (-10.4, -5), (-9.9, 3), (line_(13), 13)], [([(line_(30), 30), (line_(78.4), 78.4)], p.y > 33.5)])
+        staff(p, (-14.6, -17), 1, [(-12.8, -11.4), (-10.6, -5), (-8.2, 1), (-6.4, 6)])          # behind the brim, the hair and the shoulder, as he drew it
         p.fill([(-15.4, -12.2), (-5, -15.6), (-3, -12), (-3, -10.4), (-12, -10.6)], '3c5490 243c78 1c2c5c', v=(-(p.y + 12.6)) * .8, line='14141e'); p.ink(p.area((-15, -12.7), (-4, -15.6), (-4, -14.5), (-15, -11.7)), 'b6afb2')
         p.ink(p.area((-7.6, -10.4), (-3.4, -10.6), (-3.6, -4), (-5.6, 1.6), (-7.4, 1)) & (p.x < -3.4), '14141e'); p.ink(p.area((-6.6, -10), (-5.6, -10), (-6, -1), (-7, 0)), '2c3c54')
-        p.ink(p.area((-7, 0), (-3, 0), (-3, 5), (-6, 6)) & ~body, '1c2c5c')
-        X = -13.4 if not big else -13.2; p.art(X, 9.6, FIST if not big else FIST2, F)
         p.art(2.4, 8.7, ['....oooo.', '..ooMMmmo', '.oMMttMmo', 'oMMmMMtmo', 'omtttmmto', '.ootMmtoo', '...oooo..'] if not big else ['.....ooooo.', '...ooMMMmmo', '..oMMttMMmo', '.oMMmMMttmo', 'oMMttmMMmmo', 'omtMMtttmto', '.ootmMMmtdo', '...oottoo..', '.....oo....'], F)
         p.ink(p.area((3.6, -3.4), (8.6, -3.8), (8.2, .4), (4.2, .8)) & (p.x > 4.4 - p.y * .0) & (p.y > -3.4), '1c2c5c'); p.ink(p.area((5.6, -3.8), (9.2, -4.2), (9.2, -3), (5.6, -2.8)), 'a8a2a8')
     else:

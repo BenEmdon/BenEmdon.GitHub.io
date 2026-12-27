@@ -176,42 +176,9 @@ FACE = {
         ('near', 'bard'): ((-5, 3), (0, 4), -12, (-5, 6), (-2, -8), (-3, 4, -5, 'laugh'), 2), 
         ('near', 'lamp'): ((-4, 4), (4, 4), -9, (-4, 7), (2, -5), (1, 3, -3, 'smile'), 0), ('near', 'baker'): ((-1, 4), (6, 3), -9, (-2, 8), (4, -6), (2, 3, -4, 'laugh'), 0),
         ('near', 'wizard'): ((-2, 4), (4, 3), -10, (-3, 7), (5, -6), (1, 4, -4, 'smirk'), 2), }
-# faces set dot by dot: first column (from the middle of the head), first row (up from the chin), then the rows. K D I the eye, W its white, m t d skin from light to deep, c cheek, r L lips, b brow, g v n greys
-PATCH = {
-('side', 'wizard'): (-3, -10, '.mmmmmmm. bmmmmmmmb mbbmmmbbm mmKKmKKmm mmIWmIWmt mmmmmmmmt mmmmtmmtt KmmmmmmqK KmmmmmddK KKmdddmtK KKKttKKKK'),
-('near', 'wizard'): (-4, -13, '.mmmmmmmmmm. bbbmmmmmmbbb mmbbbmmbbbmm mmmmbmmbmmmt mmmmmmmmmmtt mKKKKmKKKKtt mWIDWmWIDWtt mmtttmmtttmt mmmmmttmmmtt KmmmmmmmmqtK KmmmmmmmddtK KKmddddddmKK KKKmmmmttKKK KKKKtttKKKKK'),
-('side', 'her'): (-4, -8, '.mmmmmmmm .KKmmmKKm KDDmmmDDK .DImmmDI. .cmmmtmmcm ..mmmmmmm. ...mmrrm..'),
-('side', 'him'): (-5, -9, '....mmbbb. KKKmmmKKKm WDDmmmDDWm mttmmmttmm mmmmtmmmmm cmmmmmmmcm mmmmmmmdm. .mmmdddmm.'),
-('side', 'becalyn'): (-5, -8, '..KKmmmKK.. .KDDmmmDDK. .WDDmmmDDW. .mIImmmIIm. mcmmmtmmmcm .mmmmmmmmm. ..mmmrrmm..'),
-('side', 'cook'): (-4, -9, '..bb....b .KKKmmmKK .WDDmmmDW .mIImmmIm .mmmmmtm. .cmmmmmm. ..mmmmLLm ...mmmLLm'),
-('side', 'knight'): (-4, -8, 'gggmmgggm mKKmmmKKm mtDmmmDtm mcmmtmmcm .vvvgvvv. vvvqqqvvv'),
-('side', 'queen'): (-4, -9, 'mmmmmmmmm mmmmmmmmm mKKmmmKKm KDDmmmDDK mttmmmttm mmmtmmmmm cmmmmmmc. ..mLLmmm.'),
-('side', 'maid'): (-4, -8, '....mKKm KKmmmDDK DDmmmIIm IImtmmmm mcmmmmmc mmmmmdm. .mrrrmm.'),
-('side', 'pip'): (-4, -10, '.....bbb. bbbmmmmm. .KKmmKKmm .DWmmDWmm .DDmmDDmm .IImmIIcm cmmtmmmcm mmdmmmdmm .mmdddmm.'),
-('side', 'bard'): (-5, -10, '..bbmmmbbb .mmmmmmmmm .KKKmmKKK. .WDDmmDDW. .mIImmIIm. cmmmmtmmmc .mWWWWWmm. .mmrrrmmm. ..mmmmmm..'),
-('fight', 'bard'): (-4, -11, 'bbb..bb. ........ KKKmmKKm mWDDmWDD mmIImmII mmmmmtmm ccmmmmmc mmdmmmdm mmmWWWm. .mmrrm..'),
-('near', 'bard'): (-6, -14, '..bbb..bbb... ............. ..KKKmmKKK... ..WDDmmDDW... ..mDDmmDDm... ..mIImmIIm... .mmmmmmmmmm.. .mmmmtmmmmm.. .ccmmmmmmcc.. ..mdWWWWdmm.. ..mmrrrrmmm.. ...mmmmmmm...'),
-('side', 'lamp'): (-4, -8, '.mmmmmmm. KKKmmmKKm .DDmmmDDK .DImmmDIm cmmmtmmmc .mmmmmmm. ..mmccmm.'),
-('fight', 'lamp'): (-5, -8, '.mmmmmmm. mKKKmmKKK mmDDmmmDD mmDImmmDI mmmmmmmmt mcmmmmtmc tmmmmrrmt .tmmmmmt. ..tttttt.'),
-('fight', 'cook'): (0, -8, '.KKKmmKKm KWDDmmDWm .mIImmIm. .mmmmmm.. .cmmmmt.. ..mmmLLm. ...mmLL..'),
-('fight', 'her'): (3, -9, 'tMMMMt MbbbMt MKKKMM KWDDMM MWDDMM tMIIMM cMMMMM tcMMdd'),
-('fight', 'him'): (0, -10, 'mbbbb mmmmm mKKKm mWDDm mmIIm mmmmm cmmmm mmmdd'),
-('fight', 'becalyn'): (1, -8, 'mKKKKmm mWDDmmm mmDDmmm mmIImmm cmmmmmm mmmmmrr mmmmmm.'),
-('fight', 'knight'): (-3, -8, 'mgggg mmKKm mttDm mmmmm'),
-('fight', 'queen'): (3, -11, 'mnnnm mmmmm KKKmm WDDmm mDDmm mmmmm cmmmm mmmLL mmmmm'),
-('fight', 'maid'): (0, -8, 'mKKKm mWDDm mmDDm mmIIm cmmmm mmmrr mmmmm'),
-('fight', 'pip'): (3, -9, 'mbbbmm mKKKmm mDWDmm mDDDmm mmIImm cmmmmm mmmmmd mmmddm'),
-('near', 'her'): (-5, -10, '.........mmmm. ..KKtmmmmtKKm. .KWDWmmmmWDWK. .WDImmmmmmDIW. ..IImmmmmmII.. .mmmmmmmmmmmm. ..cmmmmtmmmcm. ..ccmmmmmmcc.. ...mmmrrrmm...'),
-('near', 'him'): (-6, -12, '......bbbb... bbbbmmmmmmmmm mKKKmmmmKKKKm KWDDmmmmDDWKm mWDDmmmmDDWmm mmIImmmmIImmm mmmmmmmmmmmmm ccmmmtmmmmccm mmmmmttmmmmmm mmmmmmmmdmmm. .mmmddddmmmm.'),
-('near', 'becalyn'): (-6, -9, '..KKtmmmtKK.. .KWDWmmmWDWK. mWDImmmmmDIWm mmIImmmmmIImm mmmmmmmmmmmmm mccmmmtmmmccm .mmmmmmmmdmm. ..mmmmrrrmm..'),
-('near', 'cook'): (-4, -12, '.bbb....bb .......... .KKKKmmmKK .KWDDmmmDW ..mIImmmIm ..tttmmmtm ...mmmmtm. .ccmmmmtm. ..mmmmmLL. ..mmmmLLL. ...mmmmLL.'),
-('near', 'knight'): (-5, -10, 'gggmmmmgggg. .KKKmmmKKK.. .tWDmmmDWt.. .mttmmmttm.. mmmmttmmmmm. .cmmcctmmcm. .vvvvvvvvvv. vvvgqqqgvvv.'),
-('near', 'queen'): (-6, -12, '.mggmmmmggm. mgmmmmmmmmgm mmmmmmmmmmmm mKKKKmmKKKKm mKDWDmmDWDKm mmDDImmDDImm mmtttmmtttmm mmmmmmtmmmmm .cmmmmmmmmc. ..mmmLLmmm.. ...mmddmm...'),
-('near', 'maid'): (-5, -10, '......mmmm mKKtmmtKKm KWDWmmWDWK WDImmmmDIW mIImmmmIIm mmmmtmmmmm cmmmmmmmcc mmmmmmdmm. .mmrrrmmm.'),
-('near', 'pip'): (-6, -12, '.......bbbb.. ............. .KKKmmmKKK... KDWDmmmDWDK.. WDDDmmmDDDWm. mIIImmmIIImm. mmmmmmmmmmmmm mmmmmtmmmmmmm cmmmmmmmmmcc. mmmdmmmmmdmm. ..mmdddddmmm.')}
+# the standing and fighting faces are set dot by dot in tallfaces.py; `write` is for the close-ups
 FAREYES = {'her': ((-3, 2), (3, 2)), 'him': ((-4, 2), (1, 2)), 'becalyn': ((-3, 2), (2, 2)), 'cook': ((-3, 3), (3, 1)), 'knight': ((-3, 2), (2, 2)), 'queen': ((-3, 2), (1, 2)), 'maid': ((-4, 2), (1, 2)), 'pip': ((-4, 3), (1, 3))}
 BROW = {'wizard': '14141e', 'bard': '9c4c1c', 'her': 'b06c20', 'him': '9c5418', 'becalyn': '8c4c30', 'cook': '8c2c1c', 'maid': '7c4424', 'pip': '6c3418'}
-def patch(o, kind, who, up, half): x0, y0, rows = PATCH[kind, who]; return write(o, rows, half + x0, up + y0, who)
 def write(o, rows, X0, Y0, who):
     o = o.copy(); up, y0, half, x0 = Y0, 0, X0, 0; T = [hexc(c)[:3] for c in TONES[WEARS[who]].split()]; K, D, I = [hexc(c)[:3] for c in EYES[who].split()]
     C_ = dict(M=T[1], K=K, D=D, I=I, W=(255, 248, 238), m=T[1], t=T[2], d=T[3], c=T[4], r=T[5], L=hexc('a82c38')[:3], b=hexc(BROW.get(who, '5c4a44'))[:3], g=hexc('8c8480')[:3], v=hexc('c8bcb0')[:3], n=hexc('5c545c')[:3], q=hexc('4c4040')[:3])
@@ -224,8 +191,9 @@ def write(o, rows, X0, Y0, who):
     return o
 WOMEN = ('her', 'becalyn', 'cook', 'lamp', 'baker', 'maid', 'queen')
 def features(o, kind, who, up, half, scale=1.):
+    import tallfaces
     big = scale > 1.2; k = ('near' if big else kind, who)
-    if scale >= 1 and k in PATCH: return patch(o, *k, up, half)
+    if scale >= 1 and k in tallfaces.F: return o              # set by hand at the very end
     f = FACE.get(('near' if big else kind, who)) if scale >= 1 else None
     if scale < .6:                                          # far off a face is skin and two dark dots
         (lx, lw), (rx, rw) = FAREYES.get(who) or FACE['side', who][:2]; c = np.array(hexc(EYES[who].split()[0])[:3]); a = int(round((lx + lw / 2) * scale - .2)); b = max(a + 2, int(round((rx + rw / 2) * scale - .3)))
@@ -330,9 +298,9 @@ def final(kind, who, scale=1., fx=True):
     import json, charhand; o, up, half, q = full(kind, who, scale); cols = json.load(open(PAL)); cols = cols + HUES[who](o, cols) if who in HUES else cols; f = np.zeros(o.shape[:2], bool); h = int(HEAD[who] * scale); f[up - int(h * .6):up, half - h // 2:half + h // 2] = True; o = specks(snap(o, cols), f | q)
     if fx and kind == 'fight' and scale == 1: n = o.shape[1]; o = magic(o, who, up); q = np.pad(q, ((0, 0), (0, o.shape[1] - n)))
     if scale < 1: return o, up, half, q
+    import tallfaces
     n, u0, h0 = o.shape, up, half; o, up, half, k = charhand.hand(o, up, half, kind, who, scale, cols); a, b = up - u0, half - h0; Q = np.zeros(o.shape[:2], bool); Q[a:a + n[0], b:b + n[1]] = q
-    if (kind, who) == ('side', 'wizard') or (scale > 1.2 and who == 'knight'): o = patch(o, 'near' if scale > 1.2 else kind, who, up, half); o = snap(o, cols)
-    return o, up, half, Q | k
+    return tallfaces.face(o, up, half, kind, who, scale), up, half, Q | k
 def base(kind, who, scale=1., lit=True):
     o, up, half = dots(kind, who, scale, k=56)
     o = grade(o, who, kind); R = max(6, 9 * scale); a = o

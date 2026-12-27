@@ -43,6 +43,9 @@ def raw(who, i=0, k=60):
             if best is None or s > best[0]: best = (s, x, y)
     V = vote(a, m, best[1], best[2], cols, near); e = V[..., -1]; p = V[..., :-1].argmax(-1); o = np.zeros((H, W, 4), np.uint8); q = e < .5; o[q, :3] = np.round(cols[p[q]]); o[q, 3] = 255; return tidy(o)
 EYES = {'her': [(40, 44, 'KKKKKKKK KWDDWDWK KWDIIDWm mWDIIDWm mmtIItmm'), (54, 44, 'mKKKKKKK KDWDDWKm WDIIDWKm WDIIDWmm mtIItmmm')], 'knight': [(39, 41, 'gggggg tmmmmm mmmmmm KKKKKK KWDDWK mWDIWm mttttm'), (51, 41, 'mggggg.. mmmmmmtt mmmmmmmm mKKKKKKm mWDDWKmm mWDIWmmm mttttmmm')], 'him': [(39, 44, 'KKKKKKKm mWDDDWmm mWDDDWmm mmIIIWmm mmtttmmm'), (53, 44, 'KKKKKKKK mWDDDWKm mWDDDWmm mWIIImmm mmtttmmm'), (44, 55, 'mmmmmmmmm mddddddmm mmmmmmmmm mmmttmmmm'), (53, 53, 'mmm mmm mmm')], 'queen': [(41, 53, 'mmmmmm mmmmmm mdLLdm mmcrmm')]}
+GREEN = dict(D='1e5420', G='2c8a2a', L='4aa63c', w='fbf6e4', k='301c18', K='201418', m='fcd4a4')
+LAST = {'becalyn': [(36, 42, 'wGDDDDk wGDwwDk wGGwDGm wGGDDGm wwGLLGm mmLLLLm', GREEN), (50, 42, 'mGDDDDKK mGDwwDwK mGGwDGwm mGGDDGwm mGLLGwwm mLLLLmmm', GREEN), (43, 53, 'r.....r .rrrrr.', dict(r='dc7c60'))],       # his green, not a brighter one; a small smile
+    'him': [(43, 53, '...........  .........u. .......uu.. .uuuuuu.... ...........'.replace('.', 'm'), dict(u='a8603c', m='fcc890')), (56, 49, 'm', dict(m='fcc890')), (49, 58, 'm', dict(m='fcc890'))]}        # his confident half smile
 def pen(o):
     from charhand import Pen; return Pen(o, 0, 0, 1., None)
 def Pen_at(p, x, y, s):
@@ -105,5 +108,7 @@ def loved(o, who):
 def get(who, i=0):
     o = raw(who, i); o = C.grade(o, who, 'bust'); o = dress(o, who)
     for x, y, rows in EYES.get(who, []) if i == 0 else []: o = C.write(o, rows, x, y, who)
-    o = np.pad(o, ((0, 1), (0, 0), (0, 0)), mode='edge'); o, q = C.line(o, lit=22., dark=12.); o = o[1:-2, 1:-1]; q = q[1:-2, 1:-1]; row = SRC[who][5]; f = np.zeros(o.shape[:2], bool); f[row - 5:row + 17, 30:70] = True; f[62:] |= who in ('queen', 'maid', 'knight'); o = C.specks(o, f | q); m = o[..., 3] > 0; cols, nn = few(o[m][:, :3].astype(float), 96); o[..., :3][m] = np.round(cols[nn]); return C.specks(o, f | q)
+    o = np.pad(o, ((0, 1), (0, 0), (0, 0)), mode='edge'); o, q = C.line(o, lit=22., dark=12.); o = o[1:-2, 1:-1]; q = q[1:-2, 1:-1]; row = SRC[who][5]; f = np.zeros(o.shape[:2], bool); f[row - 5:row + 17, 30:70] = True; f[62:] |= who in ('queen', 'maid', 'knight'); o = C.specks(o, f | q); m = o[..., 3] > 0; cols, nn = few(o[m][:, :3].astype(float), 96); o[..., :3][m] = np.round(cols[nn]); o = C.specks(o, f | q)
+    for x, y, rows, ink in LAST.get(who, []) if i == 0 else []: C.stamp(o, rows.split(), x, y, ink)
+    return o
 if __name__ == '__main__': show([get(w) for w in SRC], sys.argv[1], up=5, cols=4, bg=(91, 112, 118))

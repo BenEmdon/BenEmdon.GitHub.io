@@ -1,7 +1,7 @@
 """The picture in motion. The eye slides sideways a little; every thing moves by whole dots, as far as its distance says, and keeps every dot it's drawn with. What comes out from behind is drawn too, from where the eye slides to.
 `python slide.py front|top`"""
 from stand import *
-SET = dict(front=dict(T=.28, pivot=7., n=80, frame=(125, 85)), top=dict(T=1.7, pivot=19.4, n=80, frame=(125, 75)))
+SET = dict(front=dict(T=.22, pivot=7., n=96, frame=(125, 85)), top=dict(T=1.7, pivot=19.4, n=80, frame=(125, 75)))
 CASTLE = ('wall ', 'gatehouse', 'gate ', 'grille', 'court', 'corner'); BEHIND = ('hall', 'keep', 'back tower')
 def family(n):
     if n.startswith(BEHIND): return 'behind'

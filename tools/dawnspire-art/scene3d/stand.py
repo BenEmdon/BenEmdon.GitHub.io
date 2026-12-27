@@ -57,9 +57,20 @@ def footing(D, people, tx=0., pivot=None):
     for p in people:
         a = p['art'][..., 3] > 0; low = np.where(a[-max(3, len(a) // 22):].any(0))[0] - p['col']; u = p['u'] - (F * tx / p['deep']); cx = u + (low.min() + low.max()) / 2 + .5; r = (low.max() - low.min()) / 2 + max(2, len(a) / 40); flat = .27 if CAM['view'] == 'front' else .42; q = np.hypot((X - cx) / r, (Y - p['v'] + .5) / max(2.2, r * flat))
         D['add'] = D['add'] - g * (np.where(q < 1, 1.5, 0) + np.where((q >= 1) & (q < 1.35), .7, 0))
+def jamb(D):
+    """Seen from above, the gate's lit left edge is one hard pale bar: a mid tone on its outside and a joint every few stones make it stone again."""
+    o = D['pic']; P = D['P']; arch = np.isin(D['who'], [i for i, a in P.items() if a['name'] == 'gate arch']); inner = np.isin(D['who'], [i for i, a in P.items() if a['name'] == 'gatehouse']); pale = arch & (o.min(-1) > 150) & (o.max(-1) > 245)
+    m = np.zeros_like(pale)
+    for y in range(H):
+        for x in np.where(pale[y])[0]:
+            e = x
+            while e < W and pale[y, e]: e += 1
+            if e < W and inner[y, e] and e - x <= 4: m[y, x] = True
+    if not m.any(): return
+    Y, X = np.mgrid[:H, :W]; first = m & ~np.roll(m, 1, 1); top = np.where(m.any(1))[0].min(); o[m] = hx('ffe8a0')[0]; o[first] = hx('f2b45c')[0]; o[m & ((Y - top) % 9 == 8)] = hx('e69a4e')[0]; o[np.roll(first, -1, 1) & arch & ((Y - top) % 3 == 1)] = hx('dc8c50')[0]
 def place(view, tx=0., hour='evening', people=(), **k):
     """The place itself, drawn from where the eye has slid to."""
-    look(view, tx); D = edges(patterns(soften(load(f'-{view}{tx:+g}', '-' + view)))); footing(D, people, tx); D['pic'] = finish(D, hour, **k); return D
+    look(view, tx); D = edges(patterns(soften(load(f'-{view}{tx:+g}', '-' + view)))); footing(D, people, tx); D['pic'] = finish(D, hour, **k); (view == 'top') and jamb(D); return D
 def scene(view='front', hour='evening', **k):
     look(view); C = crowd(view); D = place(view, 0., hour, C, **k); L = lamps(view); o = D['pic'].copy(); dep = np.where(D['who'] == D['P_land'], 1e4, D['y'])
     for p in sorted(C, key=lambda p: -p['deep']): relit(p, L, hour, view); lay_on(o, dep, p)

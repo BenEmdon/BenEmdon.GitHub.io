@@ -16,8 +16,7 @@ def big(kind, who, sc=1.):
     if who == 'cook' and kind == 'side': o[int(34 * sc):int(62 * sc), int(41 * sc):] = 0; o = trim(o)
     m = o[..., 3] > 0; low = np.where(m[-max(3, int(4 * sc)):].any(0))[0]; return o, int(round((low.min() + low.max()) / 2))
 # faces that need a dot moved by hand at the size this scene uses: (row, first column, colours)
-HAND = {('side', 'queen', 1.3): [(19, 25, 'f8d8b8 f8d8b8 f8d8b8 f4c498'), (19, 31, 'f4c498 f4c498 f4c498 f4c498'), (20, 25, '8c8488 8c8488 8c8488 f4c498'), (20, 31, 'f4c498 8c8488 8c8488 8c8488'), (23, 25, '1c0e12 443c44 443c44 ecdcd0'), (23, 31, '443c44 443c44 ecdcd0 1c0e12'), (24, 25, 'f4c498 8c8488 8c8488 f4c498'), (24, 31, '8c8488 8c8488 f4c498 f4c498'), (27, 31, 'c47c60'), (28, 28, 'c47c60 a82c38 a82c38 f4c498'), (29, 29, 'e8b08c e8b08c')],
-        ('side', 'knight', .7): [(8, 9, 'b98062 d09e79 d09e79 d09e79 d09e79 b98062'), (9, 9, 'fbc590 fbc590 2c1f1b fbc590 fbc590 2c1f1b d09e79')],
+HAND = {('side', 'knight', .7): [(8, 9, 'b98062 d09e79 d09e79 d09e79 d09e79 b98062'), (9, 9, 'fbc590 fbc590 2c1f1b fbc590 fbc590 2c1f1b d09e79')],
         ('side', 'lamp', .7): [(9, 15, '0f272b 0f272b f8d8b8 f4c498 0f272b 0f272b'), (10, 15, '3c8a84 3c8a84 f8d8b8 f4c498 3c8a84 3c8a84'), (12, 17, 'd08060 d08060')]}
 def nofly(o, sc):
     """Her book and heart float: in a crowd they stay home."""
