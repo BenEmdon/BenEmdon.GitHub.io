@@ -100,10 +100,10 @@ export function byLantern(L) {
   return held.get(L.key);
 }
 // Some colours on some drawings are lights themselves, though they aren't one of the bright ones: they stay as they are in the dark.
-const OWN = [[/-torch$/, "ffd048 fff4b0 ff9a30 f4e2ae e8c878 d4a24c b57c34 f6ecd0 fbe0c4"], [/tangle$/, "f4e2ae e8c878 d4a24c"]].map(([r, s]) => [r, new Set(s.split(" ").map((h) => pack(rgb(h))))]);
+const OWN = [[/-torch$/, "ffd048 fff4b0 ff9a30 f4e2ae e8c878 d4a24c b57c34 f6ecd0 fbe0c4"], [/tangle$/, "d4882c f0bc4c fce08c fff8d8"]].map(([r, s]) => [r, new Set(s.split(" ").map((h) => pack(rgb(h))))]);
 // And a few colours only go halfway into the night: what she has on, and her hair, before she changes (her face stays warm).
 const HALF = [[/becalyn$/, "44746a 2c504c 1c3434 6c9c8a f4e2ae dcc096 d4a24c e8c878 a67a50 855a3a 63402c fbe0c4 f0c09c"]].map(([r, s]) => [r, new Set(s.split(" ").map((h) => pack(rgb(h))))]);
-const BRIGHT = /cave-wolf|scree|tangle/; // dark ones who'd be lost in the dark: more of the light falls on them
+const BRIGHT = /cave-wolf|scree/; // dark ones who'd be lost in the dark: more of the light falls on them
 
 /* ---------- somebody in it ---------- */
 

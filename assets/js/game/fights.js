@@ -1585,6 +1585,7 @@ export async function start(a, b) {
   await want(run.who, [...new Set(list.flatMap((id) => [id, FOES[id].twin, FOES[id].then, ...(FOES[id].boss ? ["shade", "halberdier"] : []), ...(id === "firstwarden" ? ["wreck"] : []), ...(id === "hive" ? ["bee"] : id === "cellarmother" ? ["egg", "hatchling"] : id === "strawking" ? ["crow"] : [])]).filter(Boolean))], where);
   // The Landlord's always down by the sea, whatever room you met him in.
   const outside = last ? { hour: "night", weather: "", under: true, look: "hill" } : sky && FOES[list[0]].place ? { ...sky, under: false, look: undefined } : sky;
+  if (outside && !outside.seed) outside.seed = run.seed; // which of its places it is goes by the run
   await STAGE.want(where, outside);
   // Ours has its own words for these.
   const f = new Fight(list, run, L.stream(run, `fight${name}`), { behind: "ambush", ambush: "lurk", seen: big ? "seen" : "lurk" }[how] || "seen", { hard, last, sky: outside });

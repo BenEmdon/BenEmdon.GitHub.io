@@ -31,6 +31,7 @@ class Canvas:
     def ramp(s, k):
         if k not in s.names: s.names.append(k)
         return s.names.index(k)
+    def cut(s, name): """Where one layer ends and the next begins. Only ingame.py's canvas takes notice."""
     def begin(s, z): s.Z = z; s.own[:] = False
     def end(s, line=0, lit=(1, 1), rim=True):
         """Close a thing: its outer line, dark on the side away from the light, and the dots that will take the rim light. line None: no line at all, for things far off."""

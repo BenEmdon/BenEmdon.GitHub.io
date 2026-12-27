@@ -861,6 +861,7 @@ BODY = {'undertow': [62, 104, 134], 'mill': [90, 92, 200], 'landlord': [66, 68, 
 def pack(only=None, out='/tmp/n-bosses.pkl'):
     I = {}
     for k, f in WHOS.items():
+        if k == 'tangle' and not only: continue                 # it's drawn in ../places/tangle_acts.py now
         if only and k not in only: continue
         t = time.time(); p, F, A, ax = f(); L_ = {'mill': 60, 'becalyn': 104, 'gloam': 70}.get(k); X = (p.L if L_ is None else L_) + ax if p.L or L_ else ax; ys = [np.nonzero(q[..., 3].any(1))[0].max() for q in F[:A['idle'][1]]]; I['wee/' + k] = (F, X, max(ys) if k not in ('undertow',) else p.T + p.h - 8, A, {**(dict(b=BODY[k]) if k in BODY else {}), **getattr(p, 'extra', {})} or None); print(k, F[0].shape, X, I['wee/' + k][2], p.T + p.h - 1, round(time.time() - t, 1))
     for k, f in MB.items():

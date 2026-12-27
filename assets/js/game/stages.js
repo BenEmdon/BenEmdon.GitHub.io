@@ -4,12 +4,14 @@
   scenes (tools/dawnspire-art/lift/stages.py): the deep wood, the road
   through the fields, the beach by the hut, the library in the tower.
   They're bigger than any screen wants, and a fight cuts its piece out of
-  the middle. The horizon is on row 380 of each (line), and everybody stands 110 rows below it. The sky is left open outdoors. It has a picture for every
+  the middle. On the tallest screens the top of it is there twice, the
+  second time upside down. The horizon is on row 380 of each (line), and everybody stands 110 rows below it. The sky is left open outdoors. It has a picture for every
   hour, and whatever moves is drawn on top, a few dots at a time.
 */
 
 import { STAGE } from "./backs.js?v=k3";
 import { bayer, grain } from "./places.js?v=k3";
+import { scene, want as wantLit } from "./lamps.js?v=k3";
 
 // inside: no weather gets in, and the light's painted already. dim: it's dark there anyway. rim: how far over the horizon the sky ends.
 export const STAGES = {
@@ -18,7 +20,11 @@ export const STAGES = {
   great: { area: "halls", inside: true }, spire: { area: "dawnspire", inside: true, dim: true }, "temple-wardens": { area: "dawnspire", inside: true, dim: true },
   roof: { area: "roof", inside: true, dim: true }, // the top of the tower
   hill: { area: "field", inside: true, dim: true }, // the last fight, on the way home
-  "temple-forest": { area: "forest", inside: true, dim: true }, "temple-desert": { area: "desert", inside: true, dim: true }, "temple-seaside": { area: "seaside", inside: true, dim: true }, "temple-field": { area: "field", inside: true, dim: true },
+  // one: the places this one can be, and how often. The run's own word picks, so it's the same all through. fog: the one it always is when there's fog about.
+  "temple-forest": { area: "forest", inside: true, dim: true, one: [["forest-lantern", 2], ["forest-mist", 1], ["forest-moon", 1]], fog: "forest-mist" },
+  // lit: drawn with no light on it, in layers. lamps.js lights it. (tools/dawnspire-art/places/ingame.py)
+  "forest-lantern": { area: "forest", inside: true, dim: true, lit: true }, "forest-mist": { area: "forest", inside: true, dim: true, lit: true }, "forest-moon": { area: "forest", inside: true, dim: true, lit: true },
+  "temple-desert": { area: "desert", inside: true, dim: true }, "temple-seaside": { area: "seaside", inside: true, dim: true }, "temple-field": { area: "field", inside: true, dim: true },
 };
 const WAY = { arches: "arches", shore: "shore", dunes: "dunes", barley: "barley", vault: "vault", cave: "blue", garden: "hedges", great: "great" };
 export const BIG = { w: 1280, h: 680, line: 380 };
@@ -34,20 +40,22 @@ const above = (now) => { const hour = (now && now.hour) || "day", s = SKY[hour] 
 
 // By the look of the room first, then the kind of place, then the part of the country.
 const HOME = { forest: "arches", seaside: "shore", wreck: "shore", desert: "dunes", field: "barley", halls: "great", cellars: "vault", spire: "spire", dawnspire: "spire", cave: "blue", ruins: "wall", wick: "hedges", roof: "roof" };
+const pick = (name, S) => { const o = STAGES[name]; if (!o || !o.one) return name; if (S.fog && o.fog) return o.fog; let h = 2166136261; for (const c of `${S.seed || ""}/${name}`) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } h = Math.imul(h ^ (h >>> 15), 2246822507); h ^= h >>> 13; let n = (h >>> 0) % o.one.reduce((a, [, k]) => a + k, 0); return o.one.find(([, k]) => (n -= k) < 0)[0]; };
 const LOOKS = { halls: "great", dawnspire: "spire", spire: "spire", cave: "blue", ruins: "wall", cellars: "vault" };
 STAGE.of = (area, sky) => {
   const S = sky || {}, way = WAY[S.way];
-  if (STAGES[S.look] || LOOKS[S.look]) return STAGES[S.look] ? S.look : LOOKS[S.look];
+  if (STAGES[S.look] || LOOKS[S.look]) return STAGES[S.look] ? pick(S.look, S) : LOOKS[S.look];
   return way && STAGES[way].area === area ? way : HOME[area] || null;
 };
-STAGE.want = (area, sky) => { const n = STAGE.of(area, sky); return STAGES[n] ? Promise.all([want(`stage-${n}`), STAGES[n].inside ? null : want(above(sky))]) : Promise.resolve(); };
+STAGE.want = (area, sky) => { const n = STAGE.of(area, sky); return STAGES[n] && STAGES[n].lit ? wantLit(n) : STAGES[n] ? Promise.all([want(`stage-${n}`), STAGES[n].inside ? null : want(above(sky))]) : Promise.resolve(); };
 STAGE.info = (name) => STAGES[name];
+STAGE.scene = scene;
 // The view onto a sheet: its sky first, then itself. No if the picture isn't here (backs.js has a plainer one).
 STAGE.paint = (s, name, f, now) => {
   const p = pics.get(`stage-${name}`), S = STAGES[name], { w, h } = s; if (!p || !p.ok) return false;
   const sheet = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c.getContext("2d", { willReadFrequently: true }); };
   // The picture in the middle, and itself again to the sides, turned round.
-  const lay = (x, im, top) => { const at = Math.round((w - BIG.w) / 2); if (at > 0) { x.save(); x.scale(-1, 1); x.drawImage(im, -at, top); x.drawImage(im, -at - BIG.w * 2, top); x.restore(); } x.drawImage(im, at, top); if (top > 0) for (let y = top; y > 0; y -= 4) x.drawImage(x.canvas, 0, top, w, 4, 0, y - 4, w, 4); };
+  const lay = (x, im, top) => { const at = Math.round((w - BIG.w) / 2); if (at > 0) { x.save(); x.scale(-1, 1); x.drawImage(im, -at, top); x.drawImage(im, -at - BIG.w * 2, top); x.restore(); } x.drawImage(im, at, top); if (top > 0) { x.save(); x.scale(1, -1); x.drawImage(x.canvas, 0, top, w, top, 0, -top, w, top); x.restore(); } };
   const bits = (x) => new Uint32Array(x.getImageData(0, 0, w, h).data.buffer);
   if (!S.inside) {
     const up = pics.get(above(now)), end = f - (S.rim || 0);

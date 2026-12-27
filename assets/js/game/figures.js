@@ -12,6 +12,7 @@ import { draw, drawPal, PALS } from "./beasts.js?v=k3";
 import { drawSmall, setHero } from "./people.js?v=k3";
 import { dense, sheetOf } from "./dense.js?v=k3";
 import { litSheet, nearAll } from "./light.js?v=k3";
+import { litFrame } from "./lamps.js?v=k3";
 import { dotted } from "./dots.js?v=k3";
 
 let Look = null;
@@ -130,6 +131,9 @@ function person(p, who, gear, scale) {
 // Whether they're one of the new drawings, which have no shadow of their own.
 export const fresh = (kind, id, who, more) => { const n = nameOf(kind, id, who, more); return has(n) && !!Look.size(n).d; };
 
+// Whether somebody's drawn doing this.
+export const does = (id, act) => { const n = artName(id), a = has(n) && Look.size(n).d; return !!(a && a.acts && a.acts[act]); };
+
 // How far a drawing goes to each side of their feet, in dots, whatever they do.
 export function reach(o) { const name = nameOf(o.kind, o.id, o.who, o.more), a = has(name) && Look.size(name).d; return a && !(o.gear || []).length ? [Math.max(a.ax, a.w - a.ax), Math.max(a.ax, a.w - a.ax)] : null; }
 
@@ -184,18 +188,25 @@ function layers(name, a, act, t, gear) {
   const list = [...(gear || [])].sort((g, h) => over(g) - over(h)), put = [...list.map((g) => `${pre}${g}-back`), name, ...list.map((g) => pre + g)].filter(has).map((q) => Look.size(q).d);
   return put.some((b) => !b || !came(b.s).ok) ? null : [fr, put];
 }
+// The neckerchief they chose, on the two reds it's drawn in.
+const scarves = new Map(), scarf = (h) => { if (!scarves.has(h)) { const n = parseInt(h.replace("#", ""), 16), c = [n >> 16, (n >> 8) & 255, n & 255], p = ([r, g, b]) => ((255 << 24) | (Math.round(b) << 16) | (Math.round(g) << 8) | Math.round(r)) >>> 0; scarves.set(h, { key: h, to: new Map([[p([217, 89, 76]), p(c)], [p([168, 58, 66]), p([c[0] * 0.74, c[1] * 0.68, c[2] * 0.78])]]) }); } return scarves.get(h); };
 // That frame out of the sheet as it looks in this light.
 function lit(ctx, name, a, x, y, act, t, gear, neck) {
   const all = layers(name, a, act, t, gear); if (!all) return false; const [fr, put] = all;
+  if (LIGHT.fig) { // a place with its own lamps
+    const main = { s: a.s, key: name, im: came(a.s).im, q: a.q[(a.acts.idle || a.acts.stand || [0])[0]] };
+    for (const b of put) { const f = Math.min(fr, b.q.length - 1), [, , qw, qh, ox, oy] = b.q[f]; if (qw && qh) ctx.stamp(litFrame(b, came(b.s).im, f, LIGHT, main, neck && (b === a || /-cloak$/.test(b.s)) ? scarf(neck) : null), 0, 0, qw, qh, x, y, ox - b.ax, oy - b.ay); }
+    return true;
+  }
   for (const b of put) { const f = Math.min(fr, b.q.length - 1), [qx, qy, qw, qh, ox, oy] = b.q[f]; if (qw && qh) ctx.stamp(litSheet(b, came(b.s).im, LIGHT, neck && (b === a || /-cloak$/.test(b.s)) ? neck : null, SIDE, f), qx, qy, qw, qh, x, y, ox - b.ax, oy - b.ay); }
   return true;
 }
 // Their shadow on the ground: the same frame laid down flat, leaning away from the light, and thinner the further it gets from their feet.
 const cast$ = new Map();
 let page$ = null;
-export function castBy(o, way, dark) {
+export function castBy(o, way, dark, whole = false) {
   const name = nameOf(o.kind, o.id, o.who, o.more), a = has(name) && Look.size(name).d; if (!a || !a.acts) return null;
-  const all = layers(name, a, o.act || "idle", o.t || 0, o.gear); if (!all) return null; const [fr, put] = all, key = `${name}|${fr}|${put.length}${(o.gear || []).join()}|${way.skew.toFixed(2)}|${way.near.toFixed(2)}|${dark}`;
+  const all = layers(name, a, o.act || "idle", o.t || 0, o.gear); if (!all) return null; const [fr, put] = all, key = `${name}|${fr}|${put.length}${(o.gear || []).join()}|${way.skew.toFixed(2)}|${way.near.toFixed(2)}|${dark}|${whole}`;
   let c = cast$.get(key); if (c) return c;
   if (cast$.size > 260) cast$.clear();
   const W = a.w, H = a.ay + 1; if (!page$ || page$.width < W || page$.height < H) page$ = make(Math.max(W, page$ ? page$.width : 0), Math.max(H, page$ ? page$.height : 0));
@@ -203,7 +214,7 @@ export function castBy(o, way, dark) {
   for (const b of put) { const [qx, qy, qw, qh, ox, oy] = b.q[Math.min(fr, b.q.length - 1)]; if (qw && qh) x.drawImage(came(b.s).im, qx, qy, qw, qh, ox - b.ax + a.ax, oy - b.ay + a.ay, qw, qh); }
   const d = x.getImageData(0, 0, W, H).data, S = Math.ceil(H * Math.abs(way.skew)) + 1, N = Math.ceil(H * Math.abs(way.near)) + 2; let top = 0; find: for (; top < H; top += 1) for (let i = 0; i < W; i += 1) if (d[(top * W + i) * 4 + 3] > 200) break find;
   const tall = Math.max(1, H - top), cw = W + S * 2, ch = N * 2 + 2, on = new Uint8Array(cw * ch);
-  for (let j = H - 1; j >= top; j -= 1) { const up = H - 1 - j, dx = S + Math.round(up * way.skew), dy = N + Math.round(up * way.near), thin = 13.5 - (up / tall) * 9; for (let i = 0; i < W; i += 1) if (d[(j * W + i) * 4 + 3] > 200 && bayer(i + dx, dy) + 0.5 < thin && dy >= 0 && dy < ch && i + dx >= 0 && i + dx < cw) on[dy * cw + i + dx] = 1; }
+  for (let j = H - 1; j >= top; j -= 1) { const up = H - 1 - j, dx = S + Math.round(up * way.skew), dy = N + Math.round(up * way.near), thin = whole ? 99 : 13.5 - (up / tall) * 9; for (let i = 0; i < W; i += 1) if (d[(j * W + i) * 4 + 3] > 200 && bayer(i + dx, dy) + 0.5 < thin && dy >= 0 && dy < ch && i + dx >= 0 && i + dx < cw) on[dy * cw + i + dx] = 1; }
   c = dotted(cw, ch, dark, (i, j) => on[j * cw + i]); c.ox = a.ax + S; c.oy = N;
   cast$.set(key, c); return c;
 }

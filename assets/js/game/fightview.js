@@ -11,8 +11,9 @@ import { Surface, IDX, bayer, grain } from "./pixels.js?v=k3";
 import { boom, ULTS, HUES } from "./fx.js?v=k3";
 import { curtain, dotted, edges, fade, fill, flame, ink, pixels, soft } from "./dots.js?v=k3";
 import { dense } from "./dense.js?v=k3";
-import { one, body, reach, place, long, fresh, make, bigUlt, feet, spotsOf, standIn, castBy, finer, LIT, TALL } from "./figures.js?v=k3";
+import { one, body, does, reach, place, long, fresh, make, bigUlt, feet, spotsOf, standIn, castBy, finer, LIT, TALL } from "./figures.js?v=k3";
 import { STAGE } from "./backs.js?v=k3";
+import { SIZE } from "./lamps.js?v=k3";
 import { byLantern, lightOf, near, settle } from "./light.js?v=k3";
 import { CARDS } from "./cards.js?v=k3";
 
@@ -45,7 +46,7 @@ function apart(p, q, z, badges) {
   return Math.max((BAR / 2) * z + half(near) * 0.9, badges ? half(far) * 0.9 + 12 * z : 0, badges ? half(near) + 17 * z : 0, (half(far) + half(near)) * 0.86);
 }
 const OWN = new Set(["barrel", "mossback"]); // a shut lid or a shell is all the shield they need
-const HEAVY = { asker: 0.3, twokings: 0.9, twoking: 0.9, mill: 0.95, firstwarden: 0.95, becalyn: 0.12, gloam: 0.12 }; // the big ones. Whoever stays where they are sends something across (SENDS)
+const HEAVY = { tangle: 0.5, asker: 0.3, twokings: 0.9, twoking: 0.9, mill: 0.95, firstwarden: 0.95, becalyn: 0.12, gloam: 0.12 }; // the big ones. Whoever stays where they are sends something across (SENDS)
 const SENDS = { asker: "sand", becalyn: "arm", gloam: "dark" };
 // How many frames after an attack starts it gets to you.
 export const LANDS = (id) => (SENDS[id] ? 9 : 3);
@@ -105,7 +106,7 @@ export function layout(w, h, foes, boss = false, under = 54, pals = [], z = 1) {
   const near = () => (ours[0] ? ours[0][0] + mine.edge(mine.all[0]) : me[0] + 16), far = () => them[0][0] - theirs.edge(theirs.all[0]);
   const across = Math.min(w, 400 * z), mean = (l) => l.reduce((n, p) => n + p[0], 0) / l.length;
   let [l, r] = [Math.max(0, w / 2 - across * 0.24 - mean([me, ...ours])), Math.max(0, mean(them) - w / 2 - across * 0.24)];
-  const free = Math.max(0, far() - near() - 46 * z); if (l + r > free) { const q = free / (l + r); l *= q; r *= q; }
+  const free = Math.max(0, far() - near() - 34 * z); if (l + r > free) { const q = free / (l + r); l *= q; r *= q; }
   for (const p of [me, ...ours]) p[0] = Math.round(p[0] + l);
   for (const p of them) p[0] = Math.round(p[0] - r);
   const last = near(), first = far();
@@ -227,20 +228,40 @@ export class FightView {
     const { ctx, D } = this, k = Math.max(0.5, 1 - up / 80), A = Math.max(4, Math.round(((l + r) / 2 + 5) * k * D)), B = Math.max(3, Math.min(24, Math.round(A * 0.26))), wide = A > 40, key = `${A}|${up > 6}|${this.lamp.dark}`;
     this.shades = this.shades || new Map(); if (this.shades.size > 60) this.shades.clear();
     if (!this.shades.has(key)) {
-      const c = dotted(A * 2 + 2, B * 2 + 2, this.lamp.dark, (i, j) => { const v = (j - B) / B, u = (i - A) / A, d = Math.hypot(u, v), n = up > 6 ? (1 - d) * 9 : wide ? 9.5 * Math.min(1, (1 - d) * 1.9) : d < 0.62 ? 16 : (1 - (d - 0.62) / 0.38) * 11; return d < 1 && n > bayer(i, j) + 0.5; }); c.dots = true;
+      const c = dotted(A * 2 + 2, B * 2 + 2, this.lamp.dark, (i, j) => { const v = (j - B) / B, u = (i - A) / A, d = Math.hypot(u, v), n = this.lamp.blend ? (1 - d) * Math.max(120, A * 12) : up > 6 ? (1 - d) * 9 : wide ? 9.5 * Math.min(1, (1 - d) * 1.9) : d < 0.62 ? 16 : (1 - (d - 0.62) / 0.38) * 11; return d < 1 && n > bayer(i, j) + 0.5; }); c.dots = true;
       this.shades.set(key, c);
     }
     const c = this.shades.get(key); ctx.stamp(c, 0, 0, c.width, c.height, x + (r - l) / 2, y, -A, -B);
     if (spots && up < 3) for (const [sx, sy, sw] of spots) { const q = Math.max(4, Math.min(13, sw)), id = `spot${q}|${this.lamp.dark}`; if (!this.shades.has(id)) { const e = dotted(q * 2 + 3, 7, this.lamp.dark, (i, j) => (1 - Math.hypot((i - q - 1) / (q + 1), (j - 3) / 3.2)) * 26 > bayer(i, j) + 0.5); e.dots = true; this.shades.set(id, e); } const e = this.shades.get(id); ctx.stamp(e, 0, 0, e.width, e.height, x, y + 1.5, sx - q - 1, sy - 3); }
   }
-  under(kind, o, id, x, y, up = 0) { if (!fresh(kind, id, o.who, o.more)) return; const f = feet(kind, id, o.who, o.more), b = body(kind, id, o.who, o.more), [l, r, off] = f || [b.l * 0.8, b.r * 0.8, 0]; const way = this.lamp.from((x - this.w / 2) * this.D);
-    if (!way.soft && !o.flat) { const c = castBy({ kind, id, who: o.who, more: o.more, gear: o.gear, act: o.now ? o.now[0] : "idle", t: o.now ? o.now[1] : 0 }, way, this.lamp.dark); if (c) { const lift = Math.max(up, off); this.ctx.stamp(c, 0, 0, c.width, c.height, x + lift * way.skew, y - 1 + lift * way.near, -c.ox, -c.oy); } }
-    this.shade(x, y - 1.5, l, r, Math.max(up, off), b.l + b.r > 46 ? spotsOf(kind, id, o.who, o.more) : null); }
+  // In a place with its own lamps a shadow is the ground itself, one step darker, with a clean edge.
+  under(kind, o, id, x, y, up = 0) { if (!fresh(kind, id, o.who, o.more)) return; if (this.lamp.blend) this.ctx.globalCompositeOperation = "multiply"; const f = feet(kind, id, o.who, o.more), b = body(kind, id, o.who, o.more), [l, r, off] = f || [b.l * 0.8, b.r * 0.8, 0]; const way = this.lamp.from((x - this.w / 2) * this.D);
+    if (!way.soft && !o.flat) { const c = castBy({ kind, id, who: o.who, more: o.more, gear: o.gear, act: o.now ? o.now[0] : "idle", t: o.now ? o.now[1] : 0 }, way, this.lamp.dark, this.lamp.blend); if (c) { const lift = Math.max(up, off); this.ctx.stamp(c, 0, 0, c.width, c.height, x + lift * way.skew, y - 1 + lift * way.near, -c.ox, -c.oy); } }
+    this.shade(x, y - 1.5, l, r, Math.max(up, off), !this.lamp.blend && b.l + b.r > 46 ? spotsOf(kind, id, o.who, o.more) : null); if (this.lamp.blend) this.ctx.globalCompositeOperation = "source-over"; }
   // Turned to the light where they're standing, not where they've jumped to.
   // With the lantern up, everybody's lit by that: you in front, and them on the side they're turned to you with.
-  facing(x, mine = false) { if (this.held) standIn(this.held, mine ? -1 : 1); else standIn(this.lamp, this.lamp.from((x - this.w / 2) * this.D).side); }
+  // In a place with its own lamps (lamps.js) they also have to stand out from what's behind them, so it wants to know who it is.
+  facing(x, mine = false, who = null, y = 0, going = false) {
+    if (this.scene && who) {
+      const { D, m$ } = this, b = body(...who), box = [(x - b.l) * D - 9, (y - b.tall) * D - 9, (x + b.r) * D + 9, y * D], e = m$.fx.find((q) => q.age < 12 && !q.small && (q.type === "fire" || q.type === "lightning") && Math.abs(q.x - x) < 150);
+      const near = e ? { side: Math.abs(e.x - x) < 14 ? (mine ? -1 : 1) : e.x < x ? 1 : -1, up: e.age < 5 ? 2 : 1, warm: e.type === "fire" } : m$.lit || (mine && m$.anim && m$.anim.act === "cast") ? { side: mine ? -1 : 1, up: 1, warm: true } : null;
+      standIn(this.scene.on(x * D, box, near, going)); return;
+    }
+    if (this.held) standIn(this.held, mine ? -1 : 1); else standIn(this.lamp, this.lamp.from((x - this.w / 2) * this.D).side);
+  }
+  pale(x) { return !!this.scene && this.scene.lightness([x * this.D - 90, this.m$.at.line * this.D - 130, x * this.D + 90, this.m$.at.line * this.D]) > 52; }
+  // A place that comes unlit, with whatever's shining in it just now.
+  lights(m, tick, at) {
+    const { scene, ctx, D } = this, l = scene.p.lights[0], X = l.x - SIZE.w / 2; if (m.sky) m.sky.drawn = true;
+    this.pen = this.pen || { drawImage: ctx.own.drawImage, fillRect: ctx.own.fillRect, save: () => ctx.own.save(), restore: () => ctx.own.restore(), set fillStyle(v) { ctx.fillStyle = v; }, set globalAlpha(v) { ctx.globalAlpha = v; } };
+    this.lamp = { ...this.lamp, key: scene.key, tint: [1, 1, 1], dark: `#${scene.p.shade}`, tuck: null, blend: true, from: (x) => { const d = x - X; return { side: d < 0 ? -1 : 1, soft: l.kind === "sky", skew: Math.max(-0.7, Math.min(0.7, d / (l.kind === "moon" ? 260 : 150))), near: l.kind === "moon" ? 0.16 : 0.1 }; } };
+    scene.tick(tick * 16.67, m.gloom > 0.22, m.calm); scene.paint(this.pen); const floor = Math.round(at.line * D);
+    if (m.lit) scene.burst(this.pen, { x: (at.me[0] + 17) * D, y: floor - 50, r: 170, up: 1, warm: true, floor }); // your lantern, held up
+    else if (m.anim && m.anim.act === "cast" && m.anim.age > 3 && m.anim.age < 22) scene.burst(this.pen, { x: (at.me[0] + 14) * D, y: floor - 50, r: m.anim.age < 8 || m.anim.age > 17 ? 66 : 96, up: 1, warm: true, floor });
+    for (const e of m.fx) if (!e.small && e.age < 16 && (e.type === "fire" || e.type === "lightning")) scene.burst(this.pen, { x: e.x * D, y: Math.min(floor - 20, e.y * D), r: Math.round((e.big ? 164 : 124) * (e.age < 5 ? 1 : e.age < 10 ? 0.8 : 0.6)), up: 1, warm: e.type === "fire", floor });
+  }
   // A flash of fire or lightning is on everybody for a moment, on the side it comes from.
-  flash(m, o, x, y, tall) { for (const e of m.fx) if (e.age < 6 && !e.small && (e.type === "fire" || e.type === "lightning")) { const n = 6 - e.age; this.over$(o, x, y, tall, e.type === "fire" ? "gold4" : "bone4", (v) => (v > 0.25 ? n : n * 0.5)); return; } }
+  flash(m, o, x, y, tall) { if (this.scene) return; for (const e of m.fx) if (e.age < 6 && !e.small && (e.type === "fire" || e.type === "lightning")) { const n = 6 - e.age; this.over$(o, x, y, tall, e.type === "fire" ? "gold4" : "bone4", (v) => (v > 0.25 ? n : n * 0.5)); return; } }
   // Somebody who's just been hit has a red edge for a moment. The rest of them is as it was.
   sore(o, x, y) { const e = 1 / this.D; for (const [dx, dy] of [[e, 0], [-e, 0], [0, e], [0, -e]]) one(this.ctx, { ...o, tint: "red3", alpha: 0.9 }, x + dx, y + dy); }
   // The light of the lantern on the ground and the air round you: the place itself, warmer, and coming apart in dots towards the edge.
@@ -302,24 +323,28 @@ export class FightView {
     ctx.translate(jx, jy);
     const area = m.foes.some((o) => o.id === "landlord") ? "wreck" : m.area, stage = STAGE.of ? STAGE.of(area, m.sky) : null, info = STAGE.info && STAGE.info(stage);
     this.lamp = lightOf(stage, m.sky, !!(info && info.inside));
-    place(ctx, area, w, h, at.sky, tick * 16.67, m.sky);
+    this.scene = (info && info.lit && STAGE.scene(stage, this.canvas.width, this.canvas.height, Math.round(at.sky * this.D))) || null;
+    this.fx.lit = !!this.scene;
+    if (this.scene) this.lights(m, tick, at); else place(ctx, area, w, h, at.sky, tick * 16.67, m.sky);
     if (jx || jy) this.mend(jx, jy);
     standIn(this.lamp);
-    this.held = m.lit ? byLantern(this.lamp) : null;
-    if (m.lit) this.pool(at.me[0] + 17, at.me[1], area); else this.pooled = null;
+    this.held = m.lit && !this.scene ? byLantern(this.lamp) : null;
+    if (m.lit && !this.scene) this.pool(at.me[0] + 17, at.me[1], area); else this.pooled = null;
 
     this.air(m, tick, at);
     // Something enormous being gathered takes the daylight with it.
     const gather = m.foes.some((f) => f.charge > 0 && !f.gone);
     const grim = m.foes.some((f) => f.raging && !f.gone);
     m.gloom = (m.gloom || 0) + ((gather ? 0.5 : grim ? 0.2 : 0) - (m.gloom || 0)) * 0.06;
-    if (m.gloom > 0.03) for (let j = 0; j < 8; j += 1) fill(ctx, "shade0", m.gloom * 16 * (1.35 - j * 0.1), -8, Math.round((j * (h + 16)) / 32) * 4 - 8, w + 16, Math.round(((j + 1) * (h + 16)) / 32) * 4 - Math.round((j * (h + 16)) / 32) * 4); // darkest overhead
+    if (m.gloom > 0.03 && !this.scene) for (let j = 0; j < 8; j += 1) fill(ctx, "shade0", m.gloom * 16 * (1.35 - j * 0.1), -8, Math.round((j * (h + 16)) / 32) * 4 - 8, w + 16, Math.round(((j + 1) * (h + 16)) / 32) * 4 - Math.round((j * (h + 16)) / 32) * 4); // darkest overhead
     if (m.water > 0) this.tide(m, tick, at);
 
     // What you do: a spell leaves your hand, and a blow you take over there yourself.
     if (!m.anim || m.anim.act !== "swing") m.dash = null;
     for (const b of m.beams) if (!b.seen) { b.seen = true; if (b.y0 > h) { if (m.anim && m.anim.act === "swing") { b.hide = true; const o = m.foes.reduce((a, c) => (Math.abs((c.x || 0) - b.x1) < Math.abs((a.x || 0) - b.x1) ? c : a), m.foes[0]); m.dash = m.dash || { x: o.x - body("foe", drawnAs(o)).l * 0.72 - 34 / this.D, y: o.y || at.me[1] }; } else { b.x0 = at.me[0] + 44 / this.D; b.y0 = at.me[1] - 66 / this.D; } } }
     for (const e of m.fx) if (e.type === "frost" && !e.seen) { e.seen = true; if (Math.abs(e.x - (m.hx || 0)) < 4) { e.x += 24 / this.D + 4; if (!m.anim) m.anim = { act: "guard", age: 0, long: long("hero", "guard") }; } } // what's stopped is stopped in front of you
+    // The weather stays behind them: nothing in the air ever hides who you're fighting.
+    this.front(m, tick, at);
     // Whoever's further back first.
     const order = m.foes.map((_, i) => i).sort((a, c) => at.foes[Math.min(a, at.foes.length - 1)][1] - at.foes[Math.min(c, at.foes.length - 1)][1]);
     for (const i of order) this.foe(m, m.foes[i], i, at, tick);
@@ -327,6 +352,7 @@ export class FightView {
     m.pals.filter((o) => !o.gone).forEach((o, i) => { o.at = at.pals[i] || at.pals[0]; });
     m.pals.map((o, i) => [o, i]).sort((p, q) => (p[0].at || at.me)[1] - (q[0].at || at.me)[1]).forEach(([o, i]) => this.pal(o, o.at || at.me, tick, i));
     this.you(m, tick);
+    if (this.scene) this.scene.over(this.pen);
 
     for (const b of m.beams) { if (b.hide) continue; // something thrown, and what it leaves behind it
       const t = 1 - b.left / b.for;
@@ -356,7 +382,6 @@ export class FightView {
       if (m.ult && m.ult.id === "gloam") this.shadowed(m, tick, m.ult.age / m.ult.for);
     }
     standIn(null);
-    this.front(m, tick, at);
     for (const n of m.floats) this.number(n);
     if (jx || jy) ctx.translate(-jx, -jy);
     if (m.hurt > 0) edges(ctx, "red2", Math.min(0.5, m.hurt / 36), w, h);
@@ -467,8 +492,9 @@ export class FightView {
       if (act === "ult") push = -10 * Math.sin(u * Math.PI);
       if (f.up) lift *= act === "attack" ? 0.3 : 1;
     }
-    if (f.stun || f.solid) act = "idle";
-    const still = f.stun || f.solid;
+    const reels = f.stun && !f.solid && does(drawnAs(f), "dizzy"); // some of them have a drawing for it
+    if (f.stun || f.solid) act = reels ? "dizzy" : "idle";
+    const still = (f.stun || f.solid) && !reels;
     const mine = m.ult && m.ult.id === f.id && !f.gone ? m.ult.age / m.ult.for : -1; let held = -1;
     if (mine >= 0 && f.id === "umber") { held = mine < 0.12 ? 0 : mine < 0.5 ? 1 + ((tick >> 3) & 1) : mine < 0.88 ? 3 : 0; act = "ult"; push = 0; }
     if (mine >= 0 && f.id === "pondman") { const go = Math.min(1, Math.max(0, (mine - 0.05) / 0.15)), land = Math.min(1, Math.max(0, (mine - 0.86) / 0.1)); lift -= (go ** 1.6 - land ** 2 * (go ? 1 : 0)) * (by + 40); } // up and out of the picture, and back when it's done
@@ -477,8 +503,8 @@ export class FightView {
     const will = !f.dying && !(f.climb < 1) && !(f.id === "becalyn" && !(f.grow >= 1)) && (m.pick === "all" ? !f.gentle : m.pick === "one" && m.target === f.uid);
     const can = !f.dying && !(f.climb < 1) && m.pick === "one";
     if (will && !m.calm) lift -= Math.abs(Math.sin(tick / 10)) * 3;
-    this.facing(x0);
-    const clock = held >= 0 ? held * 111 + 8 : a ? ms : still ? 0 : tick * 16.67 + i * 400;
+    this.facing(x0, false, ["foe", drawnAs(f)], by, act === "attack");
+    const clock = held >= 0 ? held * 111 + 8 : a && !reels ? ms : still ? 0 : tick * 16.67 + i * 400;
     if (!f.gone && !(f.grow < 1) && !(f.climb < 1) && lift > -70) this.under("foe", { now: [act, clock], flat: deep }, drawnAs(f), x0 + push, by, Math.max(0, -lift));
     if (will || can) {
       const e = 1 / this.D, n = will ? 2 * e : e; // in the picture's own dots
@@ -528,8 +554,8 @@ export class FightView {
     this.coat(f, body$, x0 + push + sway, by + lift, f.tall || tall, tick);
     if (a && act === "attack" && SENDS[f.id]) this.sent(f, x0 + push, by, a.age / 9, tick);
     this.flash(m, body$, x0 + push + sway, by + lift, f.tall || tall);
-    if (can && !will) one(ctx, { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "ink", alpha: 0.35 }, x0 + push + sway, by + lift);
-    if (flat(a, tick)) one(ctx, { kind: "foe", id: drawnAs(f), act, t: ms, mad: f.raging, type: f.type, tint: f.tint || "bone4" }, x0 + push + sway, by + lift);
+    if (can && !will) one(ctx, { kind: "foe", id: drawnAs(f), act, t: clock, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "ink", alpha: 0.35 }, x0 + push + sway, by + lift);
+    if (flat(a, tick)) one(ctx, { kind: "foe", id: drawnAs(f), act, t: ms, mad: f.raging, type: f.type, tint: f.tint || (this.pale(x0) ? "red3" : "bone4") }, x0 + push + sway, by + lift); // white wouldn't show against a mist
     const S = SPOTS[f.id]; if (S && mine >= 0) for (const k of Object.keys(S)) { const [p, q] = S[k][Math.max(0, held) % S[k].length]; f[k] = [Math.round(x0 + push + sway) + p / this.D, Math.round(by + lift) + q / this.D]; }
     f.tall = f.tall || body("foe", f.id).tall || tall;
     f.top = by + lift - (deep && !a ? Math.round(f.tall * 0.34) : f.tall);
@@ -605,10 +631,10 @@ export class FightView {
       push = Math.max(9, d.x - x) * n; up = (d.y - y) * n - Math.sin(go(ms, 45, 165) * Math.PI) * 7 - Math.sin(go(ms, 300, 470) * Math.PI) * 9;
     }
     m.hx = x; m.hy = y; m.tall = tall;
-    const now = [a ? a.act : "idle", a ? ms : tick * 16.67]; this.facing(x, true);
+    const now = [a ? a.act : "idle", a ? ms : tick * 16.67]; this.facing(x, true, ["hero", "hero", m.who], y);
     this.under("hero", { who: m.who, gear: m.gear, now }, "hero", x + push, y + Math.max(0, up), Math.max(0, -up));
     if (a && a.act === "hurt" && a.age < 10 && !flat(a, tick)) this.sore({ kind: "hero", id: "hero", who: m.who, gear: m.gear, act: now[0], t: now[1] }, x + push, y + up);
-    one(this.ctx, { kind: "hero", id: "hero", who: m.who, gear: m.gear, neck: m.neck, act: now[0], t: now[1], blink: tick % 170 < 6, tint: flat(a, tick) ? "red3" : null }, x + push, y + up);
+    one(this.ctx, { kind: "hero", id: "hero", who: m.who, gear: m.gear, neck: m.neck, act: now[0], t: now[1], blink: tick % 170 < 6, tint: flat(a, tick) ? (this.scene && !this.pale(x) ? "red4" : "red3") : null }, x + push, y + up);
     if (Math.abs(push) < 5) this.tuck("hero", { who: m.who }, "hero", x, y);
     if (m.lit) for (let n = 0; n < 22; n += 1) { const v = ((tick + n * 9) % 46) / 46; this.bead((n * 47) % w + Math.sin(v * 6 + n) * 3, h - v * 40, v < 0.3 ? 5 : v < 0.6 ? 4 : 2, v < 0.3 ? "glow4" : v < 0.6 ? "ember4" : "ember2"); }
     const me = m.me || {};
@@ -634,10 +660,10 @@ export class FightView {
       if (way === "swoop") { push = (a.tx - x) * 0.85 * go + Math.sin(u * 9) * 8; drop = (a.ty - y) * 0.85 * go; }
       if (way === "throw") { push = -4 * go; drop = -8 * go; }
     }
-    o.x = x; o.y = y; this.facing(x);
+    o.x = x; o.y = y; this.facing(x, false, ["pal", o.id, null, o.more], y, !!a && a.act === "attack");
     if (!o.gone) this.under("pal", { ...o, now: [a && a.act !== "join" ? a.act : "idle", a ? ms : tick * 16.67 + i * 300] }, o.id, x + push, y + Math.max(0, drop), Math.max(0, -drop));
     if (o.gone) { this.crumble(o, { kind: "pal", id: o.id, more: o.more, act: "idle", t: 0 }, x + push, y + drop, o.tall || 40, null); return; }
-    const tall = one(this.ctx, { kind: "pal", id: o.id, more: o.more, act: a && a.act !== "join" ? a.act : "idle", t: a ? ms : tick * 16.67 + i * 300, blink: (tick + i * 50) % 160 < 6, tint: flat(a, tick) ? "red3" : null }, x + push, y + drop);
+    const tall = one(this.ctx, { kind: "pal", id: o.id, more: o.more, act: a && a.act !== "join" ? a.act : "idle", t: a ? ms : tick * 16.67 + i * 300, blink: (tick + i * 50) % 160 < 6, tint: flat(a, tick) ? (this.scene && !this.pale(x) ? "red4" : "red3") : null }, x + push, y + drop);
     if (!a && drop === 0) this.tuck("pal", o, o.id, x, y);
     o.tall = body("pal", o.id, null, o.more).tall || tall;
     o.mid = y - o.tall / 2;

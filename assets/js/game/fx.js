@@ -44,12 +44,13 @@ const AFTER = {
   fire: [["shade3", "shade2", "stone2"], 46, 16, 0.3, 4], crush: [["paper2", "paper1", "paper3"], 12, 40, 0.24, 26], ice: [["ice4", "ice3", "ice2"], -4, 46, 0.12, 26],
   growth: [["leaf4", "leaf3", "moss3"], 26, 34, 0.4, 14], lightning: [["purple2", "shade3", "purple1"], 30, 14, 0.35, 6], dark: [["purple1", "ink", "shade1"], 20, 34, 0.1, 6],
 };
-function after(buf, e, t, k) {
+// whole: smoke you can't see through, that shrinks.
+function after(buf, e, t, k, whole = false) {
   const a = AFTER[WAS[e.type] || e.type];
   if (!a || t < a[3]) return;
   const u = (t - a[3]) / (1 - a[3]);
   const out = 1 - (1 - u) ** 2;
-  for (let i = 0; i < 7; i += 1) { const side = (i - 3) / 3; puff(buf, e.x + side * a[2] * k * (0.35 + out * 0.8) + Math.sin(u * 5 + i * 2) * 3 * k, e.y + a[4] * k - out * a[1] * k * (0.5 + r(i, e.seed + 4) * 0.8), (8 + r(i, e.seed + 5) * 7) * k * (0.6 + out * 0.6), a[0][i % 3], (1 - u) * 0.95); }
+  for (let i = 0; i < 7; i += 1) { const side = (i - 3) / 3; puff(buf, e.x + side * a[2] * k * (0.35 + out * 0.8) + Math.sin(u * 5 + i * 2) * 3 * k, e.y + a[4] * k - out * a[1] * k * (0.5 + r(i, e.seed + 4) * 0.8), (8 + r(i, e.seed + 5) * 7) * k * (0.6 + out * 0.6) * (whole ? (1 - u) * 0.72 : 1), a[0][i % 3], whole ? 9 : (1 - u) * 0.95); }
 }
 // The light off it, on the air round it: brightest colour in the middle, and gone at the edge.
 function halo(buf, e, t, k, K) {
@@ -68,8 +69,8 @@ export function boom(view, e, tick) {
   if (t < 0) return;
   const k = e.k * (e.big ? 1.35 : e.small ? 0.7 : 1);
   const K = HUES[e.type] || HUES.plain;
-  halo(view.buf, e, t, k, K);
-  after(view.buf, e, t, k);
+  if (!view.lit) halo(view.buf, e, t, k, K); // where the place itself lights up (lamps.js) there's no need of one
+  after(view.buf, e, t, k, view.lit);
   if (e.big && e.type !== "plain" && t < 0.6) for (let i = 0; i < 3; i += 1) ring(view.buf, e.x, e.y, t * 90 * k - i * 1.4, K[Math.min(3, i)], Math.round((110 + t * 420) / (i + 1)), 0.75);
   (SPELLS[WAS[e.type] || e.type] || SPELLS.plain)(view.buf, e, t, k, K);
   void tick;
@@ -105,10 +106,10 @@ export const ULTS = {
     if (t > 0.46 && t < 0.5) wash(buf, "bone4", (0.5 - t) * 160);
   },
   // The Whole Wood. It comes up through the floor.
-  tangle({ buf, k }, t) {
+  tangle({ buf, k, lit }, t) {
     const { w, h } = buf;
     if (t > 0.1 && t < 0.9) for (let i = 0; i < 40; i += 1) { const u = (t * 2 + r(i, 1)) % 1, x = Math.round(w * r(i, 2) + Math.sin(u * 9 + i) * 8 * k), y = Math.round(h * (1.05 - u * (0.6 + r(i, 3) * 0.6))), z = Math.round((1 + r(i, 4) * 1.6) * k); for (let a = -z; a <= z; a += 1) for (let b = -z; b <= z; b += 1) if (Math.abs(a + b * Math.sin(u * 12 + i)) + Math.abs(b) * 1.6 < z) buf.set(x + a, y + b, a + b < 0 ? "leaf3" : "leaf1"); } // leaves, going up
-    if (t > 0.42 && t < 0.48) wash(buf, "leaf2", (0.48 - t) * 100);
+    if (!lit && t > 0.42 && t < 0.48) wash(buf, "leaf2", (0.48 - t) * 100);
   },
   // Thirty Years of Service. One cut, the width of the world.
   captain({ buf, k }, t, tick, m) {
