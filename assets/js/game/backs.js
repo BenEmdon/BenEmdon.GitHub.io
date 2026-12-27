@@ -54,8 +54,10 @@ function sky(s, to, tones, now = NOW, sun = null) {
   for (let y = my - 26; y < my + 26; y += 1) for (let x = mx - 26; x < mx + 26; x += 1) { const d = Math.hypot(x - mx, y - my); if (d < 24 && bayer(x, y) < (24 - d) * 0.9) s.set(x, y, "m3"); }
   s.oval(mx, my, 9, 9, "m1"); for (const [a, b, r] of [[-3, -2, 2], [3, 3, 1.6], [2, -4, 1.2]]) s.oval(mx + a, my + b, r, r, "m2");
 }
+// A wood in fog: one cool grey-green, paler the further off.
+const HAZE = ["1c3434", "2c504c", "44746a", "6c9a8a", "9ec0ac", "cad6dc"].map((q) => { const [r, g, b] = [0, 2, 4].map((i) => parseInt(q.slice(i, i + 2), 16)); return [r * 0.3 + g * 0.59 + b * 0.11, ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0]; });
 // The hour laid into the picture itself, once, before it's kept: the light, fog that thickens with distance, wet ground.
-function weathered(s, { hour, weather, under, dark: black }, f) {
+function weathered(s, { hour, weather, under, dark: black }, f, wood) {
   const L = black ? LIGHTS.deep : under ? null : dark(hour) ? LIGHTS[hour] : LIGHTS[weather === "rain" ? "rain" : hour], { px, w, h } = s, dim = black || ((dark(hour) || hour === "night") && hour !== "dusk");
   if (L) for (let i = 0; i < px.length; i += 1) {
     const c = px[i]; if (!c || (s.air ? s.air[i] : OWN.has(c))) continue;
@@ -66,10 +68,11 @@ function weathered(s, { hour, weather, under, dark: black }, f) {
     px[i] = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
   }
   if (under) return;
-  // Snow lies on whatever's flat, thin where it's been blown about, and the shapes under it still show.
-  if (weather === "snow") { const T = dark(hour) ? [86, 102, 140] : [222, 228, 236]; for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const i = y * w + x, c = px[i]; if (!c || (s.air && s.air[i])) continue; const r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255, v = (r * 0.3 + g * 0.59 + b * 0.11) / 255, near = y > f, z = 1 + (y - f) / 46, deep = near ? ((swell((x - w / 2) / z + 900, ((y - f) * 3.4) / z, 14, 9) - 0.31) * 6 > (bayer(x, y) + 0.5) / 16 ? 0.86 : 0.16) : g > r ? 0.4 : 0.26, k = deep * (v > 0.13 ? 1 : v * 7), lit = 0.62 + v * 0.58;
+  // Snow lies on whatever's flat in long low drifts, thin where it's been blown about, and it banks up unevenly where the trees or the hills begin.
+  if (weather === "snow") { const T = dark(hour) ? [86, 102, 140] : [222, 228, 236]; for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const i = y * w + x, c = px[i]; if (!c || (s.air && s.air[i])) continue; const r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255, v = (r * 0.3 + g * 0.59 + b * 0.11) / 255, rim = f + 14 + (swell(x + 300, 7, 46, 31) - 0.5) * 34 + (swell(x, 3, 13, 33) - 0.5) * 16, near = y > f - 8, lies = Math.min(1, (y - rim) / 26) * 1.2 + (swell(x + 900, (y - f) * 3.1, 58, 9) - 0.5) * 1.7 + (swell(x, (y - f) * 2.6, 19, 12) - 0.5) * 0.7, up = g > r ? 0.4 : 0.26, deep = near ? (lies > (bayer(x, y) - 7.5) / 26 ? 0.88 : y < rim ? up : 0.2) : up, k = deep * (v > 0.13 ? 1 : v * 7), lit = 0.62 + v * 0.58;
     px[i] = ((255 << 24) | (Math.round(b + (Math.min(255, T[2] * lit) - b) * k) << 16) | (Math.round(g + (Math.min(255, T[1] * lit) - g) * k) << 8) | Math.round(r + (Math.min(255, T[0] * lit) - r) * k)) >>> 0; } }
-  if (weather === "fog") { const T = dark(hour) ? [98, 112, 160] : [206, 214, 218]; for (let y = 0; y < h; y += 1) { const far = y < f ? 0.34 + 0.4 * (y / f) ** 2 : 0.74 * Math.max(0, 1 - (y - f) / ((h - f) * 0.7)) ** 1.4; for (let x = 0; x < w; x += 1) { const k = Math.max(0, Math.min(5, Math.floor(far * 6 + half(x, y)))) / 6; if (!k) continue; const c = px[y * w + x], r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255; px[y * w + x] = ((255 << 24) | (Math.round(b + (T[2] - b) * k) << 16) | (Math.round(g + (T[1] - g) * k) << 8) | Math.round(r + (T[0] - r) * k)) >>> 0; } } }
+  if (weather === "fog") { const T = dark(hour) ? [98, 112, 160] : wood ? [172, 196, 188] : [206, 214, 218]; for (let y = 0; y < h; y += 1) { const far = y < f ? 0.34 + 0.4 * (y / f) ** 2 : 0.74 * Math.max(0, 1 - (y - f) / ((h - f) * 0.7)) ** 1.4; for (let x = 0; x < w; x += 1) { const k = Math.min(0.84, far); if (k < 0.03) continue; const c = px[y * w + x], v = (c & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + ((c >> 16) & 255) * 0.11, m = k * 0.8, r = (c & 255) * (1 - m) + v * 0.94 * m, g = ((c >> 8) & 255) * (1 - m) + v * 1.03 * m, b = ((c >> 16) & 255) * (1 - m) + v * m; if (wood && (y - f + 10) / 70 < (bayer(x, y) + 0.5) / 16 && !dark(hour)) { const u = (v + ((T[0] * 0.3 + T[1] * 0.59 + T[2] * 0.11) - v) * k * 0.8), j = HAZE.findIndex((q) => q[0] > u), hi = HAZE[j < 0 ? HAZE.length - 1 : j], lo = HAZE[j < 0 ? HAZE.length - 1 : Math.max(0, j - 1)], z = hi === lo ? 1 : ((u - lo[0]) / (hi[0] - lo[0]) - 0.5) * 1.9 + 0.5; px[y * w + x] = (z > (bayer(x, y) + 0.5) / 16 ? hi : lo)[1]; continue; }
+      px[y * w + x] = ((255 << 24) | (Math.round(b + (T[2] - b) * k) << 16) | (Math.round(g + (T[1] - g) * k) << 8) | Math.round(r + (T[0] - r) * k)) >>> 0; } } }
   if (weather === "rain") for (let i = 0; i < (w * (h - f)) / 5200; i += 1) { // puddles, with the sky in them, small far off and lying flat
     const x = grain(i, 1, 63) * w, y = f + 66 + grain(i, 2, 63) * (h - f - 70), r = (5 + grain(i, 3, 63) * 13) * ((y - f) / 110); const [a, b, c] = dark(hour) ? ["n4", "n3", "n2"] : ["i3", "i2", "i1"];
     s.oval(x, y, r, r * 0.26 + 1, c); s.oval(x, y + 0.6, r - 1.4, r * 0.24, b); s.rect(Math.round(x - r * 0.5), Math.round(y), Math.round(r * 0.6), 1, a);
@@ -230,8 +233,8 @@ export function back(ctx, name, t, { w, h, floor, sky: up = null }) {
     if (kept.size > 3) kept.delete(kept.keys().next().value);
     const s = new Sheet(w, h); NOW = now && !now.under ? now : null;
     try { if (!(map && STAGE.paint(s, map, floor, now, hour))) PAINT[n](s, w, h, floor); } finally { NOW = null; }
-    if (now) weathered(s, now, floor);
-    if (map) settle(s.px, w, h, !!now && (now.dark || ["night", "gloom", "deep", "dusk"].includes(now.hour)), now && now.weather === "fog" ? null : s.air);
+    if (now) weathered(s, now, floor, map === "arches");
+    if (map) settle(s.px, w, h, !!now && (now.dark || ["night", "gloom", "deep", "dusk"].includes(now.hour) || now.weather === "fog"), now && now.weather === "fog" ? null : s.air);
     if (s.after) s.after();
     const c = s.canvas(); c.dots = true; kept.set(key, c);
   }

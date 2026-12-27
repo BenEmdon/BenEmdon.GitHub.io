@@ -141,7 +141,7 @@ def barley():
 def shore():
     a = pict('86'); a = nosky(a, [(0, 96), (60, 100), (100, 104), (140, 110), (190, 120), (222, 126), (330, 134), (335, 128), (372, 130), (400, 134), (448, 135)], green=[(0, 0, 124, 120)], boxes=[(222, 100, 92, 40)]); L = lab(a[..., :3]); X, Y = xy(a); a[(Y < 134) & (X >= 212) & (L[..., 0] > 62) & (L[..., 1] > 1.4)] = 0
     a[:98, :150] = 0; Lg = lab(a[..., :3]); gr = (Lg[..., 2] > 3) & (Lg[..., 0] < 63) & (X < 224 - np.clip(Y - 130, 0, 90) * .7) & (Y < 262) & (Lg[..., 1] < 11); a[gr, :3] = tones(np.clip((Lg[..., 0] - 14) / 46, 0, .99), '263d2c 3a5a38 567a48 7c9c5c', .5)[gr][:, :3]; o, x = setin('86', 134, 226, lambda b: [F(b[:, :150]), b[:, :150]], lambda b: [F(b[:, 380:]), b[:, 380:]], lap=30, a=a); m = o[..., 3] > 0; q = G.haze(o, LINE - 40, LINE + 90, 'c7c5bb', .22, .06, .7); q = light(q, sat=.85); q[~m] = 0; q = G.lonely(G.on_pal(q, 'sand blue slate leaf moss wood', .5), 2); q[~m] = 0
-    cx = 640; X, Z, d = world(cx=cx); n, n2 = at(21, X, Z, 70), at(22, X, Z, 24); fr = d / HC; far = 1 / np.maximum(d, 20); line = 152 + 13000 * (far - 1 / 110) + (n - .5) * 60 * fr + np.sin(Z / 30) * 8 * fr; sx = X * fr - line; sand = sx < 0; lit = np.exp(-((X * fr / 190) ** 2 + ((d - 112) / 62) ** 2))
+    cx = 640; X, Z, d = world(cx=cx); n, n2 = at(21, X, Z, 70), at(22, X, Z, 24); fr = d / HC; far = 1 / np.maximum(d, 20); line = 226 + 13000 * (far - 1 / 110) + (n - .5) * 60 * fr + np.sin(Z / 30) * 8 * fr; sx = X * fr - line; sand = sx < 0; lit = np.exp(-((X * fr / 190) ** 2 + ((d - 112) / 62) ** 2))
     v = .44 + (n - .5) * .24 + (n2 - .5) * .2 + lit * .2 - np.clip((d - 170) / 420, 0, .16) - np.clip(1 + sx / (22 * fr), 0, 1) * .34; g = tones(np.clip(v, .05, 1), 'b59c78 d3bd94 ead9b4'); wt = tones(np.clip(.7 - sx / (150 * fr) + (n2 - .5) * .3, 0, 1), '3a5282 587aa8 86a6c8'); g[~sand] = wt[~sand]
     for at_, k in ((0, 3.2), (17, 1.6), (39, 1.2)): e = np.abs(sx - (at_ + (n2 - .5) * 9) * fr) < k * fr; g[e & ((at_ == 0) | (n2 > .42)), :3] = rgb('f6ecd0' if at_ == 0 else 'b8cfde')[0]
     top = 60 + (at(9, np.broadcast_to(np.arange(W_)[None] * 1., d.shape), d * 0, 60) - .5) * 14; hill_ = np.arange(W_)[None] < x + 106 - np.clip(d - 60, 0, 200) * .9 + (n - .5) * 60 + (n2 - .5) * 24; q = G.lay_ground(q, g, (d > top) & ~hill_ & (np.arange(W_)[None] < W_))
@@ -180,9 +180,34 @@ def hut(o, cx, y, w, h, seed):
     for i in range(-3, w + 14):  # its shadow, away from the light
         for j in range(5):
             if (bay(8, W_)[(y + j) % 4, np.clip(x0 + i, 0, W_ - 1)] < .75 - j * .15): o[y + j, np.clip(x0 + i, 0, W_ - 1)] = [*rgb('8f7a5e')[0], 255]
+def lamplight(o, x, y, r, own=None):
+    """What a lamp does at night: a flat pool of it on the ground, thin air round the glass, in the lamp's own oranges and never through green or pink."""
+    Y, X = np.mgrid[:o.shape[0], :o.shape[1]]; B = bay(*o.shape[:2]); L = lab(o[..., :3])[..., 0]; d = np.hypot((X - x) / r, (Y - y) / (r * .34)); v = np.clip(1 - d, 0, 1)
+    for least, c in ((.12, '452b22'), (.44, '6b5a48'), (.8, '8a5424')): m = (v * .95 - .05 > B * .8 + least * .4) & (v > 0); o[m, :3] = rgb(c)[0]
+    m = (v > .35) & (B < v * .2) & (L > 24); o[m, :3] = rgb('a67a50')[0]; d = np.hypot(X - x, Y - (y - 19)) / (r * .42)
+    for w, c in ((.95, '452b22'), (.6, '8a5424'), (.36, 'b57c34')): m = ((1 - d) * .8 > B + (1 - w) * .25 + .06) & (d < w); o[m, :3] = rgb(c)[0]
+def ranges(o, layers, seed=3):
+    """Hills one behind the other, drawn right across, each with a lit side and a dark one, and a line of firs on the nearest. layers: (row, height, how long, lit, plain, dark)."""
+    import giants; H, W = o.shape[:2]; Y, X = np.mgrid[:H, :W]
+    for n, (row, high, long_, lit, mid, dark) in enumerate(layers):
+        r = np.random.default_rng(seed * 10 + n); px = [-long_]; 
+        while px[-1] < W + long_: px.append(px[-1] + long_ * r.uniform(.35, .75))
+        py = [row - high * (r.uniform(.55, 1) if i % 2 else r.uniform(.05, .4)) for i in range(len(px))]; top = np.interp(np.arange(W), px, py); top = nd.gaussian_filter1d(top, 3) + nd.gaussian_filter1d(r.random(W) - .5, 2) * 9 + nd.gaussian_filter1d(r.random(W) - .5, 7) * 26
+        sl = nd.gaussian_filter1d(np.gradient(top), 5); c = giants.clumps(H, W, seed + n, 9, 4); rib = np.sin((X + (Y - top) * np.sign(sl)[None] * .9) / 13. + c * 1.1); dep = Y - top[None]; v = np.where(sl[None] < 0, .78, .3) + rib * .16 + c * .09 - np.clip(dep / 90., 0, .3); m = (Y >= top[None]) & (Y < row + 40)
+        o[m] = tones(np.clip(v, 0, .99), f'{dark} {mid} {lit}')[m]; e = m & (dep < 1.2) & (sl[None] < .1); o[e, :3] = rgb(lit)[0]
+    return o
+def firs(o, row, seed, cols, tall=(7, 17), gap=5):
+    r = np.random.default_rng(seed); x = -4; W = o.shape[1]; Y, X = np.mgrid[:o.shape[0], :W]; low = row + nd.gaussian_filter1d(r.random(W) - .5, 30) * 60; m = (Y >= low[None]) & (Y < row + 60); o[m] = [*rgb(cols[0])[0], 255]
+    while x < W + 4:
+        h = r.integers(*tall); y0 = low[int(np.clip(x, 0, W - 1))] + 3
+        for j in range(int(h) + 4):
+            w = int((j % 4 + 1) * .55 + j * .22); y = int(y0 - h + j); a, b = max(0, x - w), min(W, x + w + 1)
+            if b > a and 0 <= y < o.shape[0]: o[y, a:b] = [*rgb(cols[0])[0], 255]; q = max(0, x - w); o[y, q:min(W, max(q, x - w // 2)), :3] = rgb(cols[1])[0]
+        x += int(r.integers(3, gap + 3) + (r.random() < .18) * r.integers(6, 20))
 def hedges():
     f = pict('87'); a = nosky(f, [(0, 120), (30, 128), (70, 128), (140, 146), (200, 158), (262, 140), (300, 128), (448, 120)], green=[(0, 78, 60, 60)]); L = lab(f[..., :3]); X, Y = xy(f); t = (X > 268) & (X < 322) & (Y > 6) & (Y < 132) & (L[..., 0] < 63); l, n = nd.label(t, np.ones((3, 3))); z = nd.sum(t, l, range(1, n + 1)); t = l == 1 + z.argmax(); a = bleed(a, 80); plain = a[:, 54:].copy(); a = plain.copy(); tw = pict('80')[84:140, 360:492].copy(); Lt = lab(tw[..., :3]); Yt = xy(tw)[1]; tw[~((Lt[..., 2] < -1.2) & (Lt[..., 0] < 74))] = 0; tw = alone_(tw); stick(a, tw, 160, 134 - tw.shape[0] + 12)
     o, x = setin('87', 172, 190, lambda b: [F(plain[:, 150:]), plain[:, 150:]], lambda b: [F(plain[:, 150:]), plain[:, 150:]], lap=40, a=a); m = o[..., 3] > 0; q = G.haze(o, LINE - 170, LINE + 50, '86a6c8', .22, .16, .7); q = light(q, sat=.85); q[~m] = 0; q = G.lonely(G.on_pal(q, 'leaf moss blue slate stone', .5), 2); q[~m] = 0; cx = 640
+    was = q.copy(); q[:LINE + 60] = 0; ranges(q, ((LINE + 4, 74, 210, 'a0b0c0', '86a6c8', '7789a0'), (LINE + 10, 50, 150, '86a6c8', '7789a0', '587aa8'), (LINE + 16, 30, 120, '7789a0', '587aa8', '566680')), 5); tw_ = G.on_pal(tw, 'blue slate', .5); on_ = tw_[..., 3] > 0; pk = int(np.nonzero(on_.any(1))[0].min()); px_ = int(np.nonzero(on_[pk])[0].mean()); Yt_, Xt_ = np.mgrid[:tw_.shape[0], :tw_.shape[1]]; tw_[np.abs(Xt_ - px_) > 7 + (Yt_ - pk) * .5] = 0; tw_ = tw_[:, max(0, px_ - 34):px_ + 34]; on_ = tw_[..., 3] > 0; low_ = np.nonzero(on_.any(1))[0].max(); stick(q, tw_, 664 - tw_.shape[1] // 2, LINE - 24 - low_); ranges(q, ((LINE + 14, 34, 170, '7789a0', '587aa8', '566680'),), 9); firs(q, LINE + 4, 4, ('566680', '587aa8'), (4, 15), 6); firs(q, LINE + 16, 8, ('3d4b60', '566680'), (5, 21), 8); firs(q, LINE + 32, 9, ('2c504c', '44746a'), (6, 26), 10)
     g, w, d = G.meadow_path(cx, lambda d: 26 + 74 * np.clip((d - 40) / 75, 0, 1), '4b4a58 656674', '3a5a38 567a48 7c9c5c a4ba7a', seed=41, sun=.2, rough=22, bold=.2, lip='6b5a48', bend=-20); g = G.cobbles(g, w, cx, '4b4a58 656674 84868f a5a6a6'); crest = 44 + (at(9, np.broadcast_to(np.arange(W_)[None] * 1., d.shape), d * 0, 90) - .5) * 26; q = G.lay_ground(q, g, d > crest); e = (np.abs(d - crest) < 1.4) & ~w; strew(q, TUFT, 260, dict(a='a4ba7a', b='7c9c5c', c='567a48'), 17, (np.abs(d - crest - 1) < 3) & ~w, y0=20, y1=90, sizes=(110, 80, 20))
     off = ~w & (d > crest + 6); strew(q, TUFT, 240, dict(a='a4ba7a', b='7c9c5c', c='3a5a38'), 7, off); strew(q, STONE, 30, dict(a='a5a6a6', b='84868f', c='656674', d='4b4a58'), 4, off & ~nd.binary_dilation(w, iterations=5)); strew(q, G.FLOWER, 50, dict(a='f6ecd0', b='e8c878', c='3a5a38'), 5, off); strew(q, G.FLOWER, 30, dict(a='86a6c8', b='b8cfde', c='3a5a38'), 6, off)
     for xx, y in ((-74, 74), (70, 70), (-215, 84), (208, 82), (-400, 78), (420, 80)): post(q, cx + xx, LINE + y)
@@ -193,11 +218,21 @@ def post(o, x, y, lit=True):
     G.small(o, rows, x, y, dict(c='241f2b', b='63402c', l='ffd048' if lit else '84868f', w='fff4b0' if lit else 'a5a6a6'))
 def hill():
     a = pict('89'); v = a[:, :178]; s_ = a[:, 332:]; o, x = setin('89', 125, 236, lambda b: [v, F(s_), F(v)], lambda b: [v, s_, F(v)], lap=40, a=a); t = LINE - 125; q = o.copy(); T = t + 2; q[:T + 12] = taller(o[T:T + 12], T + 12, '18203c', 190, mix=12); X, Y = xy(q); tx = 640 + 54; n = noise(W_, H_, 30, 7) * .6 + noise(W_, H_, 13, 8) * .4; e = 1 - np.hypot((X - tx - 14) / 92, (Y - T - 4) / 74) + (n - .5) * .9; cl = (Y < T + 5) & (e > .02); cc = tones(np.clip(e * .9 + (n - .5) * .5, 0, .99), '2a3548 3d4b60 566680 7789a0'); q[cl] = cc[cl]; q[T + 12:LINE] = o[T + 12:LINE]; k = (Y >= T) & (Y < T + 12) & (o[..., 3] > 0) & (bay(H_, W_) < (Y - T + 1) / 12); q[k] = o[k]; tw = np.abs(X - tx) < 9; q[tw & (Y >= T) & (Y < T + 14)] = o[tw & (Y >= T) & (Y < T + 14)]; glow(q, tx, T + 4, 40, (255, 190, 100), .5)
-    q = G.haze(q, 0, LINE + 70, '26345c', .2, .12, .75); q = G.lonely(G.on_pal(q, 'slate plum leaf moss blue ink gold wood', .5, 'lantern'), 2); cx = 640
+    import giants # one sky: the night's own, coming down into his clouds in clumps, with nothing ruled across it
+    sky = np.array(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../assets/img/game/sky-night.png')).convert('RGBA')); n_ = sky.shape[0]; night = sky[max(0, n_ - LINE - 2):][:LINE]; night = np.roll(night, -330, 1); c1 = giants.clumps(H_, W_, 3, 26, 7); c2 = giants.clumps(H_, W_, 4, 9, 3); up = (Y - T - 34) / 44. + c1 * .5 + c2 * .22; keep = up > (bay(H_, W_) - .5) * .3; near_ = np.abs(X - tx) < 10; bare = (Y < T + 100) & ~keep & ~(near_ & (Y >= T)); bare &= (Y < LINE - 40)
+    q = G.haze(q, 0, LINE + 70, '26345c', .2, .12, .75); q[Y < T + 14] = 0; h_ = night.shape[0]; b_ = bare | (Y < T + 14); b_[h_:] = False; b_ &= ~(near_ & (Y >= T)); q[:h_][b_[:h_]] = night[b_[:h_]]; tw = (np.abs(X - tx) < 9) & (Y >= T) & (Y < T + 14) & (lab(o[..., :3])[..., 0] < 45) & (o[..., 3] > 0); q[tw] = o[tw]; bare = (q[..., 3] == 0) & (Y < LINE); q[bare] = [*rgb('26345c')[0], 255]; spire = (np.abs(X - tx) < 1 + (Y - T + 12) * .3) & (np.abs(X - tx) < 8) & (Y >= T - 12) & (Y < T + 22); q[spire] = [*rgb('241f2b')[0], 255]
+    q = G.lonely(G.on_pal(q, 'slate plum leaf moss blue ink gold wood', .5, 'lantern'), 2); cx = 640
     g, w, d = G.meadow_path(cx, lambda d: 30 + 78 * np.clip((d - 50) / 66, 0, 1), '35323f 4b4a58', '18261f 263d2c 3a5a38', seed=51, sun=.24, rough=22, bold=.2, lip='17131c', bend=30); g = G.cobbles(g, w, cx, '35323f 4b4a58 656674'); crest = 50 + (at(9, np.broadcast_to(np.arange(W_)[None] * 1., d.shape), d * 0, 90) - .5) * 26; q = G.lay_ground(q, g, d > crest)
     off = ~w & (d > crest + 6); strew(q, TUFT, 240, dict(a='567a48', b='3a5a38', c='18261f'), 7, off); strew(q, STONE, 26, dict(a='656674', b='4b4a58', c='35323f', d='241f2b'), 4, off & ~nd.binary_dilation(w, iterations=5)); strew(q, G.FLOWER, 60, dict(a='a0b0c0', b='cad6dc', c='263d2c'), 5, off)
-    for xx, y in ((-78, 80), (76, 76), (-215, 92), (212, 90), (-400, 84), (420, 86)): glow(q, cx + xx, LINE + y - 15, 40, (255, 170, 80), .6)
-    q = G.settle_(q, 'slate plum leaf moss blue ink stone wood gold sand', 'lantern')
+    q = G.settle_(q, 'slate leaf moss blue ink stone wood gold', 'lantern')
+    # smoke off the top of the tower, in clumps, each lit from underneath by what's burning
+    r = np.random.default_rng(6); sm = []
+    for i in range(17): u = i / 16.; sm.append((tx + 6 + u * 118 + r.uniform(-7, 7) * (1 + u), T - 2 - u ** .7 * 104 + r.uniform(-8, 8) * (1 + u), 7 + u * 21 + r.uniform(-2, 2)))
+    for x_, y_, z_ in sm[::-1]:
+        k = giants.oval(H_, W_, x_, y_, z_ * 1.25, z_) | giants.oval(H_, W_, x_ - z_ * .8, y_ + z_ * .3, z_ * .7, z_ * .6) | giants.oval(H_, W_, x_ + z_ * .7, y_ + z_ * .25, z_ * .75, z_ * .62); far_ = (y_ - (T - 106)) / 106.; v = giants.light(k, z_, (-.45, .5)) * .8 + giants.clumps(H_, W_, int(x_), 3, 2) * .06; giants.lay(q, k, v, ('18203c', '2a3548', '3d4b60', '566680') if far_ < .72 else ('2a3548', '3d4b60', '566680', '7789a0'), .3, None)
+    B = bay(H_, W_); fire = np.hypot((X - tx), (Y - (T + 2)) * 1.1); dark = spire | ((np.abs(X - tx) < 9) & (Y > T + 4) & (lab(q[..., :3])[..., 0] < 42))
+    for rad, c_ in ((60, '452b22'), (38, '8a5424'), (22, 'd4a24c'), (13, 'ffd048'), (7, 'fff4b0')): k = (fire < rad) & ((1 - fire / rad) * (.9 if rad > 30 else 1.3) > B + .06) & ~dark; q[k, :3] = rgb(c_)[0]
+    for xx, y in ((-78, 80), (76, 76), (-215, 92), (212, 90), (-400, 84), (420, 86)): lamplight(q, cx + xx, LINE + y, 52)
     for xx, y in ((-78, 80), (76, 76), (-215, 92), (212, 90), (-400, 84), (420, 86)): post(q, cx + xx, LINE + y)
     return q
 def roof():
@@ -214,11 +249,15 @@ def roof():
         if x >= 0: o[top - 15:top + 1, x:x + 1] = [*rgb('7789a0')[0], 255]
         if x + 34 < W_: o[top - 18:top + 1, x + 33:x + 34] = [*rgb('1b2433')[0], 255]
     g = G.under_wall(G.tiles('2a3548 3d4b60', '3d4b60 566680', joint='1b2433', seed=23, wear=.6)); o[base:] = G.on_pal(g, 'ink slate stone', .9)[base - LINE:]; o[base:base + 2] = [*rgb('17131c')[0], 255]; o[..., 3] = 255
-    for x in (-233, 231): glow(o, 640 + x, top - 26, 46, (255, 180, 90), .55)
-    o = G.settle_(o, 'slate stone ink blue gold wood sand plum', 'lantern')
+    for x in (-233, 231): pass
+    o = G.settle_(o, 'slate stone ink blue', 'lantern'); B = bay(H_, W_); air = np.hypot(X - 640, 0 * Y)
+    for x in (-233, 231): # from orange straight into blue
+        d = np.hypot(X - 640 - x, Y - (top - 30)); own = lab(o[..., :3])[..., 0]
+        for rad, c in ((56, '452b22'), (34, '8a5424'), (18, 'b57c34')): k = (d < rad) & ((1 - d / rad) * .85 > B + .06); o[k, :3] = rgb(c)[0]
+        k = (np.abs(X - 640 - x) < 40) & (Y >= top - 18) & (Y < base) & ((1 - d / 62) * 1.3 > B + .2); hi = k & (own > 38); o[k & ~hi, :3] = rgb('6b5a48')[0]; o[hi, :3] = rgb('b59c78')[0]
     t = TORCH(); k = t[..., 3] > 0
     for x in (-233, 231): y = top - 17 - t.shape[0]; z = 640 + x - t.shape[1] // 2; o[y:y + t.shape[0], z:z + t.shape[1]][k] = t[k]
-    return G.settle_(o, 'slate stone ink blue gold wood sand plum', 'lantern')
+    return G.settle_(o, 'slate stone ink blue gold wood sand', 'lantern')
 def arches():
     a = pict('79'); g = a[88:166, 262:322].copy(); Y, X = np.mgrid[:78, :74]; m = ((X - 37) / 33) ** 2 + ((Y - 42) / 36) ** 2 + (noise(74, 78, 6, 3) - .5) * .5 < .9; src = beside(g, F(g), 46)[:, :74]; b = a[88:166, 320:394]; b[m] = src[m]
     w, x = sides(a, [a], [a], 90); top = LINE - 160; o = at_height(w, H_, top); up = quilt(a[:44][::-1], W_, top + 12, top=o[top:top + 12][::-1], n=40, lap=12)[::-1]; o[:top] = up[:top]
@@ -291,7 +330,7 @@ def great():
         else: foot(o, ban, 640 + x, 300)
         for d in (-29, 29): glow(o, 640 + x + d, 292, 34, k=.4); foot(o, TORCH(), 640 + x + d, 312)
     st = thing('47', (146, 152, 172, 200), lambda L, a, b: (L < 62) & (b < 2.4), 1, .3)
-    for x in (-206, -160, 160, 206, -330, 330, -470, 470, -560, 560): foot(o, PLANT() if abs(x) in (160, 470) else st, 640 + x, 396)
+    for x in (-262, 262, -340, 340, -470, 470, -560, 560): foot(o, PLANT() if abs(x) in (262, 470) else st, 640 + x, 396) # nothing where anybody stands: leaves behind a head grow out of it
     return stand(o, G.runner(G.tiles('4b4a58 656674 84868f', '656674 84868f a5a6a6', joint='4b4a58', seed=12), 40, '64202a 8e2f32 b44a40', 'd4a24c', mark='d4a24c'), 'stone slate wood red gold leaf', .5, 'lantern', .85, '35323f', .16)
 def vault():
     like = rm('41', 40, 22, 100, 48); w = bricks(W_, 374, like, 5); o = room(even(w, 10, .5)); dusk_up(o, ((120, .8), (60, .7)))
@@ -371,7 +410,7 @@ def blue():
     for cx in (640 + 40, 640 - 420, 640 + 500): p = sea.copy(); e = m & ~nd.binary_erosion(m, iterations=2); p[~m] = 0; p[e, :3] = hexc('9ce8f4')[:3]; stick(o, p, cx - 165, 376)
     fall = recol(quilt(a[214:330, 330:440].transpose(1, 0, 2), 30, 400, n=24, lap=8, seed=8), '144a80 2070a8 3c9cc8 84d4e4 e0fcff', spread=(3, 97))
     for x, hw in ((96, 15), (-330, 10), (520, 12)):
-        stick(o, light(fall[:392, :hw * 2], (1.2, 1.2, 1.1)), 640 + x - hw, 0)
+        fl = light(fall[:392, :hw * 2], (1.2, 1.2, 1.1)); r = np.random.default_rng(x + 900); ed = lambda k: nd.gaussian_filter1d(r.random(392), 9) * 60 % 1 * 0 + np.clip((nd.gaussian_filter1d(r.random(392) - .5, 11) * 26 + nd.gaussian_filter1d(r.random(392) - .5, 3) * 7) + 3.2, 0, 9); l_, r_ = ed(0), ed(1); yy, xx = np.mgrid[:392, :hw * 2]; wide_ = np.clip((yy - 300) / 92., 0, 1) * 3; out_ = (xx < l_[:, None] - wide_) | (xx > hw * 2 - 1 - r_[:, None] + wide_); fl[out_] = 0; rimm = ~out_ & (nd.binary_dilation(out_, iterations=2)); fl[rimm & (yy % 11 < 7), :3] = rgb('b8f0ff')[0]; fl[rimm & (yy % 11 >= 7), :3] = rgb('86a6c8')[0]; stick(o, fl, 640 + x - hw, 0)
         for q in range(16): dots(o, ('ffffff', 640 + x - hw - 5 + int(q * (hw * 2 + 10) / 16), 392 + (q * 7) % 7, 3, 2))
         glow(o, 640 + x, 380, 60, (90, 140, 200), .25)
     for x, y, k in ((-140, 384, 1), (-116, 392, .7), (-190, 392, .8), (210, 388, 1.), (236, 396, .7), (360, 390, .9), (-520, 394, 1.), (430, 396, .7), (-260, 398, .6)):

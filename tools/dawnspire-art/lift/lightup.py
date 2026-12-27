@@ -150,7 +150,7 @@ def blue(o):
 @place
 def roof(o):
     """Moon to the left of the tower, two fires on the wall."""
-    for x in (-233, 231): o = pool(o, 640 + x, 392, 60, 1.2, .7); o = pool(o, 640 + x, 450, 140, 1.2, .6, .36)
+    for x in (-233, 231): o = pool(o, 640 + x, 450, 140, 1.2, .3, .36)
     Y, X = np.mgrid[0:H_, 0:W_]; v = np.clip(1 - np.hypot((X - 600) / 230, (Y - 500) / 70), 0, 1) * (Y > FOOT_); o = steps(o, v * 1.1); return corners(o, -.9, 240, .9)
 def clouds(o, seed, f=-1.1, lo=.6, y0=30):
     """Shadows of clouds lying on the land."""
@@ -186,7 +186,7 @@ def shore(o):
 @place
 def hill(o):
     """Night, and a lamp every few steps up to the door."""
-    for x, y in ((-78, 80), (76, 76), (-215, 92), (212, 90), (-400, 84), (420, 86)): o = pool(o, 640 + x, LINE + y - 14, 34, 1.1, .7); o = pool(o, 640 + x, LINE + y + 5, 112, 1.4, .35, .3)
+    for x, y in ((-78, 80), (76, 76), (-215, 92), (212, 90), (-400, 84), (420, 86)): o = pool(o, 640 + x, LINE + y + 5, 112, 1.2, .12, .3)
     return corners(o, -.9, 250, .9)
 def seams(o, n=26):
     """A flat sky that stops at a line comes apart into what's under it instead."""
