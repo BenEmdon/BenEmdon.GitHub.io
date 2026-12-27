@@ -58,6 +58,7 @@ class Doll:
             j, i = int(round(y + FY)), int(round(x + CX)); s.c[j:j + h, i:i + w] = c; s.a[j:j + h, i:i + w] = True; s.edge[j:j + h, i:i + w] = near([np.array(c) * .55])[0]
     def rows(s, x, y, rows, **ink):
         """Dots put down one by one, from a drawing in letters."""
+        x, y = np.floor(x + CX + .5) - CX, np.floor(y + FY + .5) - FY
         for j, r in enumerate(rows):
             for i, c in enumerate(r):
                 if c in ink: s.dots((ink[c], x + i, y + j)); (s.edge.__setitem__((int(round(y + FY)) + j, int(round(x + CX)) + i), ramp(ink['k'])[0]) if 'k' in ink else 0)
