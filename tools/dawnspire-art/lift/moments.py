@@ -25,7 +25,11 @@ def bust(n, i):
     return got(f'bust{n}{i}', lambda: up2(dressed(n, closeups(n)[i], i)))
 FIG = dict(her_back=('02', (308, 260, 711, 1112)), her_go=('04', (462, 444, 984, 1283)), him_up=('07', (1042, 77, 1496, 961)), bec_back=('09', (1572, 165, 1767, 680)), bec_say=('10', (360, 75, 643, 587)), bec_glad=('10', (723, 74, 948, 586)), bec=('10', (114, 75, 320, 588)),
   her_kneel=('01', (990, 556, 1265, 912)), him_kneel=('08', (867, 654, 1150, 1032)), him_go=('08', (498, 636, 833, 1020)), her_b=('01', (1411, 63, 1601, 548)), him_b=('08', (1272, 74, 1507, 619)), gloam=('51', (718, 280, 1040, 851)))
-def body(k, twice=False): n, b = FIG[k]; return fig(n, b, twice=twice, magenta=n != '51')
+def body(k, twice=False): n, b = FIG[k]; return neat(fig(n, b, twice=twice, magenta=n != '51'), 60 if twice else 16)
+def neat(p, least=16):
+    """No leftovers of the sheet's pink, and nothing floating about by itself."""
+    from fighters import unpink
+    o = unpink(p); l, c = nd.label(o[..., 3] > 0, np.ones((3, 3))); n = nd.sum(o[..., 3] > 0, l, range(1, c + 1)); o[np.isin(l, [i + 1 for i in range(c) if n[i] < least])] = 0; return o
 def put(o, p, cx, foot_, flip=False): return stick(o, p, int(cx - p.shape[1] // 2), int(foot_ - p.shape[0]), flip)
 def crop(o, x, y): return o[y:y + H, x:x + W].copy()
 def night(o, k=(.42, .5, .8), sat=.8): return light(o, k, sat)
@@ -253,7 +257,7 @@ def g2():
 def g3():
     b = pane(); Y, X = np.mgrid[:H, :W]; cx, cy = 300, 190; lay(b, np.ones((H, W), bool), tone((H, W), 1.02 - np.hypot(X - cx, Y - cy) / 330, '2a1030 5a1c38 94342c d06c2c f0a848 fcdc84 fff4c4', 1.)); bu = []
     for f in range(6): o = pane(); rays(o, cx, cy, 'fff0b0', 20, 3, 40, 420, .6, f * .05); rays(o, cx, cy, 'f8b850', 26, 7, 60, 460, .45, -f * .06); bu.append(o)
-    go = F(tucked(body('her_go'), 93)); up = F(body('him_up')); who = dict(her=[by_lantern(sway(up2(go), f, 6, 30, 3., 11.)[:, 4:-4], (84, 23), cx, cy, 2) for f in range(6)], him=[by_lantern(up2(up), AT['him'], cx, cy, 2)] * 6); fr = []
+    go = F(tucked(body('her_go'), 93, (50, 40, 20, 8))); up = F(body('him_up')); who = dict(her=[by_lantern(sway(up2(go), f, 6, 30, 3., 11.)[:, 4:-4], (84, 23), cx, cy, 2) for f in range(6)], him=[by_lantern(up2(up), AT['him'], cx, cy, 2)] * 6); fr = []
     for f in range(8):
         o = pane(); lum(o, cx, cy, 86 + 6 * (f % 3), ('fcd878', 'fff0b0', 'fffce8'), .85)
         for a in range(8): t = a * np.pi / 4 + .2; n = (90 if a % 2 == 0 else 52) + (f * 5 + a * 3) % 12; [dots(o, ('fffce8', int(cx + np.cos(t) * i), int(cy + np.sin(t) * i), max(1, int(4 - i / n * 4)), max(1, int(4 - i / n * 4)))) for i in range(0, n)]
@@ -316,7 +320,8 @@ def u1():
         o = pane()
         for y in range(H): a = 0 if i == 0 else e[i] + J[i][y]; c = W if i == 8 else e[i + 1] + J[i + 1][y]; o[y, a:c] = hexc('08060f'); (o[y].__setitem__(slice(a, a + 1), hexc('3a2c50')) if i else None)
         st.append(o)
-    return sheet_('cure-1', dict(back=[b], strip=st, plain=st), 200), {}
+    X = np.arange(W); torn = (18 + 16 * np.sin(X * .31) + 9 * np.sin(X * .83 + 1) + r.integers(0, 7, W)).clip(0, 60).astype(int); Y = np.arange(H)[:, None]; go = [np.where((Y > H - 1 - torn[None])[..., None], 0, o).astype(np.uint8) for o in st]
+    return sheet_('cure-1', dict(back=[b], strip=go, plain=st), 200), {}
 def blades(n, y0, y1, seed, tall=(8, 20), frames=6, cols=('2c5a34', '4c8444', '7cac54', 'acd070')):
     r = np.random.default_rng(seed); B = sorted((int(r.integers(y0, y1)), int(r.integers(0, W)), int(r.integers(*tall)), r.random() * 6, int(r.integers(0, 3)), (r.random() - .5) * .5) for _ in range(n)); out = []
     for f in range(frames):
@@ -407,11 +412,25 @@ def h4():
         for f in range(2): o = pane(); stick(o, s, 7 - s.shape[1] // 2, 14 - s.shape[0] - f); fr.append(o)
         who[k] = fr
     return sheet_('home-4', dict(sky=[NIGHT()], round=rounds(*TIP_), **who), 250), dict(tip=TIP_, stars=starry(40, 70, 5), path=path)
+# ---- two pictures that aren't in the story: finding the torch, and the end of a day
+def torch1():
+    b = crop(np.load('/tmp/stage-blue.npy'), 400, 120); X0, Y0 = 268, 92; dark = light(b, (.16, .2, .34), .8); lit = light(b, (1.25, .92, .62), .9); glow(lit, X0, Y0, 300, (255, 150, 60), .8); shade_(lit, 196, 424, 80); who = {}
+    for k, p, hand, cut_ in (('her', F(tucked(body('her_go'), 93, (50, 40, 20, 8))), (77, 5), (74, 8, 95, 35)), ('him', F(body('him_up')), (70, 5), (65, 8, 83, 41))):
+        p = p.copy(); x, y, x1, y1 = cut_; p[y:y1, x:x1] = 0; q = up2(p); o = pane(); hx, hy = X0, Y0 + 44
+        for i in range(74): t = i - 40; x = hx - t * .12; w = 3 if i > 8 else 5; c = ('2c140c', '5c3018', '8c5028', 'b8743c', '2c140c') if i > 8 else ('1c0c0c', '3c1c14', '5c2c1c', '7c4424', '1c0c0c'); [dots(o, (c[int((j + w) / (2 * w + 1) * 5)], int(x) + j, hy + t, 1, 1)) for j in range(-w, w + 1)]
+        a = pane(); stick(a, q, hx - hand[0] * 2, hy - hand[1] * 2 - 6); m = a[..., 3] > 0; o[m] = a[m]; who[k] = [light(o, (1.08, .98, .86))]
+    fr = []
+    for f in range(8): o = pane(); lum(o, X0, Y0 - 14, 74, ('f8a848', 'fcd878'), .55 + .06 * np.sin(f * .785)); flame(o, X0 + 4, Y0 + 12, 52, f); fr.append(o)
+    return sheet_('torch-1', dict(back=[dark], lit=[lit], fire=fr, **who), 200), dict(tip=(X0 + 4, Y0 - 8))
+def sundown1():
+    b = field('sunset', 210, 390, 300, k=(.86, .58, .72)); glow(b, 330, 196, 220, (255, 130, 60), .7); who = {}
+    for k, n in (('her', 'her_b'), ('him', 'him_b')): p = body(n); p = tucked(p, 52) if k == 'her' else p; p = light(p, (.9, .74, .78)); who[k] = [on_(np.pad(p, ((0, 0), (0, 0), (0, 0))), 236 + (f == 1) - (f == 3), 400 - f % 2) for f in range(4)]
+    return sheet_('sundown-1', dict(back=[b], **who), 200), {}
 if __name__ == '__main__':
     N = {}; f = '/tmp/moments.json'
     try: N = json.load(open(f))
     except Exception: pass
     if sys.argv[1:] == ['js']:  # every picture's list of layers, into the game's comic.js
-        J = OUT + '../../js/game/comic.js'; t = open(J).read(); a, b = t.index('/*ART*/'), t.index('/*END*/'); A = {n: [json.load(open(f'/tmp/moment-{k}{i + 1}.json')) for i in range(c)] for k, n, c in (('o', 'opening', 4), ('f', 'freed', 4), ('c', 'change', 5), ('u', 'cure', 3), ('h', 'home', 4), ('g', 'tower', 5))}; open(J, 'w').write(t[:a + 7] + json.dumps(A, separators=(',', ':')) + t[b:]); sys.exit()
+        J = OUT + '../../js/game/comic.js'; t = open(J).read(); a, b = t.index('/*ART*/'), t.index('/*END*/'); A = {n: [json.load(open(f'/tmp/moment-{k}{i + 1}.json')) for i in range(c)] for k, n, c in (('o', 'opening', 4), ('f', 'freed', 4), ('c', 'change', 5), ('u', 'cure', 3), ('h', 'home', 4), ('g', 'tower', 5), ('torch', 'torch', 1), ('sundown', 'sundown', 1))}; open(J, 'w').write(t[:a + 7] + json.dumps(A, separators=(',', ':')) + t[b:]); sys.exit()
     for k in sys.argv[1:]:
         q, m = globals()[k](); q.update({a: ([[int(i) for i in p] for p in v] if a == 'stars' else [int(round(i)) for i in v]) for a, v in m.items()}); json.dump(q, open(f'/tmp/moment-{k}.json', 'w'))

@@ -296,12 +296,12 @@ def stick(o, p, x, y, flip=False):
     p = p[:, ::-1] if flip else p; H, W = o.shape[:2]; a, b, c, d = max(0, -x), min(p.shape[1], W - x), max(0, -y), min(p.shape[0], H - y)
     if b <= a or d <= c: return o
     q = p[c:d, a:b]; m = q[..., 3] > 0; o[y + c:y + d, x + a:x + b][m] = q[m]; return o
-def taller(o, h, deep, stars=0, seed=4):
+def taller(o, h, deep, stars=0, seed=4, mix=14):
     """More sky on top, from `deep` down to the colour the picture starts with, and the join lost in dots."""
     from busts import BAY
-    k = h - o.shape[0]; first = np.median(o[:3, :, :3].reshape(-1, 3), 0); a = np.array(hexc(deep)[:3], float); hexes = ' '.join('%02x%02x%02x' % tuple(int(v) for v in np.round(a + (first - a) * t)) for t in np.linspace(0, 1, 7)); g = shaded(o.shape[1], k + 14, hexes, 1.1); r = np.random.default_rng(seed)
+    k = h - o.shape[0]; first = np.median(o[:3, :, :3].reshape(-1, 3), 0); a = np.array(hexc(deep)[:3], float); hexes = ' '.join('%02x%02x%02x' % tuple(int(v) for v in np.round(a + (first - a) * t)) for t in np.linspace(0, 1, 7)); g = shaded(o.shape[1], k + mix, hexes, 1.1); r = np.random.default_rng(seed)
     for _ in range(stars): x, y = int(r.random() * o.shape[1]), int(r.random() ** 1.4 * k); g[y, x, :3] = [[250, 244, 228], [170, 176, 220], [140, 146, 200]][int(r.integers(0, 3))]
-    b = np.tile(BAY, (4, o.shape[1] // 4 + 1))[:14, :o.shape[1]]; m = b < np.arange(14)[:, None] / 14; g[-14:][m] = o[:14][m]; return np.concatenate([g, o[14:]])
+    b = np.tile(BAY, (mix // 4 + 1, o.shape[1] // 4 + 1))[:mix, :o.shape[1]]; m = b < np.arange(mix)[:, None] / mix; g[-mix:][m] = o[:mix][m]; return np.concatenate([g, o[mix:]])
 def fill_to(parts, laps=50, w=None):
     """The same few pieces over and over till it's wide enough, every other time turned round."""
     w = w or W_; o = None; i = 0
@@ -316,7 +316,7 @@ def band(*parts, laps=60):
     o = parts[0]
     for p in parts[1:]: o = beside(o, p, laps)
     return o
-def sky_sunset(): return taller(fill_to([pict('82')[:100, :352], pict('82')[:100, 30:448][:, ::-1][:, 70:]]), SKY, '14143c', 260)
+def sky_sunset(): return taller(fill_to([pict('82')[:100, :352], pict('82')[:100, 30:448][:, ::-1][:, 70:]]), SKY, '14143c', 260, mix=48)
 def sky_dawn():
     from busts import BAY
     a = pict('84')[:90, 22:340]; o = taller(a, 128, '6a86a8', 0); b = np.tile(BAY, (8, 80))[:30, :a.shape[1]]; m = b > (np.arange(30)[:, None] + 2) / 26; o[34:64][m, :3] = np.repeat(o[30:31, :, :3], 30, 0)[m]

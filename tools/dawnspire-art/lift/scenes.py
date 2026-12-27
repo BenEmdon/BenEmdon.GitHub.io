@@ -51,5 +51,19 @@ def name():
         for i in range(-2, 3): r = 2 - abs(i); o[yy + i, cx - r:cx + r + 1] = hexc('f8c44c')
         x1, x2 = sorted((cx + sx * 6, cx + sx * 34)); o[yy - 1:yy + 2, x1 - 1:x2 + 1] = hexc('3a1c18'); o[yy, x1:x2] = hexc('ecb040')
     Image.fromarray(o).save(OUT + 'title-name.png'); slim(OUT + 'title-name.png', 40); return o
+# ---- the two of you from head to toe, for "Who's going?": 150 dots tall
+def talkers():
+    from moments import fig, tucked, neat, flame, sway
+    p = Pack('n-scenes'); R_ = {'her': ('01', (176, 62, 384, 548), (28, 26, 14, 14)), 'him': ('07', (84, 98, 462, 959), (22, 24, 16, 24))}
+    for who, (n, b, sc) in R_.items():
+        o = neat(fig(n, b, size=(b[3] - b[1]) / 150, twice=False), 20)
+        if who == 'her': o = tucked(o, 999, (24, 43, 26, 11))
+        x, y, w, h = sc; c = o[y:y + h, x:x + w]; L = lab(c[..., :3]); r, g, b_ = (c[..., i].astype(int) for i in range(3)); m = (c[..., 3] > 0) & (r > g * 2.3) & (r > b_ * 1.9) & (r > 60); hi = np.percentile(L[..., 0][m], 45); c[m & (L[..., 0] >= hi), :3] = (217, 89, 76); c[m & (L[..., 0] < hi), :3] = (168, 58, 66); H_t, w = o.shape[:2]; fr = []
+        for f in range(4):
+            q = np.zeros((H_t + 4, w + 12, 4), np.uint8); a = o.copy(); d = (0, 1, 1, 0)[f]; cut = int(H_t * .56)  # they breathe
+            top = a[:cut]; q[4 + d:4 + d + cut, 6:6 + w] = top; q[4 + cut + d:4 + H_t, 6:6 + w] = a[cut + d:]; fr.append(q)
+        p.add('fight/hero-' + who, fr, (w + 12) // 2, H_t + 3, acts={k: [0, 4, 2] for k in ('idle', 'talk', 'glad', 'sad', 'surprised', 'worried')}); show(fr[:2], f'/tmp/talk-{who}.png', up=4, cols=2)
+    p.write(300)
+if __name__ == '__main__' and sys.argv[1:] == ['talkers']: talkers(); sys.exit()
 if __name__ == '__main__':
     name(); d, n = title_scene(); save(d, 'title-day', 150); save(n, 'title-night', 150)
