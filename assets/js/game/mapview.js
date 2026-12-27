@@ -11,9 +11,8 @@ import { dense, sheetOf, MAP } from "./dense.js?v=k3";
 import { spare, rehearse, bits } from "./slack.js?v=k3";
 import { closeup } from "./bust.js?v=k3";
 import { Look } from "./look.js?v=k3";
-import { LOOKS, seaAt, offshore } from "./ground.js?v=k3";
-import { Sheet, bayer, swell, stone, roof, slot } from "./places.js?v=k3";
-import * as In from "./indoors.js?v=k3";
+import { LANDS, seaAt, offshore } from "./land.js?v=k3";
+import { bayer } from "./tiles.js?v=k3";
 import { inHand } from "./loot.js?v=k3";
 import { shade } from "./shadow.js?v=k3";
 import { guard } from "./guard.js?v=k3";
@@ -22,11 +21,15 @@ import * as San from "./sanctum.js?v=k3";
 import { floorOf as denFloor } from "./dens.js?v=k3";
 import * as Hedge from "./hedge.js?v=k3";
 import { edged, understory, glowing, lone, prickly, lamps as nooks } from "./understory.js?v=k3";
-import { isGarden, lawn } from "./garden.js?v=k3";
+import { shellOf, gardenOf, marks, isGarden } from "./shell.js?v=k3";
+import { fine, num, prick } from "./fine.js?v=k3";
+import * as Rise from "./rise.js?v=k3";
+import { Plate, INT, css as ink, dith } from "./tiles.js?v=k3";
+import { flame } from "./flame.js?v=k3";
 import * as Stand from "./stand.js?v=k3";
 import * as Glow from "./glow.js?v=k3";
 import { TOUCH, nameAt, lean, pickOf, chance as grain } from "./touch.js?v=k3";
-import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds } from "./castle.js?v=k3";
+import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds, INSIDE } from "./castle.js?v=k3";
 
 // Ground painted past the edge of the map, for windows wider than a room.
 // Mist in the same dots as everything else, thinner towards its edges.
@@ -35,42 +38,40 @@ import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds } from "./ca
 const SIGHT = { look: ["#e8303c", "#fff0c0", "#7c1024"], eye: ["#8c3cdc", "#ecd8ff", "#3c1470"], hunt: ["#ff2c1c", "#ffffff", "#8c0c10"] };
 const hatches = new Map();
 let soon = null;
-function soonTile() { if (!soon) { soon = document.createElement("canvas"); soon.width = soon.height = T; const x = soon.getContext("2d"); x.fillStyle = "#ff9c94"; for (let j = 0; j < T; j += 4) for (let i = 0; i < T; i += 4) x.fillRect(i + ((j >> 2) & 1) * 2, j, 1, 1); } return soon; }
+const soonTile = () => (soon ||= fine(24, 24, (i, j) => (i % 5 < 2 && (j + ((i / 5) & 1) * 2) % 5 < 2 ? "#ff9c94" : 0)));
+// Slanting lines, thin and even, over a wash of the same colour.
 function hatch(how, step) {
   const key = how + step;
-  if (hatches.has(key)) return hatches.get(key);
-  const c = document.createElement("canvas"); c.width = T; c.height = T;
-  const x2 = c.getContext("2d");
-  x2.fillStyle = SIGHT[how][0]; x2.globalAlpha = how === "hunt" ? 0.42 : 0.3; x2.fillRect(0, 0, T, T);
-  x2.globalAlpha = how === "hunt" ? 0.62 : 0.5;
-  for (let y = 0; y < T; y += 1) for (let x = 0; x < T; x += 1) if ((x + y + step) % 8 < 2) x2.fillRect(x, y, 1, 1);
-  hatches.set(key, c);
-  return c;
+  if (!hatches.has(key)) { const [r, g, b] = [1, 3, 5].map((n) => parseInt(SIGHT[how][0].slice(n, n + 2), 16)), hot = how === "hunt", wash = `rgba(${r},${g},${b},${hot ? 0.42 : 0.28})`, line = `rgba(${r},${g},${b},${hot ? 0.8 : 0.62})`; hatches.set(key, fine(24, 24, (i, j) => ((i + j + step) % 12 < 2 ? line : wash))); }
+  return hatches.get(key);
 }
 
+// The shine on a window you can look out of: a slant of light across the glass, in dots.
+function glint(ctx, x, foot, u) {
+  const at = Math.round(-10 + u * 60); ctx.fillStyle = "#fffbe4";
+  for (let j = 0; j < 33; j += 1) for (const k of [0, 1, 2, 3, 6]) { const i = at - 33 + j + k; if (i > 6 && i < 21) prick(ctx, x, foot, i - 14, j - 48); }
+}
 const mists = new Map();
 const OUTSIDE = new Set(["desert", "seaside", "forest", "field"]);
 // Sun through leaves: a scatter of round bright holes in a patch of shade.
 const dapples = [];
 function dapple(n) {
   if (!dapples[n]) {
-    spare();
-    const w = 112, h = 76, c = document.createElement("canvas"), holes = [...Array(26)].map((_, i) => [grain(i, n, 1) * w, grain(n, i, 2) * h, 3 + grain(i, n, 3) * 6]);
-    c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "rgba(18,44,58,.26)";
-    for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) { const d = Math.hypot((i - w / 2) / (w / 2), (j - h / 2) / (h / 2)) + Math.sin(i / 9 + n) * 0.08 + Math.sin(j / 6 + n * 2) * 0.08; if (d > 1) continue; let v = Math.min(1, (1 - d) * 3) * 12; for (const [a, b, q] of holes) { const e = Math.hypot(i - a, (j - b) * 1.4) / q; if (e < 1.3) v -= (1.3 - e) * 22; } if (v > bayer(i, j)) x.fillRect(i, j, 1, 1); }
-    dapples[n] = c;
+    const w = 168, h = 114, holes = [...Array(34)].map((_, i) => [grain(i, n, 1) * w, grain(n, i, 2) * h, 4 + grain(i, n, 3) * 9]);
+    dapples[n] = fine(w, h, (i, j) => { const d = Math.hypot((i - w / 2) / (w / 2), (j - h / 2) / (h / 2)) + Math.sin(i / 13 + n) * 0.08 + Math.sin(j / 9 + n * 2) * 0.08; if (d > 1) return 0; let v = Math.min(1, (1 - d) * 3) * 1.1; for (const [a, b, q] of holes) { const e = Math.hypot(i - a, (j - b) * 1.4) / q; if (e < 1.3) v -= (1.3 - e) * 1.5; } return v > dith(i, j) ? "rgba(18,44,58,.2)" : 0; });
   }
   return dapples[n];
 }
 // The lamp's own light on the ground: solid in the middle, thinning out in dots.
 let swept = null;
-function ray(h) {
-  if (!swept || swept.height < h) { swept = document.createElement("canvas"); swept.width = 60; swept.height = Math.ceil(h / 4) * 4; const x = swept.getContext("2d"); x.fillStyle = "#fff6c0"; for (let j = 0; j < swept.height; j += 1) for (let i = 0; i < 60; i += 1) { const u = Math.abs(i - 29.5) / 30; if ((1 - u) * 13 > bayer(i, j)) x.fillRect(i, j, 1, 1); } }
+function ray(h) { // counted in dots
+  if (!swept || swept.height < h) swept = fine(90, Math.ceil(h / 4) * 4, (i, j) => ((1 - Math.abs(i - 44.5) / 45) * 0.82 > dith(i, j) ? "#fff6c0" : 0));
   return swept;
 }
 const lampglow = [];
 function mist(r) {
-  if (!mists.has(r)) { const c = document.createElement("canvas"); c.width = r * 2; c.height = 30; const x = c.getContext("2d"); x.fillStyle = "#eef4f8"; for (let j = 0; j < 30; j += 1) for (let i = 0; i < r * 2; i += 1) { const d = ((i - r) / r) ** 2 + ((j - 15) / (13 + Math.sin(i / 7) * 2)) ** 2; if (d < 1 && bayer(i, j) < 6.5 * (1 - d)) { x.fillStyle = j > 15 + Math.sin(i / 9) * 3 ? "#b4c4d8" : "#eef4f8"; x.fillRect(i, j, 1, 1); } } mists.set(r, c); }
+  const R = Math.round(r * 1.5);
+  if (!mists.has(r)) mists.set(r, fine(R * 2, 45, (i, j) => { const d = ((i - R) / R) ** 2 + ((j - 22) / (19 + Math.sin(i / 10) * 3)) ** 2; return d < 1 && dith(i, j) < 0.44 * (1 - d) ? (j > 22 + Math.sin(i / 13) * 4 ? "#b4c4d8" : "#eef4f8") : 0; }));
   return mists.get(r);
 }
 // A computer sees further to the sides than a phone does, so there has to be
@@ -85,18 +86,7 @@ const spit = (p) => p.look === "seaside" && !p.under && p.t[p.h - 2][1] === "S" 
 // The lantern hangs from their hand from the day it's found, lit up or not.
 const carried = (run) => { const g = inHand(run); return run && run.torch && !g.includes("torch") ? [...g, "torch"] : g; };
 export const mapName = (id) => `map/${FOE[id] || id}`;
-const CASTLE = { halls: ["#14121e", "#35323f", "#63606f", "#7b7888", "#b9b4c4", "#4c4957", "#8f8b9d"], dawnspire: ["#0f0d20", "#241d40", "#3c3462", "#4c4478", "#a8a0d8", "#2c2448", "#544c80"] };
-CASTLE.dawnspire.push(["#3c4c98", "#2c3878", "#a8b8e8"]);
-// outside, lines, bricks, their light side, trim, panels, rail; the carpet; and what's in the windows, light to dark
-// Grey brick, whoever's castle it is. The carpet's what's different: blue at home, red at Lord Umber's.
-CASTLE.halls.push(["#a8344a", "#8c2840", "#e8b860"], ["#dce8f8", "#8ca4d0", "#4c5c94", "#c4d0ec"]);
-CASTLE.palace = ["#1c2030", "#4c5268", "#8088a0", "#a0a8bc", "#dce0ec", "#646c84", "#b4bccc", ["#3c62b8", "#2c4a98", "#f4d070"], ["#fffdf0", "#cfe4f4", "#8cb0d8", "#fff4c8"]];
-CASTLE["temple-wardens"] = ["#0a0e18", "#1c2434", "#485468", "#647488", "#a4b4c4", "#343e50", "#78889c", ["#2c4c8c", "#203a70", "#6cc8f8"], ["#c8f4ff", "#5cb8f0", "#2860a8", "#9cdcff"]];
-CASTLE["temple-forest"] = ["#0c1c1c", "#28463c", "#567a62", "#7ca47c", "#a8c490", "#34584a", "#86a878", ["#5e9454", "#4a7a48", "#a8cc78"], ["#f0fcc0", "#a4d488", "#4c8c64", "#dcfcb8"]];
-CASTLE["temple-desert"] = ["#2c1620", "#7c4838", "#cc9860", "#e8bc80", "#fce0a4", "#a06848", "#f0c074", ["#b04c38", "#8c382c", "#f4cc70"], ["#fff4c0", "#f8c464", "#b87040", "#fff0b0"]];
-CASTLE["temple-seaside"] = ["#0c1c34", "#2c4c6c", "#648ca4", "#94bcc8", "#f4ccb8", "#44687c", "#e8a498", ["#d88478", "#b8645c", "#fcd8c0"], ["#d8fff8", "#74ccd4", "#30809c", "#c8fcf4"]];
-CASTLE["temple-field"] = ["#1c180c", "#64481f", "#bc9444", "#dcb85c", "#f8e094", "#84602c", "#e8c460", ["#a83c34", "#842c28", "#f8d870"], ["#fff8c0", "#f8c850", "#ac7030", "#fff0b0"]];
-CASTLE.spire = CASTLE.dawnspire;
+const CASTLE = Object.fromEntries([...INSIDE].map((k) => [k, true]));
 const STANDS = { sweeper: "gardener", "net-mender": "maid" }; // till they're drawn
 // Whose house it is by the look of it.
 const houseOf = (p, o) => (p.type === "home" ? (o.mine ? "house-red" : o.hers ? "house-rose" : "house-blue") : p.look === "seaside" ? (p.type === "town" ? "house-stilt" : "house-teal") : p.look === "desert" ? "house-sand" : `house-${["straw", "teal", "blue", "rose"][o.tone % 4 || 0]}`);
@@ -129,7 +119,7 @@ export class MapView {
   // The room as the art wants it: kinds, with some more of the same all round.
   room(p, flood = false) {
     const key = flood ? "seen2" : "seen";
-    const stamp = `${p.gone.length}.${p.wet ? p.lever : 0}`;
+    const stamp = `${p.gone.length}.${p.wet ? p.lever : 0}.${marks(p)}`;
     const now = p[key];
     if (now && now.stamp === stamp) return now;
     // Something's changed in a room you're looking at: the old ground stays till the new one's dry.
@@ -187,7 +177,7 @@ export class MapView {
         if (on) grid[b + PY][a + PX] = road; else if (["edge", "wall"].includes(was) && (b < 0 || b >= p.h)) grid[b + PY][a + PX] = "floor";
       }
     }
-    const o = { id: p.id, seed: p.id, look: LOOKS[p.look] ? p.look : p.look === "inside" ? "halls" : p.look === "dawnspire" ? "spire" : "wick", hour: p.under || p.look === "inside" || p.glim ? "day" : p.way === "party" ? "sunset" : p.spooky && p.hour === "night" ? "gloom" : p.hour, dark: p.under ? 0.9 : p.glim ? 0.62 : p.spooky && !CASTLE[p.look] ? 0.12 : 0, w: p.w + PX * 2, h: p.h + PY * 2, kinds: grid, stamp, things: [] };
+    const o = { id: p.id, seed: p.id, look: p.look === "dawnspire" ? "spire" : p.look, hour: p.under || p.look === "inside" || p.glim ? "day" : p.way === "party" ? "sunset" : p.spooky && p.hour === "night" ? "gloom" : p.hour, dark: p.under ? 0.9 : p.glim ? 0.62 : p.spooky && !CASTLE[p.look] ? 0.12 : 0, w: p.w + PX * 2, h: p.h + PY * 2, kinds: grid, stamp, things: [], weather: p.weather || "", shell: shellOf(p, { PX, PY }), garden: gardenOf(p, { PX, PY }) };
     return o;
   }
 
@@ -196,9 +186,8 @@ export class MapView {
     const dry = Promise.all([Look.prepare(this.room(p), now), p.tide ? Look.prepare(this.room(p, true), now) : null]).then(async () => {
       const breath = () => new Promise((r) => { setTimeout(r, now ? 0 : 40); });
       // What's laid over a temple, and the leaf shade, before anybody's there to wait for them.
-      if (San.isTemple(p.look)) { await breath(); San.laid(p, { PX, PY }); if (p.look === "temple-wardens") for (const f of San.cogs()) { await breath(); f(); } } else if (["wick", "forest", "field"].includes(p.look)) for (const n of [0, 1, 2, 3]) if (!dapples[n]) { await breath(); dapple(n); }
+      if (San.isTemple(p.look)) { await breath(); if (p.look === "temple-wardens") for (const f of San.cogs()) { await breath(); f(); } } else if (["wick", "forest", "field"].includes(p.look)) for (const n of [0, 1, 2, 3]) if (!dapples[n]) { await breath(); dapple(n); }
       if (!p.under && this.w) for (const f of Glow.ahead(p.hour, this.w, this.h)) { await breath(); f(); }
-      return this.fallen(p, now);
     });
     if (!p.tide || !p.tide.surf || p.floods) return dry;
     // The edge of the sea has four pictures. One at a time, with a breath between.
@@ -212,7 +201,7 @@ export class MapView {
   rehearse(g, p, ms) {
     if (!p.seen || !p.seen._look || p.seen._look.stamp !== p.seen.stamp) return false;
     if (p.tide && (!p.seen2 || !p.seen2._look || !p.floods || p.floods.size < LAPS.length)) return false;
-    if (["snow", "rain"].includes(p.weather) && !p.lain) return false;
+    
     const v = this.wings || (this.wings = new MapView(Object.assign(document.createElement("canvas"), { width: 8, height: 8 })));
     v.canvas.width = 8; [v.w, v.h] = [p.w * T, p.h * T + 80];
     const q = { place: p, run: g.run, stop: g.stop, tick: 400, fade: 0, still: true, sparks: [], cam: { x: 0, y: 0 }, unseenBy: () => 0, heroAt: () => [-99, -99], hero: { x: -9, y: -9, fx: -9, fy: -9, go: 0, dir: "u", off: true }, room: g.room, road: g.road };
@@ -220,21 +209,15 @@ export class MapView {
   }
 
   // A room you've left: its paint can go.
-  forget(p) { keep(p, "lain", null); keep(p, "shell", null); keep(p, "raising", null); keep(p, "lawn", null); keep(p, "mowing", null); keep(p, "built", null); keep(p, "practised", false); for (const key of ["seen", "seen2", "seenNext", "seen2Next"]) if (p[key]) { Look.forget(p[key]); keep(p, key, null); } }
+  forget(p) { keep(p, "shell", null); keep(p, "raising", null); keep(p, "lawn", null); keep(p, "mowing", null); keep(p, "built", null); keep(p, "practised", false); for (const key of ["seen", "seen2", "seenNext", "seen2Next"]) if (p[key]) { Look.forget(p[key]); keep(p, key, null); } }
 
   // Somebody close up, or something, stood on a bit of the ground they're on.
   portrait(name, look, act = "stand") {
     const near = name.startsWith("map/") && closeup({ who: name.slice(4) }); if (near) { near.dataset.who = name.slice(4); return near; }
-    const c = document.createElement("canvas");
-    [c.width, c.height] = [64, 52];
-    c.className = "dw-close";
-    const x = c.getContext("2d");
-    const [g0, g1, g2] = ((LOOKS[look] || {}).floor || LOOKS.wick.floor).map((q) => `rgb(${q})`);
-    x.fillStyle = g1; x.fillRect(0, 0, 64, 52);
-    for (let i = 0; i < 40; i += 1) { x.fillStyle = i % 2 ? g0 : g2; x.fillRect(Math.floor(grain(i, 1, 7) * 64), Math.floor(grain(i, 2, 7) * 52), 1 + (i % 3), 1); }
-    x.fillStyle = "rgba(20,16,42,.25)"; for (let j = -3; j <= 3; j += 1) { const w = Math.round(Math.sqrt(1 - (j / 3.6) ** 2) * (name.includes("bonfire") ? 20 : 10)); x.fillRect(32 - w, 43 + j, w * 2, 1); }
-    if (Look.has(name)) Look.draw(x, name, 32, 44, { act, dir: "down", t: 0 }); else Stand.draw(x, name, 32, 44, { t: 0, look });
-    return c;
+    const own = LANDS[look], tones = own ? [own.lo, own.a, own.b] : ["putty:7", "putty:8", "putty:9"], q = fine(128, 104, (i, j) => { const n = grain(i >> 2, j >> 1, 7), d = ((i - 64) / (name.includes("bonfire") ? 30 : 15)) ** 2 + ((j - 87) / 5.4) ** 2; return ink(tones[d < 1 ? 0 : n > 0.86 ? 2 : n < 0.14 ? 0 : 1]); });
+    q.className = "dw-close"; const x = dense(q.getContext("2d"), MAP);
+    if (Look.has(name)) Look.draw(x, name, 42, 58, { act, dir: "down", t: 0 }); else Stand.draw(x, name, 42, 58, { t: 0, look });
+    return q;
   }
 
   // What's on the screen, kept, for sliding away.
@@ -288,22 +271,22 @@ export class MapView {
     const built = (y, z, how, x, ...more) => { const key = `${y},${z}`; if (!rows.has(key)) rows.set(key, [y, z, []]); rows.get(key)[2].push([how, x, more]); };
     for (let y = 0; y < p.h; y += 1) for (let x = 0; x < p.w; x += 1) {
       const k = p.t[y][x];
-      if (indoors && k === "," && !p.gone.includes(y * p.w + x)) list.push({ y: Y(y) + 2, z: 0, paint: () => { const f = In.fern(); ctx.drawImage(f, X(x) - 9, Y(y) - f.height + 3 - (g.wob && g.wob.has(`${x},${y}`) ? (tick >> 2) & 1 : 0)); } });
+      if (indoors && k === "," && !p.gone.includes(y * p.w + x)) put("prop/fern", X(x) + (g.wob && g.wob.has(`${x},${y}`) ? (tick >> 2) & 1 : 0), Y(y) + 2, {});
       else if (k === "o" || k === "b") {
         const n = nameAt(p, x, y);
         if (indoors && n === "table") { // pushed together, they're one
           if (nameAt(p, x - 1, y) === "table") continue;
           let m = 1; while (nameAt(p, x + m, y) === "table") m += 1;
-          if (m > 1) { list.push({ y: Y(y), z: 0, paint: () => ctx.drawImage(In.table(m), X(x) - 9, Y(y) - 21) }); continue; }
+          if (m > 1) { put(`prop/table-${Math.min(7, m)}`, X(x) + (m - 1) * (T >> 1), Y(y)); continue; }
         }
-        if (n === "pillar" && San.isTemple(p.look)) { const c = San.pillar(p.look, Math.floor(grain(x, y, 77) * 3)); list.push({ y: Y(y), z: 0, paint: () => ctx.drawImage(c, X(x) - 15, Y(y) - 53) }); continue; }
+        if (n === "pillar" && San.isTemple(p.look)) { put(`prop/column-${p.look.slice(7)}-${Math.floor(grain(x, y, 77) * 3)}`, X(x), Y(y)); continue; }
         if (n && !(indoors && n === "window")) thing(n, x, y, 1, 1, null, { gx: x, gy: y, shine: TOUCH[n] && TOUCH[n].breaks ? shine({}, x, y, true) : 0 });
-      } else if (indoors && k === "K") built(y, 0, In.ledge, x, CASTLE[p.look]);
-      else if (indoors && k === "I") built(y, FLAT, In.flight, x, CASTLE[p.look]);
-      else if (k === "K") built(y, 0, Stand.wall, x);
-      else if (k === "I" && p.way === "treetops") built(y, p.t[y + 1][x] === "A" ? -2 : -13, Stand.climb, x);
-      else if (k === "I") built(y, FLAT, Stand.steps, x, p.way === "arches" ? "stone" : "pink");
-      else if (k === "A") built(y, p.way === "treetops" ? 6 : -1, p.way === "treetops" ? Stand.deck : Stand.walk, x);
+      } else if (indoors && k === "K") built(y, 0, Rise.ledge, x);
+      else if (indoors && k === "I") built(y, FLAT, Rise.flight, x);
+      else if (k === "K") built(y, 0, Rise.wall, x);
+      else if (k === "I" && p.way === "treetops") built(y, p.t[y + 1][x] === "A" ? -2 : -13, Rise.climb, x);
+      else if (k === "I") built(y, FLAT, Rise.steps, x, p.way === "arches" ? "stone" : "pink");
+      else if (k === "A") built(y, p.way === "treetops" ? 6 : -1, p.way === "treetops" ? Rise.deck : Rise.walk, x);
       else if (p.grown.includes(k)) thing("bramble", x, y, 1, 1, null, { gx: x, gy: y });
       else if ("pqyz".includes(k)) put("prop/thorns", X(x), Y(y), { gx: x, gy: y }, -14);
       else if (k === "G" || (!p.wet && (k === "1" || k === "2"))) thing("gate", x, y, 1, 1, tileAt(p, x, y) === "G" ? "shut" : "open");
@@ -313,11 +296,9 @@ export class MapView {
       let c = p.built.rows.get(key);
       if (!c) {
         spare();
-        c = document.createElement("canvas");
-        c.width = (p.w + 4) * T; c.height = T * 5;
-        const x2 = c.getContext("2d");
-        for (const [how, x, more] of tiles) how(x2, (x + 2) * T, T * 3, p, x, y, ...more);
-        if (San.isTemple(p.look) && tiles[0][0] === In.ledge) San.hang(x2, p, y, tiles.map(([, x]) => x));
+        const q = new Plate((p.w + 4) * 24, 120);
+        for (const [how, x, more] of tiles) how(q, (x + 2) * 24, 72, p, x, y, ...more);
+        c = q.canvas();
         p.built.rows.set(key, c);
       }
       ctx.drawImage(c, (PX - 2) * T, (y + PY - 3) * T);
@@ -328,10 +309,10 @@ export class MapView {
     if (p.lamps && !p.opened && !p.t.some((r) => r.includes("G")) && p.exits[0]) { const e = p.exits[0], on = p.things.filter((o) => o.name === "torch-stand" && o.lit).length, mx = Math.round((e.x + (e.w || 1) / 2 + PX) * T), my = Math.round((e.y + PY) * T) - 30; list.push({ y: Y(e.y) + 40, z: 0, paint: () => this.pips(mx, my, p.lamps, on) }); } else if (p.lamps && !p.opened) { const ys = p.t.findIndex((r) => r.includes("G")), xs = ys < 0 ? [] : p.t[ys].map((k, x) => (k === "G" ? x : -1)).filter((x) => x >= 0); if (xs.length) { const on = p.things.filter((o) => o.name === "torch-stand" && o.lit).length, mx = Math.round(((xs[0] + xs[xs.length - 1] + 1) / 2 + PX) * T), my = Y(ys) - 24; list.push({ y: Y(ys) + 30, z: 0, paint: () => this.pips(mx, my, p.lamps, on) }); } }
     if (p.chimes) for (const e of p.exits) put("prop/chime", X(e.x), Y(e.y) - 2, { up: 6, act: e.rings ? "swinging" : "still", t: e.rings ? t : 0, frame: e.rings ? undefined : 0, flip: e.rings && Math.floor(tick / 14) % 2 === 0 }, 8);
     for (const e of p.exits) if (e.shut) for (let i = 0; i < (e.w || 1); i += 1) thing("gate", e.x + i, e.y, 1, 1, "shut");
-    for (const o of p.things) if (Hedge.grows(o)) list.push({ y: Y(o.y + o.h - 1), z: 0, paint: () => Hedge.draw(ctx, o, X(o.x) - (T >> 1), Y(o.y + o.h - 1) + 4, g.wob && g.wob.get(`${o.x},${o.y}`), tick) });
-    for (const [x, y] of p.stray || []) if (p.look === "desert" && prickly(x, y)) list.push({ y: Y(y), z: 0, paint: () => lone(ctx, X(x), Y(y) + 2, x, y) }); else thing(p.look === "desert" ? "rock-pink" : "bush", x, y);
-    if (p.look === "forest" && edged(p) && !["day", "sunset"].includes(p.hour)) list.push(...glowing(p, { PX, PY }, tick));
-    if (isGarden(p)) list.push({ y: Y(2) + 6, z: 0, paint: () => Hedge.arch(ctx, (p.w / 2 + PX) * T, Y(2) + 6) }, { y: Y(p.h) + 99, z: 9, paint: () => Hedge.flutter(ctx, p.things.filter((o) => o.name.startsWith("bed-")), tick, PX * T, PY * T) });
+    for (const o of p.things) if (Hedge.grows(o)) list.push({ y: Y(o.y + o.h - 1), z: 0, paint: () => Hedge.draw(ctx, o, X(o.x) - (T >> 1), Y(o.y + o.h - 1) + 4, g.wob && g.wob.get(`${o.x},${o.y}`), tick, Look.draw) });
+    for (const [x, y] of p.stray || []) if (p.look === "desert" && prickly(x, y)) put(`nook/${lone(x, y)}`, X(x), Y(y) + 2, { flip: grain(y, x, 9) < 0.5 }); else thing(p.look === "desert" ? "rock-pink" : "bush", x, y);
+    if (p.look === "forest" && edged(p) && !["day", "sunset"].includes(p.hour)) list.push(...glowing(p, { PX, PY }, tick, Look.draw));
+    if (isGarden(p)) list.push({ y: Y(2) + 6, z: 0, paint: () => Look.draw(ctx, "prop/arch", (p.w / 2 + PX) * T, Y(2) + 6) }, { y: Y(p.h) + 99, z: 9, paint: () => Hedge.flutter(ctx, p.things.filter((o) => o.name.startsWith("bed-")), tick, PX * T, PY * T) });
     for (const l of Object.values(p.links)) {
       if (l.shut) thing("sandheap", l.x, l.y, 1, 1, null, {}, -14);
       else if (LINK[l.name] && !(l.name === "door" && p.type === "home" && p.look !== "inside")) thing(LINK[l.name], l.x, l.y, 1, 1, null, { shine: shine(l, l.x, l.y, l.name === "well") }, l.name === "well" ? 0 : -14);
@@ -351,14 +332,14 @@ export class MapView {
     }
     for (const o of p.things) {
       if (o.off || Hedge.grows(o)) continue;
-      if (o.name === "torch-stand") { list.push({ y: Y(o.y), z: 0, paint: () => In.brazier(ctx, X(o.x), Y(o.y), !!o.lit, tick) }); continue; }
-      if (o.name === "statue" && San.isTemple(p.look)) { list.push({ y: Y(o.y + (o.h || 1) - 1), z: 0, paint: () => San.sat(ctx, X(o.x) + (((o.w || 1) - 1) * T >> 1), Y(o.y), p.look, Math.hypot(g.hero.x - o.x - 0.5, g.hero.y - o.y) < 4.5, tick) }); continue; }
+      if (o.name === "torch-stand") { put("prop/fire-bowl", X(o.x), Y(o.y), { frame: o.lit ? 1 : 0 }); if (o.lit) list.push({ y: Y(o.y), z: 1, paint: () => flame(ctx, X(o.x), Y(o.y) - 11, t + o.x * 50, 2) }); continue; }
+      if (o.name === "statue" && San.isTemple(p.look)) { put(`prop/idol-${p.look.slice(7)}`, X(o.x) + (((o.w || 1) - 1) * T >> 1), Y(o.y + (o.h || 1) - 1), { frame: Math.hypot(g.hero.x - o.x - 0.5, g.hero.y - o.y) < 4.5 && tick % 230 > 8 ? 1 : 0 }); continue; }
       if (o.name === "warden") {
         const near = !!o.met && Math.abs(g.hero.y - o.y) < 3, n = tick - (o.met || 0);
         list.push({ y: Y(o.y), z: 0, paint: () => guard(ctx, X(o.x), Y(o.y), tick, { kind: o.kind, side: o.side, seen: near, bow: near && n > 14 }) });
         continue;
       }
-      if (indoors && o.name === "window") { const u = shine(o, o.x, o.y, true); if (u) list.push({ y: 0, z: 0, paint: () => In.glint(ctx, X(o.x), (PY + 2) * T - 41, u) }); continue; }
+      if (indoors && o.name === "window") { const u = shine(o, o.x, o.y, true); if (u) list.push({ y: 0, z: 0, paint: () => glint(ctx, X(o.x), (PY + 2) * T, u) }); continue; }
       const act = { lamp: o.lit ? "lit" : o.catching ? "catching" : "dead", bonfire: o.lit ? "lit" : o.catching ? "catching" : "dead", odd: "lit", hearth: "lit", fountain: "run", statue: "dark", "torch-stand": o.lit ? "lit" : "dead", chest: o.open ? "open" : o.shaking ? "shaking" : "shut", "hum-chest": o.open ? "open" : "shut", lever: p.lever ? "on" : "off", candle: o.lit ? "lit" : "out", brazier: "lit" }[o.name] || null;
       thing(o.name === "odd" ? o.pic : o.name === "paperbird" ? "bird" : o.name === "shell" ? o.what : o.name, o.x, o.y, o.w, o.h, act, { shine: shine(o, o.x, o.y, (o.name === "chest" || o.name === "hum-chest") ? !o.open : o.name === "lever" && !p.lever), tone: o.tone || 0, turn: o.turn, mine: o.mine, hers: o.hers }, o.flat ? -14 : 0);
       if (o.name === "nest") { const up = o.up && g.tick - o.up < 200 ? g.tick - o.up : -1; put("map/gull", X(o.x) + (up >= 0 ? Math.round(Math.sin(up / 14) * 22) : 0), Y(o.y) - (up >= 0 ? 26 + Math.round(Math.cos(up / 10) * 6) : 5), { act: up >= 0 ? "walk" : "stand", dir: (tick >> 7) % 2 ? "left" : "right", t: t + o.x * 200 }, 2); }
@@ -404,7 +385,7 @@ export class MapView {
     }
     if (g.bird) put("prop/bird", g.bird.x + PX * T, g.bird.y + PY * T, { flip: g.bird.vx > 0, frame: Math.floor(tick / 6) % 2 }, 60);
 
-    Look.scene(ctx, room, t, list, { top: PY * T + cy, end: PY * T + cy + h, floor: () => { this.under(g, p, tick); if (p.look === "inside") this.walls(p); else if (CASTLE[p.look]) this.castle(p, t); if (p.den) denFloor(ctx, p, { PX, PY }); this.water(p, t); this.sights(g, p, tick); this.beam(p, tick); this.going(g, tick); }, lights: lit });
+    Look.scene(ctx, room, t, list, { top: PY * T + cy, end: PY * T + cy + h, floor: () => { this.under(g, p, tick); if (p.look === "temple-wardens") { San.pulse(ctx, p, tick, { PX, PY }); San.wheels(ctx, p, tick, { PX, PY, top: PY * T + cy, end: PY * T + cy + h }); } if (p.den) denFloor(ctx, p, { PX, PY }); this.water(p, t); this.sights(g, p, tick); this.beam(p, tick); this.going(g, tick); }, lights: lit });
 
     // Behind a tree you can still make yourself out.
     if (!hero.off && !hero.up && [1, 2].some((d) => [-1, 0, 1].some((e) => tileAt(p, hero.x + e, hero.y + d) === "o" && (d === 1 || !e)))) {
@@ -478,77 +459,21 @@ export class MapView {
 
   // What's on the ground itself: old paving, footprints, rings in the water,
   // and the shade under a bridge.
-  // What's come down and stayed: snow on everything that grows, puddles with the
-  // sky in them. Worked out a strip at a time, before you get there.
-  fallen(p, now) {
-    if (p.lain || !["snow", "rain"].includes(p.weather)) return null;
-    if (!p.laying) keep(p, "laying", this.lay2(p, now));
-    return p.laying;
-  }
-
-  async lay2(p, now) {
-    const W = (p.w + PX * 2) * T, H = (p.h + PY * 2) * T, c = document.createElement("canvas"), pools = []; [c.width, c.height] = [W, H];
-    const x = c.getContext("2d", { willReadFrequently: true });
-    if (p.weather === "snow") {
-      // The same ground, the same lines, with everything that was growing under it.
-      const own = Look.ground(this.room(p));
-      x.imageSmoothingEnabled = false;
-      const lum = (d, n) => d[n] * 0.3 + d[n + 1] * 0.59 + d[n + 2] * 0.11, grows = (d, n) => d[n] < d[n + 1] * 1.09 && d[n + 2] < d[n + 1] * 1.12;
-      x.drawImage(own, 0, 0, W, H, 0, 0, 64, 96);
-      const few = x.getImageData(0, 0, 64, 96).data, all = []; for (let n = 0; n < few.length; n += 4) if (grows(few, n)) all.push(lum(few, n));
-      all.sort((a, b) => a - b);
-      const top = all[Math.floor(all.length * 0.86)] || 160, k = Math.max(0.62, Math.min(1, top / 150));
-      const RAMP = [[44, 68, 108], [104, 136, 184], [158, 188, 222], [206, 224, 242], [240, 247, 253], [255, 255, 255]];
-      x.clearRect(0, 0, W, H); x.drawImage(own, 0, 0);
-      for (let b0 = 0; b0 < H; b0 += 40) {
-        const h = Math.min(40, H - b0), img = x.getImageData(0, b0, W, h), d = img.data;
-        for (let b = 0; b < h; b += 1) for (let a = 0; a < W; a += 1) {
-          const n = (b * W + a) * 4;
-          if (!grows(d, n)) { d[n + 3] = 0; continue; }
-          const v = Math.min(1.12, lum(d, n) / top) * 4.3 + (swell(a, (b + b0) * 1.7, 40, 5) - 0.5) * 1.5, r = RAMP[Math.max(0, Math.min(5, Math.floor(v) + ((v % 1) * 16 > bayer(a, b + b0) ? 1 : 0)))];
-          d[n] = r[0] * k * (0.8 + k * 0.2); d[n + 1] = r[1] * k; d[n + 2] = r[2] * Math.min(1, k * 1.08);
-        }
-        x.putImageData(img, 0, b0);
-        if (!now) await new Promise((r) => { setTimeout(r, 12); });
-      }
-    } else for (let y = 2; y < p.h - 2; y += 1) for (let i = 1; i < p.w - 2; i += 1) {
-      if (grain(i, y, 61) < 0.965 || !".:".includes(p.t[y][i]) || !".:".includes(p.t[y][i + 1])) continue;
-      const cx = (i + PX + 1) * T, cy = (y + PY) * T + 9, rx = 13 + grain(i, y, 3) * 9, ry = 4 + grain(y, i, 4) * 3;
-      pools.push([cx, cy, rx * 0.8, ry * 0.8]);
-      if (!now && pools.length % 3 === 0) await new Promise((r) => { setTimeout(r, 12); });
-      // A few that have run together, the way they do, with mud round them and the sky in the middle.
-      const lobes = [[0, 0, rx * 0.8, ry * 0.9], ...[0, 1, 2].map((n) => [(grain(i, n, 5) - 0.5) * rx * 1.9, (grain(n, y, 6) - 0.5) * ry * 2.1, rx * (0.34 + grain(i, y, 7 + n) * 0.3), ry * (0.42 + grain(y, i, 7 + n) * 0.34)])];
-      for (let b = -Math.ceil(ry * 2) - 2; b <= ry * 2 + 2; b += 1) for (let a = -Math.ceil(rx * 1.6) - 2; a <= rx * 1.6 + 2; a += 1) {
-        const v = lobes.reduce((m, [u, w, R, S]) => m + Math.exp(-(((a - u) / R) ** 2 + ((b - w) / S) ** 2) * 1.5), 0) + (swell(cx + a, (cy + b) * 2, 5, 8) - 0.5) * 0.16; if (v < 0.2) continue;
-        const X = Math.round(cx + a), Y = Math.round(cy + b), d = bayer(X, Y) / 16;
-        if (v < 0.3) { if ((v - 0.18) * 7 < d) continue; x.fillStyle = "rgba(44,40,64,.34)"; } else if (v < 0.35) x.fillStyle = b < 0 ? "#48607c" : "#c4dcec"; else {
-          const q = (swell(cx + a * 0.8, (cy + b) * 3.4, 15, 9) - 0.42) * 2.3 + b / ry * 0.32 + 0.34; x.fillStyle = q > 1.02 + d * 0.3 ? "#e4f0f8" : q > 0.62 + d * 0.3 ? "#b4d0e4" : q > 0.24 + d * 0.3 ? "#88a8c8" : "#6484a8";
-        }
-        x.fillRect(X, Y, 1, 1);
-      }
-    }
-    keep(p, "laying", null);
-    if (p.seen) keep(p, "lain", { c, pools });
-  }
-
+  // Where a drop's just landed in a puddle (land.js painted them).
   lies(p, tick) {
-    const { ctx } = this;
-    if (!p.lain) { this.fallen(p, true); if (!p.lain) return; }
-    ctx.drawImage(p.lain.c, 0, 0);
-    // Where a drop's just landed in one.
-    p.lain.pools.forEach(([x, y, rx, ry], i) => { for (let k = 0; k < 2; k += 1) { const u = (tick + i * 17 + k * 31) % 46; if (u > 16) continue; const n = Math.floor((tick + i * 17 + k * 31) / 46), a = x + (grain(n, i, k) - 0.5) * rx, b = y + (grain(i, n, k + 2) - 0.5) * ry, q = 1 + u / 5; ctx.fillStyle = "#e4f0f8"; for (const [m, o] of [[-q, 0], [q, 0], [0, -q * 0.5], [0, q * 0.5]]) ctx.fillRect(Math.round(a + m), Math.round(b + o), m ? 1 : 2, 1); } });
+    const { ctx } = this, g = p.seen && p.seen._look; if (!g || !g.pools) return;
+    g.pools.forEach(([x, y, rx, ry], i) => { for (let k = 0; k < 2; k += 1) { const u = (tick + i * 17 + k * 31) % 46; if (u > 16) continue; const n = Math.floor((tick + i * 17 + k * 31) / 46), a = x + (grain(n, i, k) - 0.5) * rx, b = y + (grain(i, n, k + 2) - 0.5) * ry, q = Math.round(2 + u / 3); ctx.fillStyle = ink("slate:12"); for (let m = -q; m <= q; m += 1) for (const o of [-1, 1]) { const v = Math.round(o * Math.sqrt(Math.max(0, 1 - (m / q) ** 2)) * q * 0.45); if ((m + q) % 3) prick(ctx, a, b, m, v); } } });
   }
 
   under(g, p, tick) {
     const { ctx } = this;
     if (p.slabs === undefined) spare();
-    if (p.slabs === undefined) Object.defineProperty(p, "slabs", { value: p.t.some((r) => r.includes(";")) ? Stand.paving(p) : null, enumerable: false });
+    if (p.slabs === undefined) Object.defineProperty(p, "slabs", { value: p.t.some((r) => r.includes(";")) ? Rise.paving(p) : null, enumerable: false });
     if (p.slabs) ctx.drawImage(p.slabs, PX * T, PY * T);
-    if (edged(p)) understory(ctx, p, { PX, PY, past: this.beyond(p) }, this.cy + PY * T, this.cy + PY * T + this.h);
-    if (isGarden(p)) { if (!p.lawn) { if (!p.mowing) keep(p, "mowing", lawn(p, { PX, PY })); keep(p, "lawn", bits(p.mowing)); keep(p, "mowing", null); } ctx.drawImage(p.lawn, 0, 0); }
-    if (p.weather === "snow" || p.weather === "rain") this.lies(p, tick);
+    if (edged(p)) understory((n, x, y, flip) => Look.draw(ctx, n, x, y, { flip }), p, { PX, PY, past: this.beyond(p) }, this.cy + PY * T, this.cy + PY * T + this.h);
+    if (p.weather === "rain") this.lies(p, tick);
     // Leaf shade lies on the ground by day, and moves when the leaves do.
-    else if (["wick", "forest", "field"].includes(p.look) && p.weather !== "fog" && !p.spooky && !["night", "deep"].includes(p.hour) && !p.under && !isGarden(p)) {
+    else if (["wick", "forest", "field"].includes(p.look) && !["fog", "snow"].includes(p.weather) && !p.spooky && !["night", "deep"].includes(p.hour) && !p.under && !isGarden(p)) {
       const sway = Math.sin(tick / 44) * (p.weather === "wind" ? 4 : 1.6), top = this.cy + PY * T;
       for (let y = 0; y * 84 < p.h * T; y += 1) for (let x = 0; x < 3; x += 1) {
         if (grain(x, y, 57) > (p.look === "forest" ? 0.75 : p.look === "field" ? 0.3 : 0.4)) continue;
@@ -590,7 +515,7 @@ export class MapView {
     const u = o.go > 0 ? o.go / o.pace : 0;
     const [x, y] = [X(o.x + (o.fx - o.x) * u), Y(o.y + (o.fy - o.y) * u)];
     const how = Math.max(0, Math.min(1, ((o.how || 0) - 0.3) / 0.42));
-    list.push({ y: y - 120, z: -1, paint: () => shade(ctx, x, y - 2, tick, how) });
+    list.push({ y: y - 120, z: -1, paint: () => { const [a, b] = ctx.at(x, y - 2); shade({ set fillStyle(k) { ctx.fillStyle = k; }, fillRect: (i, j, w, h) => ctx.own.fillRect(i, j, w, h) }, a, b, tick, how, { size: 1.5 }); } });
     put("map/becalyn", x, y - (tick - o.said < 14 ? Math.round(Math.sin((tick - o.said) / 4.5) * 3) : 0), { act: o.go > 0 ? "walk" : "stand", dir: DIR[o.dir], t: (tick * 1000) / 60 });
   }
 
@@ -628,42 +553,6 @@ export class MapView {
     } });
   }
 
-  // Walls, windows, carpet and stairs, all in one picture: nothing in it moves, so it's put together once.
-  castle(p) {
-    const room = this.room(p), key = `${room.stamp}|${p.exits.map((e) => (e.shut ? 1 : 0)).join("")}|${p.things.filter((o) => o.name === "window").length}|${!!p.glim}`;
-    if (!p.shell || p.shell.key !== key) {
-      if (!p.raising || p.raising.key !== key) {
-        const c = document.createElement("canvas"); [c.width, c.height] = [room.w * T, room.h * T];
-        keep(p, "raising", { key, c, it: In.castle(c.getContext("2d"), p, CASTLE[p.look], { PX, PY, ground: Look.ground(room), dim: p.under || p.glim || p.look === "temple-wardens" }) });
-      }
-      const { c, it } = p.raising;
-      bits(it);
-      keep(p, "raising", null); keep(p, "shell", { key, c });
-    }
-    this.ctx.drawImage(p.shell.c, 0, 0);
-    if (p.look === "temple-wardens") { San.pulse(this.ctx, p, this.beat || 0, { PX, PY }); San.wheels(this.ctx, p, this.beat || 0, { PX, PY, top: this.cy + PY * T, end: this.cy + PY * T + this.h }); }
-  }
-
-  // Indoors stops where the walls do. There's nothing outside it.
-  walls(p) {
-    const { ctx } = this;
-    const [a, b, c, d] = [(1 + PX) * T, (2 + PY) * T, (p.w - 1 + PX) * T, (p.h - 1 + PY) * T];
-    ctx.fillStyle = "#1b1530";
-    ctx.fillRect(0, 0, (p.w + PX * 2) * T, b);
-    ctx.fillRect(0, d, (p.w + PX * 2) * T, PY * T + T);
-    ctx.fillRect(0, 0, a, (p.h + PY * 2) * T);
-    ctx.fillRect(c, 0, PX * T + T, (p.h + PY * 2) * T);
-    // The back wall, plaster over boards, with a rail along it.
-    ctx.fillStyle = "#4a2c38"; ctx.fillRect(a - 3, b - 27, c - a + 6, d - b + 30);
-    ctx.drawImage(Look.ground(this.room(p)), a, b, c - a, d - b, a, b, c - a, d - b);
-    ctx.fillStyle = "#f2dcb4"; ctx.fillRect(a, b - 24, c - a, 15);
-    ctx.fillStyle = "#e2c496"; ctx.fillRect(a, b - 24, c - a, 2);
-    ctx.fillStyle = "#8c5a40"; ctx.fillRect(a, b - 9, c - a, 9);
-    ctx.fillStyle = "#b07a50"; ctx.fillRect(a, b - 9, c - a, 2);
-    ctx.fillStyle = "rgba(60,24,40,.25)"; ctx.fillRect(a, b, c - a, 3);
-    for (let x = a + 6; x < c; x += 11) { ctx.fillStyle = "#74462f"; ctx.fillRect(x, b - 7, 1, 7); }
-  }
-
   // The sea when it's over the sand: the same beach painted flooded, let
   // through up to a line that curves, with foam along it. Three pictures to
   // every tile it comes in, made the first time each is wanted.
@@ -685,72 +574,46 @@ export class MapView {
   lap(p, t) {
     const { ctx } = this;
     if (p.tide.level <= 0 && p.tide.state !== "in") {
-      const c = this.flood(p, LAPS[Math.round(1.5 + Math.sin(t / 900) * 1.5)]);
-      ctx.drawImage(c, PX * T, PY * T);
-      if (spit(p)) { ctx.save(); ctx.translate(PX * T, (PY + p.h * 2) * T); ctx.scale(1, -1); ctx.drawImage(c, 0, c.height - PY * T, c.width, PY * T, 0, p.h * T - PY * T, c.width, PY * T); ctx.restore(); } // the same shore again, the other way up
+      const c = this.flood(p, LAPS[Math.round(1.5 + Math.sin(t / 900) * 1.5)]), x = PX * T, y = PY * T;
+      ctx.drawImage(c, x, y);
+      if (spit(p)) { const [a, b] = ctx.at(x, (PY + p.h) * T); ctx.own.save(); ctx.own.setTransform(1, 0, 0, -1, a, b); ctx.own.drawImage(c, 0, c.height - PY * 24, c.width, PY * 24, 0, -PY * 24, c.width, PY * 24); ctx.own.restore(); } // the same shore again, the other way up
     }
-    ctx.fillStyle = "rgba(255,255,246,.8)";
+    ctx.fillStyle = ink("stone:12");
     for (const [k, d] of p.tide.far) if (d === 1 && grain(k % p.w, Math.floor(k / p.w), 41) < 0.6) {
       const [x, y] = [k % p.w, Math.floor(k / p.w)];
       const beat = (t / 16 + grain(x, y, 42) * 300) % 300;
-      if (beat < 50) ctx.fillRect((x + PX) * T + 3 + Math.floor(grain(x, y, 43) * 8), (y + PY) * T + 3 + Math.floor(grain(x, y, 44) * 9), beat > 12 && beat < 38 ? 3 : 1, 1);
+      if (beat < 50) prick(ctx, (x + PX) * T + 3 + Math.floor(grain(x, y, 43) * 8), (y + PY) * T + 3 + Math.floor(grain(x, y, 44) * 9), 0, 0, beat > 12 && beat < 38 ? 4 : 1, 1);
     }
   }
 
   flood(p, at) {
     if (!p.floods) Object.defineProperty(p, "floods", { value: new Map(), enumerable: false });
     if (p.floods.has(at)) return p.floods.get(at);
-    const [W, H] = [p.w * T, p.h * T];
+    const S = 24, [W, H] = [p.w * S, p.h * S], beach = p.look === "seaside", open = spit(p);
     if (!p.floods.far) {
-      // How far from the sea every dot is, smooth between the middles of the tiles.
+      // How far from the sea every dot is, smooth between the middles of the squares.
       const n = Array.from({ length: p.h }, (_, y) => Array.from({ length: p.w }, (_2, x) => p.tide.far.get(y * p.w + x) ?? (p.t[y][x] === "~" ? 0 : 99)));
-      if (spit(p)) n[p.h - 1] = n[p.h - 2].slice();
+      if (open) n[p.h - 1] = n[p.h - 2].slice();
       const deepness = offshore(p.w, p.h, (x, y) => n[y][x] === 0); n.forEach((r, y) => r.forEach((v, x) => { if (v === 0) r[x] = 1 - deepness[y][x]; })); // and how far out, below nothing
       const m = n.map((r, y) => r.map((v, x) => (v < 99 ? v : Math.min(p.tide.most + 2, 1 + Math.min(...[[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => (n[y + b] || [])[x + a] ?? 99))))));
-      // Once round with a soft brush, so the waterline runs in curves and not from square to square.
+      // Twice round with a soft brush, so the waterline runs in curves and not from square to square.
       for (let q = 0; q < 2; q += 1) { const was = m.map((r) => r.slice()); m.forEach((r, y) => r.forEach((v, x) => { let [sum, by] = [0, 0]; for (let j = -1; j <= 1; j += 1) for (let i = -1; i <= 1; i += 1) { const o = (was[y + j] || [])[x + i]; if (o === undefined) continue; const w = (i ? 1 : 2) * (j ? 1 : 2); sum += o * w; by += w; } r[x] = sum / by; })); }
-      const f = new Float32Array(W * H);
-      const get = (x, y) => m[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))];
-      const [lefts, us] = [new Int16Array(W), new Float32Array(W)];
-      for (let x = 0; x < W; x += 1) { const gx = (x + 0.5) / T - 0.5; lefts[x] = Math.floor(gx) + 1; us[x] = gx - Math.floor(gx); }
-      const [over, below] = [new Float32Array(p.w + 2), new Float32Array(p.w + 2)];
-      for (let y = 0; y < H; y += 1) {
-        const gy = (y + 0.5) / T - 0.5;
-        const row = Math.floor(gy);
-        const v = gy - row;
-        for (let q = 0; q < p.w + 2; q += 1) { over[q] = get(q - 1, row); below[q] = get(q - 1, row + 1); }
-        for (let x = 0; x < W; x += 1) {
-          const a = lefts[x];
-          const u = us[x];
-          f[y * W + x] = (over[a] * (1 - u) + over[a + 1] * u) * (1 - v) + (below[a] * (1 - u) + below[a + 1] * u) * v + Math.sin(x / 9 + y / 13) * 0.16 + Math.sin(y / 7 - x / 17) * 0.12;
-        }
-      }
-      p.floods.far = f;
-      if (p.tide.surf) p.floods.low = Look.ground(this.room(p)).getContext("2d", { willReadFrequently: true }).getImageData(PX * T, PY * T, W, H).data;
-      p.floods.deep = Look.ground(this.room(p, true)).getContext("2d", { willReadFrequently: true }).getImageData(PX * T, PY * T, W, H).data;
+      const f = new Float32Array(W * H), get = (x, y) => m[Math.max(0, Math.min(p.h - 1, y))][Math.max(0, Math.min(p.w - 1, x))];
+      for (let y = 0; y < H; y += 1) { const gy = (y + 0.5) / S - 0.5, row = Math.floor(gy), v = gy - row; for (let x = 0; x < W; x += 1) { const gx = (x + 0.5) / S - 0.5, i = Math.floor(gx), u = gx - i; f[y * W + x] = (get(i, row) * (1 - u) + get(i + 1, row) * u) * (1 - v) + (get(i, row + 1) * (1 - u) + get(i + 1, row + 1) * u) * v + Math.sin(x / 14 + y / 20) * 0.16 + Math.sin(y / 11 - x / 26) * 0.12; } }
+      p.floods.far = f; const dots = (flood) => new Uint32Array(Look.ground(this.room(p, flood)).getContext("2d", { willReadFrequently: true }).getImageData(PX * S, PY * S, W, H).data.buffer);
+      if (p.tide.surf) p.floods.low = dots(false); p.floods.deep = dots(true);
     }
-    const c = document.createElement("canvas");
-    c.width = W; c.height = H;
-    const x2 = c.getContext("2d");
-    const img = x2.createImageData(W, H);
-    const out = new Uint32Array(img.data.buffer);
-    const { far, deep, low } = p.floods;
-    const line = at / 3 + 0.5;
-    const ink = (r, g, b) => (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
-    const [WET, WETTER, FOAM, SHALLOW] = [ink(216, 176, 124), ink(204, 160, 112), ink(244, 252, 250), ink(150, 214, 228)], inks = new Map(), sea = (h) => { if (!inks.has(h)) inks.set(h, ink(...h)); return inks.get(h); }, beach = p.look === "seaside", open = spit(p);
-    for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
-      const k = y * W + x;
-      const d = line - far[k];
-      if (d < -1.4 || (p.t[y >> 4][x >> 4] === "#" && !(open && y >> 4 === p.h - 1))) continue;
-      const o = k * 4;
-      if (d < 0) {
-        // Any corner of the sea that pokes out past the curve is wet sand instead.
-        if (low && low[o + 2] > low[o] - 24) out[k] = (x + y) % 2 ? WET : WETTER;
-      } else if (d < 0.1 || (d > 0.24 && d < 0.3 && (x + (y >> 1)) % 11 < 7)) out[k] = FOAM;
-      else if (d < 0.24 && (x + y) % 2) out[k] = SHALLOW;
-      else if (beach) { if (d < 1.3) out[k] = sea(seaAt(d < 0.5 ? d : 0.5 + (d - 0.5) * 1.7, x + PX * T, y + PY * T)); } // out there the ground's own sea shows, with what glints on it
-      else out[k] = deep[o] > deep[o + 2] - 30 ? ink(36, 112, 180) : ink(deep[o], deep[o + 1], deep[o + 2]);
-    }
+    const c = document.createElement("canvas"); c.width = W; c.height = H; c.dots = true;
+    const x2 = c.getContext("2d"), img = x2.createImageData(W, H), out = new Uint32Array(img.data.buffer), { far, deep, low } = p.floods, line = at / 3 + 0.5;
+    const [WET, WETTER, FOAM, LACE, SHALLOW, IN] = (beach ? ["clay:9", "clay:8", "sea:12", "sea:11", "sea:10", "sea:3"] : ["slate:4", "slate:3", "sea:9", "sea:8", "sea:7", "sea:3"]).map(num);
+    for (let y = 0; y < H; y += 1) { const ty = Math.floor(y / S); for (let x = 0; x < W; x += 1) {
+      const k = y * W + x, d = line - far[k];
+      if (d < -1.4 || (p.t[ty][Math.floor(x / S)] === "#" && !(open && ty === p.h - 1))) continue;
+      if (d < 0) { if (low && ((low[k] >> 16) & 255) > (low[k] & 255) - 24) out[k] = dith(x, y) > 0.5 + d * 0.6 ? WET : WETTER; } // any corner of the sea that pokes out past the curve is wet sand instead
+      else if (d < 0.09) out[k] = FOAM; else if (d < 0.2) out[k] = dith(x, y) < 0.45 ? LACE : SHALLOW; else if (d < 0.27) out[k] = (x + (y >> 1)) % 17 < 11 ? FOAM : SHALLOW; else if (d < 0.34) out[k] = SHALLOW;
+      else if (beach) { if (d < 1.3) out[k] = INT[seaAt(d < 0.5 ? d : 0.5 + (d - 0.5) * 1.7, x + PX * S, y + PY * S)]; } // out there the ground's own sea shows, with what glints on it
+      else out[k] = (deep[k] & 255) > ((deep[k] >> 16) & 255) - 6 ? IN : deep[k];
+    } }
     x2.putImageData(img, 0, 0);
     p.floods.set(at, c);
     return c;
@@ -768,7 +631,7 @@ export class MapView {
     for (const b of p.animals || []) if (b.key && !b.off) for (const [x, y] of seenBy(p, { ...b, face: b.dir, sight: 4, wide: true, state: "round" })) add(x, y, "look");
     // A Warden's about to turn: where it'll look next comes up in dots first.
     for (const f of p.foes) if (f.still && !f.gone && f.state === "round" && f.wait < 30) { const c = f.round[f.at % f.round.length]; if (c >= "A" && c <= "Z" && c.toLowerCase() !== f.face) for (const [x, y] of seenBy(p, { ...f, face: c.toLowerCase() }, less)) if (!on.has(y * p.w + x)) ctx.drawImage(soonTile(), (x + PX) * T, (y + PY) * T); }
-    const step = 7 - ((tick >> 3) % 8), at = (x, y) => x >= 0 && x < p.w && on.has(y * p.w + x);
+    const step = 11 - ((tick >> 2) % 12), at = (x, y) => x >= 0 && x < p.w && on.has(y * p.w + x);
     for (const [k, how] of on) {
       const x = k % p.w, y = Math.floor(k / p.w), a = (x + PX) * T, b = (y + PY) * T;
       ctx.drawImage(hatch(how, step), a, b);
@@ -886,7 +749,7 @@ export class MapView {
     for (const o of p.people) if (!o.off && o.who === "lampsister") {
       const [x, y] = [Math.round(o.x * T + 8 - this.cx), Math.round(o.y * T + 14 - 47 - this.cy + Math.round(Math.sin(tick / 26) * 2))];
       const n = Math.round(Math.sin(tick / 12) + 1);
-      if (!lampglow[n]) { const c = lampglow[n] = document.createElement("canvas"); c.width = c.height = 53; const q = c.getContext("2d"); q.fillStyle = "#ffe9a0"; for (let j = -26; j <= 26; j += 1) for (let i = -26; i <= 26; i += 1) { const d = Math.hypot(i, j); if (d < 26 && (1 - d / 26) * 10 + (n - 1) * 0.8 > bayer(i + 32, j + 32)) q.fillRect(i + 26, j + 26, 1, 1); } }
+      lampglow[n] ||= fine(79, 79, (i, j) => { const d = Math.hypot(i - 39, j - 39) / 39; return d < 1 && (1 - d) * 0.62 + (n - 1) * 0.05 > dith(i, j) ? "#ffe9a0" : 0; });
       ctx.drawImage(lampglow[n], x - 26, y - 26);
       ["..kkk..", ".kyyyk.", "kywwwyk", "kywwwyk", ".kyyyk.", "..kgk..", "...g..."].forEach((r, j) => [...r].forEach((k, i) => { const c = { k: "#7c4c1c", y: "#ffc850", w: "#fffdf0", g: "#d08f38" }[k]; if (c) { ctx.fillStyle = c; ctx.fillRect(x - 3 + i, y - 3 + j, 1, 1); } }));
     }
@@ -897,7 +760,7 @@ export class MapView {
     const { ctx, h } = this;
     const x = Math.round((p.beam.x + (p.beam.clock / 17) * p.beam.dir) * T - this.cx);
     ctx.globalAlpha = 0.5 + Math.sin(tick / 9) * 0.05;
-    ctx.drawImage(ray(h), x + T - 30, -(((this.cy % 4) + 4) % 4));
+    ctx.drawImage(ray(h * MAP + 8), x + T - 30, -(((this.cy % 8) + 8) % 8) / 2);
     ctx.globalAlpha = 1;
   }
 

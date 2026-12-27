@@ -3,21 +3,16 @@
   painted once and then only moved about, so none of it costs a phone much.
 */
 
-import { spare } from "./slack.js?v=k3";
-import { bayer } from "./places.js?v=k3";
+import { fine, num, MAP } from "./fine.js?v=k3";
+import { bayer } from "./tiles.js?v=k3";
 import { chance as grain } from "./touch.js?v=k3";
 
+// w, h and thick(i, j) are in the game's units; what comes out is in dots.
 const shelf = new Map();
 function once(key, w, h, colour, thick) {
   let c = shelf.get(key);
   if (c) return c;
-  spare();
-  c = document.createElement("canvas"); c.width = w; c.height = h;
-  const x = c.getContext("2d"), D = x.createImageData(w, h), d = new Uint32Array(D.data.buffer);
-  const [r, g, b, a = 1] = colour[0] === "#" ? [1, 3, 5].map((n) => parseInt(colour.slice(n, n + 2), 16)) : colour.match(/[\d.]+/g).map(Number);
-  const dot = ((Math.round(a * 255) << 24) | (b << 16) | (g << 8) | r) >>> 0;
-  for (let j = 0, n = 0; j < h; j += 1) for (let i = 0; i < w; i += 1, n += 1) if (thick(i, j) > bayer(i, j)) d[n] = dot;
-  x.putImageData(D, 0, 0);
+  const dot = num(colour); c = fine(w * MAP, h * MAP, (i, j) => (thick(Math.floor(i / MAP), Math.floor(j / MAP)) > bayer(i, j) ? dot : 0));
   if (shelf.size > 60) shelf.delete(shelf.keys().next().value);
   shelf.set(key, c);
   return c;
@@ -27,11 +22,11 @@ function once(key, w, h, colour, thick) {
 // How thick it is gets worked out for every fourth dot: the checker hides the difference, and it's sixteen times quicker.
 const cloud = (n) => {
   const thick = [];
-  return once(`cloud${n}`, 216, 128, "rgba(20,28,78,.3)", (i, j) => {
+  return once(`cloud${n}`, 216, 128, "rgba(20,34,84,.2)", (i, j) => {
     const at = (j >> 2) * 54 + (i >> 2); if (thick[at] !== undefined) return thick[at];
     let d = 0; // lumps that run into each other, soft at the edge
     for (let k = 0; k < 7; k += 1) d += Math.max(0, 1 - Math.hypot(((i | 3) - 52 - grain(k, n, 1) * 112) / (46 + grain(k, n, 2) * 22), ((j | 3) - 40 - grain(n, k, 3) * 48) / (32 + grain(n, k, 4) * 14))) ** 1.5;
-    return (thick[at] = Math.min(10, d * 15));
+    return (thick[at] = Math.min(16, d * 24));
   });
 };
 export function clouds(ctx, top, left, w, h, wide, tall, tick, quick) {
@@ -48,7 +43,7 @@ const SLANT = 0.62;
 const shaft = (h, colour, how) => once(`shaft${h},${colour},${how}`, Math.ceil(46 + h * SLANT), h, colour, (i, j) => { const u = Math.abs(i - 23 - (h - j) * SLANT) / 23; return u < 1 ? how * Math.min(1, (1 - u) * 1.6) * (1 - (j / h) * 0.75) : 0; });
 export function shafts(ctx, cx, cy, w, h, colour, how, tick) {
   const c = shaft(Math.ceil(h / 16) * 16, colour, how);
-  const first = Math.floor((cx - c.width) / 118);
+  const first = Math.floor((cx - c.width / MAP) / 118);
   for (let k = first; k * 118 < cx + w; k += 1) {
     if (grain(k, 3, 9) < 0.35) continue;
     ctx.globalAlpha = 0.5 + Math.sin(tick / 90 + k * 2) * 0.2;

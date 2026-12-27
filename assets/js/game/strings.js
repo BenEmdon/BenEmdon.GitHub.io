@@ -5,16 +5,15 @@
   Nobody's allowed to light the fire, so nobody's lit the lanterns. Light
   one and the others go too, one after another down the line.
 */
-import { spare } from "./slack.js?v=k3";
-import { bayer } from "./places.js?v=k3";
+import { fine, drawn, lay, prick } from "./fine.js?v=k3";
+import { css, dith } from "./tiles.js?v=k3";
 
-const FLAGS = ["#d8505c", "#f4e4bc", "#4c84c8", "#f0b448", "#5c9c64"], SHADE = ["#a03450", "#ccb490", "#345c9c", "#c48030", "#3c7450"], LINE = "#3c2c38";
-const kept = new Map();
-const make = (key, w, h, dot) => { if (!kept.has(key)) { spare(); const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) { const k = dot(i, j); if (k) { x.fillStyle = k; x.fillRect(i, j, 1, 1); } } kept.set(key, c); } return kept.get(key); };
-const SHAPE = ["..kkk..", ".kabak.", "kaabbck", "kaabbck", "kaabbck", ".kabck.", "..kkk.."];
-const lantern = (n, on) => make(`l${n}${on}`, 7, 7, (i, j) => { const q = SHAPE[j][i]; return q === "." ? null : q === "k" ? (on ? "#a8502c" : LINE) : on ? { a: "#fff4c4", b: "#ffe08c", c: "#fcb45c" }[q] : { a: "#fff8e4", b: FLAGS[n], c: SHADE[n] }[q === "a" && j > 2 ? "b" : q]; });
-const flag = (n, up) => make(`f${n}${up}`, 6, 7, (i, j) => { const tip = 3 + up; return Math.abs(i + 0.5 - 3 - ((tip - 3) * j) / 7) < 3 - j * 0.42 ? (i > 3 ? SHADE[n] : FLAGS[n]) : null; });
-const halo = (r) => make(`h${r}`, r * 2 + 1, r * 2 + 1, (i, j) => { const d = Math.hypot(i - r, j - r) / r; return d < 1 && (1 - d) * 9 > bayer(i, j) ? "#ffd880" : null; });
+const FLAGS = [["red:5", "red:3"], ["sand:9", "sand:6"], ["blue:5", "blue:3"], ["gold:8", "gold:5"], ["mead:5", "mead:3"]], LINE = "ink:1";
+const kept = new Map(), once = (key, f) => { if (!kept.has(key)) kept.set(key, f()); return kept.get(key); };
+const SHAPE = ["...kkkk...", "..kaaack..", ".kaaabbbk.", "kaaabbbbck", "kbbbbbbcck", "kaabbbbbck", "kaaabbbcck", ".kaabbbck.", "..kbbcck..", "...kkkk..."];
+const lantern = (n, on) => once(`l${n}${on}`, () => drawn(SHAPE, on ? { k: "clay:4", a: "gold:12", b: "gold:9", c: "gold:7" } : { k: LINE, a: "stone:11", b: FLAGS[n][0], c: FLAGS[n][1] }));
+const flag = (n, up) => once(`f${n}${up}`, () => fine(11, 11, (i, j) => { const w = 4.6 - j * 0.45, m = 5 + (up * j) / 9, u = i - m; return Math.abs(u) > w || j > 9 ? 0 : Math.abs(u) > w - 1 || j === 9 ? FLAGS[n][1] : FLAGS[n][0]; }));
+const halo = (r) => once(`h${r}`, () => fine(r * 2 + 1, r * 2 + 1, (i, j) => { const d = Math.hypot(i - r, j - r) / r; return d < 1 && (1 - d) * 0.56 > dith(i, j) ? "gold:9" : 0; }));
 
 // Where the lines go, worked out once: from the eaves of one wagon to the eaves of the one across from it, or to a tree if there isn't one.
 export function lines(p) {
@@ -34,13 +33,13 @@ export function lines(p) {
 export function strung(ctx, s, x0, y0, tick, { on = 0, wind = false, seed = 0 } = {}) {
   const [ax, ay] = s.a, [bx, by] = s.b, n = bx - ax, deep = Math.min(13, 5 + n / 16), blow = Math.sin(tick / (wind ? 14 : 46) + seed) * (wind ? 2 : 0.8);
   const at = (i) => { const u = i / n; return Math.round(ay + (by - ay) * u + Math.sin(u * Math.PI) * (deep + blow)); };
-  ctx.fillStyle = LINE; for (let i = 0; i <= n; i += 1) ctx.fillRect(x0 + ax + i, y0 + at(i), 1, 1);
+  const D = Math.round(n * 1.5); ctx.fillStyle = css(LINE); let was = null; for (let i = 0; i <= D; i += 1) { const u = i / D, y = Math.round((ay + (by - ay) * u + Math.sin(u * Math.PI) * (deep + blow)) * 1.5), m = was === null ? y : was; prick(ctx, x0 + ax, y0, i, Math.min(m, y), 1, Math.abs(y - m) || 1); was = y; }
   const gap = s.flags ? 10 : 18, many = Math.floor((n - 6) / gap), from = Math.round((n - (many - 1) * gap) / 2);
   for (let k = 0; k < many; k += 1) {
     const i = from + k * gap, x = x0 + ax + i, y = y0 + at(i), hue = (k + seed) % FLAGS.length;
-    if (s.flags) { ctx.drawImage(flag(hue, Math.round(Math.sin(tick / (wind ? 7 : 24) + k * 1.3) * (wind ? 2 : 1))), x - 3, y + 1); continue; }
-    const lit = k < on; if (lit) { const r = 13 + ((tick >> 4) + k) % 2; ctx.globalAlpha = 0.8; ctx.drawImage(halo(r), x - r, y + 5 - r); ctx.globalAlpha = 1; }
-    ctx.fillStyle = LINE; ctx.fillRect(x, y + 1, 1, 1); ctx.drawImage(lantern(hue, lit), x - 3, y + 2);
+    if (s.flags) { lay(ctx, flag(hue, Math.round(Math.sin(tick / (wind ? 7 : 24) + k * 1.3) * (wind ? 3 : 1))), x, y, 5, -1); continue; }
+    const lit = k < on; if (lit) { ctx.globalAlpha = 0.8; lay(ctx, halo(20 + (((tick >> 4) + k) % 2)), x, y + 5); ctx.globalAlpha = 1; }
+    ctx.fillStyle = css(LINE); prick(ctx, x, y, 0, 1, 1, 2); lay(ctx, lantern(hue, lit), x, y, 5, -3);
   }
 }
 

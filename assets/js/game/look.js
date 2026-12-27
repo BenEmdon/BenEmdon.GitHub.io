@@ -4,7 +4,10 @@ import { MAP } from "./dense.js?v=k3";
 import { enough, rest } from "./slack.js?v=k3";
 import * as Places from "./places.js?v=k3";
 import { PAINT, back } from "./backs.js?v=k3";
-import { T, Px, painted, LOOKS } from "./ground.js?v=k3";
+import { T, LOOKS } from "./ground.js?v=k3";
+import { painted, hourly } from "./land.js?v=k3";
+import { css as tone, dith } from "./tiles.js?v=k3";
+import { flame } from "./flame.js?v=k3";
 
 const BASE = new URL("../../img/game/", import.meta.url);
 const V = "k3";
@@ -26,10 +29,11 @@ function standIn(name) {
   return { w, h, ax: a === "pic" ? 0 : w >> 1, ay: a === "pic" ? 0 : h - 2 };
 }
 // ---- painting grounds, in another thread where there is one
-const plan = (room) => ({ area: room.look || room.area, seed: room.seed || room.id, grid: room.kinds || room.grid, w: room.w, h: room.h });
+const plan = (room) => ({ area: room.look || room.area, seed: room.seed || room.id, grid: room.kinds || room.grid, w: room.w, h: room.h, hour: room.hour || "day", weather: room.weather || "", shell: room.shell || null, garden: room.garden || null });
 function laid(room, p) {
   const c = canvas(p.W, p.H); c.getContext("2d").putImageData(new ImageData(p.d, p.W, p.H), 0, 0);
-  const g = { stamp: room.stamp, c, rows: p.rows, still: p.still, glints: p.glints, look: LOOKS[room.look || room.area] || LOOKS.wick, W: p.W, H: p.H };
+  c.dots = true; // twenty-four to a square, put down as they are (land.js)
+  const g = { stamp: room.stamp, c, rows: p.rows, still: p.still, glints: p.glints, flames: p.flames, pools: p.pools, blades: p.blades, W: p.W, H: p.H };
   Object.defineProperty(room, "_look", { value: g, enumerable: false, configurable: true, writable: true });
   return g;
 }
@@ -162,6 +166,7 @@ export const Look = {
     for (const q of actors) L.push([q.y + (q.z || 0), q, 3]);
     L.sort((a, b) => a[0] - b[0]);
     const { top = -1e4, end = 1e4 } = o;
+    shadows(ctx, room, L, t, o, top, end);
     for (const [at, q, k] of L) {
       const own = k === 3 ? q.y : at; // steps sort far under everything, and still stand where they stand
       if (Math.max(at, own) < top - 24 || Math.min(at, own) > end + 120) continue; // nowhere near the screen
@@ -180,8 +185,9 @@ export const Look = {
     if (!g || g.stamp !== room.stamp) g = laid(room, painted(plan(room)));
     if (!ctx) return g.c;
     ctx.drawImage(g.c, 0, 0);
+    if (g.flames) for (const [x, y] of g.flames) if (y > top - 30 && y < end + 30) flame(ctx, x, y, t + x * 31, 1);
     // light sliding over the water, in whole dots
-    const w = (g.shine ||= g.look.water.map(css)); let was = 0; for (const [x, y, ph] of g.glints) { if (y < top || y > end) continue; const s = Math.sin(t / 900 + ph + x * 0.05); if (s > 0.35) { const l = Math.round((s - 0.2) * 6); const c = s > 0.9 ? 3 : 2; if (c !== was) ctx.fillStyle = w[was = c]; ctx.fillRect(x - l, y, l * 2, 1); } }
+    const w = (g.shine ||= ["sea:7", "sea:9", "sea:11", "sea:12"].map(tone)); let was = 0; for (const [x, y, ph] of g.glints) { if (y < top || y > end) continue; const s = Math.sin(t / 900 + ph + x * 0.05); if (s > 0.35) { const l = Math.round((s - 0.2) * 6); const c = s > 0.9 ? 3 : 2; if (c !== was) ctx.fillStyle = w[was = c]; ctx.fillRect(x - l, y, l * 2, 1); } }
     return g.c;
   },
   // Have a room's ground painted without holding anything up. Says when it's there.
@@ -203,30 +209,32 @@ export const Look = {
     if (k >= 0) waiting.splice(k, 1)[0].ok();
     const g = room._look;
     if (!g) return;
-    for (const c of [g.c, g.dark, g.warm]) if (c) { c.width = 0; c.height = 0; }
+    for (const c of [g.c]) if (c) { c.width = 0; c.height = 0; }
     room._look = null;
   },
   // Things in front of people when you sort yourself. scene() already does it.
   over() {},
   // The hour, and pools of light. lights: [{x, y, r, c}]
   light(ctx, room, t, lights) {
-    const H = HOURS[room.hour || "day"], dark = room.dark; if (!H && !dark) return; const g = room._look, W = g.W, h = g.H;
-    const all = [...lights]; for (const q of room.things || []) { const e = GLOW[q.name]; if (e && (!e.act || (q.act || "lit") === e.act)) { const s = place(q); all.push({ x: s.x, y: s.y - e.up, r: e.r, c: e.c, k: e.k }); } else if (LATE.has(room.hour) && !dark && /^prop\/(wagon|house|bakery)/.test(q.name)) { const s = place(q); all.push({ x: s.x, y: s.y - 2, r: 46, c: "rgba(255,150,84,A)", k: 0.12 }); } } // somebody's in, and there's a lamp lit
+    const H = HOURS[room.hour || "day"], dark = room.dark; if (!H && !dark) return; const g = room._look, [ox, oy] = ctx.at(0, 0), W = ctx.canvas.width, h = ctx.canvas.height;
+    const all = around(room, lights).map((l) => ({ ...l, X: Math.round(l.x * MAP) + ox, Y: Math.round(l.y * MAP) + oy, R: l.r * MAP })).filter((l) => l.X > -l.R * 1.2 && l.X < W + l.R * 1.2 && l.Y > -l.R * 1.2 && l.Y < h + l.R * 1.2);
+    const own = ctx.own, put = (im, l) => own.drawImage(im, l.X - (im.width >> 1), l.Y - (im.height >> 1)); void g;
     if (H) { // The hour's colour over everything, except round a big fire, where it's warm instead.
-      const hot = all.filter((l) => l.k); let f = H;
-      if (hot.length) {
-        const m = (g.warm ||= canvas(W, h)), x = m.getContext("2d"); x.fillStyle = H; x.fillRect(0, 0, W, h);
-        for (const l of hot) for (const [r, c] of [[1.15, "#c89a94"], [0.86, "#f0c49c"], [0.5, "#fff0d0"]]) { const p = pool(Math.round(l.r * r + Math.sin(t / 170 + l.x)), c, 1); x.drawImage(p, Math.round(l.x) - (p.width >> 1), Math.round(l.y) - (p.height >> 1)); }
-        f = m;
+      const hot = all.filter((l) => l.k);
+      own.save(); ctx.globalCompositeOperation = "multiply"; 
+      if (!hot.length) { ctx.fillStyle = H; own.fillRect(0, 0, W, h); } else {
+        const x = veil(0, W, h); x.globalCompositeOperation = "source-over"; x.fillStyle = H; x.fillRect(0, 0, W, h);
+        for (const l of hot) for (const [r, c] of [[1.15, "#c89a94"], [0.86, "#f0c49c"], [0.5, "#fff0d0"]]) { const p = pool(Math.round(l.R * r + Math.sin(t / 170 + l.x)), c); x.drawImage(p, l.X - (p.width >> 1), l.Y - (p.height >> 1)); }
+        own.drawImage(x.canvas, 0, 0);
       }
-      ctx.save(); ctx.globalCompositeOperation = "multiply"; if (f === H) { ctx.fillStyle = H; ctx.fillRect(0, 0, W, h); } else ctx.drawImage(f, 0, 0); ctx.restore();
+      own.restore();
     }
-    if (dark) {
-      const m = (g.dark ||= canvas(W, h)), x = m.getContext("2d"); x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, W, h); x.fillStyle = "rgba(12,10,34," + (dark === true ? 0.88 : dark) + ")"; x.fillRect(0, 0, W, h); x.globalCompositeOperation = "destination-out";
-      for (const l of all) { const p = pool(Math.round(l.r + Math.sin(t / 160 + l.x) * 1.3), "#000", 1); x.drawImage(p, Math.round(l.x) - (p.width >> 1), Math.round(l.y) - (p.height >> 1)); }
-      ctx.drawImage(m, 0, 0);
+    if (dark) { // Four steps of it, and the check between: near a lamp you see everything, further off less and less.
+      const x = veil(1, W, h); x.globalCompositeOperation = "copy"; x.fillStyle = "rgba(12,12,36," + (dark === true ? 0.88 : dark) + ")"; x.fillRect(0, 0, W, h); x.globalCompositeOperation = "destination-out";
+      for (const l of all) { const p = pool(Math.round(l.R * 1.18 + Math.sin(t / 160 + l.x) * 1.6), "dark"); x.drawImage(p, l.X - (p.width >> 1), l.Y - (p.height >> 1)); }
+      own.drawImage(x.canvas, 0, 0);
     }
-    if ((H && room.hour !== "day") || dark) { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.c || l.r > 60 || l.k) { const p = pool(Math.round(l.r * 0.9 + Math.sin(t / 170 + l.x) * 1), (l.c || "rgba(255,176,84,A)").replace("A", l.k ? 0.1 : 0.16), 0); ctx.drawImage(p, Math.round(l.x) - (p.width >> 1), Math.round(l.y) - (p.height >> 1)); } ctx.restore(); }
+    own.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.c || l.r > 60 || l.k) put(pool(Math.round(l.R * 0.9 + Math.sin(t / 170 + l.x) * 1.4), (l.c || "rgba(255,176,84,A)").replace("A", l.k ? 0.1 : 0.15)), l); own.restore();
   },
   // Backdrops for fights and scenes, painted at the size asked for (backs.js).
   // o: { w, h, floor } is the window, and where the ground should start in it.
@@ -254,13 +262,58 @@ const LATE = new Set(["night", "deep", "gloom", "dawn"]);
 const HOURS = { day: null, sunset: "#ffe6d0", night: "#7c88cc", gloom: "#a2aee4", deep: "#5c64a8", dawn: "#d8b4d0" };
 const GLOW = { "prop/bonfire": { act: "lit", up: 10, r: 92, k: 0.17 }, "prop/lamp": { act: "lit", up: 16, r: 44 }, "prop/fire": { up: 5, r: 40 }, "prop/torch": { up: 18, r: 40 }, "prop/torch-stand": { act: "lit", up: 12, r: 40 }, "prop/candle": { act: "lit", up: 8, r: 28 }, "prop/brazier": { act: "lit", up: 10, r: 46 } };
 const css = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
-// A pool of light in dots: whole in the middle, thinning out through the checker. Made once a size.
+// Everything that gives light in a room, the lamps in it as well as what you've been told of.
+function around(room, lights) {
+  const all = [...lights];
+  for (const q of room.things || []) { const e = GLOW[q.name]; if (e && (!e.act || (q.act || "lit") === e.act)) { const s = place(q); all.push({ x: s.x, y: s.y - e.up, r: e.r, c: e.c, k: e.k }); } else if (LATE.has(room.hour) && !room.dark && /^prop\/(wagon|house|bakery|inn)/.test(q.name)) { const s = place(q); all.push({ x: s.x, y: s.y - 2, r: 46, c: "rgba(255,150,84,A)", k: 0.12 }); } } // somebody's in, and there's a lamp lit
+  if (room._look && room._look.flames) for (const [x, y] of room._look.flames) all.push({ x, y: y + 6, r: 40, c: "rgba(255,176,84,A)" });
+  return all;
+}
+// Sheets the size of the window, kept for the light and the shade.
+const veils = [];
+function veil(n, W, h) { let v = veils[n]; if (!v || v.canvas.width !== W || v.canvas.height !== h) v = veils[n] = canvas(W, h).getContext("2d"); return v; }
+// A pool of light in dots: whole in the middle, thinning out through the check. "dark" is what a lamp takes off the dark, a step at a time.
 const pools = new Map();
-function pool(r, c, full) {
-  const k = r + c + full; if (pools.has(k)) return pools.get(k); if (pools.size > 90) pools.clear();
-  const m = canvas(r * 2 + 2, r * 2 + 2), x = m.getContext("2d"); x.fillStyle = c;
-  for (let j = 0; j < r * 2 + 2; j++) for (let i = 0; i < r * 2 + 2; i++) { const d = Math.hypot(i - r - 0.5, j - r - 0.5) / r, v = full ? (1 - d) * 2.3 : (1 - d) * 1.5; if (v > (Places.bayer(i, j) + 0.5) / 16) x.fillRect(i, j, 1, 1); }
-  pools.set(k, m); return m;
+function pool(r, c) {
+  const k = `${r}${c}`; if (pools.has(k)) return pools.get(k); if (pools.size > 90) pools.clear();
+  const n = r * 2 + 2, m = canvas(n, n), x = m.getContext("2d"), I = x.createImageData(n, n), d = I.data, step = c === "dark" ? [0, 0.34, 0.66, 1] : null, q = step ? null : /^#/.test(c) ? [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16), 1] : c.match(/[\d.]+/g).map(Number);
+  for (let j = 0; j < n; j += 1) for (let i = 0; i < n; i += 1) {
+    const v = 1 - Math.hypot(i - r - 0.5, (j - r - 0.5) * 1.12) / r, o = (j * n + i) * 4; if (v <= 0) continue;
+    if (step) { const f = Math.min(3, v * 5.4), a = Math.floor(f); d[o + 3] = Math.round(step[Math.min(3, a + (f - a > dith(i, j) ? 1 : 0))] * 255); }
+    else if (v * (q[3] === 1 ? 2.3 : 1.5) > dith(i, j)) { d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = q[2]; d[o + 3] = Math.round(q[3] * 255); }
+  }
+  x.putImageData(I, 0, 0); pools.set(k, m); return m;
+}
+// ---- What everything throws on the ground, away from the light: long at dusk, short at noon, soft in the rain. All of it goes on one sheet first, so two that cross don't make it darker.
+const thrown = new Map();
+const FLAT = /fountain|arch|nook\/cuts|nook\/mesa|plate|puddle|sandheap|ladder|roll|raft|boat|flags|chime|curtain|window|banner|washing|steps|buried|float|torch$|door|gate|bird|lobster|pebble|flower|shell|cave|waterfall|thorn|peek|parcel/;
+function shape(b, n, kx, ky, flip, key) { // the outline of a drawing, leant over and laid down
+  if (thrown.has(key)) return thrown.get(key);
+  if (thrown.size > 420) thrown.clear();
+  const im = sheets[b.s], [qx, qy, qw, qh, ox, oy] = b.d ? b.q[Math.min(n, b.q.length - 1)] : [b.x + n * b.w, b.y, b.w, b.h, 0, 0], k = b.d ? 1 : MAP;
+  const w = Math.round(qw * k), h = Math.round(qh * k), foot = Math.round((b.ay - oy) * k), tall = Math.max(1, foot), deep = Math.ceil(tall * ky) + 1, side = Math.ceil(tall * Math.abs(kx)), W = w + side, m = canvas(W, deep), x = m.getContext("2d", { willReadFrequently: true });
+  const s = canvas(w, h), y = s.getContext("2d", { willReadFrequently: true }); y.imageSmoothingEnabled = false; if (flip) { y.translate(w, 0); y.scale(-1, 1); } y.drawImage(im, qx, qy, qw, qh, 0, 0, w, h);
+  const a = y.getImageData(0, 0, w, h).data, I = x.createImageData(W, deep), d = I.data;
+  for (let j = 0; j < deep; j += 1) { const t = Math.min(tall, j / ky), r = foot - Math.round(t); if (r < 0 || r >= h) continue; const off = Math.round(t * kx) + (kx < 0 ? side : 0); for (let i = 0; i < w; i += 1) if (a[(r * w + i) * 4 + 3] > 100 && 1.7 - (t / tall) * 1.25 > dith(i + off, j)) { const o = (j * W + i + off) * 4; if (i + off >= 0 && i + off < W) { d[o] = 20; d[o + 1] = 26; d[o + 2] = 56; d[o + 3] = 255; } } }
+  x.putImageData(I, 0, 0);
+  const ax = Math.round(b.ax * k), left = flip ? -(w - 1 - (ax - Math.round(ox * k))) : Math.round(ox * k) - ax, out = { m, dx: left - (kx < 0 ? side : 0) }; thrown.set(key, out); return out;
+}
+function shadows(ctx, room, L, t, o, top, end) {
+  if (!ctx.at) return;
+  const H = hourly(room.hour, room.weather), inside = !!room.shell, W = ctx.canvas.width, h = ctx.canvas.height, x = veil(2, W, h), dark = room.dark > 0.3, lamps = dark || inside ? around(room, o.lights || []) : null; let any = 0;
+  x.clearRect(0, 0, W, h);
+  for (const [at, q, k] of L) {
+    if (k < 2 || at < top - 60 || at > end + 60) continue;
+    let name = q.name; if (!name || (k === 3 && q.up > 20) || (q.z || 0) < -10 || FLAT.test(name)) continue;
+    let b = atlas[name]; if (!b || !sheets[b.s]) continue;
+    let kx = H.x * 0.8 * H.long, ky = 0.2 + H.y * 0.35;
+    if (lamps) { let near = null, best = 1e9; for (const l of lamps) { const e = Math.hypot(l.x - q.x, (l.y - q.y) * 1.3); if (e < best && e < l.r * 1.9) { best = e; near = l; } } kx = near ? Math.max(-0.75, Math.min(0.75, (q.x - near.x) / 40)) : inside ? 0.3 : 0; ky = 0.24; kx = Math.round(kx * 4) / 4; }
+    let n = 0; if (b.k === "p") { const d = q.dir || "down", eight = b.f > 4; n = ROW[d] * b.f + (eight ? (q.act === "walk" ? (((Math.floor((q.step ?? (d === "down" ? q.y - 13 : d === "up" ? 13 - q.y : d === "left" ? 8 - q.x : q.x - 8)) / 4) + 1) % 8) + 8) % 8 : 8) : 0); if (!b.d) continue; }
+    const flip = !!q.flip !== (q.dir === "left"), key = `${name}${n}${flip ? 1 : 0}${kx.toFixed(2)}${ky.toFixed(2)}`, e = shape(b, n, kx, ky, flip, key), [X, Y] = ctx.at(Math.round(q.x), Math.round(q.y));
+    if (X + e.dx > W || X + e.dx + e.m.width < 0 || Y > h || Y + e.m.height < 0) continue;
+    x.drawImage(e.m, X + e.dx, Y - 1); any = 1;
+  }
+  if (any) { ctx.own.save(); ctx.globalAlpha = room.dark > 0.3 ? 0.4 : { night: 0.3, gloom: 0.28, deep: 0.3 }[room.hour] || (["rain", "fog", "snow"].includes(room.weather) ? 0.2 : 0.34); ctx.own.drawImage(x.canvas, 0, 0); ctx.own.restore(); }
 }
 function disc(x, cx, cy, r) { cx = Math.round(cx); cy = Math.round(cy); for (let y = -Math.floor(r); y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); x.fillRect(cx - w, cy + y, w * 2, 1); } }
 // Where a thing stands: x, y is its top left tile, w x h its base. Its feet are the middle of the bottom edge.
@@ -268,10 +321,10 @@ function place(q) { return { x: Math.round((q.x + (q.w || 1) / 2) * T), y: Math.
 function thing(ctx, q, t) { let n = q.name, fr; if (!atlas[n]) { const alt = { "prop/house": "prop/house-" + (["red", "blue", "straw"][(q.x + q.y) % 3]) }[n]; if (alt && atlas[alt]) n = alt; } const A = ACTS[n]; if (A) fr = A[q.act] ?? 0; if (n === "prop/flower") n = "prop/flower-white"; Look.draw(ctx, n, q.x, q.y, { ...q, frame: fr, t: t + q.x * 37 }); }
 const ACTS = { "prop/lamp": { dead: 0, catching: 1, lit: 3 }, "prop/chest": { shut: 0, shaking: 1, open: 2 }, "prop/gate": { shut: 0, open: 1 }, "prop/lever": { off: 0, on: 1 }, "prop/hum-chest": { shut: 0, open: 1 }, "prop/torch-stand": { dead: 0, lit: 1 }, "prop/candle": { out: 0, lit: 1 }, "prop/brazier": { out: 0, lit: 1 } };
 // Tall grass is one drawn clump, over and over, with its tips leaning on the wind.
-const CLUMP = ["......4......", "..4...4...4..", "..43.443.34..", "4.33.343.33.4", "33.334333.333", ".33.3433.332.", ".2333343332..", "..233333322..", "..22333322...", "...1222221...", "...0112110..."];
+const CLUMP = [".........4..........", "....4....4......4...", "....4...43..4...4...", ".4..43..43..4..43...", ".4...43.43.43..43..4", ".43..43.33.43.43..43", "..43.433.3343.43..43", "..43.333.3333433.43.", "..333.33.3233333.43.", "...33.3323323332433.", "...23322323323323 3.".replace(" ", "3"), "...22322222322322332", "....222212222222223.", "....12221122122222..", ".....111111111122...", "......00110111100...", ".......000.0000....."];
 function blades(ctx, row, g, t) {
-  const c = g.look.hide, sets = (g.clumps ||= [-1, 0, 1].map((lean) => [0, 1, 2].map((k) => { const m = canvas(15, 11), x = m.getContext("2d"); CLUMP.forEach((r, j) => { for (let i = 0; i < 13; i++) { const q = r[k === 1 ? 12 - i : i]; if (q !== ".") { x.fillStyle = css(c[Math.max(0, +q - (k === 2 && q > 2 ? 1 : 0))]); x.fillRect(1 + i + (j < 3 ? lean : j < 5 && lean > 0 ? lean : 0), j, 1, 1); } } }); return m; })));
-  for (const [x, y, k] of row) ctx.drawImage(sets[1 + Math.round(Math.sin(t / 560 + x * 0.05 + y * 0.03) * 1.2)][k], x - 7, y - 10);
+  const sets = (g.clumps ||= [-2, -1, 0, 1, 2].map((lean) => [0, 1, 2].map((k) => { const m = canvas(26, 17), x = m.getContext("2d"); m.dots = true; CLUMP.forEach((r, j) => { for (let i = 0; i < 20; i++) { const q = r[k === 1 ? 19 - i : i]; if (q !== ".") { x.fillStyle = tone(g.blades[Math.max(0, +q - (k === 2 && q > 2 ? 1 : 0))]); x.fillRect(3 + i + Math.round(lean * Math.max(0, 1 - j / 11)), j, 1, 1); } } }); return m; })));
+  for (const [x, y, k] of row) ctx.stamp(sets[2 + Math.round(Math.sin(t / 560 + x * 0.05 + y * 0.03) * 1.9)][k], 0, 0, 26, 17, x, y, -13, -15);
 }
 function stub(ctx, name, x, y, o) {
   const s = standIn(name), l = x - s.ax, u = y - s.ay; ctx.save(); if (o.alpha != null) ctx.globalAlpha *= o.alpha; ctx.fillStyle = "rgba(30,44,52,.3)"; ctx.fillRect(l, y - 2, s.w, 4); ctx.fillStyle = o.flash === "hit" ? "#d8404c" : "#6c6088"; const r = Math.min(8, s.w >> 2); ctx.fillRect(l + r, u, s.w - r * 2, s.h); ctx.fillRect(l, u + r, s.w, s.h - r); ctx.fillStyle = "#a49ac0"; ctx.fillRect(l + r, u + 1, s.w - r * 2, 2);
