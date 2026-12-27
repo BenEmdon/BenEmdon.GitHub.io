@@ -20,7 +20,7 @@ import * as FX from "./effects.js?v=k3";
 import { found } from "./levels.js?v=k3";
 import * as Log from "./log.js?v=k3";
 import { FightView, layout, enough, roomy, tops, hue } from "./fightview.js?v=k3";
-import { loadLook, want, picture, long, portrait, somebody, load } from "./figures.js?v=k3";
+import { loadLook, want, picture, long, portrait, somebody, load, fineAt, setFine } from "./figures.js?v=k3";
 import { kit, count, kick, Lean, tips, frame, sign, PAINT } from "./kit.js?v=k3";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -691,18 +691,20 @@ class Screen {
     const across = (n) => Math.max(120, Math.ceil(((r.width || 390) * real) / n));
     const pals = this.m.pals.filter((o) => !o.gone);
     let back = this.back || 0;
-    while (back < 2 && k - back > ((wideOne ? !GIANT(this.m.foes) || tops((r.height || 440) * real / k, this.m.foes) : !GIANT(this.m.foes) && enough(across(k), this.m.foes, pals, 1)) ? 2 : 1) && !(enough(across(k - back), this.m.foes, pals, k / (k - back)) && (GIANT(this.m.foes) ? roomy(((r.height || 440) * real) / (k - back), this.m.foes, k / (k - back), 200) : back > 0 || roomy(((r.height || 440) * real) / k, this.m.foes, 1)))) back += 1; // one step for height, two for a crowd, or for the two biggest
+    const step = () => setFine(fineAt(k - back).D) || true; // how fine the dots are goes with the step
+    while (back < 2 && step() && k - back > ((wideOne ? !GIANT(this.m.foes) || tops((r.height || 440) * real / k, this.m.foes) : !GIANT(this.m.foes) && enough(across(k), this.m.foes, pals, 1)) ? 2 : 1) && !(enough(across(k - back), this.m.foes, pals, k / (k - back)) && (GIANT(this.m.foes) ? roomy(((r.height || 440) * real) / (k - back), this.m.foes, k / (k - back), 200) : back > 0 || roomy(((r.height || 440) * real) / k, this.m.foes, 1)))) back += 1; // one step for height, two for a crowd, or for the two biggest
+    const { px, D } = fineAt(k - back); setFine(D);
     if (back !== this.back) { const was = this.back; this.back = back; if (was !== undefined) this.stepBack(k - was, k - back); }
     const z = k / (k - back);
     this.v = (k - back) / real; // one dot of the picture, in CSS pixels
     this.m.z = z;
     const w = across(k - back);
     const h = Math.max(100, Math.ceil(((r.height || 440) * real) / (k - back)));
-    this.view.size(w, h);
+    this.view.size(w, h, D);
     this.m.under = Math.round((low && this.back === 0 ? 46 : 50) * z);
     this.root.style.setProperty("--mine", `${(4 + (wideOne ? Math.round(Math.max(0, w / z - 420) / 2) : 0)) * dot}px`);
-    this.view.canvas.style.width = `${w * this.v}px`;
-    this.view.canvas.style.height = `${h * this.v}px`;
+    this.view.canvas.style.width = `${(this.view.canvas.width * px) / real}px`;
+    this.view.canvas.style.height = `${(this.view.canvas.height * px) / real}px`;
     for (const f of this.m.foes) f.shown = undefined;
     if (this.f) this.paint();
   }

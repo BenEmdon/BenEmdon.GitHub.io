@@ -13,13 +13,19 @@ import { drawSmall, setHero } from "./people.js?v=k3";
 import { thing, panel } from "./pictures.js?v=k3";
 import { CARDS } from "./cards.js?v=k3";
 import { small, WORK } from "./icons.js?v=k3";
+import { dense, sheetOf } from "./dense.js?v=k3";
 
 let Look = null;
+let FINE = { wee: 2 };
+// One dot of a fight is a whole number of the screen's own, and about two go into a unit. n: how many of the screen's to a unit.
+export const fineAt = (n) => { const px = Math.max(1, Math.ceil(n / 2)); return { px, D: n / px }; };
+export const setFine = (D) => { FINE.wee = D; };
+export const finer = () => FINE.wee;
 let backdrop = null; // the old painted places, until the new ones land
 export async function loadLook() {
   if (Look !== null) return;
   try { ({ backdrop } = await import("./scenes.js?v=k3")); } catch { backdrop = null; }
-  try { const m = await import("./look.js?v=k3"); Look = m.Look || m; if (Look.load) await Look.load(); await import("./stages.js?v=k3"); if (Look.want) await Look.want(["wee/cat"]); } catch { Look = false; }
+  try { const m = await import("./look.js?v=k3"); Look = m.Look || m; if (m.FINE) ({ FINE } = m); if (Look.load) await Look.load(); await import("./stages.js?v=k3"); if (Look.want) await Look.want(["wee/cat"]); } catch { Look = false; }
 }
 const has = (name) => !!Look && (Look.has ? Look.has(name) : true);
 
@@ -122,6 +128,12 @@ const sizes = new Map();
 export function body(kind, id, who, more = 0) {
   const name = nameOf(kind, id, who, more);
   const drawn = has(name);
+  const own = drawn && Look.size(name).d; // one of the new drawings: it says how big it is in dots
+  if (own) {
+    const [first] = own.acts.idle || own.acts.stand || [0]; const [, , w, h, ox, oy] = own.q[first]; const D = FINE.wee; void h;
+    const b = own.b || [own.ax - ox, ox + w - own.ax, own.ay - oy]; // b: somebody with a tail or a spear says how much of it counts
+    return { l: Math.round(b[0] / D), r: Math.round(b[1] / D), tall: Math.round(b[2] / D) };
+  }
   const key = `${name}${drawn}`;
   if (sizes.has(key)) return sizes.get(key);
   let b = { l: 50, r: 50, tall: TALL(id) };
@@ -153,6 +165,7 @@ export function one(ctx, o, x, y) {
   if (has(name)) {
     ctx.save();
     ctx.globalAlpha = alpha * (1 - gone);
+    if (ctx.D) ctx.translate(x - Math.round(x), y - Math.round(y)); // he moves a dot at a time, not a unit
     Look.draw(ctx, name, Math.round(x), Math.round(y), { act, t, flash: tint ? (tint === "ink" ? "dark" : tint === "glass" ? "glass" : kind === "foe" ? "white" : "hit") : null, gear: o.gear, neck: o.neck, charging: o.charging, mad: o.mad, state: o.state });
     ctx.restore();
     return Look.size ? Look.size(name).h : 110;
@@ -211,6 +224,7 @@ export function picture(id) { // "card:match", "keep:mug", "type:fire", "small:s
     if (who && has(artName(who))) {
       const c = stamp(panel(what, 48, 34, true));
       const b = body("pal", who, null, 3);
+      if (Look.size(nameOf("pal", who, null, 3)).d) return c; // cards have a painting of their own
       Look.draw(c.getContext("2d"), nameOf("pal", who, null, 3), 24 + Math.round((b.l - b.r) / 2), Math.min(32, 17 + Math.round(b.tall / 2) + 3), { act: "idle", t: 0 });
       return c;
     }
@@ -219,12 +233,17 @@ export function picture(id) { // "card:match", "keep:mug", "type:fire", "small:s
   });
 }
 // Somebody's portrait for a sheet, standing still.
-export function portrait(o, w, h) { const c = make(w, h); const x = c.getContext("2d"); one(x, { act: "idle", t: 0, ...o }, w / 2, h - 4); return c; }
+export function portrait(o, w, h) { const [c, x] = sheetOf(w, h, FINE.wee); one(x, { act: "idle", t: 0, ...o }, w / 2, h - 4); return c; }
 export const bigUlt = (ctx, id, o) => bigOne(ctx, id, Look, o);
 export async function load(names) { try { if (Look && Look.want) await Look.want(names); } catch { /* a stand-in will do */ } }
 // Somebody from the map, or from the talking scenes, by their name in the atlas.
 export function somebody(name) {
   const z = has(name) && Look.size ? Look.size(name) : { w: 20, h: 26 };
+  if (z.d) { // dot for dot, a dot of the canvas to a dot of the drawing
+    const D = z.d.w / z.w; const c = make(z.d.w + 4, z.d.h + 4); const x = dense(c.getContext("2d"), 1);
+    c.dots = true; c.fine = Math.max(1, D); x.translate(z.d.ax + 2, z.d.ay + 2); Look.draw(x, name, 0, 0, { act: "idle", dir: "d", t: 0 });
+    return c;
+  }
   const c = make(z.w + 4, z.h + 4);
   if (has(name)) Look.draw(c.getContext("2d"), name, c.width / 2, c.height - 2, { act: "idle", dir: "d", t: 0 });
   return c;

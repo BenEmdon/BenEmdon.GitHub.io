@@ -31,7 +31,7 @@ export function fill(ctx, k, n, x, y, w, h) {
   const m = Math.max(0, Math.min(16, Math.round(n)));
   if (!m) return;
   ctx.fillStyle = m === 16 ? col(k) : tile(ctx, k, m);
-  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  if (ctx.D) ctx.fillRect(x, y, w, h); else ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
 export const fade = (ctx, k, v, w, h) => fill(ctx, k, v * 16, -8, -8, w + 16, h + 16);
 
@@ -50,18 +50,26 @@ export function soft(ctx, x, y, r, k, v = 1, flat = 1) {
   const V = Math.round(v * 10) / 10;
   if (V <= 0) return;
   const F = Math.max(1, Math.round(R * flat));
+  if (ctx.D) { // finer dots: the same cloud, made of the picture's own
+    const [A, B] = [Math.max(1, Math.round(r * ctx.D)), Math.max(1, Math.round(r * ctx.D * flat))];
+    const c = kept(`soft${A},${B},${V}${k}`, () => paint(A * 2 + 1, B * 2 + 1, k, (i, j) => (1 - Math.hypot((i - A) / (A + 0.5), (j - B) / (B + 0.5))) * 2 * V));
+    ctx.stamp(c, 0, 0, c.width, c.height, x, y, -A, -B);
+    return;
+  }
   ctx.drawImage(kept(`soft${R},${F},${V}${k}`, () => paint(R * 2 + 1, F * 2 + 1, k, (i, j) => (1 - Math.hypot((i - R) / (R + 0.5), (j - F) / (F + 0.5))) * 2 * V)), Math.round(x) - R, Math.round(y) - F);
 }
 
 export function edges(ctx, k, v, w, h) {
   const V = Math.round(Math.min(1, v) * 8) / 8;
   if (V <= 0) return;
+  if (ctx.D) { [w, h] = [Math.ceil(w * ctx.D), Math.ceil(h * ctx.D)]; const c = kept(`edges${k}${V},${w},${h}`, () => paint(w, h, k, (i, j) => { const d = Math.max(Math.abs(i / w - 0.5), Math.abs(j / h - 0.5)) * 2; return Math.min(0.8, (d - (1 - V * 0.3)) * 2.6); })); ctx.stamp(c, 0, 0, w, h, 0, 0); return; }
   ctx.drawImage(kept(`edges${k}${V},${w},${h}`, () => paint(w, h, k, (i, j) => { const d = Math.max(Math.abs(i / w - 0.5), Math.abs(j / h - 0.5)) * 2; return Math.min(0.8, (d - (1 - V * 0.3)) * 2.6); })), 0, 0);
 }
 
 // A tongue of fire: white hot at the foot, coming apart at the tip.
 const FIRE = ["ember4", "ember3", "ember2", "ember1"];
 export function flame(ctx, x, y, tick, size = 1) {
+  size *= ctx.D || 1;
   const f = Math.floor(tick / 4) % 8;
   const [w, h] = [Math.round(9 * size) | 1, Math.round(25 * size)];
   const c = kept(`flame${f},${w},${h}`, () => {
@@ -70,7 +78,7 @@ export function flame(ctx, x, y, tick, size = 1) {
     for (let j = 0; j < h; j += 1) {
       const v = j / h; // 0 at the foot
       const half = (w / 2) * Math.min(1, 0.7 + v * 2) * (1 - v) ** 0.8;
-      const mid = w / 2 + 2 + Math.sin(v * 4 + (f / 8) * Math.PI * 2) * 3.4 * v;
+      const mid = w / 2 + 2 + Math.sin(v * 4 + (f / 8) * Math.PI * 2) * 0.38 * w * v;
       for (let i = 0; i < w + 4; i += 1) {
         const d = Math.abs(i + 0.5 - mid) / (half + 0.1);
         if (d > 1) continue;
@@ -83,7 +91,7 @@ export function flame(ctx, x, y, tick, size = 1) {
     }
     return s;
   });
-  ctx.drawImage(c, Math.round(x) - (c.width >> 1), Math.round(y) - h);
+  if (ctx.D) ctx.stamp(c, 0, 0, c.width, c.height, x, y, -(c.width >> 1), -h); else ctx.drawImage(c, Math.round(x) - (c.width >> 1), Math.round(y) - h);
 }
 
 export function puff(buf, x, y, r, k, v = 1, flat = 0.85) {

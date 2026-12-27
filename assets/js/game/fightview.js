@@ -10,8 +10,8 @@
 import { Surface, IDX, bayer, grain } from "./pixels.js?v=k3";
 import { boom, ULTS, HUES } from "./fx.js?v=k3";
 import { curtain, edges, fade, fill, flame, soft } from "./dots.js?v=k3";
-import * as art from "./art.js?v=k3";
-import { one, body, place, picture, long, make, bigUlt, LIT, surface, TALL } from "./figures.js?v=k3";
+import { dense } from "./dense.js?v=k3";
+import { one, body, place, long, make, bigUlt, LIT, TALL } from "./figures.js?v=k3";
 import { CARDS } from "./cards.js?v=k3";
 
 const hex = (k) => { const v = LIT[IDX[k]]; return `rgb(${v & 255},${(v >> 8) & 255},${(v >> 16) & 255})`; };
@@ -100,18 +100,38 @@ export function layout(w, h, foes, boss = false, under = 54, pals = [], z = 1) {
 
 // The same big figures as the cards, with ink all the way round so they read on anything.
 const FIGS = {"x":[2,"#...#",".#.#.","..#..","..#..",".#.#.","#...#"],"0":[0,".###.","#...#","#...#","#...#","#...#","#...#","#...#",".###."],"1":[0,".#.","##.",".#.",".#.",".#.",".#.",".#.","###"],"2":[0,".###.","#...#","....#","...#.","..#..",".#...","#....","#####"],"3":[0,".###.","#...#","....#","..##.","....#","....#","#...#",".###."],"4":[0,"...#.","..##.",".#.#.","#..#.","#####","...#.","...#.","...#."],"5":[0,"#####","#....","#....","####.","....#","....#","#...#",".###."],"6":[0,".###.","#....","#....","####.","#...#","#...#","#...#",".###."],"7":[0,"#####","....#","....#","...#.","...#.","..#..","..#..","..#.."],"8":[0,".###.","#...#","#...#",".###.","#...#","#...#","#...#",".###."],"9":[0,".###.","#...#","#...#","#...#",".####","....#","....#",".###."],"+":[2,"..#..","..#..","#####","..#..","..#.."],"×":[3,"#..#",".##.",".##.","#..#"]};
-function figures(text, colour) {
+// Twice as fine, corners rounded off, as many times as it takes: every dot stays the size of everybody else's.
+function finer(g) {
+  const at = (x, y) => !!(g[y] && g[y][x]); const out = [];
+  for (let y = 0; y < g.length; y += 1) { const a = []; const b = []; for (let x = 0; x < g[0].length; x += 1) {
+    const p = at(x, y); const [u, l, r, d] = [at(x, y - 1), at(x - 1, y), at(x + 1, y), at(x, y + 1)];
+    a.push(l === u && l !== d && u !== r ? u : p, u === r && u !== l && r !== d ? r : p); b.push(d === l && d !== r && l !== u ? l : p, r === d && r !== u && d !== l ? r : p);
+  } out.push(a, b); }
+  return out;
+}
+const TWO = new Map(Object.entries(HUES).flatMap(([, v]) => [[v[0], v[1]], [v[1], v[2]], [v[2], v[3]]])); // the shade under each colour
+// size: 1, 2 or 4 dots to each of the figures' own.
+function figures(text, k, size) {
   const list = [...text].map((c) => FIGS[c] || FIGS["0"]);
   const wide = (g) => Math.max(...g.slice(1).map((r) => r.length)) + 1; // bold: each dot is two across
-  const c = make(list.reduce((n, g) => n + wide(g) + 1, 1) + 1, 10);
-  const x = c.getContext("2d");
-  const dots = [];
+  let g = Array.from({ length: 10 }, () => Array(list.reduce((n, q) => n + wide(q) + 1, 1) + 1).fill(false));
   let at = 1;
-  for (const g of list) { g.slice(1).forEach((r, y) => [...r].forEach((d, i) => { if (d === "#") dots.push([at + i, y + g[0] + 1], [at + i + 1, y + g[0] + 1]); })); at += wide(g) + 1; }
-  x.fillStyle = col("ink");
-  for (const [a, b] of dots) x.fillRect(a - 1, b - 1, 3, 3);
-  x.fillStyle = colour;
-  for (const [a, b] of dots) x.fillRect(a, b, 1, 1);
+  for (const q of list) { q.slice(1).forEach((r, y) => [...r].forEach((d, i) => { if (d === "#") { g[y + q[0] + 1][at + i] = true; g[y + q[0] + 1][at + i + 1] = true; } })); at += wide(q) + 1; }
+  for (let n = 1; n < size; n *= 2) g = finer(g);
+  const [W, H] = [g[0].length, g.length]; const edge = Math.max(1, size >> 1);
+  const c = make(W, H + edge); const x = c.getContext("2d"); c.dots = true;
+  const on = (i, j) => !!(g[j] && g[j][i]);
+  const dark = TWO.get(k) || k;
+  for (let j = 0; j < H + edge; j += 1) for (let i = 0; i < W; i += 1) {
+    if (on(i, j)) {
+      const v = (j / H - 0.42) * 2.4; // light at the top, coming apart into the darker one
+      x.fillStyle = size > 1 && !on(i, j - 1) ? col("bone4") : col(size > 1 && v > (bayer(i, j) + 0.5) / 16 ? dark : k);
+    } else {
+      let near = false; for (let b = -edge - 1; b <= edge && !near; b += 1) for (let a = -edge; a <= edge && !near; a += 1) if (Math.abs(a) + Math.abs(b) < edge * 2 + (edge === 1 ? 1 : 0) && on(i + a, j + b)) near = true;
+      if (!near) continue; x.fillStyle = col("ink");
+    }
+    x.fillRect(i, j, 1, 1);
+  }
   return c;
 }
 
@@ -129,25 +149,31 @@ const drawnAs = (f) => (f.id === "skeleton" && Number(String(f.uid).slice(1)) % 
 export class FightView {
   constructor(canvas) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext("2d");
+    this.ctx = dense(canvas.getContext("2d"), 1);
     this.w = 0;
   }
 
-  size(w, h) {
-    if (this.w === w && this.h === h) return;
+  // Everything's counted in units. D is how many dots there are to one.
+  size(w, h, D = 1) {
+    if (this.w === w && this.h === h && this.D === D) return;
     this.w = w;
     this.h = h;
-    this.canvas.width = w;
-    this.canvas.height = h;
-    this.ctx.imageSmoothingEnabled = false;
-    this.fx = { buf: new Surface(w, h), lum: new Float32Array(1), light() {} };
-    this.over = make(w, h);
+    this.D = D;
+    const [W, H] = [Math.ceil(w * D), Math.ceil(h * D)];
+    this.canvas.width = W;
+    this.canvas.height = H;
+    this.ctx.D = D;
+    this.ctx.home();
+    this.fx = { buf: new Surface(W, H), lum: new Float32Array(1), light() {}, k: D };
+    this.over = make(W, H);
+    this.over.dots = true;
     this.octx = this.over.getContext("2d");
-    this.img = this.octx.createImageData(w, h);
+    this.img = this.octx.createImageData(W, H);
     this.px = new Uint32Array(this.img.data.buffer);
   }
 
-  rect(x, y, w, h, k) { this.ctx.fillStyle = col(k); this.ctx.fillRect(Math.round(x), Math.round(y), w, h); }
+  rect(x, y, w, h, k) { this.ctx.fillStyle = col(k); this.ctx.fillRect(x, y, w, h); }
+  dot(x, y, n, k) { const z = n / this.D; this.ctx.fillStyle = col(k); this.ctx.fillRect(x, y, z, z); } // n dots across, whatever they're worth
 
   shade(x, y, r) {
     soft(this.ctx, x, y, r * 1.15, "shade1", 1.1, 0.24);
@@ -190,8 +216,10 @@ export class FightView {
     if (m.fx.length || m.ult) {
       const { buf } = this.fx;
       buf.px.fill(0);
-      for (const e of m.fx) boom(this.fx, e, tick);
-      if (m.ult && ULTS[m.ult.id]) ULTS[m.ult.id](this.fx, m.ult.age / m.ult.for, tick, m, at);
+      const { D } = this;
+      const big = (o) => ({ id: o.id, x: o.x * D, mid: o.mid * D, top: o.top === undefined ? undefined : o.top * D });
+      for (const e of m.fx) boom(this.fx, { ...e, x: e.x * D, y: e.y * D, k: e.k * D }, tick);
+      if (m.ult && ULTS[m.ult.id]) ULTS[m.ult.id](this.fx, m.ult.age / m.ult.for, tick, { foes: m.foes.map(big), hx: (m.hx || 0) * D, hy: (m.hy || 0) * D });
       const { px } = this;
       for (let i = 0; i < px.length; i += 1) px[i] = buf.px[i] ? LIT[buf.px[i]] : 0;
       this.octx.putImageData(this.img, 0, 0);
@@ -435,9 +463,11 @@ export class FightView {
   spare(n) {
     this.pages = this.pages || [];
     let c = this.pages[n];
-    if (!c || c.width !== this.w || c.height !== this.h) { c = make(this.w, this.h); this.pages[n] = c; }
-    const x = c.getContext("2d");
-    x.globalCompositeOperation = "source-over"; x.imageSmoothingEnabled = false; x.clearRect(0, 0, c.width, c.height);
+    const [W, H] = [this.canvas.width, this.canvas.height];
+    if (!c || c.width !== W || c.height !== H) { c = make(W, H); c.dots = true; this.pages[n] = c; c.pen = dense(c.getContext("2d", { willReadFrequently: n === 0 }), this.D); }
+    const x = c.pen;
+    x.D = this.D; x.home();
+    x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, this.w + 1, this.h + 1);
     return x;
   }
 
@@ -479,8 +509,9 @@ export class FightView {
     if (!f.dust) {
       f.dust = []; f.mid$ = y - tall / 2;
       let d = null;
-      try { d = page.getImageData(0, 0, this.w, this.h).data; } catch { /* then without the dust */ }
-      if (d) for (let j = 0; j < this.h; j += 3) for (let i = (j % 2) * 2; i < this.w; i += 4) { const q = (j * this.w + i) * 4; if (d[q + 3] > 200 && grain(i, j, 5) < 0.62) f.dust.push([i, j, `rgb(${d[q]},${d[q + 1]},${d[q + 2]})`, grain(i, j, 6), grain(j, i, 7)]); }
+      const [W, H] = [page.canvas.width, page.canvas.height]; const D = this.D;
+      try { d = page.getImageData(0, 0, W, H).data; } catch { /* then without the dust */ }
+      if (d) for (let j = 0; j < H; j += 5) for (let i = (j % 2) * 3; i < W; i += 6) { const q = (j * W + i) * 4; if (d[q + 3] > 200 && grain(i, j, 5) < 0.62) f.dust.push([i / D, j / D, `rgb(${d[q]},${d[q + 1]},${d[q + 2]})`, grain(i, j, 6), grain(j, i, 7)]); }
     }
     const g = f.gone;
     const left = (v) => 16 - (g * 1.9 - (1 - v) * 0.8) * 18; // v: 0 at the feet, 1 at the top
@@ -494,8 +525,8 @@ export class FightView {
       if (u <= 0 || u >= 0.95) continue;
       const q = u * 26;
       ctx.fillStyle = ember && b > 0.8 ? col(ember) : c;
-      const z = u < 0.45 ? 2 : 1;
-      ctx.fillRect(Math.round(i + q * (0.5 + b) + Math.sin(u * 7 + a * 9) * 3), Math.round(j - q * (0.5 + a * 1.3)), z, z);
+      const z = (u < 0.25 ? 3 : u < 0.6 ? 2 : 1) / this.D;
+      ctx.fillRect(i + q * (0.5 + b) + Math.sin(u * 7 + a * 9) * 3, j - q * (0.5 + a * 1.3), z, z);
     }
   }
 
@@ -503,17 +534,18 @@ export class FightView {
 
   // Damage, in figures you can read across a room.
   number(n) {
-    const pop = n.age < 6 ? 1 + (6 - n.age) * 0.14 : 1;
-    const k = Math.max(1, Math.round((n.big ? 3 : n.small ? 1.4 : 2) * (n.k2 || 1) * pop));
-    const key = `${n.text}|${n.k}`;
+    const pop = n.age < 3 ? 1.6 : 1;
+    const { ctx, D } = this;
+    const want = (n.big ? 3 : n.small ? 1.4 : 2) * (n.k2 || 1) * pop * D; // dots to each of the figures' own
+    const size = want >= 5.6 ? 8 : want >= 2.9 ? 4 : want >= 1.45 ? 2 : 1;
+    const key = `${n.text}|${n.k}|${size}`;
     this.nums = this.nums || new Map();
-    if (!this.nums.has(key)) { if (this.nums.size > 200) this.nums.clear(); this.nums.set(key, figures(String(n.text), col(n.k))); }
+    if (!this.nums.has(key)) { if (this.nums.size > 200) this.nums.clear(); this.nums.set(key, figures(String(n.text), n.k, size)); }
     const s = this.nums.get(key);
     const y = n.y - Math.min(20, n.age * 1.1) + Math.max(0, n.age - 24) * 0.4;
-    const { ctx } = this;
     ctx.globalAlpha = n.age > n.for - 10 ? Math.max(0, (n.for - n.age) / 10) : 1;
-    const x = Math.max(2, Math.min(this.w - s.width * k - 2, Math.round(n.x - (s.width * k) / 2)));
-    ctx.drawImage(s, x + (n.big && n.age < 10 ? Math.round(Math.sin(n.age * 1.7) * 2) : 0), Math.round(y), s.width * k, s.height * k);
+    const x = Math.max(2, Math.min(this.w - s.width / D - 2, n.x - s.width / D / 2));
+    ctx.drawImage(s, x + (n.big && n.age < 10 ? Math.sin(n.age * 1.7) * 2 : 0), y);
     ctx.globalAlpha = 1;
   }
 }
