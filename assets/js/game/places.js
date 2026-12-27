@@ -138,6 +138,7 @@ const TIP = [800, 330], HIGH = 960;
 const pictures = {};
 const picture = (n) => { if (!pictures[n]) { const im = new Image(); pictures[n] = im; im.dots = true; im.src = new URL(`../../img/game/title-${n}.png?v=k3`, import.meta.url).href; } const im = pictures[n]; return im.complete && im.naturalWidth ? im : null; };
 picture("day"); picture("name");
+export const titleHere = () => Promise.all(["day", "name"].map((n) => pictures[n].decode().catch(() => {})));
 // Where everything goes, for a window this size. The page puts its buttons by it too.
 export function titlePlan(w, h, D = 1.5) {
   const tall = h > w * 0.95, W = Math.ceil(w * D), H = Math.ceil(h * D);

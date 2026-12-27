@@ -9,7 +9,8 @@
 
 import { dense, sheetOf, MAP } from "./dense.js?v=k3";
 import { spare, rehearse, bits } from "./slack.js?v=k3";
-import { closeup } from "./bust.js?v=k3";
+import { closeup, drawing } from "./bust.js?v=k3";
+import { drawingsOf } from "./figures.js?v=k3";
 import { Look } from "./look.js?v=k3";
 import { LANDS, seaAt, offshore } from "./land.js?v=k3";
 import { bayer } from "./tiles.js?v=k3";
@@ -200,7 +201,10 @@ export class MapView {
 
   // Paint it before anybody's looking, so walking in doesn't stutter.
   ready(p, now = false) {
-    const dry = Promise.all([Look.prepare(this.room(p), now), p.tide ? Look.prepare(this.room(p, true), now) : null]).then(async () => {
+    // Whoever you could talk to here close up, and whoever you could end up fighting: on their way before you are. You wait a moment for a face, and for nothing else.
+    const faces = Look.want((p.people || []).map(drawing).filter(Boolean).map((d) => d.name)), coming = () => Look.want(drawingsOf([...new Set((p.foes || []).flatMap((f) => f.party || []))]));
+    faces.then(coming);
+    const dry = Promise.all([now ? Promise.race([faces, new Promise((r) => { setTimeout(r, 1500); })]) : null, Look.prepare(this.room(p), now), p.tide ? Look.prepare(this.room(p, true), now) : null]).then(async () => {
       const breath = () => new Promise((r) => { setTimeout(r, now ? 0 : 40); });
       // What's laid over a temple, and the leaf shade, before anybody's there to wait for them.
       if (San.isTemple(p.look)) { await breath(); if (p.look === "temple-wardens") for (const f of San.cogs()) { await breath(); f(); } } else if (["wick", "forest", "field"].includes(p.look)) for (const n of [0, 1, 2, 3]) if (!dapples[n]) { await breath(); dapple(n); }

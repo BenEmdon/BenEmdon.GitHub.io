@@ -31,14 +31,36 @@ const LINES = { 2: ["#cad6dc", "#7789a0"], 3: ["#e8c878", "#b57c34"], 4: ["#ffd0
 
 const BIG = 12; // drawn this much bigger, so it stays sharp even where a browser smooths it
 const made = {};
-function draw(w, h, put) {
-  const c = document.createElement("canvas");
-  c.width = w * BIG;
-  c.height = h * BIG;
-  const x = c.getContext("2d");
-  put((a, b, k, n = 1, m = 1) => { x.fillStyle = k; x.fillRect(a * BIG, b * BIG, n * BIG, m * BIG); }, (a, b, n = 1, m = 1) => x.clearRect(a * BIG, b * BIG, n * BIG, m * BIG));
-  return `url(${c.toDataURL("image/png")})`;
+// A picture as an address, written out here by hand: there are two hundred of them before anybody sees the title,
+// and asking a canvas for each took a third of a second. It's a PNG of a few colours where every dot is a run of the same.
+const LEN = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k += 1) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const turned = (v, n) => { let r = 0; for (let i = 0; i < n; i += 1) r |= ((v >> i) & 1) << (n - 1 - i); return r; };
+function bigger(w, h, by, put) {
+  const px = new Uint8Array(w * h), inks = [null], fill = (a, b, v, n, m) => { for (let j = Math.max(0, b); j < Math.min(h, b + m); j += 1) for (let i = Math.max(0, a); i < Math.min(w, a + n); i += 1) px[j * w + i] = v; };
+  put((a, b, k, n = 1, m = 1) => { let v = k ? inks.indexOf(k) : 0; if (v < 0) v = inks.push(k) - 1; fill(a, b, v, n, m); }, (a, b, n = 1, m = 1) => fill(a, b, 0, n, m));
+  // Packed: a dot, and then how many more like it. A row that's the same as the one above is all noughts.
+  const out = [0x78, 0x01]; let hold = 0, has = 0, A = 1, B = 0;
+  const bits = (v, n) => { hold |= v << has; has += n; while (has > 7) { out.push(hold & 255); hold >>>= 8; has -= 8; } };
+  const sign = (c) => (c < 144 ? bits(turned(48 + c, 8), 8) : c < 256 ? bits(turned(256 + c, 9), 9) : c < 280 ? bits(turned(c - 256, 7), 7) : bits(turned(c - 88, 8), 8));
+  const run = (v, n) => {
+    for (let i = 0; i < n; i += 1) { A += v; if (A > 65520) A -= 65521; B += A; if (B > 65520) B -= 65521; }
+    sign(v); n -= 1;
+    while (n > 0) { if (n < 3) { sign(v); n -= 1; continue; } const m = n > 258 ? (n < 261 ? n - 3 : 258) : n; let c = 28; while (LEN[c] > m) c -= 1; sign(257 + c); if (c > 7 && c < 28) bits(m - LEN[c], (c >> 2) - 1); bits(0, 5); n -= m; }
+  };
+  bits(1, 1); bits(1, 2);
+  for (let y = 0; y < h; y += 1) {
+    run(0, 1); for (let x = 0; x < w;) { let n = 1; while (x + n < w && px[y * w + x + n] === px[y * w + x]) n += 1; run(px[y * w + x], n * by); x += n; }
+    for (let q = 1; q < by; q += 1) { run(2, 1); run(0, w * by); }
+  }
+  sign(256); if (has) bits(0, 8 - has); out.push(B >> 8, B & 255, A >> 8, A & 255);
+  let s = "\x89PNG\r\n\x1a\n"; const four = (v) => String.fromCharCode(v >>> 24, (v >> 16) & 255, (v >> 8) & 255, v & 255);
+  const part = (name, d) => { let c = 0xffffffff, t = name; for (let i = 0; i < d.length; i += 4096) t += String.fromCharCode(...d.slice(i, i + 4096)); for (let i = 0; i < t.length; i += 1) c = CRC[(c ^ t.charCodeAt(i)) & 255] ^ (c >>> 8); s += four(d.length) + t + four((c ^ 0xffffffff) >>> 0); };
+  const [W, H] = [w * by, h * by]; part("IHDR", [0, 0, W >> 8, W & 255, 0, 0, H >> 8, H & 255, 8, 3, 0, 0, 0]);
+  part("PLTE", inks.flatMap((k) => (k ? [1, 3, 5].map((n) => parseInt(k.slice(n, n + 2), 16)) : [0, 0, 0]))); part("tRNS", [0]); part("IDAT", out); part("IEND", []);
+  return `url(data:image/png;base64,${btoa(s)})`;
 }
+const draw = (w, h, put) => bigger(w, h, BIG, put);
 
 /* A box, carved like the cards: a dark line, a lit edge, and a piece of metal on each corner.
    n is what it's for: 4 a panel (five dots of edge), 3 a button (four), 2 anything tiny. CORNER is how far in its corners reach. */
@@ -86,7 +108,7 @@ const CARVED = {
   bad: ["#17131c", "#38284c", "#86485e", "#86485e", "#d8a0a0", "#241f2b", "#f0ccc0", "#a5a6a6", "#84868f", "#f0ccc0"],
 };
 const BAD = [[9, 1], [10, 1], [17, 1], [1, 10], [1, 16], [2, 11], [11, 2], [18, 2]];
-const url = (w, h, put) => { const c = document.createElement("canvas"); c.width = w * FINE; c.height = h * FINE; const x = c.getContext("2d"); put((a, b, k, n = 1, m = 1) => { if (k) { x.fillStyle = k; x.fillRect(a * FINE, b * FINE, n * FINE, m * FINE); } else x.clearRect(a * FINE, b * FINE, n * FINE, m * FINE); }); return `url(${c.toDataURL("image/png")})`; };
+const url = (w, h, put) => bigger(w, h, FINE, put);
 const FINE = 8;
 export const EDGE = 11; // dots of corner on the frame, eight on what's inside it
 export function frame(kind, tone, ring = 0) {

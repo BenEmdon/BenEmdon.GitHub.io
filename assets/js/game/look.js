@@ -15,7 +15,7 @@ const NEW = ["n-foes", "n-bosses", "n-pals", "n-fighters", "n-busts", "n-lairs",
 const T = 16;
 export const FINE = { map: MAP, wee: 2, bust: 1 };
 const fine = (name) => { const f = name.split("/")[0]; return f === "wee" || f === "wee-gear" || f === "big" ? FINE.wee : f === "bust" || f === "fight" ? FINE.bust : FINE.map; };
-let atlas = {}, sheets = {}, ready = null;
+let atlas = {}, sheets = {}, ready = null, rest_ = null;
 const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const image = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 
@@ -110,15 +110,19 @@ export const Look = {
   SNOWY,
   // Their white and dark copies, made before the fight and not halfway through the first hit.
   flashes(names) { const x = canvas(1, 1).getContext("2d"); for (const n of new Set(names.map((v) => atlas[v] && atlas[v].s).filter((v) => sheets[v]))) for (const how of ["white", "dark"]) x.drawImage(tinted(n, how), 0, 0, 1, 1, 0, 0, 1, 1); },
+  // What the title needs, and everything else straight after it. all() is when the rest is here too.
   load() {
     return (ready ||= (async () => {
       // Each list says where its drawings are on their sheet. All are made of the picture's own dots (d: 1, see dense.js).
       const lists = await Promise.all(NEW.map((n) => fetch(new URL(n + ".json?v=" + V, BASE)).then((r) => (r.ok ? r.json() : {}), () => ({}))));
       for (const l of lists) Object.assign(atlas, l);
-      const names = [...new Set(Object.values(atlas).filter((a) => a.k !== "b").map((a) => a.s))];
-      await Promise.all(names.map(fetchSheet));
+      const names = new Set(Object.values(atlas).filter((a) => a.k !== "b").map((a) => a.s)), soon = ["n-gear", "n-icons"].filter((n) => names.has(n));
+      const first = Promise.all(soon.map(fetchSheet));
+      rest_ = first.then(() => Promise.all([...names].map(fetchSheet)));
+      await first;
     })());
   },
+  async all() { await Look.load(); await rest_; },
   // Fight figures are big, so each comes in when it's first wanted. Ask early: Look.want(["fight/vulture", ...]) resolves when they're here.
   want: (names) => Promise.all(names.flatMap((n) => { const a = atlas[n]; return a ? [fetchSheet(a.s), ...(n.startsWith("wee/hero-") ? Object.keys(atlas).filter((g) => g.startsWith(`wee-gear/${n.slice(9)}-`)).map((g) => fetchSheet(atlas[g].s)) : [])] : []; })),
   has: (name) => !!atlas[name],
@@ -242,6 +246,8 @@ export const Look = {
     hand();
     return job.done;
   },
+  // Whoever paints the grounds, up and ready before there's one to paint.
+  wake() { if (painter === null) hand(); },
   // Nobody's going back there: give the memory back now, not when somebody gets round to it.
   forget(room) {
     if (!room) return;
@@ -525,7 +531,7 @@ function stub(ctx, name, x, y, o) {
 const big = {}, waits = {};
 const bigPic = (n) => { if (big[n] === undefined) { big[n] = null; waits[n] = image(new URL(n + ".png?v=" + V, BASE)).then((i) => { big[n] = i; }, () => {}); } return big[n]; };
 const ALIAS = { dawnspire: "spire", home: "wick", town: "wick", tower: "spire" };
-Look.wantBack = async (n) => { if (n === "title") { bigPic("logo"); await waits.logo; } };
+Look.wantBack = async (n) => { if (n === "title") { bigPic("logo"); await Promise.all([waits.logo, Places.titleHere()]); } };
 for (const n of Object.keys(PAINT)) Look.backs[n] = (ctx, t, o) => back(ctx, n, t, o);
 for (const a in ALIAS) Look.backs[a] = Look.backs[ALIAS[a]];
 if (typeof window !== "undefined") window.Look = Look;

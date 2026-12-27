@@ -8,6 +8,7 @@
 import { Game } from "./game/play.js?v=k3";
 import * as F from "./game/fights.js?v=k3";
 import { Look } from "./game/look.js?v=k3";
+import { ready as moment } from "./game/comic.js?v=k3";
 import { Sound } from "./game/sound.js?v=k3";
 import { Sfx } from "./game/sfx.js?v=k3";
 import { kit, grain, wordsOn } from "./game/kit.js?v=k3";
@@ -24,8 +25,15 @@ const sfx = new Sfx(band);
 // One thing to call for both: noises from one, everything about tunes from the other.
 const both = new Proxy(sfx, { get: (o, k) => { const v = k in o ? o[k] : band[k]; return typeof v === "function" ? v.bind(k in o ? o : band) : v; } });
 
-await Promise.all([Look.load(), Look.wantBack("title"), Fights.mount(root, { sound: both })]);
+// The title comes up as soon as its own pictures are here. The rest follows while you look at it, and whoever's quicker than that waits for it.
+const pictures = [Look.load(), Look.wantBack("title")]; // asked for before anything's drawn
+const rest = Fights.mount(root, { sound: both });
+let here = false; rest.then(() => { here = true; });
+await Promise.all([...pictures, new URLSearchParams(window.location.search).has("moment") ? rest : null]);
 const game = new Game(root, { band, sfx });
+// Then what's needed first once you set off: whoever paints the ground, and the first morning's pictures if you haven't seen them.
+rest.then(() => { Look.wake(); if (!game.past.wokeOnce) moment("opening"); });
+for (const [o, k] of [[game, "resume"], [game, "begin"], [game.ui, "who"]]) { const go = o[k].bind(o); o[k] = (...a) => (here ? go(...a) : rest.then(() => go(...a))); }
 
 /* ---------- the picture ---------- */
 

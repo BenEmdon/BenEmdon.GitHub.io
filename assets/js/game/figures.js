@@ -26,7 +26,7 @@ export const loadLook = () => (looking ||= getLook()); // asked twice, everybody
 async function getLook() {
   if (Look !== null) return;
   try { ({ backdrop } = await import("./scenes.js?v=k3")); } catch { backdrop = null; }
-  try { const m = await import("./look.js?v=k3"); Look = m.Look || m; if (m.FINE) ({ FINE } = m); if (Look.load) await Look.load(); await import("./stages.js?v=k3"); if (Look.want) await Look.want(["wee/cat"]); } catch { Look = false; }
+  try { const m = await import("./look.js?v=k3"); Look = m.Look || m; if (m.FINE) ({ FINE } = m); if (Look.all) await Look.all(); else if (Look.load) await Look.load(); await import("./stages.js?v=k3"); if (Look.want) await Look.want(["wee/cat"]); } catch { Look = false; }
 }
 const has = (name) => !!Look && (Look.has ? Look.has(name) : true);
 
@@ -86,6 +86,9 @@ export async function want(who, foes = [], area = "") {
   try { await Promise.race([ready, new Promise((r) => { setTimeout(r, 2000); })]); } catch { /* the stand-ins will do */ }
   if (Look.flashes) Look.flashes(names.slice(2).filter((n) => n[0] === "w"));
 }
+
+// What a fight with these ones will want, to be fetched while you're still on your way there.
+export const drawingsOf = (foes) => [...foes.map(artName), ...foes.filter((id) => BIG[id]).map((id) => `big/${BIG[id]}`)].filter(has);
 
 // How long each act runs, in ms, and what the old drawings make of it.
 const LONG = { idle: 1600, wind: 260, attack: 420, swing: 480, cast: 460, guard: 400, hurt: 380, trick: 560, fall: 700, ult: 1700, win: 1600, low: 1600 };
