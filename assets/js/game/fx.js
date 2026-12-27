@@ -140,7 +140,7 @@ export const ULTS = {
     const { w, h } = buf, X0 = Math.max((m.hx || w * 0.2) + 8 * k, 66 * k);
     const down = t < 0.46 ? (t / 0.46) ** 3 : t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
     // the shadow it throws, before it gets here
-    if (t < 0.46) for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const d = Math.hypot((x - X0) / (w * (0.12 + down * 0.3)), (y - h * 0.86) / (h * (0.05 + down * 0.2))), b = at(x, y); if ((1 - d) * (0.5 + down) > b) buf.px[y * w + x] = IDX.shade0; }
+    if (t < 0.46) for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const d = Math.hypot((x - X0) / (w * (0.12 + down * 0.3)), (y - (m.hy || h * 0.86) - 5 * k) / (9 * k + down * 9 * k)), b = at(x, y); if ((1 - d) * (0.5 + down * 0.4) > b) buf.px[y * w + x] = IDX.shade0; }
     if (t > 0.46 && t < 0.9) { const u = (t - 0.46) / 0.44; for (let i = 0; i < 46; i += 1) { const a = Math.PI * r(i, 1), v = 0.4 + r(i, 2) * 0.8, x = X0 + Math.cos(a) * w * 0.6 * u * v, y = h * 0.86 - Math.sin(a) * 150 * k * u * v + 170 * k * u * u; const z = (1 + r(i, 3) * 2) * k * (1 - u * 0.5); buf.oval(Math.round(x), Math.round(y), z, z * 1.2, i % 3 ? "moss3" : "ice2"); buf.set(Math.round(x - z * 0.4), Math.round(y - z * 0.4), "bone4"); } } // what was in the pond
   },
   // The Last Chapter. The page turns, and you're on it.

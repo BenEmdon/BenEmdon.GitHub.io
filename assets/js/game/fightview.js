@@ -464,7 +464,7 @@ export class FightView {
     if (will && !m.calm) lift -= Math.abs(Math.sin(tick / 10)) * 3;
     this.facing(x0);
     const clock = held >= 0 ? held * 111 + 8 : a ? ms : still ? 0 : tick * 16.67 + i * 400;
-    if (!f.gone && !(f.grow < 1) && !(f.climb < 1)) this.under("foe", { now: [act, clock], flat: deep }, drawnAs(f), x0 + push, by, Math.max(0, -lift));
+    if (!f.gone && !(f.grow < 1) && !(f.climb < 1) && lift > -70) this.under("foe", { now: [act, clock], flat: deep }, drawnAs(f), x0 + push, by, Math.max(0, -lift));
     if (will || can) {
       const e = 1 / this.D, n = will ? 2 * e : e; // in the picture's own dots
       const o = { kind: "foe", id: drawnAs(f), act, t: clock, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "bone4", alpha: will ? 1 : 0.75 };
