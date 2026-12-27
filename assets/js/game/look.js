@@ -352,12 +352,18 @@ function shape(b, n, kx, ky, flip, key) { // the outline of a drawing, leant ove
   if (thrown.has(key)) return thrown.get(key); spare();
   if (thrown.size > 420) thrown.clear();
   const im = sheets[b.s], [qx, qy, qw, qh, ox, oy] = b.d ? b.q[Math.min(n, b.q.length - 1)] : [b.x + n * b.w, b.y, b.w, b.h, 0, 0], k = b.d ? 1 : MAP;
-  const w = Math.round(qw * k), h = Math.round(qh * k), foot = Math.round((b.ay - oy) * k), tall = Math.max(1, foot), deep = Math.ceil(tall * ky) + 1, side = Math.ceil(tall * Math.abs(kx)), W = w + side, m = canvas(W, deep), x = m.getContext("2d", { willReadFrequently: true });
+  const w = Math.round(qw * k), h = Math.round(qh * k);
   const s = canvas(w, h), y = s.getContext("2d", { willReadFrequently: true }); y.imageSmoothingEnabled = false; if (flip) { y.translate(w, 0); y.scale(-1, 1); } y.drawImage(im, qx, qy, qw, qh, 0, 0, w, h);
-  const a = y.getImageData(0, 0, w, h).data, I = x.createImageData(W, deep), d = I.data;
-  for (let j = 0; j < deep; j += 1) { const t = Math.min(tall, j / ky), r = foot - Math.round(t); if (r < 0 || r >= h) continue; const off = Math.round(t * kx) + (kx < 0 ? side : 0); for (let i = 0; i < w; i += 1) if (a[(r * w + i) * 4 + 3] > 100 && 1.7 - (t / tall) * 1.25 > dith(i + off, j)) { const o = (j * W + i + off) * 4; if (i + off >= 0 && i + off < W) { d[o] = 20; d[o + 1] = 26; d[o + 2] = 56; d[o + 3] = 255; } } }
+  const a = y.getImageData(0, 0, w, h).data, on = (i, r) => a[(r * w + i) * 4 + 3] > 100, stood = Math.round((b.ay - oy) * k);
+  // It starts at the lowest dot they've got, two dots up into their boots, with the dark close under whatever touches the ground.
+  let foot = h - 1; for (let n0 = 0; foot > 0; foot -= 1) { n0 = 0; for (let i = 0; i < w; i += 1) if (on(i, foot)) n0 += 1; if (n0 > 1) break; } foot += 1;
+  let l = w, r1 = -1; for (let r = Math.max(0, foot - 7); r < foot; r += 1) for (let i = 0; i < w; i += 1) if (on(i, r)) { if (i < l) l = i; if (i > r1) r1 = i; }
+  const tall = Math.max(1, foot), PRE = 7, deep = PRE + Math.ceil(tall * ky) + 1, side = Math.ceil(tall * Math.abs(kx)), W = w + side, m = canvas(W, deep), x = m.getContext("2d", { willReadFrequently: true });
+  const I = x.createImageData(W, deep), d = I.data, dot = (i, j) => { if (i < 0 || i >= W || j < 0 || j >= deep) return; const o = (j * W + i) * 4; d[o] = 20; d[o + 1] = 26; d[o + 2] = 56; d[o + 3] = 255; };
+  for (let j = PRE - 3; j < deep; j += 1) { const t = Math.min(tall, (j - PRE + 3) / ky), r = foot - Math.max(1, Math.round(t)); if (r < 0 || r >= h) continue; const off = Math.round(t * kx) + (kx < 0 ? side : 0); for (let i = 0; i < w; i += 1) if (on(i, r) && 1.7 - (t / tall) * 1.25 > dith(i + off, j)) dot(i + off, j); }
+  if (r1 - l < 90) { const cx = (l + r1) / 2 + (kx < 0 ? side : 0), rx = (r1 - l) / 2 + 1.5, ry = Math.max(2.2, Math.min(5, rx * 0.26)); for (let j = 0; j < deep; j += 1) for (let i = Math.floor(cx - rx); i <= cx + rx; i += 1) { const q = Math.hypot((i - cx) / rx, (j - PRE + 1.5) / ry); if (q < 1 && (1 - q) * 3.2 > dith(i, j)) dot(i, j); } }
   x.putImageData(I, 0, 0);
-  const ax = Math.round(b.ax * k), left = flip ? -(w - 1 - (ax - Math.round(ox * k))) : Math.round(ox * k) - ax, out = { m, dx: left - (kx < 0 ? side : 0) }; thrown.set(key, out); return out;
+  const ax = Math.round(b.ax * k), left = flip ? -(w - 1 - (ax - Math.round(ox * k))) : Math.round(ox * k) - ax, out = { m, dx: left - (kx < 0 ? side : 0), dy: foot - stood - PRE }; thrown.set(key, out); return out;
 }
 function shadows(ctx, room, L, o, top, end, news) {
   const H = hourly(room.hour, room.weather), q = room.shell, dark = room.dark > 0.3, lamps = dark || q ? around(room, o.lights || []) : null, own = ctx.own, h = ctx.canvas.height, W = ctx.canvas.width, [ox, oy] = ctx.at(0, 0), g = room._look;
@@ -375,7 +381,7 @@ function shadows(ctx, room, L, o, top, end, news) {
   }
   const cast = ([b, q, kx, ky], put) => {
     let n = 0; if (b.k === "p") { const d = q.dir || "down"; n = ROW[d] * b.f + (b.f > 4 ? (q.act === "walk" ? (((Math.floor((q.step ?? (d === "down" ? q.y - 13 : d === "up" ? 13 - q.y : d === "left" ? 8 - q.x : q.x - 8)) / 4) + 1) % 8) + 8) % 8 : 8) : 0); }
-    const flip = !!q.flip !== (q.dir === "left"), e = shape(b, n, kx, ky, flip, `${q.name}${n}${flip ? 1 : 0}${kx.toFixed(2)}${ky.toFixed(2)}`); put(e.m, Math.round(Math.round(q.x) * MAP) + e.dx, Math.round(Math.round(q.y) * MAP) - 1);
+    const flip = !!q.flip !== (q.dir === "left"), e = shape(b, n, kx, ky, flip, `${q.name}${n}${flip ? 1 : 0}${kx.toFixed(2)}${ky.toFixed(2)}`); put(e.m, Math.round(Math.round(q.x) * MAP) + e.dx, Math.round(Math.round(q.y) * MAP) + e.dy);
   };
   if (odd || set.length !== was.length || g.deep !== deep) {
     for (const c of set) if (!c.m) cast([c.b, c.q, c.kx, c.ky], (m, X, Y) => { Object.assign(c, { m, X, Y, q: null }); }); rest(); // each one worked out first, a few at a go if it's ahead of time

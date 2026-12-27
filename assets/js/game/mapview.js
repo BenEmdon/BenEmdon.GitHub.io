@@ -38,13 +38,16 @@ import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds, INSIDE } fr
 // look1 and eye1: you're a step from it.
 const SIGHT = { look: ["#d83844", "rgba(176,56,68,.85)", "rgba(92,20,40,.6)"], look1: ["#e8303c", "#ffb0a0", "#7c1024"], eye: ["#8c3cdc", "rgba(140,84,196,.85)", "rgba(60,20,112,.6)"], eye1: ["#8c3cdc", "#ecd8ff", "#3c1470"], hunt: ["#ff2c1c", "#ffffff", "#8c0c10"] };
 const hatches = new Map(), ways = {};
-// By the pink steps: the squares that are the face of the step in the ground, with sand over them and sand under them.
+// By the pink steps: the step in the ground, as bands from hedge to hedge. For every column of one: where it starts, and where its foot is (in squares).
 const cliffs = (p) => {
-  const ys = p.t.flatMap((r, y) => (r.includes("I") ? [y] : [])), out = []; if (!ys.length) return out;
-  for (let y = Math.max(1, ys[0] - 2); y <= Math.min(p.h - 2, ys[ys.length - 1] + 2); y += 1) for (let x = 1; x < p.w - 1; x += 1) {
-    if (p.t[y][x] !== "#") continue; let u = 0, d = 0; while (u < 5 && (p.t[y - u] || [])[x] === "#") u += 1; while (d < 5 && (p.t[y + d] || [])[x] === "#") d += 1; if (u < 5 && d < 5 && u + d < 6 && p.t[y - u] && p.t[y + d]) out.push([x, y]);
-  }
-  return out;
+  const ys = p.t.flatMap((r, y) => (r.includes("I") ? [y] : [])); if (!ys.length) return null;
+  const at = (x, y) => (p.t[y] || [])[x], rock = (x, y) => ["#", "I"].includes(at(x, y)), runs = [];
+  for (let x = 1; x < p.w - 1; x += 1) for (let y = Math.max(1, ys[0] - 3); y <= Math.min(p.h - 2, ys[ys.length - 1] + 3); y += 1) {
+    if (!rock(x, y) || rock(x, y - 1)) continue; let d = 1; while (d < 7 && rock(x, y + d)) d += 1; if (d < 6 && y > 1 && y + d < p.h - 1) runs.push({ x, top: y, foot: y + d }); }
+  const bands = [], done = new Set();
+  for (const r of runs) { if (done.has(r)) continue; const band = [r]; done.add(r); for (const b of band) for (const q of runs) if (!done.has(q) && Math.abs(q.x - b.x) === 1 && q.top <= b.foot && q.foot >= b.top) { done.add(q); band.push(q); } if (band.some((b) => at(b.x, b.top) === "I" || at(b.x, b.foot - 1) === "I")) bands.push(band.sort((m, n) => m.x - n.x)); }
+  for (const b of bands) for (const [d, q] of [[-1, b[0]], [1, b[b.length - 1]]]) for (let n = 1; n < 3; n += 1) b[d < 0 ? "unshift" : "push"]({ ...q, x: q.x + d * n, past: true }); // on in under the trees
+  return bands;
 };
 // What there is when there's no more of a place: the wall's own dark, or the dark under the trees, or deep water.
 const past = (p) => ink(onHill(p) ? "blue:0" : HALLS[p.look] ? HALLS[p.look].out : { field: "leaf:1", desert: "wood:1", seaside: "sea:0", cave: "ink:0" }[p.look] || "moss:0");
@@ -227,7 +230,7 @@ export class MapView {
         if (on) grid[b + PY][a + PX] = road; else if (["edge", "wall"].includes(was) && (b < 0 || b >= p.h)) grid[b + PY][a + PX] = "floor";
       }
     }
-    const o = { id: p.id, seed: p.id, look: p.look === "dawnspire" ? "spire" : p.look, hour: p.under || p.look === "inside" || p.glim ? "day" : p.way === "party" ? "sunset" : p.spooky && p.hour === "night" ? "gloom" : p.hour, dark: p.under ? 0.9 : p.glim ? 0.62 : p.spooky && !CASTLE[p.look] ? 0.12 : 0, w: p.w + PX * 2, h: p.h + PY * 2, kinds: grid, stamp, things: [], weather: p.weather || "", shell: shellOf(p, { PX, PY }), garden: gardenOf(p, { PX, PY }), bare: onHill(p), hollow: p.way === "well", cliffs: p.way === "cliffs" ? cliffs(p).map(([x, y]) => `${x + PX},${y + PY}`) : null };
+    const o = { id: p.id, seed: p.id, look: p.look === "dawnspire" ? "spire" : p.look, hour: p.under || p.look === "inside" || p.glim ? "day" : p.way === "party" ? "sunset" : p.spooky && p.hour === "night" ? "gloom" : p.hour, dark: p.under ? 0.9 : p.glim ? 0.62 : p.spooky && !CASTLE[p.look] ? 0.12 : 0, w: p.w + PX * 2, h: p.h + PY * 2, kinds: grid, stamp, things: [], weather: p.weather || "", shell: shellOf(p, { PX, PY }), garden: gardenOf(p, { PX, PY }), bare: onHill(p), hollow: p.way === "well", cliffs: p.way === "cliffs" ? (cliffs(p) || []).map((b) => b.map((q) => [q.x + PX, q.top + PY, q.foot + PY, q.past ? 1 : 0])) : null };
     return o;
   }
 

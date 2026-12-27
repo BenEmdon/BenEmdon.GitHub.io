@@ -61,6 +61,7 @@ export function wall(q, a, b, p, x, y) {
 }
 // Wide steps, cut into whatever they're in: a pale tread, a dark riser, and a cheek of rock each side with its own shade on them.
 export function steps(q, a, b, p, x, y, rock) {
+  if (rock === "pink") { cut(q, a, b, p, x, y); return; }
   const T = (rock === "pink" ? ["wood:2", "clay:5", "clay:7", "clay:9", "clay:11"] : OLD).map(c), [l, r] = [at(p, x - 1, y) !== "I", at(p, x + 1, y) !== "I"], behind = at(p, x, y + 1) === "A", [top, end] = rock === "pink" ? [at(p, x, y - 1) === "I" ? 0 : -6, at(p, x, y + 1) === "I" ? S : S + 2] : behind ? [-3, 9] : [-UP + 6, S], H = rock === "pink" ? 12 : 8, D = rock === "pink" ? 7 : 5;
   q.each(a, b + top, S, end - top, (i, j) => {
     const u = i - a, v = (j - b + 96) % H, n = Math.floor((j - b + 96) / H) + y * 24 / H, g = hash((i + n * 7) >> 3, n, 4), into = (l && u < 9 ? (9 - u) / 5 : 0) + (v > D ? 0.3 : 0);
@@ -69,6 +70,16 @@ export function steps(q, a, b, p, x, y, rock) {
     const f = Math.floor(t); return T[Math.max(1, Math.min(4, f + (t - f > dith(i, j) ? 1 : 0)))];
   });
   for (const [is, i] of [[l, a - 1], [r, a + S - 5]]) if (is) { q.rect(i, b + top - 3, 6, end - top + 3, T[0]).rect(i + 1, b + top - 2, 4, end - top + 1, T[2]).rect(i + 1, b + top - 2, 1, end - top + 1, T[4]).rect(i + 2, b + top - 2, 2, end - top + 1, T[3]); for (let j = b + top + 7 + (x % 3) * 2; j < b + end - 3; j += 13) q.rect(i + 1, j, 4, 1, T[0]).rect(i + 1, j + 1, 4, 1, T[4]); }
+}
+// Steps cut into a face of rock, seen from the front: each one further back and a bit narrower, a lit tread over a shaded riser, the cut's left side in the dark and its right side in the light.
+function cut(q, a, b, p, x, y) {
+  const on = (i, j) => at(p, i, j) === "I", T = run("wood:1 clay:2 clay:4 sand:5 sand:8 sand:10 sand:11"), H = 8; let l = 0, r = 0, u = 0, d = 0; while (on(x - l - 1, y)) l += 1; while (on(x + r + 1, y)) r += 1; while (on(x, y - u - 1)) u += 1; while (on(x, y + d + 1)) d += 1;
+  const left = a - l * S, wide = (l + r + 1) * S, top = b - u * S - 3, foot = b + (d + 1) * S + 1, n = Math.ceil((foot - top) / H);
+  q.each(a, u ? b : top, S, (d ? S : S + 1) + (u ? 0 : 3), (i, j) => {
+    const k = Math.floor((foot - 1 - j) / H), v = H - 1 - ((foot - 1 - j) % H), inset = 1 + Math.round(k * 7 / Math.max(3, n - 1)), e = i - left, f = left + wide - 1 - i;
+    if (k >= n) return 0; if (e < inset || f < inset) { const s = e < inset; return Math.min(e, f) < inset - 4 ? 0 : (s ? e : f) === inset - 1 ? T[0] : s ? T[1] : T[4]; }
+    if (v === H - 1) return T[0]; const g = hash((i + k * 7) >> 3, k, 4), near = e < inset + 7 ? (inset + 7 - e) / 6 : 0; const t = v < 5 ? 4.9 + (v === 0 ? 1.1 : -v * 0.16) + (g > 0.84 ? -0.8 : 0) - near - k * 0.06 : 2.4 + (g - 0.5) * 0.7 - near * 0.5, w = Math.floor(t); return T[Math.max(1, Math.min(6, w + (t - w > dith(i, j) ? 1 : 0)))];
+  });
 }
 // The top of an old wall you can walk along: worn slabs, a kerb each side with green on it, and its front where it ends.
 export function walk(q, a, b, p, x, y) {
