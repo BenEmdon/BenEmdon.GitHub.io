@@ -2,7 +2,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lift import *
 HEAD = 23                          # crown to chin, every grown-up
-W, H, FOOT, MID = 64, 92, 80, 32   # the canvas, the ground line, the middle; the rows under the ground are for a foot that's still behind in a step
+W, H, FOOT, MID = 64, 92, 80, 32; Y_, X_ = np.mgrid[:92, :64]   # the canvas, the ground line, the middle; the rows under the ground are for a foot that's still behind in a step
 #      sheet, box, crown, chin (rows on the sheet), middle of head and of body (columns), then rows of the body against dots under the chin, picture pixels to a dot across the body, how soon the head's size gives way to the body's (long hair: later)
 WHO = {
     'her':    ('110', (1360, 262, 1792, 1262), 271, 462, 1545, 1556, [(700, 11), (845, 18), (985, 22.5), (1245, 33)], 12.5, 8),
@@ -16,7 +16,7 @@ WHO = {
     'queen':  ('91', (990, 395, 1600, 1322), 465, 628, 1214, 1222, [(850, 11), (1312, 33)], 17, 5),
     'maid':   ('100', (785, 545, 1430, 1512), 580, 771, 1112, 1120, [(950, 11), (1420, 28.5), (1500, 31.5)], 16.5, 4),
     'wiz':    ('51', (715, 190, 1100, 851), 318, 464, 868, 892, [(629, 14), (846, 35)], 11.6, 6),
-    'pip':    ('99', (1175, 460, 1650, 1325), 500, 720, 1356, 1378, [(900, 8), (1040, 11.5), (1190, 17), (1318, 22)], 12.5, 5),
+    'pip':    ('99', (1175, 460, 1650, 1325), 500, 720, 1356, 1378, [(900, 8), (1040, 12), (1190, 19), (1318, 25)], 12.5, 5),
     'baker':  ('18', (23, 485, 366, 1310), 509, 673, 240, 207, [(830, 11), (1055, 21), (1304, 31)], 13.5, 4),
     'her_back': ('112', (30, 435, 262, 965), 442, 542, 135, 138, [(669, 11), (763, 18), (823, 22.5), (958, 33)], 6.6, 8),
     'her_side': ('110', (1070, 240, 1300, 862), 252, 366, 1190, 1178, [(525, 11), (628, 18), (705, 22.5), (850, 33)], 7.7, 8),
@@ -43,13 +43,20 @@ def sample(n, box, crown, chin, hx, bx, rows, across, ease=8, head=HEAD, k=34, d
     for i in range(N * N): np.add.at(V, (np.arange(H)[:, None], np.arange(W)[None], c[..., i]), wt[i])
     L = lab(cols)[:, 0]; e = V[..., K] / wt.sum(); v = V[..., :K] * np.where(L < 32, dark, 1.); o = np.zeros((H, W, 4), np.uint8); m = e < .5; o[m, :3] = np.round(cols[v.argmax(-1)[m]]); o[m, 3] = 255
     return rimfix(tidy(o)) if g0[0] > 140 else tidy(o)
-BODY = {'red': ('17', (167, 45, 341, 392), 88, 191, 252, 253, [(268, 13), (330, 22), (392, 33)], 6.4, 3)}   # her newest sheet blows a kiss; the arms at her sides are from the older one, the same dress
+def polym(*pts):
+    from PIL import ImageDraw
+    i = Image.new('1', (W, H)); ImageDraw.Draw(i).polygon(list(pts), fill=1); return np.array(i)
 def base(k):
-    n, *r = WHO[k]; o = sample(n, *r, head=SMALLHEAD.get(k, HEAD), cut=CUT.get(k, ()))
-    if k in BODY:
-        n, *r = BODY[k]; c = chinof(k); b = sample(n, *r); hair = o.copy(); L = lab(o[..., :3]); hr = (o[..., 3] > 0) & (np.degrees(np.arctan2(L[..., 2], L[..., 1])) > 24) & (L[..., 0] < 66) & (np.hypot(L[..., 1], L[..., 2]) > 7); Y, X = np.mgrid[:H, :W]
-        q = b.copy(); q[:c] = 0; m = (o[..., 3] > 0) & ((Y <= c) | (hr & (Y < c + 12) & (np.abs(X - MID) > 7))); q[m] = o[m]; o = q
-    return o
+    n, *r = WHO[k]; o = sample(n, *r, head=SMALLHEAD.get(k, HEAD), cut=CUT.get(k, ())); return witch(o) if k == 'red' else o
+CURLS = '3a1016 641a1c 8c2a20 b04028 cc5c38'
+def witch(o):
+    """Her hat at the size of his small drawings (a head and a half wide), put on the dots by itself, and her long curls down both sides."""
+    n, *r = WHO['red']; h = sample(n, *r, head=18.5, cut=CUT['red']); hat = polym((0, 0), (63, 0), (44, 24), (43, 32), (40, 35), (38, 34), (35, 30), (31, 29), (27, 32), (23, 36), (18, 39), (8, 42), (0, 43))
+    old = polym((0, 0), (63, 0), (63, 32), (41, 34), (37, 29), (34, 26), (28, 26), (24, 30), (20, 35), (16, 39), (10, 43), (0, 44)); o = o.copy(); o[old] = 0; o[(Y_ > 36) & (Y_ < 56) & (X_ < 21)] = 0; o[(X_ > 38) & (Y_ < 52)] = 0
+    c = redot(n, (862, 640, 1012, 905), size=6.4, raw=True)[7:41, 11:25]; c[..., 3][(lab(c[..., :3])[..., 0] > 66)] = 0; q = np.zeros_like(o); q[33:67, 11:25] = c; m = (q[..., 3] > 0) & (Y_ < 66); keep = o.copy(); o[m] = q[m]; f = keep[..., 3] > 0; f &= ~((X_ < 22) & (Y_ < 60)); o[f] = keep[f]
+    d = c[:, ::-1][2:27, 5:13]; q[:] = 0; q[32:32 + len(d), 37:37 + d.shape[1]] = d; m = (q[..., 3] > 0) & (o[..., 3] == 0); o[m] = q[m]
+    L = lab(o[..., :3]); hu = np.degrees(np.arctan2(L[..., 2], L[..., 1])); hair = (o[..., 3] > 0) & (L[..., 0] < 66) & (np.hypot(L[..., 1], L[..., 2]) > 3) & (Y_ < 66) & (((X_ < 27) & (Y_ < 58)) | (X_ < 19) | (X_ > 36) & (Y_ < 58) | (Y_ < 36)); recolour(o, hair, CURLS)
+    g = hat & (h[..., 3] > 0); g[:-1] |= False; o[np.roll(g, 1, 0) & ~g & (o[..., 3] > 0)] = hexc('2a0c14'); o[g] = h[g]; return o
 def chinof(k): return int(round(FOOT - WHO[k][6][-1][1]))
 def unlab(L):
     q = np.asarray(L, float) / 100 @ np.linalg.inv(np.array([[.2105, .7936, -.0041], [1.978, -2.4286, .4506], [.0259, .7828, -.8087]]).T); a = q ** 3 @ np.linalg.inv(np.array([[.4122, .5363, .0514], [.2119, .6807, .1074], [.0883, .2817, .63]]).T)
@@ -96,7 +103,8 @@ FACE = {
     'bard': ('fair', 25, 36, 44, 36, 27, 33, '146c64 3cb4a4', '6a3018', 31), 'red': ('warm', 26, 36, 46, 38, 28, 34, '5a1c10 b04c24', '5a1418', 32),
     'lamp': ('fair', 26, 37, 47, 39, 28, 34, '1c6c60 58b4a0', '7c7888', 32), 'knight': ('fair', 27, 36, 38, 34, 28, 33, '4a3020 7a5a40', 'a4a6ac', 31),
     'queen': ('fair', 26, 36, 45, 37, 27, 33, '34343e 6c6c78', '5c606a', 30), 'maid': ('fair', 27, 38, 47, 39, 29, 35, '5a2814 9c5426', '7a3c1c', 33),
-    'wiz': ('pale', 27, 36, 42, 35, 28, 33, '6c200c e06020', '10101c', 31), 'pip': ('warm', 27, 37, 56, 49, 28, 34, '4a200c 9c5420', '6a3414', 31), 'baker': ('fair', 26, 37, 48, 40, 27, 34, '5a2c14 a05c28', '6a3014', 31)}
+    'wiz': ('pale', 27, 36, 42, 35, 28, 33, '6c200c e06020', '10101c', 31), 'pip': ('warm', 27, 37, 53, 46, 28, 34, '4a200c 9c5420', '6a3414', 31), 'baker': ('fair', 26, 37, 48, 40, 27, 34, '5a2c14 a05c28', '6a3014', 31)}
+MOUTH = {'maid': lambda x, y: [(x - 1, y), (x + 2, y)], 'red': lambda x, y: [(x + 2, y)], 'her': lambda x, y: [(x + 2, y)], 'bec': lambda x, y: [(x - 1, y), (x + 2, y)], 'lamp': lambda x, y: [(x + 2, y)], 'him': lambda x, y: [(x + 2, y)], 'smith': lambda x, y: [(x - 2, y), (x + 2, y), (x - 1, y + 1)], 'queen': lambda x, y: [(x - 1, y), (x + 2, y)], 'baker': lambda x, y: [(x - 1, y), (x + 2, y)]}      # the corners of a smile
 MEN = ('him', 'smith', 'bard', 'wiz', 'knight', 'pip')
 INK = '24121a'
 def face(o, k, kind):
@@ -118,15 +126,16 @@ def face(o, k, kind):
         if tall == 4: D(i0, *[(x, ey + 2) for x in (a + 1, b + 1)]); D(i1, *[(x, ey + 3) for x in e])
         D('fff8ee', (a, ey + 1), (b, ey + 1))
         if not beard:
-            D('f4a08a', (a - 1, ey + tall + 1), (min(b + 2, x1 - 1), ey + tall + 1)); D('c8604c', (mo, chin - 1), (mo + 1, chin - 1))
+            D('f4a08a', (a - 1, ey + tall + 1), (min(b + 2, x1 - 1), ey + tall + 1)); D('b02838' if k == 'red' else 'c8604c', (mo, chin - 1), (mo + 1, chin - 1)); D('c02434', *((mo, chin - 1), (mo + 1, chin - 1), (mo + 2, chin - 2), (mo, chin - 2)) if k == 'red' else ()); D('b02838' if k == 'red' else 'd88060', *MOUTH.get(k, lambda x, y: [])(mo, chin - 2))
             if k in ('bard', 'pip'): D('9c2c2c', (mo - 1, chin - 2), (mo, chin - 1), (mo + 1, chin - 1), (mo + 2, chin - 2)); D('fff8ee', (mo, chin - 2), (mo + 1, chin - 2))
             if k in ('wiz',): D('9c3c34', (mo - 1, chin - 1), (mo, chin - 1), (mo + 1, chin - 1), (mo + 2, chin - 2))
-    if k in ('smith', 'wiz'): D(brow, (a - 1, ey - 2), (a, ey - 2), (a + 1, ey - 1), (b, ey - 1), (b + 1, ey - 2), (b + 2, ey - 2))
+    if k == 'smith': D(brow, *[(x, ey - 2) for x in (a - 1, a, a + 1, b, b + 1, b + 2)])
+    if k == 'wiz': D(brow, (a - 1, ey - 2), (a, ey - 2), (a + 1, ey - 1), (b, ey - 1), (b + 1, ey - 2), (b + 2, ey - 2))
     if k in ('him', 'pip'): D(brow, (a - 1, ey - 2), (a, ey - 2), (a + 1, ey - 2), (b, ey - 2), (b + 1, ey - 2), (b + 2, ey - 2))
     if beard: D('e8e6e2', (a - 1, ey - 1), (a, ey - 1), (a + 1, ey - 1), (b, ey - 1), (b + 1, ey - 1), (b + 2, ey - 1)); D(s[1], (31, ey + 3), (32, ey + 3))
     return o
 # ---- by hand, dot by dot
-PEN = dict(k='24121a', K='3a1c14', b='6a3418', B='a05a28', t='cf8a48', c='f0c890', w='fff0d4', W='fffaf0', d='c49c78', g='a86c1c', G='f0b838', Y='ffe88c', O='ff9a30', s='4a5060', S='98a0b0', L='d8dce4', u='141c40', U='2a3c80', v='4a68b4', V='90acdc', r='5a141c', R='a83030', q='d8584c', p='ffca98', P='f4a876', o='d07a4c', j='4a2a26', J='70463a', n='1c4a50', N='2c8c84', m='74c4b0', e='1a2c16', E='42682a', f='7ca44a')
+PEN = dict(k='24121a', K='3a1c14', b='6a3418', B='a05a28', t='cf8a48', c='f0c890', w='fff0d4', W='fffaf0', d='c49c78', g='a86c1c', G='f0b838', Y='ffe88c', O='ff9a30', s='4a5060', S='98a0b0', L='d8dce4', u='141c40', U='2a3c80', v='4a68b4', V='90acdc', r='5a141c', R='a83030', q='d8584c', p='ffca98', P='f4a876', o='d07a4c', j='4a2a26', J='70463a', n='1c4a50', N='2c8c84', m='74c4b0', e='1a2c16', E='42682a', f='7ca44a', M='8e1c26', Q='b02830', **{'6': 'ece4d8', '7': 'c4bcb4', '8': '9c948e', '9': '706862', '0': '4c4440', '1': '3a1016', '2': '641a1c', '3': '8c2a20', '4': 'b04028', '5': 'cc5c38'})
 def P(o, x, y, *rows):
     for j, r in enumerate(rows):
         for i, c in enumerate(r):
@@ -159,26 +168,42 @@ def hand(k, o):
             if r and r[-1] - r[0] > 1: dot('G' if y % 4 else 'g', (r[0], y), (r[-1], y))
         dot('G', (31, 76), (32, 76), (31, 78), (32, 78))
     if k == 'smith':
-        o[box(44, 34, 60, 46)] = 0; P(o, 24, 60, 'KbBb......', '.KbkkkkkK.', '..kLLSSSsk', '..kLSSSssk', '..kSSSsssk', '..kSsssssk', '...kkkkkk.'); dot('G', (34, 56), (35, 56), (34, 57), (35, 57)); dot('g', (30, 57), (40, 57))
+        recolour(o, box(12, 42, 25, 57) & (LL > 60) & (hue > 62), 'c49c78 f0c890 fff0d4'); o[box(44, 34, 60, 46)] = 0; P(o, 24, 60, 'KbBb......', '.KbkkkkkK.', '..kLLSSSsk', '..kLSSSssk', '..kSSSsssk', '..kSsssssk', '...kkkkkk.'); dot('G', (34, 56), (35, 56), (34, 57), (35, 57)); dot('g', (30, 57), (40, 57))
     if k == 'bard':
         recolour(o, m & (box(20, 24, 45, 47) & ~box(25, 34, 36, 45)) & (hue > 10) & (hue < 62) & (LL < 84), '4a1e12 74381a a05a28 cc8440 eab068', 28, 78)
         o[box(45, 30, 63, 52)] = 0; o[box(46, 0, 63, 20)] = 0
-        for i in range(10): dot('B', (41 + i, 48 - i // 2)); dot('b', (41 + i, 49 - i // 2))
-        P(o, 50, 40, 'kkk.', 'kBbk', 'kBbk', 'kkkk'); dot('c', (49, 40), (54, 42)); dot('k', (28, 55), (29, 55), (28, 56), (29, 56)); dot('c', (31, 54), (33, 53), (35, 52), (37, 51), (25, 58), (24, 59)); o[box(37, 14, 52, 29) & (Y_ < 29) & ((X_ > 41) | (Y_ < 24))] = 0; P(o, 37, 17, '...kkkk...', '..kWWLLk..', '.kWLLLSSk.', 'kWLSSLLLSk', 'kLSkkSSLLk', '.kk..kkSSk', '.......kk.')
+        for i in range(13): dot('t', (39 + i, 49 - i * 2 // 3)); dot('b', (39 + i, 50 - i * 2 // 3)); dot('k', (39 + i, 51 - i * 2 // 3)) if i > 7 else 0; dot('k', (39 + i, 48 - i * 2 // 3)) if i > 7 else 0
+        P(o, 49, 37, '..kkkkk', '.kBttBk', '.kBbbBk', 'kkbKKk.', '.kbBk..', '..kk...'); dot('k', (28, 55), (29, 55), (28, 56), (29, 56));  o[box(37, 14, 52, 29) & (Y_ < 29) & ((X_ > 41) | (Y_ < 24))] = 0; P(o, 37, 17, '...kkkk...', '..kWWLLk..', '.kWLLLSSk.', 'kWLSSLLLSk', 'kLSkkSSLLk', '.kk..kkSSk', '.......kk.')
     if k == 'red':
-        o[box(0, 46, 14, 49)] = 0; o[box(42, 46, 63, 49)] = 0; recolour(o, box(27, 29, 36, 33) & (LL > 60), '7c2416 a83c1c cc5c28'); dot('K', (29, 34), (33, 34)); P(o, 13, 22, '...G...', '..GYG..', 'GGYYYGG', '.GYYYg.', '.gGgGg.', '.g...g.'); recolour(o, m & ((box(6, 41, 22, 57) & ~box(20, 50, 22, 57)) | box(23, 38, 25, 48) | (box(37, 36, 50, 57) & ~box(37, 48, 42, 57))) & (ch > 4) & (LL < 74), '3a1410 6c2014 9c3418 c45424 e07c3c', 14, 62)
-        o[box(24, 71, 40, 91)] = 0; P(o, 26, 65, 'rRrRqRrRRrRr', '.KjJK.KjJjK.', '.KjJK.KjJjK.', '.KjJK.KjJjK.', '.KjJK.KjJjK.', '.KjJK.KjJjK.', '.KjJK.KjJjK.', '.KjJK.KjJjK.', '.KjJK.KjJjK.', '.KjJK.KjJjK.', '.kqRk.kqRbk.', 'krRRk.krRRrk', 'krRrk.krRrrk', 'krrrk.krrrrk', 'kkkkk.kkkkkk'); dot('Y', (25, 45), (25, 46), (37, 45), (37, 46))
+        gr = m & (box(8, 40, 24, 66) | box(37, 32, 48, 58)) & (ch < 5) & (LL < 60); recolour(o, gr, '641a1c 8c2a20')
+        P(o, 24, 31, '.....1111221..', '...11233443321', '..12344.443321', '.12344...43321', '.2344.....4322', '2344.......432', '234........432', '34..........32')          # the fringe, parted
+        P(o, 15, 27, '...kGk.....', '...kGk.....', '.kkGYGkk...', '.kGYWYGk...', '..kGYGk....', '..kGkGk....', '..kk.kk....')
+        P(o, 21, 47, '....KoooooooK....', '..KpPoPPPPoPPK...', '.KppPppppppPPoK..', '.KpPrppppppRPPoK.', '.KpPrRppppRRrKPoK', 'KppKrRRrrRRrrKoPK', 'KpPKrRrGrRRrrKoPK', 'KpPKrRRrrRrrrKPoK', 'KpPKrrRrGrRrrPoKK', 'KpKKkrRrrRrkkoPK.', 'KpK.krRrGRrkKpK..', '...krRrRrRrRrrk..')
+        for x in range(14, 43):                                  # the lace of the hem
+            for y in range(72, 63, -1):
+                if m[y, x] and not m[min(y + 1, H - 1), x] or (y in (70, 71) and m[y, x] and LL[y, x] < 60 and ch[y, x] < 50 and not (25 < x < 38) and not m[y + 1, x]): dot('c8606c' if x % 2 else '8c2a3c', (x, y)); break
+        o[72:, 14:44] = 0; o[box(24, 68, 38, 91)] = 0; P(o, 24, 66, *['rrrkrrkrrrkrrrk'] * 3, 'krrkrkrrrkrrrkk', '.krrkkrrkkrrkk.', '..kkk..kk.kk...')
+        P(o, 24, 65, 'rRrRRrrRRrrRrr', 'krpPPrrPPPrkrr', '.krPPokpPPokkr', '..kJJjkJJJjk..', '..kJjjkJJjjk..', '...kJjkJJjk...', '...kJjJJjjk...', '...kjJJJjk....', '..kjkJJjk.....', '.kjJkJJjk.....', 'kjJjkJJjk.....', 'krrkkrJjk.....', 'kRrk.krRrk....', 'kkkk.krRrrk...', '......kkkkk...')
     if k == 'lamp':
-        o[box(13, 63, 22, 74)] = 0; P(o, 16, 64, '..kk..', '.k..k.', '.kSSk.', 'kSLSsk', 'kYWWYk', 'kYWWYk', 'kYWYOk', 'kOYYOk', 'kSSssk', '.kkkk.'); P(o, 15, 29, '.WW.WW', 'WWGWWS', '.WWWWS', 'NWWGWn', 'NnW.nN', '.Nn.Nn', '..N..n'); dot('G', (31, 49), (32, 49), (31, 50)); P(o, 23, 76, 'kpPk..kpPk', 'kWNk..kWNk', 'kWWLk.kWWLk', 'kkkkk.kkkkk')
+        o[box(10, 58, 22, 76) & (X_ < 21)] = 0; P(o, 15, 56, '.kWWWLk.', '.kWWLLk.', '.kNmNnk.', '..kkkk..', '..KppoK.', '..KpPoK.', '..KPPoK.'); P(o, 16, 63, 'k.kk.k', '.kSSk.', 'kSLSsk', 'kYWWYk', 'kYWWYk', 'kYWYOk', 'kOYYOk', 'kSSssk', '.kkkk.'); P(o, 15, 29, '.WW.WW', 'WWGWWS', '.WWWWS', 'NWWGWn', 'NnW.nN', '.Nn.Nn', '..N..n'); dot('G', (31, 49), (32, 49), (31, 50)); P(o, 23, 76, 'kpPk..kpPk', 'kWNk..kWNk', 'kWWLk.kWWLk', 'kkkkk.kkkkk')
         dot('G', (25, 66), (25, 67), (25, 68), (25, 69), (25, 70), (24, 68), (26, 68))
     if k == 'knight':
-        P(o, 26, 39, 'SLLWWLLLSs', 'LLWWLLLSSs', 'SLWLLLLSSs', '.LLLLLLSs.', '.SLLSLLSs.', '..SLLLSs..', '..sLSLSs..', '...sSSs...', '....ss....'); dot('q', (30, 41), (31, 41), (32, 41)); dot('k', *[(x, 33) for x in range(26, 38)])
-        P(o, 43, 49, 'c.c.c', 'ccccc', '.ccc.', '.ckc.', '.ckc.', 'ccccd', 'ccccd'); P(o, 25, 57, 'kLLSSSSsk', '.kkkkkkk.'); P(o, 27, 54, 'kBbk', 'kBbk', 'kBbk')
-        for y in range(59, 79): dot('L' if y < 76 else 'S', (28, y)); dot('W' if y % 5 == 1 else 'S', (29, y)) if y < 78 else 0; dot('k', (27, y), (30, y)) if y < 77 else 0
-        dot('G', (35, 56), (36, 56)); dot('g', (35, 57), (36, 57))
+        me = m & (ch < 9) & (Y_ > 33) & ~(box(27, 34, 37, 48)); q = np.where(me, LL, 0.); q = nd.gaussian_filter(q, .8) / np.maximum(nd.gaussian_filter(me * 1., .8), .2); lo, hi = np.percentile(q[me], (8, 92)); r = np.array([hexc(PEN[c])[:3] for c in '009987'], float); o[..., :3][me] = r[np.clip((q[me] - lo) / (hi - lo) * 6, 0, 5).astype(int)]; o = outline(o)
+        P(o, 24, 22, '......kkkkkk......', '....kk667778kk....', '...k6667777889k...', '..k666777777889k..', '..k667777777889k..', '.k66777777778899k.', '.k77666667777889k.', '.k67k6k6k7k7k889k.', '.k67k6k6k7k7k889k.', '.k777777788888990k', '..k9999999999k990k')
+        P(o, 26, 38, '87667778878', '76677787788', '67667778889', '.6767787889', '.667678789.', '..66777889.', '..6767889..', '...67789...', '....779....'); dot('9', (29, 40), (30, 40), (31, 40), (32, 40)); dot('o', (30, 39), (31, 39))
+        P(o, 39, 36, '...kkkkk.......', '.kk66777kk.....', 'k6677777889k...', 'k67777778889k..', 'k999999999990k.', '.k6677777889k..', '.k9999999990k..', '..k667777889k..', '..k999999990k..', '...k6777889k...', '...k9999990k...')
+        P(o, 41, 47, '.kkkkkkkkkkk.', 'k66677777788k', 'k7RRRRRRRRr8k', 'k7RcRcRcRRr8k', 'k7RcccccRRr8k', 'k7RRcccRRrr8k', 'k7RRckcRRrr8k', 'k7RRckcRRrr9k', 'k7RcccccRrr9k', '.k7RRRRRRr9k.', '.k7RRRRRrr9k.', '..k7RRRrr9k..', '...k7Rrr9k...', '....k799k....', '.....kkk.....')
+        P(o, 20, 42, '...kkkk', '..k667k', '.k6778k', '.k9999k', '.k6778k', '.k6789k', '.k9999k', '.k6778k', '..k678k')
+        P(o, 22, 50, '.k6778kk..kk6778k', '.k67789kkkk67788k', '..k6789677867789k', '...k99k6778k99kk.', '......k9999k.....'); P(o, 26, 57, 'k6777788k', '.kkkkkkk.'); P(o, 28, 55, 'kBBk', 'kBbk')
+        for y in range(59, 79): dot('7' if y < 77 else '8', (29, y)); dot('6', (30, y)); dot('k', (28, y), (31, y)) if y < 78 else 0
+        for bx in (box(20, 75, 27, 80), box(38, 75, 48, 80)): recolour(o, m & bx & (LL > 14), '3a1c14 6a3418 a05a28')
+        dot('k', (30, 79), (29, 79)); dot('G', (36, 56), (37, 56)); dot('g', (36, 57), (37, 57))
     if k == 'queen':
         recolour(o, box(33, 23, 48, 33) & (ch > 4) & (LL < 90), '5c606a 80848c a4a6ac c8c8ca')
-        o[box(24, 12, 42, 23)] = 0; P(o, 26, 16, '......GG......', '.....GYYG.....', '.G...gGGg...G.', 'gYg.gGRGGg.gYg', 'gGGgGYGGYGgGGg', 'gYGGYGGGGYGGGg', 'gGgqgGgGgGgqgg', '.gggggggggggg.', '.kkkkkkkkkkkk.'); dot('G', (39, 43), (39, 44), (25, 43), (25, 44)); dot('W', (30, 48), (31, 48), (32, 48), (31, 49)); dot('G', (31, 51), (31, 53), (31, 55)); dot('G', (28, 57), (29, 58), (30, 58), (31, 59), (32, 59), (33, 58), (34, 58), (35, 57), (36, 56)); dot('r', *[(x, y) for x in (34, 35, 36) for y in range(51, 57) if LL[y, x] < 40 and ch[y, x] < 6]); dot('Y', (31, 60), (32, 60)); dot('G', (31, 61))
+        o[box(24, 10, 42, 23)] = 0; P(o, 26, 18, '......G.......', '.....GYG......', '.G...gGg...G..', '.Yg.gGRGg.gY..', 'gGGgGYGYGgGGg.', 'gYGGYGGGYGGYg.', 'gGqGgGGGgGqGg.', '.gGGggggggGg..', '..kggkkkkggk..')
+        o[box(40, 46, 50, 54) & (ch > 12)] = 0
+        P(o, 22, 47, '......MQWWQM........', '..kQQQMWWWWMQQQk....', '.kQqQQMQWWQQMQQMk...', '.kQqQMkQQGQQkMQMrk..', '.kQQMkrQQQQQMkMQMk..', '.kQQMkrMQGQMMkMQMk..', '.kQQk.rMQQQMrkkQMk..', 'kQQMk.rrMGMMrkkQMrk.', 'kQMMk.rMMQMMrkkQQMk.', 'kQMrkGrMQGQMrGkkQMk.', 'kMMkQMGGMQMGGQMkMMk.', 'kGGkQMMQGYGQMQMkGGk.', 'kpPkQMMMQGQMMQMkpPk.', '.kkMQMMMMQMMQQMMkk..')
+        dot('G', (39, 43), (39, 44), (25, 43), (25, 44)); recolour(o, box(35, 61, 42, 64) & (hue > 40) & (LL > 50), '6e1420 8e1c26')
         for x in range(21, 51):
             if m[76, x]: dot(('G', 'g', '', 'G')[x % 4] or 'b02830', (x, 76 - (x % 4 == 1)))
     if k == 'maid':
@@ -186,19 +211,18 @@ def hand(k, o):
         for i, x in enumerate(range(23, 41)):
             if m[72, x]: dot('W' if i % 3 else 'd', (x, 72))
     if k == 'wiz':
-        o[box(0, 14, 21, 33)] = 0; P(o, 8, 19, '..SLLS....', '.LLssSS...', 'LLkkkkSS..', 'LkUvVkkSs.', 'LkvVWvkkSs', 'SkUvVUkkSs', 'SSkUUkkkSs', '.SSkkkkSs.', '..SSSSSs..', '....kSsk..', '.....kSsk.', '.....kSsk.', '......kSsk', '......kSsk'); o[box(0, 33, 24, 45)] = 0; o[box(24, 33, 25, 40)] = 0; P(o, 20, 30, 'uUUU', '.uuuu')
-        for i in range(14): P(o, 14 + i // 2, 32 + i, 'kSsk' if i % 4 else 'kLSk')
+        o[box(0, 14, 21, 33)] = 0; P(o, 8, 19, '..SLLS....', '.LLssSS...', 'LLkkkkSS..', 'LkUvVkkSs.', 'LkvVWvkkSs', 'SkUvVUkkSs', 'SSkUUkkkSs', '.SSkkkkSs.', '..SSSSSs..', '....k98k..', '.....k98k.', '.....k98k.', '......k98k', '......k98k'); o[box(0, 33, 24, 45)] = 0; o[box(24, 33, 25, 40)] = 0; P(o, 20, 30, 'uUUU', '.uuuu')
+        for i in range(14): P(o, 14 + i // 2, 32 + i, 'k98k'); P(o, 20, 45, '.kkkkk.', 'kpppPok', 'kPpPPok', 'kpPPPok', '.kkkkk.', '.SLLSs.', 'kUUuuuk')
         dot('S', (26, 57), (27, 58), (29, 59), (31, 59), (33, 58), (34, 57))
     if k == 'pip':
-        for i in range(9): dot('b', (31 + i, 60 + i)); dot('B', (32 + i, 60 + i))
-        dot('t', *[(x, 68) for x in range(25, 34)]); dot('b', *[(x, 69) for x in range(25, 34, 2)]); dot('t', (29, 70), (29, 71), (31, 70)); dot('G', (42, 69), (42, 70)); dot('B', (40, 61), (41, 61), (40, 62), (41, 62)); dot('b', (39, 62)); dot('f', (31, 58), (34, 58)); dot('E', (32, 59), (33, 59))
+        for i in range(9): dot('b', (31 + i, 57 + i)); dot('B', (32 + i, 57 + i))
+        dot('t', *[(x, 65) for x in range(25, 34)]); dot('b', *[(x, 66) for x in range(25, 34, 2)]); dot('t', (29, 67), (29, 68), (31, 67)); dot('G', (42, 66), (42, 67)); dot('B', (40, 58), (41, 58), (40, 59), (41, 59)); dot('b', (39, 59)); dot('f', (31, 55), (34, 55)); dot('E', (32, 56), (33, 56))
     if k == 'her_back': o[box(41, 64, 52, 72)] = 0; dot('p', (44, 62), (45, 63)); P(o, 44, 65, *LAMP); dot('G', (41, 60))
     if k == 'him_side':
         recolour(o, box(25, 34, 36, 45) & (LL > 62), 'dc9468 f4a876 ffca98 ffca98', 62, 92)
         o[box(0, 50, 22, 71)] = 0; o[box(18, 50, 25, 57) & (o[..., 3] > 0) & (LL > 60)] = 0; P(o, 14, 52, '..........KK.', '........KKppK', '.....KKKppPPK', '..KKKpppPPPoK', '.KpppPPPPooK.', '.KpPPooooKK..', '.KPooKKKK....', '..KKK........'); o[box(20, 70, 63, 91)] = 0
     if k == 'him_back': o[box(38, 64, 47, 71)] = 0; o[box(43, 50, 47, 60)] = 0; P(o, 40, 64, *LAMP); recolour(o, box(19, 46, 24, 56) & (LL > 60), 'c49c78 f0c890 fff0d4'); recolour(o, box(36, 46, 42, 56) & (LL > 60), 'a87850 d8b488 f8e0b8'); recolour(o, (box(19, 57, 23, 62) | box(37, 57, 44, 64)) & (LL > 55), 'd07a4c f4a876 ffca98'); P(o, 28, 46, 'rRqRr', '.RrRr', '..r..'); dot('G', (24, 60))
     return o
-Y_, X_ = np.mgrid[:H, :W]
 def bits(o, least=6):
     o = o.copy(); l, n = nd.label(o[..., 3] > 0, np.ones((3, 3)))
     for i in range(1, n + 1):
@@ -243,21 +267,32 @@ def backleg(o, who, side, f, hem, hip):
         for i, y in enumerate(range(top, yb + 1)):
             c = ('k',) if i == ns - 1 else (a, a, b) if i < 2 else ('k', 'k') if i == 2 else (b, b, 's' if who == 'him' else 'K'); bar(o, y, cx - wide[i], cx + wide[i] + 1, *c, edge='k')
     return o
+FREE = [3, 3, 2, 0, -1, -1, 0, 2]          # how much of the free arm we see: swung back to us it's long and low, swung ahead it's short
+def freearm(o, who, i, dy):
+    """The arm without the lantern swings against the leg on its side."""
+    n = FREE[i]; x, y = (18, 53) if who == 'her' else (19, 56); x -= n > 1; y += dy; n += 6 if who == 'her' else 4
+    if who == 'her': P(o, x, y, '.kwd.', 'kwcdk', 'kcddk')
+    for j in range(n): P(o, x, y + 3 * (who == 'her') + j, 'KpPK' if j else 'KPoK')
+    P(o, x, y + 3 * (who == 'her') + n, *(('KpPoK', 'KPPoK', '.KKK.') if FREE[i] > 1 else ('KPoK', '.KK.'))); return o
 def slid(o, y0, y1, dx):
     q = o.copy(); q[y0:y1] = np.roll(o[y0:y1], dx, 1); return q
 def away(who):
     """Both heroes from behind, walking up the screen: his and her own backs off the sheets, every leg drawn here."""
     o = make(who + '_back'); hem = 64 if who == 'her' else 61; L = lab(o[..., :3]); lx, ly = (44, 65) if who == 'her' else (40, 64); up = o.copy(); up[box(lx, ly, lx + 6, ly + 8)] = 0
-    if who == 'him': up[62:] = 0; keep = o.copy(); keep[~(box(20, 61, 29, 66) & (np.arange(W)[None] < 29))] = 0; b = box(19, 57, 29, 63); up[62:64][b[62:64]] = o[62:64][b[62:64]]; up[61:, 30:] = 0
+    if who == 'him': up[box(18, 57, 21, 64)] = 0; up[62:] = 0; keep = o.copy(); keep[~(box(22, 61, 29, 66) & (np.arange(W)[None] < 29))] = 0; b = box(22, 57, 29, 63); up[62:64][b[62:64]] = o[62:64][b[62:64]]; up[61:, 30:] = 0
     else: up[65:] = 0
     out = []
     for i in range(8):
         a = np.zeros_like(o); L_, R_ = i % 8, (i + 4) % 8; hip = HIP[i]; legs = sorted([(-1, L_), (1, R_)], key=lambda t: LEG[t[1]][1])
-        for s, f in legs: backleg(a, who, s, f, hem - 2, hip)
+        for s, f in legs:
+            if LEG[f][4]: g = backleg(np.zeros_like(o), who, s, f, hem - 2, hip); g[..., :3] = shift(g, np.full((H, W), -9.))[..., :3]; w = g[..., 3] > 0; a[w] = g[w]       # the foot in the air is ahead or behind, in the shade of the hem
+            else: backleg(a, who, s, f, hem - 2, hip)
+        if who == 'her': freearm(a, who, i, BOB[i])
         b = up.copy(); b = slid(b, 58 if who == 'her' else 57, 70, hip); late, later = HIP[(i - 1) % 8], HIP[(i - 2) % 8]
         if who == 'her': b = slid(b, 46, 52, late); b = slid(b, 52, 58, later)
         else: b = slid(b, 46, 57, -hip)
         q = np.zeros_like(b); q[BOB[i]:] = b[:H - BOB[i]]; m = q[..., 3] > 0; a[m] = q[m]
+        if who == 'him': freearm(a, who, i, BOB[i])
         dy = ARM[(i - 1) % 8]; P(a, lx, ly + BOB[i] + dy, *LAMP); P(a, lx + 1, ly + BOB[i] + dy - 2, 'KpPK', 'KPoK'); out.append(bits(a))
     return out
 #         ankle against the hip (they look and go left), height over the ground, how far the foot is tipped (toe up is minus)
@@ -340,7 +375,7 @@ def page(blocks, path, up=4):
         if isinstance(b, str): words(im, (24, y + 14), b); y += 64
         else: im.paste(b, (0, y)); y += b.height
     im.save(path); print(path, im.size)
-FROM = {'her': 'built from 110', 'him': 'built from 109', 'bec': 'built from 111', 'smith': 'built from 12', 'bard': 'built from 12', 'red': 'built from 108, the dress and arms from 17', 'lamp': 'built from 20', 'knight': 'built from 93', 'queen': 'built from 91', 'maid': 'built from 100', 'wiz': 'built from 51', 'pip': 'built from 99', 'her_back': 'built from 112', 'him_back': 'built from 114'}
+FROM = {'her': 'built from 110', 'him': 'built from 109', 'bec': 'built from 111', 'smith': 'built from 12', 'bard': 'built from 12', 'red': 'built from 108', 'lamp': 'built from 20', 'knight': 'built from 93', 'queen': 'built from 91', 'maid': 'built from 100', 'wiz': 'built from 51', 'pip': 'built from 99', 'her_back': 'built from 112', 'him_back': 'built from 114'}
 def gardenwalk(w=180):
     """The straight walk of the castle garden off today's map, made to run on for ever: six courses of stone, a flowerbed each side, lawn between one bed and the next."""
     im = np.array(Image.open(OUT_ + 'new-style-58-the-map.png').convert('RGB'))[8:640, 308:600]; x0 = 146 - w // 2; G = im[112:208].copy(); lawn = im[177:185]
@@ -359,6 +394,22 @@ def strides(F, path, xs, view=(180, 168), foot=122, up=4, ms=30, way=1):
     for i, f in enumerate(fr): big.paste(f, (0, i * view[1]))
     pal = big.quantize(255, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE); g = [f.quantize(palette=pal, dither=Image.Dither.NONE).resize((view[0] * up, view[1] * up), 0) for f in fr]
     g[0].save(path, save_all=True, append_images=g[1:], duration=ms, loop=0, disposal=1); print(path, len(g), 'frames', ms, 'ms'); return fr
+def allways(wa, wt, ws, path, up=4, ms=30):
+    """Away and towards us side by side, and from the side underneath, each over ground that goes the right way."""
+    U = gardenwalk(124); S = gardenwalk(110).transpose(1, 0, 2); n = len(U) // STEP; fr = []
+    for i in range(n):
+        im = np.zeros((130 + 4 + 110, 252, 3), np.uint8); im[:] = (30, 28, 36)
+        for F, way, x0 in ((wa, 1, 0), (wt, -1, 128)):
+            a = np.roll(np.concatenate([U] * 3), way * i * STEP, 0)[len(U):len(U) + 130].copy()
+            for f, x in zip(F, (45, 79)): shade(a, x, 98, 11, .8)
+            for f, x in zip(F, (45, 79)): stand(a, f[i % 8], x, 99, True)
+            im[:130, x0:x0 + 124] = a
+        a = np.roll(np.concatenate([S] * 5, 1), i * STEP, 1)[:, 96:96 + 252].copy()
+        for x in (88, 168): shade(a, x, 73, 11, .8)
+        for f, x in zip(ws, (88, 168)): stand(a, f[i % 8], x, 74, True)
+        im[134:] = a; fr.append(Image.fromarray(im))
+    big = Image.new('RGB', (252, 244 * n)); [big.paste(f, (0, i * 244)) for i, f in enumerate(fr)]; pal = big.quantize(255, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    g = [f.quantize(palette=pal, dither=Image.Dither.NONE).resize((252 * up, 244 * up), 0) for f in fr]; g[0].save(path, save_all=True, append_images=g[1:], duration=ms, loop=0, disposal=1); print(path, n, 'frames'); return fr
 def sheets():
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor(4) as ex:
@@ -372,7 +423,7 @@ def sheets():
             a_, *b_ = FROM[k].split(', '); words(c, (52 + i * 248, 0), a_, 20); words(c, (52 + i * 248, 26), ', '.join(b_), 14)
         blocks.append(c)
     page(blocks + ['None is lifted whole. All are built from the big', 'drawings, faces, lanterns and trims by hand.', 'Walks: bodies from 112, 114, 110, 109, all legs new.'], OUT_ + 'new-style-67-marked.png')
-    M_ = np.array(Image.open(OUT_ + 'new-style-58-the-map.png').convert('RGB'))[8:640, 608:900].copy(); M_[380:436, 124:168] = M_[318:374, 124:168]; J = json.load(open(OUT + 'n-people.json')); old = np.array(Image.open(OUT + 'n-people.png').convert('RGBA')); spots = [(146, 452), (102, 404), (184, 384), (124, 344), (176, 306)]; who = ['bec', 'smith', 'red', 'bard', 'lamp']; was = ['becalyn', 'smith', 'cook', 'osk', 'lampsister']; two = []
+    M_ = np.array(Image.open(OUT_ + 'new-style-58-the-map.png').convert('RGB'))[8:640, 608:900].copy(); M_[380:436, 124:168] = M_[318:374, 124:168]; J = json.load(open(OUT + 'n-people.json')); old = np.array(Image.open(OUT + 'n-people.png').convert('RGBA')); spots = [(146, 452), (102, 404), (152, 394), (124, 344), (176, 306)]; who = ['bec', 'smith', 'red', 'bard', 'lamp']; was = ['becalyn', 'smith', 'cook', 'osk', 'lampsister']; two = []
     for new in (0, 1):
         a = M_.copy()
         for x, y in spots: shade(a, x, y - 1, 9 if not new else 11, .8)
@@ -381,7 +432,7 @@ def sheets():
             e = J['map/' + w]; q = e['q'][0]; p = old[q[1]:q[1] + q[3], q[0]:q[0] + q[2]]; yy, xx = np.where(p[..., 3] > 0); a[yy + y - e['ay'] + q[5], xx + x - e['ax'] + q[4]] = p[yy, xx, :3]
         two.append(Image.fromarray(a[216:476]).resize((292 * 3, 260 * 3), 0))
     im = Image.new('RGB', (292 * 3, 260 * 6 + 130), (30, 28, 36)); words(im, (20, 14), 'Now'); im.paste(two[0], (0, 60)); words(im, (20, 260 * 3 + 78), 'New'); im.paste(two[1], (0, 260 * 3 + 125)); im.save(OUT_ + 'new-style-67-on-the-map.png')
-    strides(wa, OUT_ + 'new-style-73-walk-away.gif', (73, 107))
+    strides(wa, OUT_ + 'new-style-73-walk-away.gif', (73, 107)); allways(wa, wt, ws, OUT_ + 'new-style-73-walk-all-ways.gif')
     fr = lambda F: Image.fromarray(np.concatenate([np.concatenate([lay8(F[i]) for i in q], 1) for q in ((0, 1, 2, 3), (4, 5, 6, 7))], 0)).resize((4 * 60 * 4, 2 * 78 * 4), 0)
     page(['Away from us: 1 to 8, her', fr(wa[0]), 'Him, the same beat', fr(wa[1])], OUT_ + 'new-style-73-walk-frames.png')
     page(['From the side', fr(ws[0]), fr(ws[1]), 'Towards us', fr(wt[0]), fr(wt[1])], OUT_ + 'new-style-73-walk-other-ways.png')
