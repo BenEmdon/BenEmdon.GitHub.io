@@ -124,9 +124,6 @@ def hand2(k, o):
     if k == 'priest':
         cloth = ['fff0d4', 'f0c890']; o[box(30, 16, 40, 24) & m] = hexc('fff0d4'); P(o, 31, 16, *SUN); P(o, 32, 50, *SUNLET); P(o, 32, 58, *SUNLET); o[box(44, 55, 52, 72)] = 0; P(o, 43, 55, '.KKKK', 'KppPK', 'KpPPK', '.KKK.'); dot('g', (45, 59), (45, 61), (46, 60), (46, 62), (45, 63)); P(o, 42, 64, '..kGk..', '.kGYGk.', 'kkgggkk', 'kGYGGgk', 'kGGGggk', '.kGggk.', '..kgk..', '.kgggk.'); dot('d4d0d8', (48, 60), (49, 59), (49, 58), (48, 57), (48, 56), (49, 55), (50, 54), (50, 53)); skin(box(20, 62, 26, 67))
         recolour(o, m & (ch < 22) & (LL < 74) & (LL > 34) & (Y_ < 60) & (Y_ > 28) & ~box(27, 33, 40, 48), 'a88c60 c8ac7c e0c8a0')
-    if k == 'sand':
-        o[box(0, 40, 22, 58) & (X_ < 21)] = 0; o[box(42, 40, 47, 45) & (ch < 14) & (LL < 45)] = hexc(M.PEN['B']); P(o, 13, 46, '.KKKK....', 'KoPPoKkkk', 'KPPooKcdk', '.KooKkcdk', '..KKkcddk', '...kkdddk', '.....kkkk'); [dot('g', (15, y)) for y in range(50, 53)]; dot('G', *[(x, 53) for x in range(9, 22)]); dot('Y', (15, 52), (15, 53)); dot('g', (9, 54), (8, 56), (10, 56), (9, 55), (21, 54), (20, 56), (22, 56), (21, 55), (7, 58), (11, 58), (19, 58), (23, 58)); P(o, 6, 59, 'GGYYGG', '.gGGg.'); P(o, 18, 59, 'GGYYGG', '.gGGg.')
-        P(o, 26, 59, 'kkkk', 'kWLk', 'kmNk', 'kNnk', '.kk.'); P(o, 30, 60, 'kkkk', 'kWLk', 'kOtk', 'kOBk', '.kk.'); P(o, 34, 60, 'kkkk', 'kWLk', 'kIik', 'kiHk', '.kk.'); dot('N', (47, 64), (47, 65), (48, 65), (47, 66), (48, 66), (47, 67)); dot('N', (33, 49), (34, 49)); dot('m', (33, 48)); recolour(o, box(41, 54, 49, 60) & (ch < 9) & (LL < 40), '5a4030 6a3418')
     if k == 'sweep':
         o[box(44, 24, 63, 50)] = 0; o[box(50, 48, 63, 60)] = 0; recolour(o, box(37, 38, 45, 60) & (LL > 60), 'c49c78 f0c890 fff0d4'); o[box(2, 62, 21, 80)] = 0
         t = o.copy(); q = np.zeros_like(o); [stroke(q, p, 'KB' if i % 2 else 'Kb') for i, p in enumerate([[(47, 40), (43, 29)], [(49, 40), (48, 27)], [(51, 40), (54, 28)], [(53, 40), (58, 31)], [(50, 40), (51, 31)], [(47, 40), (46, 33)]])]; P(q, 57, 29, '.f', 'fE'); P(q, 42, 27, 'f.', 'Ef'); weave(q, (44, 41, 55, 56)); rim(q, (44, 41, 55, 56)); [q.__setitem__((41, x), hexc(M.PEN['t'])) for x in range(44, 56)]; q[55:58, 44:46] = 0; q[55:58, 54:57] = 0; q[(t[..., 3] > 0)] = 0; k_ = q[..., 3] > 0; o[k_] = q[k_]
@@ -264,8 +261,53 @@ def after(k, o, kind):
         dot('k', (b - 1, ey + 2), (b, ey + 1), (b + 1, ey + 1), (b + 2, ey + 2)); dot(brow, (b, ey - 2), (b + 1, ey - 2))
     if k == 'captain' and kind == 'B': dot('8c4a34', (mo - 1, chin - 1), (mo + 2, chin - 1))
     return o
+OCHRE, CREAM, RUST, TEAL, LEATHER = '6a3618 9a5a24 c47e34 e4a848', '5e3424 cca074 f2d6a6 fff4d8', '5a1a1a 8c2c24 b84832 d86c48', '10383e 1c6268 2c9490 74ccb8', '2a1410 4c2618 74421f 9c6834'
+def sandman():
+    """The sand merchant, set by hand in five cloths that part him from the sand: ochre, cream, rust, teal and leather. Each piece has its own dark edge, light from the left, and one or two folds."""
+    o = np.zeros((H, W, 4), np.uint8); dot = lambda c, *p: [o.__setitem__((y, x), hexc(M.PEN.get(c, c))) for x, y in p]
+    def piece(ramp, *pts, folds=(), lit=(.34, .72)):
+        r = ramp.split(); m = polym(*pts); xs = np.where(m, X_, np.nan)
+        for y in np.where(m.any(1))[0]:
+            q = np.where(m[y])[0]; a, b = q[0], q[-1]
+            for x in q: t = (x - a) / max(1, b - a); o[y, x] = hexc(r[3 if t < lit[0] else 2 if t < lit[1] else 1])
+        for f in folds:
+            q = np.zeros_like(o); stroke(q, f, 'k'); f = (q[..., 3] > 0) & m; o[f] = hexc(r[1])
+        e = m & ~nd.binary_erosion(m, border_value=0); o[e] = hexc(r[0]); return m
+    s = M.SKIN['tan']
+    # the turban's long end, over his shoulder and down his back
+    piece(CREAM, (42, 33), (47, 35), (51, 44), (54, 54), (56, 66), (50, 67), (48, 57), (45, 47), folds=([(45, 37), (50, 50), (53, 64)],)); piece(RUST, (49, 58), (55, 57), (56, 62), (50, 63)); P(o, 51, 66, '.kkkk.', '.kYGk.', 'kmNNnk', 'kmNNnk', 'kNNnnk', 'kNnNnk', 'k.kk.k')
+    # boots, trousers, the coat's two skirts
+    piece(LEATHER, (24, 71), (31, 71), (31, 79), (20, 79), (20, 77), (24, 75), folds=([(24, 74), (30, 74)],)); piece(LEATHER, (37, 71), (43, 71), (44, 76), (46, 78), (46, 79), (36, 79), folds=([(37, 74), (43, 74)],))
+    piece(RUST, (24, 59), (29, 60), (27, 76), (19, 74)); piece(OCHRE, (26, 60), (39, 60), (36, 74), (24, 74), folds=([(31, 63), (29, 72)],), lit=(.5, .8)); q = piece(CREAM, (33, 60), (43, 60), (50, 74), (39, 78), folds=([(37, 63), (43, 74)],), lit=(.6, .85)) & (X_ > 34)
+    q &= nd.binary_erosion(q, border_value=0); t = Y_ + (X_ - 39) * .36
+    for y, x in zip(*np.where(q & (t > 70.4))): o[y, x] = hexc('2c9490' if t[y, x] < 71.6 else 'fff4d8' if t[y, x] < 72.7 else 'e88050' if x % 3 == 0 else 'b84832')
+    # the arm at his side: a wide cream sleeve, teal round the wrist
+    piece(CREAM, (42, 49), (47, 50), (50, 57), (44, 59)); piece(TEAL, (45, 58), (50, 57), (50, 61), (45, 61)); P(o, 45, 61, 'KpPPoK', 'KpPPoK', '.KPoK.', '..KK..')
+    # shirt, coat and the shawl across it
+    piece(CREAM, (29, 46), (38, 46), (36, 54), (31, 55)); piece(RUST, (23, 48), (30, 46), (33, 53), (34, 60), (25, 60), folds=([(28, 49), (30, 58)],)); piece(OCHRE, (37, 46), (44, 48), (46, 53), (44, 57), (27, 60), (25, 57), (33, 53), folds=([(41, 49), (28, 57)], [(43, 53), (31, 58)]), lit=(.55, .85))
+    dot('N', (32, 48), (35, 49)); dot('m', (32, 47)); dot('R', (33, 49)); dot('Y', (34, 50)); dot('G', (34, 51))
+    # sash, belt, purse and the three little bottles
+    piece(TEAL, (25, 57), (44, 56), (44, 59), (25, 60), lit=(.3, .8)); piece(LEATHER, (25, 60), (44, 59), (44, 63), (25, 63)); P(o, 21, 60, '.kkkk.', 'ktBBbk', 'kBGYbk', 'kBgGbk', '.kbbk.', '..kk..')
+    for x, a, b, c in ((28, 'm', 'N', 'n'), (33, 'Y', 'O', '5'), (38, 'I', 'i', 'H')): P(o, x, 61, '.kbk.', '.kWk.', 'kW' + a + b + 'k', 'k' + a + b + c + 'k', 'k' + b + c + c + 'k', '.kkk.')
+    # the arm he holds out, and the scales hanging from his fist
+    piece(CREAM, (26, 47), (29, 51), (25, 57), (18, 56), (19, 50), folds=([(24, 50), (22, 55)],)); piece(TEAL, (17, 50), (20, 50), (20, 55), (17, 55)); P(o, 11, 48, '.KKKKK', 'KppPPK', 'KpPPoK', 'KPpPoK', 'KpPooK', '.KKKK.')
+    dot('g', *[(13, y) for y in (53, 54, 57)]); dot('k', *[(x, 56) for x in range(4, 23)], *[(x, 54) for x in range(4, 23) if x not in (12, 13, 14)]); dot('k', (3, 55), (23, 55)); dot('G', *[(x, 55) for x in range(4, 23)]); dot('Y', *[(x, 55) for x in range(4, 15)], (13, 54), (13, 56)); dot('g', (12, 54), (14, 54), (4, 56), (22, 56), (21, 55))
+    for x in (4, 22):
+        dot('g', (x, 57), (x - 1, 58), (x + 1, 58), (x - 2, 59), (x + 2, 59), (x - 2, 60), (x + 2, 60), (x - 3, 61), (x + 3, 61)); P(o, x - 4, 62, 'kYYYGGGGk', '.kGGGggk.', '..kkkkk..')
+    # head: hair blown to the left, an ear, the turban wound in three cloths
+    o[polym((32, 45), (39, 45), (39, 49), (33, 49))] = hexc(s.split()[1]); f = polym((29, 32), (41, 32), (41, 43), (38, 46), (32, 46), (29, 43)); o[f] = hexc(s.split()[3]); e = nd.binary_dilation(f) & ~f & (Y_ > 38); o[e] = hexc(s.split()[0])
+    P(o, 23, 31, '...KjjjjK...', '..KjJjjJjK..', '.KjJjjJjK...', 'KjjJjjjK....', '.KKjjJjK....', '..KjJjK.....', '.KjjjjK.....', '.KKjjK......', '...KjK......', '....K.......')
+    P(o, 40, 32, 'jjJjK', 'jjjjK', 'KjjK.', 'KjKK.', 'KKppK', '.KpoK', '.KPoK', '.KKK.')
+    e = (((X_ - 35.) / 13.4) ** 2 + ((Y_ - 26.5) / np.where(Y_ < 26, 10.4, 10.)) ** 2 < 1) & (Y_ < 33 + .10 * (X_ - 34)); t = (Y_ - 26) + .42 * (X_ - 35) + .012 * (X_ - 35) ** 2
+    for ramp, a, b in ((OCHRE, -99, -7.2), (CREAM, -7.2, -1.6), (RUST, -1.6, 4.2), (CREAM, 4.2, 99)):
+        r = ramp.split(); q = e & (t >= a) & (t < b); v = -(X_ - 35) / 14.6 * .8 - (Y_ - 25) / 9. * .7
+        for y, x in zip(*np.where(q)): o[y, x] = hexc(r[3 if v[y, x] > .05 else 2 if v[y, x] > -.62 else 1])
+        o[q & (t < a + 1.0) & (a > -99)] = hexc(r[1] if ramp != RUST else r[0]); 
+    f = e & (t > 8.2) & (t < 9.2); o[f] = hexc('d8b080'); e2 = e & ~nd.binary_erosion(e); o[e2] = hexc('4a2216')
+    return o
 def make(k, kind='B'):
     if k in M.ORDER or k == 'baker': return M.make(k, kind)
+    if k == 'sand': return bits(after(k, face(sandman(), k, kind), kind))
     o = M.base(k); o = calmed(o, CALM.get(k, 8)); o = shift(o, np.full((H, W), 5.)) if k in ('umber', 'asker', 'dark') else o; o = light(o, chinof(k)); o = snap(o, CAST); o = specks(o); o = bits(outline(o)); o = mend(k, hand2(k, o))
     if k in M.FACE: o = face(o, k, kind)
     return bits(after(k, o, kind))
