@@ -538,9 +538,9 @@ def night_watch():
     p.fall = lambda: [slide(lean(Q[1], 8), 2), slide(Q[2], 2, 0), slide(drop(Q[2], 26, p.T + 26, p.T + H - 4), 2), slide(drop(Q[2], 44, p.T + 24, p.T + H - 4), 2)]; return p, dict(ax=46)
 @who
 def long_shadow():
-    ink = ('07040c', '0c0814', '150e22', '221836', '34264e'); A = [tones(trim(redot(68, b, size=(5.28, 4.1), k=30, solo=True)), *ink) for b in WATCH]; src = [trim(redot(68, b, size=(5.28, 4.1), k=44, solo=True)) for b in WATCH]; H = max(a.shape[0] for a in A); out = []
+    ink = ('07040c', '0c0814', '150e22', '221836', '34264e'); A = [tones(trim(redot(68, b, size=(5.28, 4.7), k=30, solo=True)), *ink) for b in WATCH]; src = [trim(redot(68, b, size=(5.28, 4.7), k=44, solo=True)) for b in WATCH]; H = max(a.shape[0] for a in A); out = []
     for i, (a, s_) in enumerate(zip(A, src)):
-        y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]; lamp = (x < 14) & (y < 26) if i == 0 else (x < 12) & (y > 26) & (y < 62); a[lamp & (light(s_) > 30)] = hexc('150e22'); a[lamp & hot(s_)] = hexc('4a3a6e'); e = hot(s_) & ~lamp & (y < 40); a[e] = hexc('e8f0ff'); out.append(on(a, 100, H, cx=(44, 42, 46)[i] - 4))
+        y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]; lamp = (x < 14) & (y < 23) if i == 0 else (x < 12) & (y > 23) & (y < 55); a[lamp & (light(s_) > 30)] = hexc('150e22'); a[lamp & hot(s_)] = hexc('4a3a6e'); e = hot(s_) & ~lamp & (y < 40); a[e] = hexc('e8f0ff'); out.append(on(a, 100, H, cx=(44, 42, 46)[i] - 4))
     def melt(q, ph): h, w = q.shape[:2]; y = np.arange(h)[:, None] * np.ones((1, w)); t = p.T + H * .58 + 4 * np.sin(np.arange(w)[None] / 6 + ph * tau); return screen(q, np.clip(1.08 - (y - t) / (H * .5), .12, 1))
     p = Pup(out[1], [], (30, 60), room=(50, 30, 50)); Q = [pad(q, p.L, p.T, p.Rt) for q in out]; W_ = lambda q, ph, a=2.: melt(wave(q, q[..., 3] > 0, a, 46, -ph, p.T + 18, p.T + H), ph)
     p.idle = lambda n=8: [W_(Q[1], i / 8) for i in range(8)]; p.wind = lambda: [W_(lean(Q[1], 6), .2), W_(slide(lean(Q[0], 9), 4), .4)]; p.attack = lambda: [slide(W_(Q[0], .5), -4), slide(W_(lean(Q[2], -12), .6, 3), -14), slide(W_(lean(Q[2], -10), .7, 3), -12), slide(W_(Q[1], .8), -4)]
