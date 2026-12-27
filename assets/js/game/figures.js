@@ -119,6 +119,9 @@ function person(p, who, gear, scale) {
   return drawSmall("hero", "l", { t: p.t, w: p.w, s: p.s, h: p.h, blink: p.blink, empty: true }, scale);
 }
 
+// Whether they're one of the new drawings, which have no shadow of their own.
+export const fresh = (kind, id, who, more) => { const n = nameOf(kind, id, who, more); return has(n) && !!Look.size(n).d; };
+
 // How much room somebody takes up, standing still: left and right of their
 // feet, and how tall. Measured from the drawing itself, once.
 const sizes = new Map();

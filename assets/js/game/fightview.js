@@ -11,7 +11,7 @@ import { Surface, IDX, bayer, grain } from "./pixels.js?v=k3";
 import { boom, ULTS, HUES } from "./fx.js?v=k3";
 import { curtain, edges, fade, fill, flame, soft } from "./dots.js?v=k3";
 import { dense } from "./dense.js?v=k3";
-import { one, body, place, long, make, bigUlt, LIT, TALL } from "./figures.js?v=k3";
+import { one, body, place, long, fresh, make, bigUlt, LIT, TALL } from "./figures.js?v=k3";
 import { CARDS } from "./cards.js?v=k3";
 
 const hex = (k) => { const v = LIT[IDX[k]]; return `rgb(${v & 255},${(v >> 8) & 255},${(v >> 16) & 255})`; };
@@ -175,9 +175,12 @@ export class FightView {
   rect(x, y, w, h, k) { this.ctx.fillStyle = col(k); this.ctx.fillRect(x, y, w, h); }
   dot(x, y, n, k) { const z = n / this.D; this.ctx.fillStyle = col(k); this.ctx.fillRect(x, y, z, z); } // n dots across, whatever they're worth
 
-  shade(x, y, r) {
-    soft(this.ctx, x, y, r * 1.15, "shade1", 1.1, 0.24);
+  // Under everybody's feet, in a check that thins out towards the edge. up: how far off the ground they are.
+  shade(x, y, l, r, up = 0) {
+    const w = ((l + r) / 2) * Math.max(0.55, 1 - up / 90);
+    soft(this.ctx, x + (r - l) / 2, y, w * 1.12, "shade0", 1.15 * Math.max(0.4, 1 - up / 60), Math.min(0.26, 9 / w));
   }
+  under(kind, o, id, x, y, up = 0) { if (!fresh(kind, id, o.who, o.more)) return; const b = body(kind, id, o.who, o.more); this.shade(x, y - 1, b.l * 0.92, b.r * 0.92, up); }
 
   draw(m, tick) {
     const { ctx, w, h } = this;
@@ -325,6 +328,7 @@ export class FightView {
     const will = !f.dying && !(f.climb < 1) && !(f.id === "becalyn" && !(f.grow >= 1)) && (m.pick === "all" ? !f.gentle : m.pick === "one" && m.target === f.uid);
     const can = !f.dying && !(f.climb < 1) && m.pick === "one";
     if (will && !m.calm) lift -= Math.abs(Math.sin(tick / 10)) * 3;
+    if (!f.gone && !(f.grow < 1) && !(f.climb < 1)) this.under("foe", f, drawnAs(f), x0 + push, by, -lift);
     if (will || can) {
       const n = will ? 2 : 1;
       const o = { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, mad: f.raging, charging: f.charge > 0, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "bone4", alpha: will ? 1 : 0.75 };
@@ -366,7 +370,7 @@ export class FightView {
     if (f.gone) { this.crumble(f, body$, x0 + push + sway, by + lift, f.tall || TALL(f.id), f.dying ? f.type : null); return; }
     const glass = f.id === "mirror"; // the frame stays put, it's you that steps out
     const tall = one(ctx, body$, x0 + (glass && a && act === "attack" ? 0 : push + sway), by + lift);
-    if (glass) this.inside(m, x0, by, act === "attack" ? push : 0, tick);
+    if (glass && act === "attack" && Math.abs(push) > 5) this.inside(m, x0, by, push, tick); // out of the frame, wearing your face
     this.coat(f, body$, x0 + push + sway, by + lift, f.tall || tall, tick);
     if (can && !will) one(ctx, { kind: "foe", id: drawnAs(f), act, t: a ? ms : still ? 0 : tick * 16.67 + i * 400, blink: (tick + i * 70) % 190 < 6, type: f.type, state: { guard: f.guard, lit: f.lit, indoors: f.indoors, coat: f.coat }, gone: f.gone, tint: "ink", alpha: 0.35 }, x0 + push + sway, by + lift);
     if (a && a.act === "hurt" && a.age < 5) one(ctx, { kind: "foe", id: drawnAs(f), act, t: ms, mad: f.raging, type: f.type, tint: f.tint || "bone4" }, x0 + push + sway, by + lift);
@@ -413,6 +417,7 @@ export class FightView {
     const u = a ? Math.min(1, ms / (a.long || 1)) : 0;
     const push = !a ? 0 : a.act === "hurt" ? -5 * (1 - u) : a.act === "swing" ? 9 * Math.sin(u * Math.PI) : a.act === "cast" || a.act === "guard" ? 3 * Math.sin(u * Math.PI) : 0;
     m.hx = x; m.hy = y; m.tall = tall;
+    this.under("hero", { who: m.who }, "hero", x + push, y);
     one(this.ctx, { kind: "hero", id: "hero", who: m.who, gear: m.gear, neck: m.neck, act: a ? a.act : "idle", t: a ? ms : tick * 16.67, blink: tick % 170 < 6, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y);
     if (m.lit) for (let n = 0; n < 22; n += 1) { const v = ((tick + n * 9) % 46) / 46; this.rect((n * 47) % w, h - v * 34, v < 0.5 ? 4 : 2, v < 0.5 ? 4 : 2, v < 0.3 ? "glow4" : v < 0.6 ? "ember4" : "ember2"); }
     const me = m.me || {};
@@ -439,6 +444,7 @@ export class FightView {
       if (way === "throw") { push = -4 * go; drop = -8 * go; }
     }
     o.x = x; o.y = y;
+    if (!o.gone) this.under("pal", o, o.id, x + push, y + Math.max(0, drop), Math.max(0, -drop));
     if (o.gone) { this.crumble(o, { kind: "pal", id: o.id, more: o.more, act: "idle", t: 0 }, x + push, y + drop, o.tall || 40, null); return; }
     const tall = one(this.ctx, { kind: "pal", id: o.id, more: o.more, act: a && a.act !== "join" ? a.act : "idle", t: a ? ms : tick * 16.67 + i * 300, blink: (tick + i * 50) % 160 < 6, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y + drop);
     o.tall = body("pal", o.id, null, o.more).tall || tall;
