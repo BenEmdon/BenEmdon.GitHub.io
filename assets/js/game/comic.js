@@ -30,9 +30,9 @@ const PLAY = {
   ],
   freed: [
     { from: [240, 216], to: [240, 300], over: 300, l: [["back", 0, 0.95], ["shaft", 0, 0.95], ["robe", 0, 1], ["hat", 0, 1]], veil: [0.42, 0.5], air: 22, drop: 138 },
-    { from: [240, 282], to: [240, 250], over: 380, l: [["back", 0, 0.94], ["shaft", 0, 0.94], ["body", 3, 1], ["face", 4, 1], ["breath", 8, 1]], veil: [0.3, 0.6], wake: 1.5, air: 10 },
+    { from: [240, 282], to: [240, 318], over: 380, l: [["back", 0, 0.94], ["shaft", 0, 0.94], ["body", 3, 1], ["face", 4, 1], ["breath", 8, 1]], veil: [0.3, 0.6], wake: 1.5, air: 10 },
     { from: [240, 244], to: [240, 276], over: 420, l: [["back", 0, 0.95], ["dark", 5, 1], ["hat", 0, 1], ["smile", 0, 1]] },
-    { from: [176, 214], to: [240, 246], over: 460, hold: 40, l: [["back", 0, 1], ["shade", 0, 1], ["body", 3, 1], ["face", 3, 1]] },
+    { from: [176, 214], to: [244, 318], over: 460, hold: 40, l: [["back", 0, 1], ["shade", 0, 1], ["body", 3, 1], ["face", 3, 1]] },
   ],
   change: [
     { from: [240, 170], to: [240, 236], over: 300, l: [["back", 0, 1], ["sweep", 5, 1], ["ground", 0, 1], ["fig", 6, 1]], round: 5.4 },
@@ -44,11 +44,11 @@ const PLAY = {
   cure: [
     { from: [240, 210], to: [240, 226], over: 360, l: [["back", 0, 1], ["strip", 0, 1]], bits: 40 },
     { from: [236, 220], to: [246, 300], over: 420, l: [["back", 0, 0.94], ["who", 0, 1], ["sleeper", 3, 1], ["scrap", 0, 1], ["grass", 5, 1.08]], air: 12 },
-    { from: [230, 256], to: [292, 246], over: 420, hold: 90, l: [["back", 0, 0.92], ["mood", 4, 1], ["who", 3, 1.04], ["grass", 5, 1.1]], air: 26 },
+    { from: [214, 300], to: [282, 326], over: 420, hold: 90, l: [["back", 0, 0.92], ["mood", 4, 1], ["who", 3, 1.04], ["grass", 5, 1.1]], air: 26 },
   ],
   home: [
     { from: [240, 180], to: [240, 306], over: 460, hold: 40, l: [["back", 0, 1], ["flags", 7, 1], ["crowd", 0, 1], ["walk", 5, 1]] },
-    { from: [238, 220], to: [246, 320], over: 420, hold: 30, l: [["back", 0, 0.92], ["king", 0, 1], ["steam", 7, 1], ["cup", 0, 1]], air: 14 },
+    { from: [238, 236], to: [246, 320], over: 420, hold: 30, l: [["back", 0, 0.92], ["king", 0, 1], ["steam", 7, 1], ["cup", 0, 1]], air: 14 },
     { from: [232, 250], to: [246, 305], over: 460, l: [["back", 0, 0.94], ["father", 0, 1], ["mother", 0, 1], ["glad", 4, 1], ["steam", 7, 1.05], ["wisp", 7, 1.05], ["table", 0, 1.05]], air: 18 },
     { from: [240, 310], to: [240, 146], over: 780, hold: 60, l: [["sky", 0, 1], ["round", 4, 1], ["going", 0, 1]], stars: 0.5 },
   ],
@@ -59,7 +59,7 @@ const PLAY = {
     { from: [234, 206], to: [240, 268], over: 330, l: [["room", 0, 1], ["who", 6, 1], ["fire", 11, 1]], light: [["tip", 0, 0, 50, "#f08c40", 0.3], ["tip", 0, 0, 22, "#ffd880", 0.36]], sparks: ["tip", 7, 14, 90], stars: 0.5, first: "room" },
     { from: [234, 222], to: [240, 250], over: 260, l: [["back", 0, 0.9], ["who", 0, 1], ["fire", 11, 1]], light: [["tip", 0, -20, 120, "#f8a048", 0.2]], sparks: ["tip", 34, 60, 230], air: 16 },
     { from: [258, 316], to: [252, 206], over: 150, l: [["back", 0, 1], ["burst", 9, 1], ["who", 8, 1], ["fire", 11, 1]], sparks: ["tip", 26, 40, 200] },
-    { from: [232, 260], to: [240, 246], over: 420, l: [["back", 0, 0.94], ["body", 3, 1], ["face", 4, 1]], air: 12 },
+    { from: [232, 280], to: [240, 318], over: 420, l: [["back", 0, 0.94], ["body", 3, 1], ["face", 4, 1]], air: 12 },
     { from: [240, 290], to: [240, 146], over: 380, hold: 50, l: [["dark", 0, 1], ["steps", 0, 1]], steps: [0.8, 0.34, 11, 4], stars: 0.5, first: "dark", flare: 1 },
   ],
 };
@@ -77,7 +77,7 @@ const pics = new Map();
 function picture(id, n) {
   const key = `${id}-${n}`;
   if (!ART[id] || !ART[id][n - 1]) return null;
-  if (!pics.has(key)) { const im = new Image(); im.src = new URL(`../../img/game/moment-${key}.png?v=k4`, import.meta.url).href; pics.set(key, im); im.decode().then(() => createImageBitmap(im)).then((b) => { im.bits = b; im.ok = true; }, () => { im.ok = im.complete && im.naturalWidth > 0; }); }
+  if (!pics.has(key)) { const im = new Image(); im.src = new URL(`../../img/game/moment-${key}.png?v=k5`, import.meta.url).href; pics.set(key, im); im.decode().then(() => createImageBitmap(im)).then((b) => { im.bits = b; im.ok = true; }, () => { im.ok = im.complete && im.naturalWidth > 0; }); }
   return pics.get(key);
 }
 export const ready = (id) => { picture(id, 1); picture(id, 2); };
