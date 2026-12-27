@@ -128,7 +128,7 @@ const kingdom = () => {
     | d3/6 a2/2 b2/6 f#2/2 | e3/6 b2/2 a2/4 g2/4 | f#2/6 f#2/2 g2/6 g#2/2 | a2/6 c#3/2 d3/8`;
   const HC = "D,Bm7 Em7,A7 F#m7,Bm7 Em7,A7 | D,Bm7 Em7,A7 D/F#,G A7,D";
   return stroll({
-    name: "Bread and Banners", where: "Home: the castle you set out from", by: "New", tempo: 78, bar: 16, mode: "D E F# G A B C#", hall: 1.4, fight: "fight",
+    name: "Bread and Banners", where: "Home, before Dec 27", by: "New", tempo: 78, bar: 16, mode: "D E F# G A B C#", hall: 1.4, fight: "fight",
     intro: { chords: "D Bm7 G A7sus4", low: ["R/6 V/2 R/8"], chips: ["0/2 1/2 2/2 3/2 4/8"] },
     chip: ["harp", ["-/2 0/2 1/2 2/2 -/2 0/2 1/2 2/2", "-/2 0/2 1/2 2/2 -/2 2/2 1/2 0/2"]], left: ["R/6 V/2 O/4 V/4", "R/6 V/2 R/4 w/4"],
     verses: [
@@ -315,7 +315,7 @@ const field = () => {
   const PROWL = bass(["R/2' -/4 R/2' R/2' -/6", "R/2' -/4 R/2' R/2' -/2 w/2' -/2"], {}, { lo: 36, hi: 50 });
   const HEART = "K--K------------";
   return stroll({
-    name: "Big Sky Road", where: "The road out", by: "New", tempo: 108, bar: 16, mode: "D E F# G A B C", hall: 1.35, fight: "fight",
+    name: "Big Sky Road", where: "The road, before Dec 23", by: "New", tempo: 108, bar: 16, mode: "D E F# G A B C", hall: 1.35, fight: "fight",
     intro: { chords: "Dadd9 Cadd9 G/B A7sus4" }, chip: ["harp", ["-/2 1/2 2/2 3/2 -/2 3/2 2/2 1/2", "-/2 2/2 3/2 2/2 -/2 1/2 2/2 3/2"], { n: 4 }], left: ["R/4 V/4 O/2 V/2 R/4", "R/4 V/4 O/2 V/2 w/4"],
     verses: [
       { chords: FIELD_CA, tune: FIELD_A, by: "flute" },
@@ -396,7 +396,7 @@ const meadow = () => {
   const HEART = "KK----------";
   const LURK = ["-/6 5/2 4/4", "-/12"];
   return song({
-    name: "The Grass Goes On", settled: true, where: "The big field", by: "New", tempo: 98, bar: 12, mode: "F G A Bb C D E", hall: 1.35, fight: "fight",
+    name: "The Grass Goes On", settled: true, where: "The big field, before Dec 27", by: "New", tempo: 98, bar: 12, mode: "F G A Bb C D E", hall: 1.35, fight: "fight",
     simple: [
       { intro: true, chords: "Fadd9 Bb6 Fadd9 Bb6", band: { keys: [8, LI] } },
       { ...one, band: { ocarina: [10, ONE], keys: [8, L1] } },
@@ -810,27 +810,7 @@ const cave = () => {
   });
 };
 
-/* ================ the lamp's lit ================
-   Home's own tune, with everybody playing it, because that's what you can
-   see from up there. Once through. */
-
-const lit = () => {
-  const ROLL = play(["0/1 1/1 2/1 3/1 4/1 3/1 2/1 1/1 0/1 1/1 2/1 3/1 4/1 3/1 2/1 1/1"], {}, { lo: 52, hi: 70, n: 4 });
-  const LEFT = { lo: 36, hi: 50 };
-  const STRIDE = bass(["R/4 R/4 V/4 w/4"], { "-1": "R/8 V/4 R/4" }, LEFT);
-  const KIT = ["b---n---b-b-n---", "h-h-h-h-h-h-h-h-"];
-  const LAST = "a5/3 g/1 f#/2 d/2 f#/2 g/2 a/4 | b/6 a/2 g/4 b/4 | a/4 b/2 a/4 g/2 f#/4 | e/3 f#/1 e/4 a/8 | d6/16 | -/16";
-  return song({
-    name: "All the Way Home", where: "The tower, lit", by: "New", tempo: 120, bar: 16, mode: "D E F# G A B C#", hall: 1.45, once: true, settled: true, whole: true,
-    simple: [
-      { chords: "Bm7 G A7sus4 A7", band: { strings: [10, "d5/8 f#/8 | g/8 b/8 | a/8 d6/8 | c#/6 b5/2 a/8"], choir: [6, pad(57, 72)], harp: [8, ROLL], low: [9, bass(["R/16"], {}, LEFT)], drum: [5, beat("b---------------", { 3: "b-------b-------", 4: "b---b---rrrrrrrr" })] } },
-      { chords: TOWN_C, band: { strings: [11, TOWN], ocarina: [9, same(0)], horn: [8, pad(50, 66)], cello: [7, thread(50, 62)], harp: [7, ROLL], low: [9, STRIDE], drum: [6, beat(KIT, { 1: ["z---n---b-b-n---", KIT[1]], 4: "b---n---b-n-nnnn", 8: "b---n---q-q-QQQQ" })] } },
-      { up: 2, chords: "D,D/F# G D/A,Bm7 Em7,A7 D D", band: { strings: [11, LAST], ocarina: [9, same(0)], flute: [7, same(12)], horn: [9, same(-12)], choir: [7, pad(57, 74)], cello: [8, thread(50, 62)], harp: [7, play(["0/1 1/1 2/1 3/1 4/1 3/1 2/1 1/1 0/1 1/1 2/1 3/1 4/1 3/1 2/1 1/1"], { 5: "0/2 1/2 2/2 3/2 4/8", 6: "-/16" }, { lo: 52, hi: 70, n: 4 })], low: [10, bass(["R/4 R/4 V/4 w/4"], { 5: "R/16", 6: "-/16" }, LEFT)], drum: [7, beat(KIT, { 1: ["z---n---b-b-n---", KIT[1]], 4: "b-n-b-n-rrrrrrrr", 5: "z---------------", 6: "----------------" })] } },
-    ],
-  });
-};
-
-/* ================ short ones, played over the top ================ */
+/* ================ short ones ================ */
 
 // You found a lantern. It's still lit. That's the good part.
 const torch = () => jingle({
@@ -866,7 +846,7 @@ const carried = () => jingle({
   form: [{ chords: "Eb Cm7 Abadd9 Ebadd9", band: { piano: [10, "g4/12 eb/4 | bb4/16 | ab4/8 c5/4 bb4/4 | g/16"], strings: [6, pad(55, 72)], cello: [7, thread(48, 60)], bass: [6, bass(["R/16"])], tower: [4, BELL] } }],
 });
 
-export const TUNES = shelf({ title, story, kingdom, town, seaside, desert, forest, field, meadow, fight, grounds, halls, cellars, tower, duel, boss, landlord, undertow, tangle, pondman, asker, twokings, strawking, mill, captain, bookwyrm, cellarmother, umber, warden, wizard, lit, becalyn, cured, templesea, templewood, templesand, templefield, camp, roof, won, cave, rest, gone, ...FRESH, ...DRAFTS });
+export const TUNES = shelf({ title, story, kingdom, town, seaside, desert, forest, field, meadow, fight, grounds, halls, cellars, tower, duel, boss, landlord, undertow, tangle, pondman, asker, twokings, strawking, mill, captain, bookwyrm, cellarmother, umber, warden, wizard, becalyn, cured, templesea, templewood, templesand, templefield, camp, roof, won, cave, rest, gone, ...FRESH, ...DRAFTS });
 
 // These don't go round. They play once, over whatever's on.
 export const JINGLES = shelf({ torch, find, lamp, cheer, carried, grows, over });

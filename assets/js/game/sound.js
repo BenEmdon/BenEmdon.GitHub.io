@@ -69,8 +69,8 @@ const MUTED = "lamplight-quiet"; // where the sound button's last answer is kept
 // What the game calls a place, and the tune it has. A place that isn't here
 // or in tunes.js keeps whatever's on.
 const PLACES = {
-  home: "kingdom", wick: "kingdom", nearly: "town", lowdamp: "town", underbough: "town", lastorders: "town",
-  dunes: "desert", ruins: "desert", tide: "seaside", water: "seaside", beach: "seaside", field: "meadow", bigfield: "meadow", raft: "field", river: "field",
+  home: "homeD", wick: "homeD", nearly: "town", lowdamp: "town", underbough: "town", lastorders: "town",
+  dunes: "desert", ruins: "desert", tide: "seaside", water: "seaside", beach: "seaside", field: "roadF", bigfield: "roadF", raft: "roadF", river: "roadF",
   quiet: "camp", rest: "camp", shrine: "camp", side: "cave", gardens: "grounds", castle: "halls", spire: "tower", dawnspire: "tower",
   seasidetemple: "templesea", tidetemple: "templesea", foresttemple: "templewood", deserttemple: "templesand", ruinstemple: "templesand", meadowtemple: "templefield", fieldtemple: "templefield", temple: "templewood",
   pond: "pondman", robot: "warden", firstwarden: "warden", darkwizard: "wizard", asleep: "rest", driven: "gone", ending: "won",
@@ -399,7 +399,7 @@ export class Sound {
     let name = place;
     if (place) {
       const key = String(place).toLowerCase().replace(/[^a-z]/g, "");
-      name = PLACES[key] || key;
+      name = PLACES[key] || (TUNES[place] ? place : key);
       if (!TUNES[name]) { this.log.push(["what's", String(place)]); return; }
     }
     this.go(name);

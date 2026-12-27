@@ -31,16 +31,17 @@ const WALK = [
 ];
 
 const GROUPS = [
-  ["home: which one? three new, then the one in the game", ["homeD", "homeE", "homeF", "kingdom"]],
-  ["the road: which one? three new, then the one in the game", ["roadD", "roadE", "roadF", "field"]],
-  ["the exciting ones, all new", ["becalyn", "lit", "warden", "wizard", "templewood", "templesea", "templesand", "templefield"]],
+  ["home: each run has one of these", ["homeD", "homeE", "homeF"]],
+  ["the big field: each run has one of these", ["roadF", "roadD", "roadE"]],
+  ["the tower, lit: whichever home you left", ["lit", "litE", "litF"]],
+  ["the exciting ones", ["becalyn", "warden", "wizard", "templewood", "templesea", "templesand", "templefield"]],
   ["a boss each", ["landlord", "undertow", "tangle", "pondman", "asker", "twokings", "strawking", "mill", "captain", "bookwyrm", "cellarmother", "umber"]],
-  ["everywhere else on the road", ["town", "seaside", "desert", "forest", "meadow", "cave"]],
+  ["everywhere else on the road", ["town", "seaside", "desert", "forest", "cave"]],
   ["the castle", ["grounds", "halls", "cellars", "tower"]],
   ["any other boss", ["boss"]],
   ["fights", ["fight", "duel"]],
   ["the story", ["title", "story", "camp", "roof"]],
-  ["home and the road, earlier tries", ["homeA", "homeB", "homeC", "roadA", "roadB", "roadC"]],
+  ["not in the game any more", ["kingdom", "field", "meadow", "homeA", "homeB", "homeC", "roadA", "roadB", "roadC"]],
   ["the endings", ["cured", "rest", "gone", "won"]],
 ];
 

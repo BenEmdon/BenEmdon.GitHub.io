@@ -151,7 +151,7 @@ export class Game {
     if (!bag) { this.title(); return; }
     this.run = Run.beginRun({ seed: s, mode, who, bag, neck, level });
     this.run.level = level;
-    this.run.w = { word: codeOf({ word, mode, level }), flags: { bag, map: true }, birds: 0, stats: { seen: 0, fights: 0, ticks: 0, sat: 0, lamps: 0 }, map: 0 };
+    this.run.w = { first: !this.past.tries, word: codeOf({ word, mode, level }), flags: { bag, map: true }, birds: 0, stats: { seen: 0, fights: 0, ticks: 0, sat: 0, lamps: 0 }, map: 0 };
     this.road = Road.plan(this.run);
     Log.begin(this.run);
     Log.say(`road: ${this.road.legs.map((l) => `${l.area} (${FOES[l.boss] ? FOES[l.boss].both || FOES[l.boss].name : "?"}${l.weather ? `, ${l.weather}` : ""})`).join(", ")}${this.road.odd ? `, ${this.road.odd}` : ""}`);
@@ -291,16 +291,25 @@ export class Game {
     this.ui.refresh();
   }
 
+  // Home has three tunes and so has the road. A run has one of each, all the
+  // way, and your first run has the first. The tower's lit to home's.
+  air(what) {
+    const mine = (all, of) => (this.run.w.first ? all[0] : this.stream(`tune/${of}`).pick(all));
+    if (what === "road") return mine(["roadF", "roadD", "roadE"], "road");
+    return mine(what === "lit" ? ["lit", "litE", "litF"] : ["homeD", "homeE", "homeF"], "home");
+  }
+
   tuneName() {
     const { stop, place: p } = this;
     if (p.look === "inside" && stop.type !== "home") return "rest";
-    if (["home", "garden"].includes(stop.type)) return "home";
+    if (["home", "garden"].includes(stop.type)) return this.air("home");
     if (stop.type === "town") return "town";
     if (stop.type === "quiet") return "quiet";
-    if (stop.type === "homeward") return "lit";
+    if (stop.type === "homeward") return this.air("lit");
     if (stop.temple && Road.OUT.has(stop.area)) return `${stop.area}temple`;
     if (p.look === "cave") return "cave";
     if (p.look === "ruins") return "ruins";
+    if (stop.area === "field") return this.air("road");
     return stop.area;
   }
 
@@ -1190,7 +1199,7 @@ export class Game {
     this.eye = [(f.x + this.hero.x) * 8, (f.y + this.hero.y) * 8 - 6]; // it closes on the two of you
     await this.fadeTo(16);
     this.eye = null;
-    this.band("scene", f.boss ? "boss" : this.tuneName());
+    this.band("scene", f.boss ? null : this.tuneName()); // a boss brings their own
     if (!f.boss) this.band("heat", 1);
     this.ui.quietly(true);
     const was = this.inBag();
@@ -1266,7 +1275,7 @@ export class Game {
     this.band("scene", null);
     fetchMoment("tower"); // the next one's pictures
     await this.page("freed");
-    this.band("scene", "lit");
+    this.band("scene", this.air("lit"));
     await this.page("tower");
     this.run.hp = this.run.max;
     this.w.flags.tower = true;
