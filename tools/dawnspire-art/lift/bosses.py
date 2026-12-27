@@ -733,7 +733,7 @@ def bigs():
         I['big/' + k] = (G, a['ax'] * 2, a['ay'] * 2, None, None)
     return I
 # how much of each counts when places are worked out: left, right, how tall
-BODY = {'undertow': [62, 104, 134], 'mill': [90, 92, 200], 'landlord': [66, 68, 150], 'asker': [122, 138, 176], 'cellarmother': [116, 130, 176], 'becalyn': [74, 74, 222], 'pond-man': [86, 86, 141], 'strawking': [48, 52, 186], 'umber': [60, 66, 184], 'hatchling': [48, 52, 73], 'doorkeeper': [50, 49, 102], 'sweeper': [50, 49, 91], 'firstwarden': [74, 76, 166], 'tangle': [80, 80, 152], 'wreck': [80, 80, 67]}
+BODY = {'undertow': [62, 104, 134], 'mill': [90, 92, 200], 'landlord': [66, 68, 150], 'asker': [122, 147, 176], 'cellarmother': [116, 147, 176], 'becalyn': [74, 74, 222], 'pond-man': [86, 86, 141], 'strawking': [48, 52, 186], 'umber': [60, 66, 184], 'hatchling': [48, 52, 73], 'doorkeeper': [50, 49, 102], 'sweeper': [50, 49, 91], 'firstwarden': [74, 76, 166], 'tangle': [80, 80, 152], 'wreck': [80, 80, 67]}
 def pack(only=None, out='/tmp/n-bosses.pkl'):
     I = {}
     for k, f in WHOS.items():

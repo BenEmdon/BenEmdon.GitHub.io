@@ -131,8 +131,8 @@ def mum(k=1., W=300, H=196, OX=0, OY=0, lace=True):
     # what's left of her lace, all cobweb now: over her shoulders, in holes, hanging in threads
     if not lace: return s
     a=np.arctan2(Y-93,X-90); r=np.hypot((X-90)/1.05,(Y-93)); sc=np.abs(np.sin(a*5.5)); nn=noise(H,W,6,14); R1=26+7*sc**.6-6*np.clip(nn-.62,0,1)*3; ruff=(r<R1)&(r>16)&(np.abs(a+.05)<1.75)
-    hole=((np.abs(r-23)<1.2)&(sc>.8))|((np.abs(r-18.5)<.8)&(sc>.25)&(sc<.6)); torn=(nn<.2)&(r>21); ruff&=~hole&~torn
-    w=s.shape(WEB,ruff,.62-.30*(X-90)/34*np.clip((Y-70)/60,0,1)-.012*(Y-80)+.16*(sc>.6)-.22*(sc<.22),z=39); w.check=.25; w.line='4b4a58'; s.part['hd'].append(w)
+    torn=(nn<.24)&(r>20); ruff&=~torn; web=((np.abs(r-22.4-1.6*sc)<.75)|(np.abs(r-18.6-1.2*sc)<.7)|(np.abs(np.sin(a*11))<.16+.02*(28-r).clip(0)))
+    w=s.shape(WEB,ruff,.62-.30*(X-90)/34*np.clip((Y-70)/60,0,1)-.012*(Y-80)-.20-.12*(sc<.3)+.34*web,z=39); w.check=.25; w.line='4b4a58'; s.part['hd'].append(w)
     # threads of it, off her and between her legs
     for (x0,y0),(x1,y1),sag in (((114,118),(150,120),16),((150,120),(188,130),12),((40,104),(66,62),5),((214,72),(244,104),8),((100,122),(118,120),20)):
         for i in range(60): t=i/59; x,y=x0+(x1-x0)*t,y0+(y1-y0)*t+sag*4*t*(1-t); th_=np.zeros((H,W),bool); th_[int(y),int(x)]=True; s.threads=getattr(s,'threads',[])+[(int(x),int(y),i)]
