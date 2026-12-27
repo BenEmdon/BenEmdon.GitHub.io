@@ -183,7 +183,7 @@ function outdoors(room, L, out) {
   if (room.weather === "rain") out.pools = puddles(p, room, kind, Z);
   if (room.weather === "snow") snowed(p, L, at, path, water, Z);
   const rows = {}; for (let gy = 0; gy < room.h; gy += 1) for (let gx = 0; gx < room.w; gx += 1) if (kind(gx, gy) === "hide") for (let r = 0; r < 3; r += 1) for (let q = 0; q < 2; q += 1) { const v = hash(gx * 2 + q, gy * 3 + r, Z), bx = gx * 16 + q * 8 + 4 + (r % 2) * 4 + Math.round((v - 0.5) * 3), by = gy * 16 + 8 + r * 5; (rows[by] ||= []).push([bx, by, Math.floor(v * 3)]); }
-  Object.assign(out, { p, rows, wmask, still: fronts, blades: room.weather === "snow" ? [L.blades[0], L.blades[1], L.blades[3], "slate:12", "stone:12"] : L.blades });
+  Object.assign(out, { p, rows, wmask, still: fronts, blades: room.weather === "snow" ? [L.blades[0], L.blades[1], L.blades[2], L.blades[4], "slate:12"] : L.blades });
 }
 function shadeUnder(p, x, y, w) { for (let i = -(w >> 1); i <= (w >> 1) + 1; i += 1) { p.shade(x + i, y + 1, -1); if (Math.abs(i) < w / 3) p.shade(x + i + 1, y + 2, -1); } }
 // Where the light comes from at each hour: how far a shadow's thrown, and how dark it is.

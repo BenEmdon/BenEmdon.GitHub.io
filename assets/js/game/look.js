@@ -128,7 +128,7 @@ export const Look = {
   long(name, act) { const a = atlas[name], r = a && a.acts && a.acts[act]; const n = r ? r[1] : { wind: 2, attack: 4, swing: 4, cast: 4, hurt: 2, fall: 4, trick: 3, ult: 4 }[act] || 4; return Math.round((n / ((r && r[2]) || FPS[act] || 8)) * 1000); },
   draw(ctx, name, x, y, o = {}) {
     x = Math.round(x); y = Math.round(y); const a = atlas[name], act = o.act || "stand", t = o.t || 0;
-    if (!a) return stub(ctx, name, x, y, o);
+    if (!a) { (globalThis.__missing ||= new Set()).add(name); return stub(ctx, name, x, y, o); }
     if (a.k !== "p" && name[0] === "m" && o.dir === "right") o = { ...o, flip: !o.flip }; // creatures are drawn looking left
     let fr = 0, row = 0, flip = !!o.flip, up = 0, cut = 0;
     if (a.k === "p") {
@@ -261,7 +261,9 @@ export const Look = {
       for (const l of all) { const p = pool(Math.round(l.R * 1.18 + Math.sin(t / 160 + l.x) * 1.6), "dark"); x.drawImage(p, l.X - (p.width >> 1), l.Y - (p.height >> 1)); }
       own.drawImage(x.canvas, 0, 0);
     }
-    own.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.c || l.r > 60 || l.k) put(pool(Math.round(l.R * 0.9 + Math.sin(t / 170 + l.x) * 1.4), (l.c || "rgba(255,176,84,A)").replace("A", l.k ? 0.1 : 0.15)), l); own.restore();
+    own.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.c || l.r > 60 || l.k) put(pool(Math.round(l.R * 0.9 + Math.sin(t / 170 + l.x) * 1.4), (l.c || "rgba(255,176,84,A)").replace("A", l.k ? 0.1 : l.r > 64 ? 0.17 : 0.15)), l);
+      for (const l of all) if (l.c && l.r > 64 && !l.k) put(pool(Math.round(l.R * 0.55 + Math.sin(t / 230) * 1.2), l.c.replace("A", 0.1)), l); // nearest the lantern it's warmest
+      own.restore();
   },
   // Backdrops for fights and scenes, painted at the size asked for (backs.js).
   // o: { w, h, floor } is the window, and where the ground should start in it.

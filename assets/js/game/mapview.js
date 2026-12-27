@@ -26,7 +26,6 @@ import { fine, num, prick } from "./fine.js?v=k3";
 import * as Rise from "./rise.js?v=k3";
 import { Plate, INT, css as ink, dith } from "./tiles.js?v=k3";
 import { flame } from "./flame.js?v=k3";
-import * as Stand from "./stand.js?v=k3";
 import * as Glow from "./glow.js?v=k3";
 import { TOUCH, nameAt, lean, pickOf, chance as grain } from "./touch.js?v=k3";
 import { T, FACE, STEP, BOAT, seenBy, tileAt, windy, sunbeam, kinds, INSIDE } from "./castle.js?v=k3";
@@ -234,7 +233,7 @@ export class MapView {
     const near = name.startsWith("map/") && closeup({ who: name.slice(4) }); if (near) { near.dataset.who = name.slice(4); return near; }
     const own = LANDS[look], tones = own ? [own.lo, own.a, own.b] : ["putty:7", "putty:8", "putty:9"], q = fine(128, 104, (i, j) => { const n = grain(i >> 2, j >> 1, 7), d = ((i - 64) / (name.includes("bonfire") ? 30 : 15)) ** 2 + ((j - 87) / 5.4) ** 2; return ink(tones[d < 1 ? 0 : n > 0.86 ? 2 : n < 0.14 ? 0 : 1]); });
     q.className = "dw-close"; const x = dense(q.getContext("2d"), MAP);
-    if (Look.has(name)) Look.draw(x, name, 42, 58, { act, dir: "down", t: 0 }); else Stand.draw(x, name, 42, 58, { t: 0, look });
+    Look.draw(x, name, 42, 58, { act, dir: "down", t: 0 });
     return q;
   }
 
@@ -272,8 +271,7 @@ export class MapView {
     const snowy = p.weather === "snow" && !p.under;
     const put = (name, x, y, o = {}, order = 0) => {
       if (snowy && !o.flash && Look.SNOWY.test(name)) o = { ...o, flash: "snow" };
-      if (Look.has(name)) list.push({ name, x, y, z: order, t, ...o });
-      else (globalThis.__missing ||= new Set()).add(name), list.push({ y, z: order, paint: () => Stand.draw(ctx, name, x, y - (o.up || 0), { t, look: p.look, ...o }) });
+      list.push({ name, x, y, z: order, t, ...o });
     };
     // Things the art sorts itself, or a stand-in if it can't yet.
     const thing = (id, x, y, tw, th, act, o = {}, order = 0) => {
@@ -735,7 +733,7 @@ export class MapView {
     const spot = (x, y, r, c) => out.push({ x: Math.round((x + PX) * T + 8), y: Math.round((y + PY) * T + 4), r, c });
     const [hx, hy] = g.heroAt();
     const up = g.run && g.run.torch && g.run.torchUp;
-    if (up) spot(hx / T, hy / T - 0.5, 62 + ((tick >> 4) % 2)); else if (eerie) spot(hx / T, hy / T - 0.3, 58, "rgba(150,170,230,A)"); else if (p.under || p.glim) spot(hx / T, hy / T, p.glim ? 24 : 34, "rgba(120,150,220,A)");
+    if (up) spot(hx / T, hy / T - 0.5, 66 + ((tick >> 4) % 2), "rgba(255,112,16,A)"); else if (eerie) spot(hx / T, hy / T - 0.3, 58, "rgba(150,170,230,A)"); else if (p.under || p.glim) spot(hx / T, hy / T, p.glim ? 24 : 34, "rgba(120,150,220,A)");
     if (p.spooky) { if (!p.caps) keep(p, "caps", p.t.flatMap((r, y) => r.map((k, x) => (k === "b" && nameAt(p, x, y) === "glowcap" ? [x, y] : null)).filter(Boolean))); for (const [x, y] of p.caps) spot(x, y, 20 + (((tick >> 5) + x) % 2), "rgba(140,255,200,A)"); }
     if (eerie) for (const e of p.exits) spot(e.x + (e.w || 1) / 2 - 0.5, e.y, 40, "rgba(230,235,255,A)");
     for (const f of p.foes) if (f.lead === "firstwarden" && !f.gone) spot(f.x, f.y - 1.6, 46 + ((tick >> 5) % 3), "rgba(120,200,255,A)"); // what runs in it lights the room
@@ -831,7 +829,7 @@ export class MapView {
       const wide = 13 + (((tick >> 5) + x) & 1);
       ctx.fillStyle = "rgba(150,255,210,.5)";
       for (let j = -wide; j <= wide; j += 1) for (let i = -wide; i <= wide; i += 1) if (((i + a) & 1) === 0 && ((j + b) & 1) === 0 && i * i + j * j < wide * wide) ctx.fillRect(a + i, b - 6 + j, 1, 1);
-      if (Look.has("prop/glowcap")) Look.draw(ctx, "prop/glowcap", a, b); else Stand.draw(ctx, "prop/glowcap", a, b, { look: p.look });
+      Look.draw(ctx, "prop/glowcap", a, b);
     }
     for (const [x, y] of p.peeps) {
       const near = Math.abs(g.hero.x - x) + Math.abs(g.hero.y - y) < 4;
