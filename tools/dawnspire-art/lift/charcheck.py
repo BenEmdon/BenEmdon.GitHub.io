@@ -1,0 +1,30 @@
+"""Holds every figure against the rules in ART-SYSTEM.md. One line each; the last column says what fails. `python3 charcheck.py` ; exit code 1 if anything does."""
+import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import charsys as C
+from charsys import cie, hue
+from lift import *
+def check(kind, who, sc=1.):
+    o, up, half, line = C.final(kind, who, sc, fx=False); m = o[..., 3] > 0; L = cie(o[..., :3]); c = np.hypot(L[..., 1], L[..., 2]); bad = []; H, h = C.TALL[who] * sc, C.HEAD[who] * sc; bent = (kind, who) in C.BENT
+    sole = np.where(m.any(1))[0].max() - up; d = sole - (H - h); (abs(d) > 2 + sc or None) and not bent and bad.append(f'height off by {d:.0f}')
+    if who not in ('cook', 'bard', 'wizard'):                                              # hats hide the crown
+        col = m[:up, half - int(h * .35):half + int(h * .35)]; top = up - np.where(col.any(1))[0].min(); extra = {'him': 4, 'smith': 2, 'baker': 4, 'maid': 5}.get(who, 1); abs(top - h - extra / 2) > 2.5 + extra / 2 and bad.append(f'head {top}, not {h:.0f}')
+    f = C.FACE.get(('near' if sc > 1.2 else kind, who))
+    if sc >= 1:
+        (lx, lw), (rx, rw), e = f[:3]; r = -e / h; not .34 <= r <= .52 and bad.append(f'eyes at {r:.2f} of the head')
+        for x, w in ((lx, lw), (rx, rw)):
+            p = L[up + e:up + e + 3, half + x:half + x + w]; q = p[..., 0]; (q.min() > 26 or q[1:].max() < 24) and bad.append('an eye is lost')
+        seen = [float(np.hypot(*(L[up + e + 1, half + x + 1, 1:] - L[up - 2, half + (lx + rx) // 2, 1:]))) for x in (lx, rx)]
+    ring = m & ~nd.binary_erosion(m, [[0, 1, 0], [1, 1, 1], [0, 1, 0]]); dark = (L[ring][:, 0] < 34).mean(); dark < .93 and bad.append(f'line only {dark:.0%} dark'); black = (ring & (L[..., 0] < 2.5) & (c < 2)).sum(); black and bad.append(f'{black} flat black dots')
+    cols = {tuple(q) for q in json.load(open(C.PAL))}; off = sum(tuple(int(v) for v in p) not in cols for p in np.unique(o[m][:, :3], axis=0)); off and bad.append(f'{off} colours off the shared list'); n = len(np.unique(o[m][:, :3], axis=0)); n > 72 and bad.append(f'{n} colours')
+    b = C.base(kind, who, sc, lit=False)[0]; g = cie(b[..., :3])[..., 0]; F = nd.gaussian_filter(C.form(m, max(6, 9 * sc)), .8); q = nd.binary_erosion(m, iterations=2) & (g > 14); z = L[..., 0] - g; s = z[q & (F > .2)].mean() - z[q & (F < -.2)].mean(); s < 4 and sc >= 1 and bad.append(f'light only {s:.1f}')
+    keep = np.zeros(m.shape, bool); keep[up - int(h * .62):up, half - int(h / 2):half + int(h / 2)] = True; D = np.zeros(m.shape, int)
+    for sh in [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]: D += (np.abs(L - np.roll(L, sh, (0, 1))).sum(-1) < 9) & np.roll(m, sh, (0, 1))
+    alone = (m & ~keep & ~line & (D == 0)).sum() / m.sum(); alone > .04 and sc >= 1 and bad.append(f'{alone:.1%} dots on their own')
+    return f'| {who} | {sole + round(h)} | {round(h)} | {dark:.0%} | {s:.1f} | {n} | {alone:.1%} | ' + (', '.join(bad) or 'pass') + ' |', not bad
+if __name__ == '__main__':
+    from concurrent.futures import ProcessPoolExecutor as E
+    with E(4) as ex:
+        ok = True
+        for name, kind, sc in (('Side-scroll and cutscene middle', 'side', 1.), ('Fight', 'fight', 1.), ('Cutscene near', 'side', C.NEAR), ('Cutscene far', 'side', C.FAR)):
+            r = list(ex.map(check, [kind] * 10, C.WHO, [sc] * 10)); print(f'\n**{name}**: {sum(a for _, a in r)} of 10 pass\n\n| Who | Tall | Head | Line dark | Light from the upper left adds | Colours | Dots alone | Result |\n|---|---|---|---|---|---|---|---|'); [print(t) for t, _ in r]; ok &= all(a for _, a in r)
+    sys.exit(not ok)
