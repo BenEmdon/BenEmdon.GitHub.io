@@ -8,7 +8,7 @@ const up = q.has("up"), all = Object.keys(K.CARDS).filter((id) => (!q.get("kind"
 const list = all.slice(Number(q.get("from") || 0), Number(q.get("from") || 0) + Number(q.get("n") || 999)).map((id) => ({ id, up }));
 const s = document.createElement("div");
 s.className = "lf-sheet";
-if (q.has("hand")) { const w = Number(q.get("wide") || 50); s.innerHTML = `<div class="lf-hand" style="--high:calc(var(--d)*${q.get("high") || 126});--wide:calc(var(--d)*${w});flex-wrap:wrap;height:auto;gap:calc(var(--d)*6);align-content:flex-start">${list.map((c) => Fights.cardHtml(c, { q: null })).join("")}</div>`; } else if (q.has("big")) s.innerHTML = `<div class="lf-sheet__in lf-up" style="position:static;width:auto;height:auto;display:flex;flex-wrap:wrap;gap:calc(var(--d)*8);pointer-events:auto">${list.map((c) => Fights.bigHtml(c, {}).replace("lf-big", 'lf-big" style="position:relative;left:0;')).join("")}</div>`;
+if (q.has("hand")) { const w = Number(q.get("wide") || 50); s.innerHTML = `<div class="lf-hand" style="--high:calc(var(--d)*${q.get("high") || 126});--wide:calc(var(--d)*${w});flex-wrap:wrap;height:auto;gap:calc(var(--d)*6);align-content:flex-start">${list.map((c) => Fights.cardHtml(c, { q: null })).join("")}</div>`; } else if (q.has("big")) s.innerHTML = `<div class="lf-sheet__in lf-up" style="position:static;width:auto;height:auto;display:flex;flex-wrap:wrap;gap:calc(var(--d)*8);pointer-events:auto">${list.map((c) => Fights.bigHtml(c, {}).replace("lf-big", 'lf-big" style="position:relative;left:0;flex:none;width:calc(var(--d)*96)!important;')).join("")}</div>`;
 else s.innerHTML = `<div class="lf-sheet__in"><div class="lf-row lf-row--wrap">${list.map((c) => Fights.cardHtml(c)).join("")}</div></div>`;
 root.append(s);
 Fights.hang(s);

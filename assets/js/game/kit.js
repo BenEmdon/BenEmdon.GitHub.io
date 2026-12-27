@@ -15,13 +15,15 @@
   drawn twice.
 */
 
-const INK = "#1c1636";
+const INK = "#0c0e20";
 // face, light edge, dark edge
 export const PAINT = {
-  cobalt: ["#2843b8", "#5a78e6", "#182a7c"], night: ["#241d49", "#3d3472", "#171233"], deep: ["#161a4e", "#2c3a92", "#0f1138"],
-  sun: ["#f6c54a", "#ffe9a8", "#c98a26"], cream: ["#fff2d2", "#fffdf2", "#dcc394"], coral: ["#ea6554", "#ffa08c", "#a63446"], mint: ["#4fae78", "#8fe0a6", "#2c7458"], grey: ["#8b84a8", "#b4aeca", "#5f5880"], glass: ["#191338", "#352b63", "#100c26"],
-  fire: ["#dd6637", "#ffa264", "#97362e"], frost: ["#4295cc", "#8fd3f2", "#29609a"], storm: ["#8460cc", "#b99bf2", "#523a94"], root: ["#4b9746", "#8bcc68", "#2c6440"], stone: ["#85796c", "#b3a792", "#574c50"], light: ["#d09a2c", "#ffd873", "#93622a"], shadow: ["#5a478e", "#8c78c4", "#362a62"], crush: ["#b07a48", "#dcae78", "#74492f"], pierce: ["#4c9488", "#8accbb", "#2c5f63"], ice: ["#4295cc", "#8fd3f2", "#29609a"], lightning: ["#d09a2c", "#ffd873", "#93622a"], dark: ["#5a478e", "#8c78c4", "#362a62"], growth: ["#4b9746", "#8bcc68", "#2c6440"], plain: ["#9c866a", "#c9b48f", "#6c5848"], bad: ["#8a2f5a", "#c45a88", "#561c42"],
+  cobalt: ["#20429e", "#6c9cec", "#10245c"], night: ["#1a2148", "#4a62aa", "#0e1230"], deep: ["#121a42", "#33509c", "#0b1030"],
+  sun: ["#eab038", "#ffeaa0", "#9a5c1c"], cream: ["#efdcb0", "#fff4d6", "#c09a60"], coral: ["#c8423a", "#ff9c7c", "#741a2c"], mint: ["#429c52", "#a2e07c", "#1c5c3e"], grey: ["#6e747e", "#aab0b4", "#3e444e"], glass: ["#11152e", "#3c4c80", "#0a0c1e"],
+  fire: ["#c84a1c", "#ffa850", "#7a1e12"], frost: ["#2f78c8", "#a8dcf8", "#1a4488"], storm: ["#7a54bc", "#c0a0f0", "#46307e"], root: ["#43882e", "#a0d060", "#215028"], stone: ["#6e747e", "#b4b8b6", "#3e444e"], light: ["#d09a2c", "#ffe078", "#8a5a1c"], shadow: ["#4c367e", "#9a7ed4", "#281a4c"], crush: ["#6e747e", "#b4b8b6", "#3e444e"], pierce: ["#5c4c46", "#c89868", "#322a2c"], ice: ["#2f78c8", "#a8dcf8", "#1a4488"], lightning: ["#d8a828", "#fff08c", "#8c5c14"], dark: ["#4c367e", "#9a7ed4", "#281a4c"], growth: ["#43882e", "#a0d060", "#215028"], plain: ["#5a5860", "#a8a48c", "#36343c"], bad: ["#7c2c50", "#c87498", "#451430"],
 };
+// What a box is edged with: the dark of it, the metal, its lit side, and the brightest dot of it.
+const METAL = { cream: ["#5c3a20", "#96643a", "#d8a468", "#ffe0a8"], sun: ["#7a4614", "#c4862a", "#ffe694", "#fffbdc"], night: ["#1c3474", "#456cb8", "#9cc4f0", "#ffffff"], deep: ["#1c3474", "#456cb8", "#9cc4f0", "#ffffff"], glass: ["#1c3474", "#3c5ca0", "#86acdc", "#e8f4ff"], cobalt: ["#7a4614", "#d09a34", "#ffd970", "#fff6c0"] };
 // Better cards get a second line round them.
 const LINES = { 2: ["#a9d4ff", "#4c84cc"], 3: ["#ffdf7a", "#c98a26"], 4: ["#ffae6a", "#8a3a9c"], 5: ["#9cecff", "#ff8fc0"] };
 
@@ -36,25 +38,34 @@ function draw(w, h, put) {
   return `url(${c.toDataURL("image/png")})`;
 }
 
-/* A box: ink round the outside, corners knocked off, light from above.
-   n is how many dots of edge, 4 for a panel, 3 for a button or card, 2 for anything tiny. */
+/* A box, carved like the cards: a dark line, a lit edge, and a piece of metal on each corner.
+   n is how many dots of edge, 4 for a panel, 3 for a button, 2 for anything tiny. CORNER is how far in its corners reach. */
+const CORNER = { 4: 8, 3: 6, 2: 2 };
 export function box(name, n = 3, { ring = 0, down = false } = {}) {
   const id = `${name}${n}${ring}${down}`;
   if (made[id]) return made[id];
-  const [face, hi, lo] = PAINT[name];
-  const s = n * 2 + 2;
-  return (made[id] = draw(s, s, (dot, rub) => {
-    dot(0, 0, INK, s, s);
-    dot(1, 1, face, s - 2, s - 2);
-    if (n > 2) {
-      dot(1, 1, down ? lo : hi, s - 2, 1);
-      dot(1, s - 2, down ? face : lo, s - 2, 1);
-      if (n > 3 && !down) dot(1, s - 3, lo, s - 2, 1);
+  const [face, hi, lo] = PAINT[name], [dim, metal, lit, spark] = METAL[name] || [lo, face, hi, "#ffffff"], better = LINES[ring];
+  const s = CORNER[n] * 2 + 2, m = s - 1;
+  return (made[id] = draw(s, s, (dot) => {
+    for (let y = 0; y < s; y += 1) for (let x = 0; x < s; x += 1) {
+      const u = Math.min(x, m - x), v = Math.min(y, m - y), d = Math.min(u, v), k = u + v, low = y > m / 2, far = x > m / 2, side = low ? v <= u || !far : far && u < v;
+      let c = null;
+      if (n === 2) c = k < 1 ? null : d === 0 ? INK : d === 1 ? (low && v === 1 ? lo : v === 1 ? hi : face) : null;
+      else if (n === 3) {
+        if (k < 2) continue;
+        c = d === 0 || k === 2 ? INK : d === 1 ? (down ? (v === 1 && !low ? lo : face) : v === 1 ? (low ? lo : hi) : far ? lo : hi) : d === 2 ? (low && v === 2 && !down ? lo : face) : null;
+        if (u > 2 && u < 5 && v > 2 && v < 5 && k < 8) c = METAL[name] ? (u === 3 && v === 3 ? (down ? metal : spark) : k === 7 ? metal : null) : null; // a stud
+        if (k === 3) c = METAL[name] ? (low || far ? metal : lit) : c;
+      } else {
+        if (k < 2) continue;
+        if (d === 0 || k === 2) c = INK; else if (d === 1) c = low || (far && u < v) ? metal : lit; else if (d === 2) c = dim; else if (d === 3) c = name === "cream" ? hi : lo;
+        if (name === "cream" && d > 3 && k > 9 && k < 14 && (x + y) % 2) c = lo; // the paper's gone dark in the corners
+        if (u < 7 && v < 7 && k > 2 && k < 10 && d > 0) c = k === 9 || u === 6 || v === 6 ? INK : u === 1 && v === 1 ? metal : (low ? k > 4 && k < 7 : k < 6) && u < 5 && v < 5 ? (k < 5 && !low && !far ? spark : lit) : metal;
+        if (u > 6 && v > 6) c = null;
+      }
+      if (better && d === 1) c = low || (far && u < v) ? better[1] : better[0];
+      if (c) dot(x, y, c);
     }
-    if (ring) { const [a, b] = LINES[ring]; dot(1, 1, a, s - 2, 1); dot(1, 1, a, 1, s - 2); dot(s - 2, 1, b, 1, s - 2); dot(1, s - 2, b, s - 2, 1); if (n > 3) { dot(2, 2, INK, s - 4, 1); dot(2, s - 3, INK, s - 4, 1); dot(2, 2, INK, 1, s - 4); dot(s - 3, 2, INK, 1, s - 4); } }
-    const cut = n > 2 ? [[0, 0], [1, 0], [0, 1]] : [[0, 0]];
-    for (const [a, b] of cut) for (const [x, y] of [[a, b], [s - 1 - a, b], [a, s - 1 - b], [s - 1 - a, s - 1 - b]]) rub(x, y);
-    if (n > 2) for (const [x, y] of [[1, 1], [s - 2, 1], [1, s - 2], [s - 2, s - 2]]) dot(x, y, INK);
   }));
 }
 
@@ -105,32 +116,6 @@ export function frame(kind, tone, ring = 0) {
   return (made[id] = `--fo:${out};--fa:${inner(false)};--fp:${inner(true)};--fg:${inner(true, true)};--gem:${jewel};--ink:${ink};--rail:${rail};--lit:${lit};--bar:${bar};--nm:${name};--page:${page};--up:${up};--shade:${shade}`);
 }
 
-/* Small signs of our own, nine dots square. */
-const SIGNS = {
-  card: "..kkkkkk./.kwwwwwk./.kwbbbwk./.kwbbbwk./.kwbbbwk./.kwwwwwk./.kwwwwwk./.kkkkkkk./.........",
-  energy: "..kkkkk../.kyyyyyk./kywwyyyok/kywyyyyok/kyyyyyyok/kyyyyyyok/kyyyyyook/.kyooook./..kkkkk..",
-  spell: "....k..../...kyk.../...kyk.../.kkywykk./kyywwwyyk/.kkywykk./...kyk.../...kyk.../....k....",
-  summon: "........./..kk.kk../.kwwkwwk./kkwwkwwkk/kwkkkkkwk/kwkwwwkwk/.kkwwwkk./..kwwwk../...kkk...",
-  artifact: "........./.kkkkkkk./kbwbwbwbk/kwbbbbbbk/.kbbbbbk./..kbbbk../...kbk.../....k..../.........",
-  potion: "...kkk.../...kwk.../...kwk.../..kkwkk../.kwwwwwk./.kppppwk./.kpppppk./..kkkkk../.........",
-  trap: "k.k.k.k.k/kkkkkkkkk/kwkwkwkwk/.wwwwwww./......... /.wwwwwww./kwkwkwkwk/kkkkkkkkk/k.k.k.k.k",
-  charm: ".kk...kk./kyyk.kyyk/kyk...kyk/kyk...kyk/kyk...kyk/kyyk.kyyk/.kyykyyk./..kyyyk../...kkk...",
-  heart: ".kk...kk./krrk.krrk/krwrkrrrk/krrrrrrrk/.krrrrrk./..krrrk../...krk.../....k..../.........",
-  curse: "..kkkkk../.kwwwwwk./kwwwwwwwk/kwkkwkkwk/kwkkwkkwk/.kwwkwwk./..kwwwk../..kwkwk../..kkkkk..",
-  attack: ".......kk/......kwk/.....kwk./....kwk../k..kwk.../kkkwk..../.kok...../kokkk..../kk..k....",
-  star: "....k..../...kyk.../...kyk.../kkkyyykkk/kyyywyyyk/.kyyyyyk./..kyyyk../.kyykyyk./.kkk.kkk.",
-  all: ".k..k..k./kwkkwkkwk/kwkkwkkwk/kwkkwkkwk/kwkkwkkwk/kwkkwkkwk/.k..k..k./kbkkbkkbk/.k..k..k.",
-};
-const DYE = { k: INK, w: "#ffffff", b: "#5a9be6", y: "#f6c54a", o: "#c98a26", p: "#a06ae0", r: "#ea6554" };
-export function sign(name) {
-  const rows = (SIGNS[name] || SIGNS.star).replace(/ /g, "").split("/");
-  const c = document.createElement("canvas");
-  c.width = 9; c.height = 9;
-  const x = c.getContext("2d");
-  rows.forEach((r, y) => [...r].forEach((k, i) => { if (DYE[k]) { x.fillStyle = DYE[k]; x.fillRect(i, y, 1, 1); } }));
-  return c;
-}
-
 // A round thing: energy, what a card costs.
 export function disc(name, w) {
   const id = `o${name}${w}`;
@@ -142,7 +127,8 @@ export function disc(name, w) {
       const [a, b] = [x + 0.5 - r, y + 0.5 - r];
       const z = Math.hypot(a, b);
       if (z > r - 0.1) continue;
-      dot(x, y, z > r - 1.15 ? INK : z > r - 2.3 ? (b < -a * 0.4 ? hi : lo) : (b + a * 0.4 > r * 0.36 && (x + y) % 2) ? lo : face);
+      const lit = b < -a * 0.4;
+      dot(x, y, z > r - 1.15 ? INK : z > r - 2.4 ? (lit ? hi : lo) : w > 20 && z > r - 3.5 ? face : w > 20 && z > r - 4.6 ? (lit ? lo : hi) : (b + a * 0.4 > r * 0.36 && (x + y) % 2) ? lo : b + a * 0.8 < -r * 0.62 && (x + y) % 2 ? hi : face);
     }
   }));
 }
@@ -157,9 +143,12 @@ function tail(name) {
 function tiles() {
   return {
     bite: draw(4, 4, (dot) => { dot(0, 0, "#7a2550", 4, 4); for (let i = 0; i < 4; i += 1) { dot(i, 3 - i, "#d4506a"); dot((i + 1) % 4, 3 - i, "#d4506a"); } }),
-    fade: draw(4, 6, (dot) => { for (const [x, y] of [[0, 0], [2, 1], [0, 2], [2, 2], [1, 3], [3, 3], [0, 4], [1, 4], [2, 4], [0, 5], [1, 5], [2, 5], [3, 5]]) dot(x, y, "#1b2064"); }),
-    veil: draw(2, 2, (dot) => { dot(0, 0, "#141040", 2, 2); dot(0, 0, "#1b1650"); dot(1, 1, "#1b1650"); }),
-    back: draw(12, 12, (dot) => { dot(0, 0, "#2843b8", 12, 12); for (let y = 0; y < 12; y += 1) for (let x = 0; x < 12; x += 1) { const z = Math.abs(x - 5.5) + Math.abs(y - 5.5); if (z < 2) dot(x, y, "#ffd98a"); else if (z > 4.5 && z < 6.5) dot(x, y, "#1d3192"); else if (z >= 6.5 && (x + y) % 2) dot(x, y, "#3a57cc"); } }),
+    fade: draw(4, 6, (dot) => { for (const [x, y] of [[0, 0], [2, 1], [0, 2], [2, 2], [1, 3], [3, 3], [0, 4], [1, 4], [2, 4], [0, 5], [1, 5], [2, 5], [3, 5]]) dot(x, y, "#0b0f28"); }),
+    // dark blue stone, for what's behind everything
+    veil: draw(26, 16, (dot) => { for (let y = 0; y < 16; y += 1) for (let x = 0; x < 26; x += 1) { const r = y >> 3, u = (x + r * 13) % 26, v = y % 8; dot(x, y, v === 7 || u === 25 ? "#0b0e26" : v === 0 || u === 0 ? "#1a2150" : (u > 17 || v > 4) && (x + y) % 2 ? "#121739" : "#151b42"); } }),
+    paper: draw(24, 24, (dot) => { for (const [x, y, w] of [[2, 3, 3], [4, 4, 2], [15, 1, 2], [19, 8, 4], [20, 9, 2], [9, 12, 3], [1, 16, 2], [13, 18, 4], [14, 19, 2], [6, 21, 2], [21, 20, 2]]) dot(x, y, "#e6d0a0", w); }),
+    back: draw(12, 12, (dot) => { for (let y = 0; y < 12; y += 1) for (let x = 0; x < 12; x += 1) { const z = Math.abs(x - 5.5) + Math.abs(y - 5.5); dot(x, y, z < 2 ? (y < 6 ? "#ffe694" : "#c4862a") : z > 4.5 && z < 6.5 ? "#0e1a4c" : z >= 6.5 && (x + y) % 2 ? "#2c4ca8" : "#1c3280"); } }),
+    rule: draw(61, 7, (dot) => { for (let x = 0; x < 61; x += 1) { const z = Math.abs(x - 30); if (z > 6 && (z < 24 || x % 2)) { dot(x, 3, z < 16 ? "#ffd970" : "#c4862a"); dot(x, 4, "#0b0e26"); } } for (let y = 0; y < 7; y += 1) for (let x = 27; x < 34; x += 1) { const z = Math.abs(x - 30) + Math.abs(y - 3); if (z < 4) dot(x, y, z === 3 ? "#7a4614" : z < 2 && y < 4 ? "#fff6c0" : y < 4 ? "#ffd970" : "#d09a34"); } }),
     foil: draw(16, 16, (dot) => { dot(0, 0, "#ffe9a8", 16, 16); for (const [x, y] of [[2, 3], [10, 11]]) { dot(x, y - 1, "#fffbe6"); dot(x - 1, y, "#fffbe6", 3, 1); dot(x, y + 1, "#fffbe6"); } dot(13, 2, "#f6c54a"); dot(5, 9, "#f6c54a"); }),
     ray: draw(4, 4, (dot) => { dot(0, 0, "#f6c54a"); dot(2, 2, "#f6c54a"); }),
   };

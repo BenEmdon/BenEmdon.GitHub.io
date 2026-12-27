@@ -7,7 +7,7 @@ import { kit, dotFor } from "./kit.js?v=k3";
 
 const root = document.body;
 const sky = root.querySelector("[data-sky]");
-const NIGHT = ["#14102a", "#1b1740", "#262263", "#343a8c", "#5460b8"];
+const NIGHT = ["#0b0e26", "#121739", "#1c2a64", "#2c4c9c", "#5c88d4"];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const HIGH = 132; // dots
 let was = "";
@@ -30,9 +30,9 @@ function paint(w, dot) {
   for (let i = 0; i < w / 5; i += 1) {
     const x = Math.floor(roll() * w);
     const y = Math.floor(roll() ** 1.5 * 84);
-    c.fillStyle = roll() < 0.25 ? "#fff2d2" : "#7f8be0";
+    c.fillStyle = roll() < 0.25 ? "#fff2d2" : "#6c9cec";
     c.fillRect(x, y, 1, 1);
-    if (roll() < 0.12) { c.fillStyle = "#7f8be0"; c.fillRect(x - 1, y, 3, 1); c.fillRect(x, y - 1, 1, 3); c.fillStyle = "#fff2d2"; c.fillRect(x, y, 1, 1); }
+    if (roll() < 0.12) { c.fillStyle = "#6c9cec"; c.fillRect(x - 1, y, 3, 1); c.fillRect(x, y - 1, 1, 3); c.fillStyle = "#fff2d2"; c.fillRect(x, y, 1, 1); }
   }
 }
 
@@ -58,6 +58,8 @@ function mark() {
   at.querySelector("time").after(tag);
 }
 
+// Every version's news is on a sheet of parchment of its own.
+for (const u of root.querySelectorAll("section > ol > li > ul")) u.classList.add("k-box", "k-cream");
 fit();
 mark();
 window.addEventListener("resize", fit);

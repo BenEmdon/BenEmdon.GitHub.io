@@ -17,7 +17,7 @@ const GLYPH = {
   V: ["###..###", "###..###", "###..###", "###..###", "###..###", "###..###", ".##..##.", ".######.", "..####..", "...##..."],
   R: ["#######.", "########", "###..###", "###..###", "#######.", "######..", "###.###.", "###..###", "###..###", "###..###"],
 };
-const SUN = ["#fffbe0", "#ffe9a0", "#fccf5c", "#f2a83c", "#e0702c", "#c2433c"], SIDE = "#7c1f3c", DEEP = "#3c1030", INK = "#120b22";
+const SUN = ["#fff8d8", "#ffeda0", "#ffd458", "#f0a834", "#dc6a2c", "#b8383a"], SIDE = "#7c1f2c", DEEP = "#3c1024", INK = "#0c0a20"; // cast like the name on the title
 const B = 4, [LW, LH] = [8 * B + 4, 10 * B + 10];
 const made = new Map();
 // One letter: a slope of sunset in dots, a light top edge, and a thick dark red side underneath.

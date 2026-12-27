@@ -51,13 +51,13 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-name--road { position: absolute; z-index: 5; left: 0; right: 0; top: 14%; pointer-events: none; }
 
 .kit .dw-sound { position: absolute; z-index: 6; right: 4d; top: calc(4d + env(safe-area-inset-top)); color: #cfd6ff; }
-.dw-home { display: inline-block; margin-top: 6d; padding: 1d 2d; color: var(--cream); text-decoration: none; background: #161a4e; text-shadow: none; }
+.dw-home { display: inline-block; margin-top: 6d; padding: 1d 2d; color: var(--cream); text-decoration: none; background: #121739; text-shadow: none; }
 .dw-home:hover, .dw-home:focus-visible { color: #ffd98a; }
 .dw:has(.lf) .dw-sound { display: none; }
 .dw:has(.is-title:not([hidden])) .dw-sound { z-index: 11; }
 
 /* ---------- the row underneath ---------- */
-.dw-bar { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 2d; box-sizing: border-box; height: calc(31d + env(safe-area-inset-bottom)); overflow: hidden; padding: 1d 4d env(safe-area-inset-bottom); background: #161a4e; box-shadow: inset 0 1d var(--ink), inset 0 2d #2c3a92; }
+.dw-bar { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 2d; box-sizing: border-box; height: calc(31d + env(safe-area-inset-bottom)); overflow: hidden; padding: 1d 4d env(safe-area-inset-bottom); background: #121739 var(--k-veil) 0 4d / 26d 16d; image-rendering: pixelated; box-shadow: inset 0 1d var(--ink), inset 0 2d #ffd970, inset 0 3d #c4862a, inset 0 4d var(--ink); }
 .dw-bar .lf-btn { flex: none; min-width: 22d; padding: 0 3d 1d; }
 .dw-bar .lf-btn:active { padding: 1d 3d 0; }
 .dw-bar .lf-btn--sm { font: 10d/10d "Dawnspire Small", monospace; }
@@ -67,7 +67,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .is-quiet .dw-hud, .is-quiet .dw-bar, .is-quiet .dw-toast, .is-quiet .dw-banner, .is-quiet .dw-tags { visibility: hidden; }
 
 /* ---------- screens ---------- */
-.dw-sheet { position: absolute; z-index: 10; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 6d; overflow: auto; background: rgba(20, 16, 64, 0.7); }
+.dw-sheet { position: absolute; z-index: 10; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 6d; overflow: auto; background: rgba(10, 13, 34, 0.76); }
 .dw-sheet__in { width: min(100%, 184d); text-align: center; }
 .dw-sheet h2 { margin-bottom: 5d; color: #ffd98a; }
 .dw-sheet p + p { margin-top: 4d; }
@@ -79,7 +79,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .is-title .lf-btn small { font: 10d/10d "Dawnspire Small", monospace; }
 .dw-hint { margin-top: 6d !important; color: #cfd6ff; }
 .dw-big { font: 12d/15d "Dawnspire Big", monospace; text-wrap: balance; }
-.is-who, .is-over { background: #161a4e; }
+.dw-sheet.is-who, .dw-sheet.is-over { background: #121739 var(--k-veil) 0 0 / 26d 16d; image-rendering: pixelated; }
 .dw-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 3d; }
 .dw-who, .dw-mode { padding: 0 1d 1d; text-align: center; }
 .dw-who { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; overflow: hidden; }
@@ -90,7 +90,7 @@ html, body { margin: 0; height: 100%; background: #14102a; overscroll-behavior: 
 .dw-necks button { width: 20d; height: 20d; padding: 0; border: 1d solid var(--ink); background: var(--c); box-shadow: inset 0 1d rgba(255, 255, 255, 0.35), inset 0 -2d rgba(20, 10, 40, 0.3); background-clip: padding-box; }
 .dw-necks .is-on { outline: 1d solid #ffd98a; outline-offset: 1d; }
 .dw-seed { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2d; margin: 5d 0; color: #cfd6ff; }
-.dw-seed input { width: 90d; height: 18d; padding: 0 3d; border: 1d solid #2c3a92; border-radius: 0; background: #0f1138; color: var(--cream); font: 10d/10d "Dawnspire Small", monospace; }
+.dw-seed input { width: 90d; height: 18d; padding: 0 3d; border: 1d solid #33509c; border-radius: 0; background: #0a0c1e; color: var(--cream); font: 10d/10d "Dawnspire Small", monospace; }
 .dw .lf-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 3d; margin-top: 6d; }
 
 .kit .dw-letter { display: block; width: min(100%, 164d); margin: 0 auto; padding: 14d 10d 12d; font: 12d/16d "Dawnspire Big", monospace; text-align: center; text-wrap: balance; rotate: -2deg; animation: dw-unfold 0.3s steps(5); }

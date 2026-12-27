@@ -1384,6 +1384,7 @@ class Screen {
     const wide = Math.min(56, Math.max(50, Math.floor((this.wideness - 8) / n))) & ~1; // even, so the picture sits on whole dots
     this.slot = Math.min(wide + 2, Math.floor((this.wideness - 8 - wide) / Math.max(1, n - 1)));
     this.e.hand.style.setProperty("--wide", `${wide * this.k}px`);
+    this.e.hand.classList.toggle("is-tight", this.slot < 38); // so many that they cover each other: the numbers move to the side that shows
     this.e.hand.style.setProperty("--lap", `${(this.slot - wide) * this.k}px`);
     this.e.hand.innerHTML = f.hand.map((c, i) => {
       const d = K.CARDS[c.id];
@@ -1453,6 +1454,7 @@ class Screen {
       }
       if (p.children[1].dataset.was !== html) { p.children[1].dataset.was = html; p.children[1].innerHTML = html; }
       p.children[1].className = `lf-cast k-tag k-night ${cls}`;
+      p.classList.toggle("has-cast", !!html); // its plan steps aside for the number
       this.bite(p.children[2].children[1], o.hp, o.max, bite);
     }
     this.here();
