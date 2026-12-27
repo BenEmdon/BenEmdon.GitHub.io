@@ -187,7 +187,7 @@ PATCH = {
 ('side', 'maid'): (-4, -8, '....mKKm KKmmmDDK DDmmmIIm IImtmmmm mcmmmmmc mmmmmdm. .mrrrmm.'),
 ('side', 'pip'): (-4, -10, '.....bbb. bbbmmmmm. .KKmmKKmm .DWmmDWmm .DDmmDDmm .IImmIIcm cmmtmmmcm mmdmmmdmm .mmdddmm.'),
 ('side', 'bard'): (-5, -10, '..bbmmmbbb .mmmmmmmmm .KKKmmKKK. .WDDmmDDW. .mIImmIIm. cmmmmtmmmc .mWWWWWmm. .mmrrrmmm. ..mmmmmm..'),
-('fight', 'bard'): (-4, -11, 'bbb..bb. ........ KKKmmKKm mWDDmWDD mmIImmII mmmmmtmm ccmmmmmc mmdWWWdm mmmrrrm. .mmmmm..'),
+('fight', 'bard'): (-4, -11, 'bbb..bb. ........ KKKmmKKm mWDDmWDD mmIImmII mmmmmtmm ccmmmmmc mmdmmmdm mmmWWWm. .mmrrm..'),
 ('near', 'bard'): (-6, -14, '..bbb..bbb... ............. ..KKKmmKKK... ..WDDmmDDW... ..mDDmmDDm... ..mIImmIIm... .mmmmmmmmmm.. .mmmmtmmmmm.. .ccmmmmmmcc.. ..mdWWWWdmm.. ..mmrrrrmmm.. ...mmmmmmm...'),
 ('side', 'lamp'): (-4, -8, '.mmmmmmm. KKKmmmKKm .DDmmmDDK .DImmmDIm cmmmtmmmc .mmmmmmm. ..mmccmm.'),
 ('fight', 'lamp'): (-5, -8, '.mmmmmmm. mKKKmmKKK mmDDmmmDD mmDImmmDI mmmmmmmmt mcmmmmtmc tmmmmrrmt .tmmmmmt. ..tttttt.'),

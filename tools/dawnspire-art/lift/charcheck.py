@@ -26,7 +26,7 @@ def check(kind, who, sc=1.):
     return f'| {who} | {sole + round(h)} | {round(h)} | {dark:.0%} | {s:.1f} | {n} | {alone:.1%} | ' + (', '.join(bad) or 'pass') + ' |', not bad
 def bust(who):
     """The talking size: the canvas, the eyes' row, the line, the foot of the drawing."""
-    import charbust as B; o = B.get(who); m = o[..., 3] > 0; L = cie(o[..., :3]); bad = []; row = B.SRC[who][5]; o.shape[:2] != (90, 100) and bad.append('wrong canvas'); f = L[row - 5:row + 6, 34:66, 0]; e = row - 5 + int((f < 30).sum(1).argmax()); not row - 5 <= e <= row and bad.append(f'eyes on row {e}'); not m[-1].any() and bad.append('floats')
+    import charbust as B, charcast as K; o = B.get(who) if who in B.SRC else K.one(who, 'idle'); m = o[..., 3] > 0; L = cie(o[..., :3]); bad = []; row = B.SRC[who][5] if who in B.SRC else K.CAST[who][4]; o.shape[:2] != (90, 100) and bad.append('wrong canvas'); f = L[row - 5:row + 6, 34:66, 0]; e = row - 5 + int((f < 30).sum(1).argmax()); not row - 5 <= e <= row and bad.append(f'eyes on row {e}'); not m[-1].any() and bad.append('floats')
     ring = m & ~nd.binary_erosion(np.pad(m, ((0, 1), (0, 0)), mode='edge'), [[0, 1, 0], [1, 1, 1], [0, 1, 0]])[:-1]; ring[-1] = False; dark = (L[ring][:, 0] < 36).mean(); dark < .9 and bad.append(f'line only {dark:.0%} dark')
     D = np.zeros(m.shape, int)
     for sh in [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]: D += (np.abs(L - np.roll(L, sh, (0, 1))).sum(-1) < 9) & np.roll(m, sh, (0, 1))
@@ -38,6 +38,6 @@ if __name__ == '__main__':
         ok = True
         for name, kind, sc in (('Side-scroll and cutscene middle', 'side', 1.), ('Fight', 'fight', 1.), ('Cutscene near', 'side', C.NEAR)):
             r = list(ex.map(check, [kind] * len(C.WHO), C.WHO, [sc] * len(C.WHO))); print(f'\n**{name}**: {sum(a for _, a in r)} of {len(r)} pass\n\n| Who | Tall | Head | Line dark | Light from the upper left adds | Colours | Dots alone | Result |\n|---|---|---|---|---|---|---|---|'); [print(t) for t, _ in r]; ok &= all(a for _, a in r)
-        import charbust
-        r = list(ex.map(bust, charbust.SRC)); print(f'\n**Talking, the new close-ups**: {sum(a for _, a in r)} of {len(r)} pass\n\n| Who | Eye row | Line dark | Colours | Dots alone | Result |\n|---|---|---|---|---|---|'); [print(t) for t, _ in r]; ok &= all(a for _, a in r)
+        import charbust, charcast
+        r = list(ex.map(bust, [*charbust.SRC, *charcast.CAST])); print(f'\n**Talking, the new close-ups**: {sum(a for _, a in r)} of {len(r)} pass\n\n| Who | Eye row | Line dark | Colours | Dots alone | Result |\n|---|---|---|---|---|---|'); [print(t) for t, _ in r]; ok &= all(a for _, a in r)
     sys.exit(not ok)
