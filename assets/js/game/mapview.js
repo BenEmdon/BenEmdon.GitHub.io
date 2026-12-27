@@ -112,7 +112,7 @@ export class MapView {
   constructor(canvas) {
     this.canvas = canvas;
     canvas.dots = true;
-    this.ctx = dense(canvas.getContext("2d"), MAP);
+    this.ctx = dense(canvas.getContext("2d", { alpha: false }), MAP);
     this.w = Math.round(canvas.width / MAP);
     this.h = Math.round(canvas.height / MAP);
   }
@@ -252,13 +252,14 @@ export class MapView {
     const { place: p, hero, tick, run } = g;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = "#0b0a14";
-    ctx.fillRect(0, 0, w, h);
-    if (!p) return;
+    if (!p) { ctx.fillStyle = "#0b0a14"; ctx.fillRect(0, 0, w, h); return; }
     const shake = g.shake > 0 ? ((tick >> 1) % 2 ? 1 : -1) * Math.ceil(g.shake / 6) : 0;
     const cx = (this.cx = Math.round(g.cam.x) + shake);
     const cy = (this.cy = Math.round(g.cam.y));
-    if (g.fade >= 16 && !g.slide) return; // it's black anyway
+    const gone = g.fade >= 16 && !g.slide; // it's black anyway
+    // The dark past the edge of a room, when there's any of it to see.
+    if (gone || cx < PX * -T || cy < PY * -T || cx + w > (p.w + PX) * T - 1 || cy + h > (p.h + PY) * T - 1) { ctx.fillStyle = "#0b0a14"; ctx.fillRect(0, 0, w, h); }
+    if (gone) return;
     const t = (tick * 1000) / 60;
     const room = this.room(p);
     ctx.translate(PX * -T - cx, PY * -T - cy);
@@ -271,9 +272,17 @@ export class MapView {
     Look.ground(room);
     const list = [];
     room.things = [];
+    // Flat on the ground, or growing at the foot of a wall: under everything, and never moves.
+    room.low ||= () => {
+      if (p.slabs === undefined) spare();
+      if (p.slabs === undefined) Object.defineProperty(p, "slabs", { value: p.t.some((r) => r.includes(";")) ? Rise.paving(p) : null, enumerable: false });
+      const all = p.slabs ? [{ pic: () => p.slabs, key: "slabs", x: PX * T, y: PY * T, top: PY * T }] : [];
+      if (edged(p)) understory((name, x, y, flip) => all.push({ name, x, y, flip, frame: 0 }), p, { PX, PY, past: this.beyond(p) }, -1e4, 1e4);
+      return all;
+    };
     // One shine for everything that does something when you touch it, and nothing else. Only where there's light on it.
     const lit = this.lights(g, p, tick), seen = (x, y) => !(p.under || p.glim) || lit.some((l) => Math.hypot((x + PX) * T + 8 - l.x, (y + PY) * T + 4 - l.y) < l.r * 0.8);
-    const shine = (o, x, y, yes) => { if (o.use === undefined ? !yes : !o.use) return 0; const u = (tick + x * 23 + y * 41) % 170; return u < 30 && seen(x, y) ? (u + 1) / 30 : 0; };
+    const shine = (o, x, y, yes) => { if (o.use === undefined ? !yes : !o.use) return undefined; const u = (tick + x * 23 + y * 41) % 170; return u < 30 && seen(x, y) ? (u + 1) / 30 : 0; };
     const snowy = p.weather === "snow" && !p.under;
     const put = (name, x, y, o = {}, order = 0) => {
       if (snowy && !o.flash && Look.SNOWY.test(name)) o = { ...o, flash: "snow" };
@@ -304,7 +313,7 @@ export class MapView {
           if (m > 1) { put(`prop/table-${Math.min(7, m)}`, X(x) + (m - 1) * (T >> 1), Y(y)); continue; }
         }
         if (n === "pillar" && San.isTemple(p.look)) { put(`prop/column-${p.look.slice(7)}-${Math.floor(grain(x, y, 77) * 3)}`, X(x), Y(y)); continue; }
-        if (n && !(indoors && n === "window")) thing(n, x, y, 1, 1, null, { gx: x, gy: y, shine: TOUCH[n] && TOUCH[n].breaks ? shine({}, x, y, true) : 0 });
+        if (n && !(indoors && n === "window")) thing(n, x, y, 1, 1, null, { gx: x, gy: y, shine: TOUCH[n] && TOUCH[n].breaks ? shine({}, x, y, true) : undefined });
       } else if (indoors && k === "K") built(y, 0, Rise.ledge, x);
       else if (indoors && k === "I") built(y, FLAT, Rise.flight, x);
       else if (k === "K") built(y, 0, Rise.wall, x);
@@ -316,7 +325,7 @@ export class MapView {
       else if (k === "G" || (!p.wet && (k === "1" || k === "2"))) thing("gate", x, y, 1, 1, tileAt(p, x, y) === "G" ? "shut" : "open");
     }
     // Steps lie on the ground, so they're under anybody's feet, whichever side of them they stand.
-    for (const [key, [y, z, tiles]] of rows) list.push({ y: Y(y) - (z === FLAT ? T + 1 : 0), z, paint: () => {
+    for (const [key, [y, z, tiles]] of rows) list.push({ x: (PX - 2) * T, y: Y(y) - (z === FLAT ? T + 1 : 0), top: (y + PY - 3) * T, z, key, pic: () => {
       let c = p.built.rows.get(key);
       if (!c) {
         spare();
@@ -325,7 +334,7 @@ export class MapView {
         c = q.canvas();
         p.built.rows.set(key, c);
       }
-      ctx.drawImage(c, (PX - 2) * T, (y + PY - 3) * T);
+      return c;
     } });
     // Out past the edge, where nobody goes, something's still growing.
     for (const [name, x, y] of this.beyond(p)) thing(name, x, y, 1, 1, null, { gx: x + 40, gy: y + 40 });
@@ -492,10 +501,6 @@ export class MapView {
 
   under(g, p, tick) {
     const { ctx } = this;
-    if (p.slabs === undefined) spare();
-    if (p.slabs === undefined) Object.defineProperty(p, "slabs", { value: p.t.some((r) => r.includes(";")) ? Rise.paving(p) : null, enumerable: false });
-    if (p.slabs) ctx.drawImage(p.slabs, PX * T, PY * T);
-    if (edged(p)) understory((n, x, y, flip) => Look.draw(ctx, n, x, y, { flip }), p, { PX, PY, past: this.beyond(p) }, this.cy + PY * T, this.cy + PY * T + this.h);
     if (p.weather === "rain") this.lies(p, tick);
     // Leaf shade lies on the ground by day, and moves when the leaves do.
     else if (["wick", "forest", "field"].includes(p.look) && !["fog", "snow"].includes(p.weather) && !p.spooky && !["night", "deep"].includes(p.hour) && !p.under && !isGarden(p)) {
@@ -656,16 +661,28 @@ export class MapView {
     for (const b of p.animals || []) if (b.key && !b.off) for (const [x, y] of seenBy(p, { ...b, face: b.dir, sight: 4, wide: true, state: "round" })) add(x, y, "look");
     // A Warden's about to turn: where it'll look next comes up in dots first.
     for (const f of p.foes) if (f.still && !f.gone && f.state === "round" && f.wait < 30) { const c = f.round[f.at % f.round.length]; if (c >= "A" && c <= "Z" && c.toLowerCase() !== f.face) for (const [x, y] of seenBy(p, { ...f, face: c.toLowerCase() }, less)) if (!on.has(y * p.w + x)) ctx.drawImage(soonTile(), (x + PX) * T, (y + PY) * T); }
+    if (!on.size) return;
+    // The lines on it only move every fourth beat, so the whole shape is kept till then.
     const step = 11 - ((tick >> 2) % 12), at = (x, y) => x >= 0 && x < p.w && on.has(y * p.w + x);
-    for (const [k, how] of on) {
-      const x = k % p.w, y = Math.floor(k / p.w), a = (x + PX) * T, b = (y + PY) * T;
-      ctx.drawImage(hatch(how, step), a, b);
-      const [, edge, dark] = SIGHT[how], [u, d, l, r] = [!at(x, y - 1), !at(x, y + 1), !at(x - 1, y), !at(x + 1, y)];
-      ctx.fillStyle = dark;
-      if (u) ctx.fillRect(a, b, T, 1); if (d) ctx.fillRect(a, b + T - 1, T, 1); if (l) ctx.fillRect(a, b, 1, T); if (r) ctx.fillRect(a + T - 1, b, 1, T);
-      ctx.fillStyle = edge;
-      if (u) ctx.fillRect(a + (l ? 1 : 0), b + 1, T - (l ? 1 : 0) - (r ? 1 : 0), 1); if (d) ctx.fillRect(a + (l ? 1 : 0), b + T - 2, T - (l ? 1 : 0) - (r ? 1 : 0), 1); if (l) ctx.fillRect(a + 1, b + (u ? 1 : 0), 1, T - (u ? 1 : 0) - (d ? 1 : 0)); if (r) ctx.fillRect(a + T - 2, b + (u ? 1 : 0), 1, T - (u ? 1 : 0) - (d ? 1 : 0));
+    let key = `${p.id}.${step}`, l0 = p.w, r0 = 0, u0 = p.h, d0 = 0; for (const [k, how] of on) { key += `,${k}${how[0]}`; const x = k % p.w, y = Math.floor(k / p.w); if (x < l0) l0 = x; if (x > r0) r0 = x; if (y < u0) u0 = y; if (y > d0) d0 = y; }
+    const S = (this.seen_ ||= {}); if (S.key !== key) {
+      S.key = key; const [w, h] = [(r0 - l0 + 1) * T, (d0 - u0 + 1) * T]; if (!S.c || S.w < w || S.h < h) { [S.c, S.x] = sheetOf(S.w = Math.max(w, S.w || 0), S.h = Math.max(h, S.h || 0)); } else S.x.clearRect(0, 0, S.w, S.h);
+      const x2 = S.x;
+      for (const [k, how] of on) {
+        const x = k % p.w, y = Math.floor(k / p.w), a = (x - l0) * T, b = (y - u0) * T;
+        x2.drawImage(hatch(how, step), a, b);
+        const [, edge, dark] = SIGHT[how], [u, d, l, r] = [!at(x, y - 1), !at(x, y + 1), !at(x - 1, y), !at(x + 1, y)];
+        x2.fillStyle = dark;
+        if (u) x2.fillRect(a, b, T, 1); if (d) x2.fillRect(a, b + T - 1, T, 1); if (l) x2.fillRect(a, b, 1, T); if (r) x2.fillRect(a + T - 1, b, 1, T);
+        x2.fillStyle = edge;
+        if (u) x2.fillRect(a + (l ? 1 : 0), b + 1, T - (l ? 1 : 0) - (r ? 1 : 0), 1); if (d) x2.fillRect(a + (l ? 1 : 0), b + T - 2, T - (l ? 1 : 0) - (r ? 1 : 0), 1); if (l) x2.fillRect(a + 1, b + (u ? 1 : 0), 1, T - (u ? 1 : 0) - (d ? 1 : 0)); if (r) x2.fillRect(a + T - 2, b + (u ? 1 : 0), 1, T - (u ? 1 : 0) - (d ? 1 : 0));
+      }
     }
+    if (S.key2 !== key) { // in a few boxes, since most of the square round it can be empty
+      S.key2 = key; S.boxes = []; let open = [];
+      for (let y = u0; y <= d0; y += 1) { const now = []; for (let x = l0, from = -1; x <= r0 + 1; x += 1) { const i = x <= r0 && at(x, y); if (i && from < 0) from = x; if (!i && from >= 0) { const same = open.find((q) => q[0] === from && q[2] === x - from); if (same) { same[3] += 1; now.push(same); } else { const q = [from, y, x - from, 1]; S.boxes.push(q); now.push(q); } from = -1; } } open = now; }
+    }
+    const E = T * MAP; for (const [x, y, w, h] of S.boxes) ctx.stamp(S.c, (x - l0) * E, (y - u0) * E, w * E, h * E, (x + PX) * T, (y + PY) * T);
   }
 
   going(g, tick) {

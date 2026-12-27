@@ -33,7 +33,7 @@ export function lines(p) {
 export function strung(ctx, s, x0, y0, tick, { on = 0, wind = false, seed = 0 } = {}) {
   const [ax, ay] = s.a, [bx, by] = s.b, n = bx - ax, deep = Math.min(13, 5 + n / 16), blow = Math.sin(tick / (wind ? 14 : 46) + seed) * (wind ? 2 : 0.8);
   const at = (i) => { const u = i / n; return Math.round(ay + (by - ay) * u + Math.sin(u * Math.PI) * (deep + blow)); };
-  const D = Math.round(n * 1.5); ctx.fillStyle = css(LINE); let was = null; for (let i = 0; i <= D; i += 1) { const u = i / D, y = Math.round((ay + (by - ay) * u + Math.sin(u * Math.PI) * (deep + blow)) * 1.5), m = was === null ? y : was; prick(ctx, x0 + ax, y0, i, Math.min(m, y), 1, Math.abs(y - m) || 1); was = y; }
+  const D = Math.round(n * 1.5); ctx.fillStyle = css(LINE); let was = null, from0 = 0, row = null; const [px, py] = ctx.at(x0 + ax, y0), put = (i) => { if (row !== null) ctx.own.fillRect(px + from0, py + row, i - from0, 1); row = null; }; for (let i = 0; i <= D; i += 1) { const u = i / D, y = Math.round((ay + (by - ay) * u + Math.sin(u * Math.PI) * (deep + blow)) * 1.5), m = was === null ? y : was; if (y === m) { if (row !== y) { put(i); row = y; from0 = i; } } else { put(i); ctx.own.fillRect(px + i, py + Math.min(m, y), 1, Math.abs(y - m)); } was = y; } put(D + 1);
   const gap = s.flags ? 10 : 18, many = Math.floor((n - 6) / gap), from = Math.round((n - (many - 1) * gap) / 2);
   for (let k = 0; k < many; k += 1) {
     const i = from + k * gap, x = x0 + ax + i, y = y0 + at(i), hue = (k + seed) % FLAGS.length;

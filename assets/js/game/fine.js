@@ -5,7 +5,7 @@
 */
 import { css } from "./tiles.js?v=k3";
 import { spare } from "./slack.js?v=k3";
-import { MAP } from "./dense.js?v=k3";
+import { MAP, boxes } from "./dense.js?v=k3";
 
 const seen = new Map();
 export function num(c) {
@@ -18,7 +18,7 @@ export function fine(w, h, f) {
   const c = document.createElement("canvas"); c.width = w; c.height = h; c.dots = true;
   const x = c.getContext("2d"), I = x.createImageData(w, h), d = new Uint32Array(I.data.buffer);
   for (let j = 0, n = 0; j < h; j += 1) for (let i = 0; i < w; i += 1, n += 1) { const k = f(i, j); if (k) d[n] = typeof k === "number" ? k : num(k); }
-  x.putImageData(I, 0, 0); return c;
+  x.putImageData(I, 0, 0); if (w * h > 20000) c.bits = boxes(d, w, h); return c;
 }
 // Rows of letters, a dot to a letter.
 export const drawn = (rows, key) => fine(Math.max(...rows.map((r) => r.length)), rows.length, (i, j) => key[rows[j][i]]);

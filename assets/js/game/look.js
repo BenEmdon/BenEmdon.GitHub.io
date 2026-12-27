@@ -1,6 +1,6 @@
 // The Long Road to Dawnspire: everything you can see goes through here.
 // Drawings live in assets/img/game (n-*.png, with a list beside each). A name with no drawing yet gets a plain stand-in.
-import { MAP } from "./dense.js?v=k3";
+import { MAP, dense } from "./dense.js?v=k3";
 import { enough, rest, spare } from "./slack.js?v=k3";
 import * as Places from "./places.js?v=k3";
 import { PAINT, back } from "./backs.js?v=k3";
@@ -183,24 +183,37 @@ export const Look = {
   // actors: [{name, x, y, act, dir, t, gear, neck, flash, alpha, up}] in map pixels. marks: drawn on the floor, under everybody.
   scene(ctx, room, t = 0, actors = [], o = {}) {
     Look.ground(room);
-    const g = room._look, L = [];
-    for (const b of g.still) L.push([b.y, b, 0]);
+    const g = room._look, L = [], snow = room.weather === "snow";
+    for (const b of g.still) L.push([b.y, { name: b.name, x: b.x, y: b.y, flash: snow && SNOWY.test(b.name) ? "snow" : undefined }, 0]);
     for (const q in g.rows) L.push([+q + 1, g.rows[q], 1]);
-    for (const q of room.things || []) { const s = place(q); L.push([s.y, { ...q, ...s, flash: q.flash || (room.weather === "snow" && !room.shell && SNOWY.test(q.name) ? "snow" : undefined) }, 2]); }
+    for (const q of room.things || []) { const s = place(q); L.push([s.y, { ...q, ...s, flash: q.flash || (snow && !room.shell && SNOWY.test(q.name) ? "snow" : undefined) }, 2]); }
     for (const q of actors) L.push([q.y + (q.z || 0), q, 3]);
     L.sort((a, b) => a[0] - b[0]);
-    const { top = -1e4, end = 1e4 } = o, live = shadows(ctx, room, L, o, top, end);
-    Look.ground(ctx, room, t, o);
-    if (o.floor) o.floor(ctx);
-    live();
-    for (const [at, q, k] of L) {
-      const own = k === 3 ? q.y : at; // steps sort far under everything, and still stand where they stand
-      if (Math.max(at, own) < top - 24 || Math.min(at, own) > end + 120) continue; // nowhere near the screen
+    const { top = -1e4, end = 1e4 } = o, new_ = [], sheet = standing(g, L, new_), live = shadows(ctx, room, L, o, top, end, new_);
+    g.low ||= room.low ? room.low().map((q) => fixed(q, 3)).filter(Boolean) : [];
+    if (new_.length || !g.full) whole(g, room, new_);
+    const own = ctx.own, W = ctx.canvas.width, H = ctx.canvas.height, [ox, oy] = ctx.at(0, 0);
+    // What stands still is already on the ground's picture. Whatever happens on the floor says which bits it touched, and there the standing things go back on top.
+    const cw = Math.ceil(W / CELL), ch = Math.ceil(H / CELL); if (!spots || spots.length !== cw * ch) spots = new Uint8Array(cw * ch); spots.fill(0);
+    ctx.watch((l, u, r, d) => { const a = Math.max(0, Math.floor(l / CELL)), c = Math.min(cw - 1, Math.floor((r - 1) / CELL)), e = Math.min(ch - 1, Math.floor((d - 1) / CELL)); for (let y = Math.max(0, Math.floor(u / CELL)); y <= e; y += 1) for (let x = a; x <= c; x += 1) spots[y * cw + x] = 1; });
+    try { Look.ground(ctx, room, t, o); if (o.floor) o.floor(ctx); live(); } finally { ctx.watch(null); }
+    for (let y = 0; y < ch; y += 1) for (let x = 0, from = -1; x <= cw; x += 1) {
+      const on = x < cw && spots[y * cw + x] && busy(g.stands, x * CELL - ox, y * CELL - oy); if (on && from < 0) from = x;
+      if (!on && from >= 0) { bit(own, sheet, from * CELL - ox + EDGE[0], y * CELL - oy + EDGE[1], from * CELL, y * CELL, Math.min(W, x * CELL) - from * CELL, Math.min(H, (y + 1) * CELL) - y * CELL); from = -1; }
+    }
+    // Whoever moves goes over it, and then whatever's in front of them again, just where they are.
+    const over = [];
+    for (const e of L) {
+      const [at, q, k, s] = e;
+      const foot = k === 3 ? q.y : at; // steps sort far under everything, and still stand where they stand
+      if (Math.max(at, foot) < top - 24 || Math.min(at, foot) > end + 120) continue; // nowhere near the screen
+      if (s) { for (const box of over) laying(ctx, s, box); continue; }
       rest();
-      if (k === 0) Look.draw(ctx, q.name, q.x, q.y, room.weather === "snow" && SNOWY.test(q.name) ? { flash: "snow" } : {});
-      else if (k === 1) blades(ctx, q, g, t);
+      let l = 1e9, r = -1e9, u = 1e9, d = -1e9; ctx.watch((a, b, c, e2) => { if (a < l) l = a; if (c > r) r = c; if (b < u) u = b; if (e2 > d) d = e2; });
+      if (k === 1) blades(ctx, q, g, t);
       else if (k === 2) thing(ctx, q, t);
       else if (q.paint) q.paint(ctx, q.x, q.y, t); else Look.draw(ctx, q.name, q.x, q.y - (q.up || 0), q);
+      ctx.watch(null); if (r > 0 && d > 0 && l < W && u < H) join(over, [Math.max(0, l), Math.max(0, u), Math.min(W, r), Math.min(H, d)]);
     }
     enough();
     Look.light(ctx, room, t, o.lights || []);
@@ -210,10 +223,10 @@ export const Look = {
     let g = room._look;
     if (!g || g.stamp !== room.stamp) g = laid(room, painted(plan(room)));
     if (!ctx) return g.c;
-    ctx.drawImage(g.shade || g.c, 0, 0);
+    const wet = g.glints.length ? shine(ctx, g, t) : []; // light sliding over the water, in whole dots
+    { const [ox, oy] = ctx.at(0, 0), im = g.full || g.c, W = ctx.canvas.width, H = ctx.canvas.height, x = Math.max(0, ox), y = Math.max(0, oy), w = Math.min(W, ox + im.width) - x, h = Math.min(H, oy + im.height) - y; if (w > 0 && h > 0) ctx.quietly(() => ctx.own.drawImage(im, x - ox, y - oy, w, h, x, y, w, h)); }
     if (g.flames) for (const [x, y] of g.flames) if (y > top - 30 && y < end + 30) flame(ctx, x, y, t + x * 31, 1);
-    // light sliding over the water, in whole dots
-    const w = (g.shine ||= ["sea:7", "sea:9", "sea:11", "sea:12"].map(tone)); let was = 0; for (const [x, y, ph] of g.glints) { if (y < top || y > end) continue; const s = Math.sin(t / 900 + ph + x * 0.05); if (s > 0.35) { const l = Math.round((s - 0.2) * 6); const c = s > 0.9 ? 3 : 2; if (c !== was) ctx.fillStyle = w[was = c]; ctx.fillRect(x - l, y, l * 2, 1); } }
+    const own = ctx.own; let was = -1; for (const [k, x, y, w, h] of wet) { if (k !== was) ctx.fillStyle = g.shine[was = k]; own.fillRect(x, y, w, h); }
     return g.c;
   },
   // Have a room's ground painted without holding anything up. Says when it's there.
@@ -235,7 +248,7 @@ export const Look = {
     if (k >= 0) waiting.splice(k, 1)[0].ok();
     const g = room._look;
     if (!g) return;
-    for (const c of [g.c, g.shade]) if (c) { c.width = 0; c.height = 0; }
+    for (const c of [g.c, g.full, g.stands && g.stands.c]) if (c) { c.width = 0; c.height = 0; }
     room._look = null;
   },
   // Things in front of people when you sort yourself. scene() already does it.
@@ -255,10 +268,13 @@ export const Look = {
       }
       own.restore();
     }
-    if (dark) { // Four steps of it, and the check between: near a lamp you see everything, further off less and less.
-      const x = veil(1, W, h); x.globalCompositeOperation = "copy"; x.fillStyle = "rgba(12,12,36," + (dark === true ? 0.88 : dark) + ")"; x.fillRect(0, 0, W, h); x.globalCompositeOperation = "destination-out";
-      for (const l of all) { const p = pool(Math.round(l.R * 1.18 + Math.sin(t / 160 + l.x) * 1.6), "dark"); x.drawImage(p, l.X - (p.width >> 1), l.Y - (p.height >> 1)); }
-      own.drawImage(x.canvas, 0, 0);
+    if (dark) { // Four steps of it, and the check between: near a lamp you see everything, further off less and less. Where no lamp reaches it's plain dark, and goes straight on.
+      const x = veil(1, W, h), D = "rgba(12,12,36," + (dark === true ? 0.88 : dark) + ")", B = 64, nw = Math.ceil(W / B), some = all.map((l) => [l, pool(Math.round(l.R * 1.18 + Math.sin(t / 160 + l.x) * 1.6), "dark")]), runs = [];
+      for (let y = 0; y < h; y += B) { const near = new Uint8Array(nw); for (const [l, p] of some) { const u = l.Y - (p.height >> 1), k = l.X - (p.width >> 1); if (u < y + B && u + p.height > y) for (let i = Math.max(0, Math.floor(k / B)), e = Math.min(nw - 1, Math.floor((k + p.width - 1) / B)); i <= e; i += 1) near[i] = 1; }
+        for (let i = 1, from = 0; i <= nw; i += 1) if (i === nw || near[i] !== near[from]) { runs.push([near[from], from * B, y, Math.min(W, i * B) - from * B, Math.min(h, y + B) - y]); from = i; } }
+      ctx.fillStyle = x.fillStyle = D; x.globalCompositeOperation = "source-over"; for (const [on, i, j, w, v] of runs) if (on) { x.clearRect(i, j, w, v); x.fillRect(i, j, w, v); } else own.fillRect(i, j, w, v);
+      x.globalCompositeOperation = "destination-out"; for (const [l, p] of some) x.drawImage(p, l.X - (p.width >> 1), l.Y - (p.height >> 1));
+      for (const [on, i, j, w, v] of runs) if (on) own.drawImage(x.canvas, i, j, w, v, i, j, w, v);
     }
     own.save(); ctx.globalCompositeOperation = "lighter"; for (const l of all) if (!l.c || l.r > 60 || l.k) put(pool(Math.round(l.R * 0.9 + Math.sin(t / 170 + l.x) * 1.4), (l.c || "rgba(255,176,84,A)").replace("A", l.k ? 0.1 : l.r > 64 ? 0.17 : 0.15)), l);
       for (const l of all) if (l.c && l.r > 64 && !l.k) put(pool(Math.round(l.R * 0.55 + Math.sin(t / 230) * 1.2), l.c.replace("A", 0.1)), l); // nearest the lantern it's warmest
@@ -326,34 +342,28 @@ function shape(b, n, kx, ky, flip, key) { // the outline of a drawing, leant ove
   x.putImageData(I, 0, 0);
   const ax = Math.round(b.ax * k), left = flip ? -(w - 1 - (ax - Math.round(ox * k))) : Math.round(ox * k) - ax, out = { m, dx: left - (kx < 0 ? side : 0) }; thrown.set(key, out); return out;
 }
-function shadows(ctx, room, L, o, top, end) {
-  if (!ctx.at) return () => {};
-  const H = hourly(room.hour, room.weather), q = room.shell, dark = room.dark > 0.3, lamps = dark || q ? around(room, o.lights || []) : null, own = ctx.own, h = ctx.canvas.height, W = ctx.canvas.width, [ox, oy] = ctx.at(0, 0);
-  // What stays put is cast once, on a copy of the ground, and again only when something's changed. Whoever moves is cast as they go.
-  let sign = ""; const set = [], live = [];
+function shadows(ctx, room, L, o, top, end, news) {
+  const H = hourly(room.hour, room.weather), q = room.shell, dark = room.dark > 0.3, lamps = dark || q ? around(room, o.lights || []) : null, own = ctx.own, h = ctx.canvas.height, W = ctx.canvas.width, [ox, oy] = ctx.at(0, 0), g = room._look;
+  const deep = dark ? 0.4 : { night: 0.3, gloom: 0.28, deep: 0.3 }[room.hour] || (["rain", "fog", "snow"].includes(room.weather) ? 0.2 : 0.34);
+  // What stays put is cast once, on the ground's own picture, and again only when something's changed. Whoever moves is cast as they go.
+  const live = [], was = g.casts || [], set = []; let i = 0, odd = false;
   for (const [at, q, k] of L) {
-    if (k < 2 || !q.name || (k === 3 && q.up > 20) || (q.z || 0) < -10 || FLAT.test(q.name)) continue;
+    if (k < 2 || !q.name || (k === 3 && q.up > 20) || (q.z || 0) < -10 || flat(q.name)) continue;
     const b = atlas[q.name]; if (!b || !sheets[b.s] || (b.k === "p" && !b.d)) continue;
     const stays = k === 2 || q.name.startsWith("prop/"); if (!stays && (at < top - 60 || at > end + 60)) continue;
     let kx = H.x * 0.8 * H.long, ky = 0.2 + H.y * 0.35;
     if (lamps) { let near = null, best = 1e9; for (const l of lamps) { if (stays && l.r < 30) continue; const e = Math.hypot(l.x - q.x, (l.y - q.y) * 1.3); if (e < best && e < l.r * 1.9) { best = e; near = l; } } kx = near ? Math.max(-0.75, Math.min(0.75, (q.x - near.x) / 40)) : room.shell ? 0.3 : 0; ky = 0.24; kx = Math.round(kx * 4) / 4; }
-    if (stays) { sign += q.name + Math.round(q.x) + "," + Math.round(q.y) + "," + kx + (q.flip ? "f" : "") + ";"; set.push([b, q, kx, ky]); } else live.push([b, q, kx, ky]);
+    if (!stays) { live.push([b, q, kx, ky]); continue; }
+    const c = was[i], x = Math.round(q.x), y = Math.round(q.y), f = !!q.flip; if (c && c.name === q.name && c.x === x && c.y === y && c.kx === kx && c.flip === f) set.push(c); else { set.push({ name: q.name, x, y, kx, flip: f, b, q, ky }); odd = true; } i += 1;
   }
-  const deep = dark ? 0.4 : { night: 0.3, gloom: 0.28, deep: 0.3 }[room.hour] || (["rain", "fog", "snow"].includes(room.weather) ? 0.2 : 0.34);
   const cast = ([b, q, kx, ky], put) => {
     let n = 0; if (b.k === "p") { const d = q.dir || "down"; n = ROW[d] * b.f + (b.f > 4 ? (q.act === "walk" ? (((Math.floor((q.step ?? (d === "down" ? q.y - 13 : d === "up" ? 13 - q.y : d === "left" ? 8 - q.x : q.x - 8)) / 4) + 1) % 8) + 8) % 8 : 8) : 0); }
     const flip = !!q.flip !== (q.dir === "left"), e = shape(b, n, kx, ky, flip, `${q.name}${n}${flip ? 1 : 0}${kx.toFixed(2)}${ky.toFixed(2)}`); put(e.m, Math.round(Math.round(q.x) * MAP) + e.dx, Math.round(Math.round(q.y) * MAP) - 1);
   };
-  const g = room._look; sign += deep;
-  if (g.sign !== sign) {
-    if (set.length) {
-      for (const s of set) cast(s, () => {}); rest(); // each one worked out first, a few at a go if it's ahead of time
-      const x = soft(g.W, g.H); for (const s of set) cast(s, (m, X, Y) => x.drawImage(m, X, Y));
-      const c = (g.shade ||= canvas(g.W, g.H)), y = c.getContext("2d"); c.dots = true; y.globalAlpha = 1; y.drawImage(g.c, 0, 0); y.globalAlpha = deep;
-      // inside, it stays on the floor
-      const [l, u, w, v] = q ? [(1 + q.px) * 24, (2 + q.py) * 24, (q.w - 2) * 24, (q.h - 3) * 24] : [0, 0, g.W, g.H]; y.drawImage(x.canvas, l, u, w, v, l, u, w, v);
-    } else g.shade = null;
-    g.sign = sign;
+  if (odd || set.length !== was.length || g.deep !== deep) {
+    for (const c of set) if (!c.m) cast([c.b, c.q, c.kx, c.ky], (m, X, Y) => { Object.assign(c, { m, X, Y, q: null }); }); rest(); // each one worked out first, a few at a go if it's ahead of time
+    if (!g.casts || g.deep !== deep) news.push(ALL); else { const key = (c) => `${c.name},${c.x},${c.y},${c.kx},${c.flip}`, old = new Map(was.map((c) => [key(c), c])), out = (c) => news.push([c.X, c.Y, c.X + c.m.width, c.Y + c.m.height]); for (const c of set) if (!old.delete(key(c))) out(c); for (const c of old.values()) out(c); }
+    g.casts = set; g.deep = deep;
   }
   return () => {
     if (!live.length) return; own.save(); ctx.globalAlpha = deep;
@@ -361,13 +371,124 @@ function shadows(ctx, room, L, o, top, end) {
     own.restore();
   };
 }
+const flats = new Map(), flat = (n) => { let f = flats.get(n); if (f === undefined) flats.set(n, f = FLAT.test(n)); return f; };
 // A sheet to put shade together on: one for everywhere, and as big as the biggest room so far.
 let ash = null;
-function soft(w, h) { if (!ash || ash.canvas.width < w || ash.canvas.height < h) ash = canvas(Math.max(w, ash ? ash.canvas.width : 0), Math.max(h, ash ? ash.canvas.height : 0)).getContext("2d"); ash.clearRect(0, 0, w, h); return ash; }
+function soft(w, h, l, u, i, j) { if (!ash || ash.canvas.width < w || ash.canvas.height < h) ash = canvas(Math.max(w, ash ? ash.canvas.width : 0), Math.max(h, ash ? ash.canvas.height : 0)).getContext("2d"); ash.clearRect(l, u, i, j); return ash; }
 function disc(x, cx, cy, r) { cx = Math.round(cx); cy = Math.round(cy); for (let y = -Math.floor(r); y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); x.fillRect(cx - w, cy + y, w * 2, 1); } }
+// Each bit of light on the water is put on the ground's own picture, and touched again only when it grows or shrinks. One that's under somebody's shade or feet is drawn as it goes.
+let round = 0;
+function shine(ctx, g, t) {
+  round += 1;
+  const out = [], [ox, oy] = ctx.at(0, 0), W = ctx.canvas.width, H = ctx.canvas.height, c = (g.shine ||= ["sea:11", "sea:12"].map(tone)), F = g.full && g.fx;
+  const lines = (g.sparks ||= beside([...g.glints].sort((a, b) => a[1] - b[1]).map(([x, y, ph]) => ({ x, u: Math.round(y * MAP), d: Math.round((y + 1) * MAP), ph: ph + x * 0.05, i: 0, j: 0, k: -1, free: null, by: null }))));
+  let l = 0, r = lines.length; { const u = -oy - 3; while (l < r) { const m = (l + r) >> 1; if (lines[m].u < u) l = m + 1; else r = m; } } const now = t / 900, new_ = [], clear = (e) => (e.free ??= free(g, Math.round((e.x - 5) * MAP), e.u, Math.round((e.x + 5) * MAP), e.d));
+  for (; l < lines.length; l += 1) {
+    const e = lines[l], { x, u, d } = e; if (u + oy >= H) break; if (e.free && e.by.every((q) => q.free) && ((round + l) & 3) && !globalThis.__exact) continue; // a quarter of them at a time: nobody sees a glint grow three frames late
+    const s = Math.sin(now + e.ph), n = s > 0.35 ? Math.round((s - 0.2) * 6) : 0, i = Math.round((x - n) * MAP), j = Math.round((x + n) * MAP), k = !n ? -1 : s > 0.9 ? 1 : 0;
+    if (F && clear(e) && e.by.every(clear)) { if (e.k !== k || (k >= 0 && (e.i !== i || e.j !== j))) { new_.push(e, k < 0 ? e.i : e.k < 0 ? i : Math.min(i, e.i), k < 0 ? e.j : e.k < 0 ? j : Math.max(j, e.j)); e.i = i; e.j = j; e.k = k; } continue; }
+    if (k < 0 || j + ox <= 0 || i + ox >= W) continue; out.push([k, i + ox, u + oy, j - i, d - u]);
+  }
+  // Only the dots between how it was and how it is now, with whichever of the others reach in there.
+  let had = -1; for (let n = 0; n < new_.length; n += 3) { const e = new_[n], a = new_[n + 1], w = new_[n + 2] - a; F.own.drawImage(g.c, a, e.u, w, e.d - e.u, a, e.u, w, e.d - e.u); for (const q of e.by) { if (q.k < 0) continue; const i = Math.max(a, q.i), j = Math.min(a + w, q.j), u = Math.max(e.u, q.u), d = Math.min(e.d, q.d); if (i < j && u < d) { if (q.k !== had) F.fillStyle = c[had = q.k]; F.own.fillRect(i, u, j - i, d - u); } } }
+  return out;
+}
+// For each, everybody that could ever touch it, itself among them, in the order they're drawn.
+function beside(L) { L.forEach((e, n) => { e.by = [e]; for (let m = n - 1; m >= 0 && L[m].d > e.u; m -= 1) if (Math.abs(L[m].x - e.x) < 10.7) e.by.unshift(L[m]); for (let m = n + 1; m < L.length && L[m].u < e.d; m += 1) if (Math.abs(L[m].x - e.x) < 10.7) e.by.push(L[m]); }); return L; }
+// Two boxes that nearly make one are one: whatever's in front gets put back once and not twice.
+function join(all, b) {
+  const size = (q) => (q[2] - q[0]) * (q[3] - q[1]);
+  for (let i = 0; i < all.length; i += 1) { const a = all[i], c = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; if (size(c) <= (size(a) + size(b)) * 1.1) { all.splice(i, 1); join(all, c); return; } }
+  all.push(b);
+}
+const hits = (b, l, u, r, d) => b[0] < r && b[2] > l && b[1] < d && b[3] > u;
+function free(g, l, u, r, d) { // nothing standing there, and nobody's shade
+  if (l < 0 || r > g.W) return false;
+  for (const c of g.casts || []) if (hits([c.X, c.Y, c.X + c.m.width, c.Y + c.m.height], l, u, r, d)) return false;
+  for (const s of g.low || []) { const f = frameOf(s), X = Math.round(s.x * MAP), Y = Math.round(s.y * MAP), a = s.flip ? X - f[5] - f[3] : X + f[5]; if (hits([a, Y + f[6], a + f[3], Y + f[6] + f[4]], l, u, r, d)) return false; }
+  for (const s of g.stands ? g.stands.list : []) { s.b ||= spread(g.stands.x, s); if (hits(s.b, l + EDGE[0], u + EDGE[1], r + EDGE[0], d + EDGE[1])) return false; }
+  return true;
+}
+// ---- What stands still in a room, all of it on one sheet, painted once. When something on it changes, only that bit's painted again.
+const EDGE = [96, 220]; // room round the outside for what sticks out: dots at the sides, dots above
+// The one picture of a thing that isn't moving, or nothing if it is: { s, q, X, Y, flip } on the sheet.
+function fixed(q, k) {
+  if (k === 1) return null;
+  if (q.pic) return { im: q.pic, x: q.x, y: q.top, flip: false, key: q.key };
+  if (q.paint || q.moves || q.shine !== undefined || q.alpha != null || q.gear) return null;
+  let n = q.name, fr = q.frame; if (k === 2) { n = alias(q); fr = ACTS[n] ? ACTS[n][q.act] ?? 0 : undefined; if (n === "prop/flower") n = "prop/flower-white"; }
+  if (!(n[0] === "p" || n[0] === "n")) return null;
+  const a = atlas[n]; if (!a || !a.d || a.k === "p" || !sheets[a.s] || (typeof fr !== "number" && (a.acts || a.f > 1) && k !== 0)) return null;
+  if (q.act === "startled" || q.act === "cheer") return null;
+  const f = Math.min(a.q.length - 1, Math.max(0, k === 0 && typeof fr !== "number" ? (a.acts ? -1 : 0) : fr || 0)); if (f < 0) return null;
+  return { a, f: typeof fr === "number" ? Math.min(a.f - 1, fr) : f, tint: q.flash || "", x: Math.round(q.x), y: Math.round(q.y - (k === 3 ? q.up || 0 : 0)), flip: !!q.flip, key: n };
+}
+const same = (p, q) => p.key === q.key && p.x === q.x && p.y === q.y && p.f === q.f && p.flip === q.flip && p.tint === q.tint && p.im === q.im;
+const frameOf = (s) => { if (s.im) { const c = s.im(); return [c, 0, 0, c.width, c.height, 0, 0]; } const { a } = s, [x, y, w, h, ox, oy] = a.q[Math.min(s.f, a.q.length - 1)]; return [s.tint === "snow" ? snowSheet(a.s) : s.tint ? tinted(a.s, s.tint) : sheets[a.s], x, y, w, h, ox - a.ax, oy - a.ay]; };
+function laying(ctx, s, box) { const [im, x, y, w, h, ox, oy] = frameOf(s); if (box) ctx.stampIn(im, x, y, w, h, s.x, s.y, ox, oy, s.flip, box); else ctx.stamp(im, x, y, w, h, s.x, s.y, ox, oy, s.flip); }
+// Where it falls on the sheet, or on the screen: left, top, right, bottom.
+function spread(ctx, s) { const [, , , w, h, ox, oy] = frameOf(s), [X, Y] = ctx.at(s.x, s.y), l = s.flip ? X - ox - w : X + ox; return [l, Y + oy, l + w, Y + oy + h]; }
+function standing(g, L, news_) {
+  let now = g.stands, i = 0, odd = 0; const old = now ? now.list : null, news = [];
+  for (const e of L) {
+    const s = fixed(e[1], e[2]); if (!s) continue;
+    if (old && i < old.length && same(old[i], s)) { e[3] = old[i]; i += 1; } else { news.push([e, s]); odd += 1; }
+  }
+  if (now && !odd && i === old.length) return now.c;
+  if (now) now.map = null;
+  // Something's new, or gone. What has only just turned up might be on its way somewhere, so it's drawn by itself until it has stood still for a moment.
+  if (now) {
+    const left = new Map(); for (const s of old) { const k = `${s.key},${s.x},${s.y},${s.f},${s.flip},${s.tint}`; left.set(k, s); }
+    const young = now.young, next = new Map(), dirty = [], fresh = [];
+    for (const e of L) if (e[3]) e[3] = null;
+    const list = [];
+    for (const e of L) {
+      const s = fixed(e[1], e[2]); if (!s) continue; const k = `${s.key},${s.x},${s.y},${s.f},${s.flip},${s.tint}`, was = left.get(k);
+      if (was) { left.delete(k); e[3] = was; list.push(was); continue; }
+      const n = (young.get(k) || 0) + 1; if (n < 8 && odd < 40) { next.set(k, n); continue; }
+      e[3] = s; list.push(s); fresh.push(s);
+    }
+    now.young = next;
+    if (!left.size && !fresh.length) { now.list = list; return now.c; }
+    dirty.push(...left.values(), ...fresh); now.list = list;
+    if (dirty.length < 14) {
+      const x = now.x; for (const d of dirty) { const b = (d.b ||= spread(x, d)); x.own.clearRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); for (const s of list) laying(x, s, b); news_.push([b[0] - EDGE[0], b[1] - EDGE[1], b[2] - EDGE[0], b[3] - EDGE[1]]); }
+      return now.c;
+    }
+  } else { for (const [e, s] of news) e[3] = s; now = { list: news.map((n) => n[1]), young: new Map() }; for (const s of now.list) { rest(); frameOf(s); } }
+  if (!now.c) { now.c = canvas(g.W + EDGE[0] * 2, g.H + EDGE[1] + 64); now.x = dense(now.c.getContext("2d"), MAP); } else now.x.own.clearRect(0, 0, now.c.width, now.c.height);
+  now.x.home(); now.x.setTransform(1, 0, 0, 1, EDGE[0] / MAP, EDGE[1] / MAP); for (const s of now.list) laying(now.x, s, null);
+  now.map = null; g.stands = now; news_.push(ALL); return now.c;
+}
+// Which parts of the sheet have anything on them, a square of thirty-two dots at a time.
+const ALL = [-1e5, -1e5, 1e5, 1e5], CELL = 32; let spots = null;
+function busy(st, x, y) { // x, y: the corner of a square of the screen, in the room's own dots
+  if (!st.map) { const w = Math.ceil(st.c.width / CELL) + 1, h = Math.ceil(st.c.height / CELL) + 1, m = new Uint8Array(w * h); for (const s of st.list) { const b = (s.b ||= spread(st.x, s)); for (let j = Math.max(0, b[1] >> 5); j <= Math.min(h - 1, (b[3] - 1) >> 5); j += 1) for (let i = Math.max(0, b[0] >> 5); i <= Math.min(w - 1, (b[2] - 1) >> 5); i += 1) m[j * w + i] = 1; } st.map = m; st.mw = w; st.mh = h; }
+  const a = (x + EDGE[0]) >> 5, b = (y + EDGE[1]) >> 5, at = (i, j) => i >= 0 && j >= 0 && i < st.mw && j < st.mh && st.map[j * st.mw + i]; return at(a, b) || at(a + 1, b) || at(a, b + 1) || at(a + 1, b + 1);
+}
+// A piece of one canvas onto another, keeping inside the first.
+function bit(x, im, sx, sy, dx, dy, w, h) { const a = Math.max(0, -sx), b = Math.max(0, -sy); w = Math.min(w, im.width - sx) - a; h = Math.min(h, im.height - sy) - b; if (w > 0 && h > 0) x.drawImage(im, sx + a, sy + b, w, h, dx + a, dy + b, w, h); }
+// The ground, everything's shade, and what stands on it, in one picture. Only the boxes that changed are put together again.
+function whole(g, room, boxes) {
+  const first = !g.full, F = (g.full ||= canvas(g.W, g.H)), x = (g.fx ||= dense(F.getContext("2d", { alpha: false }), MAP)), y = x.own, q = room.shell; F.dots = true;
+  const [l0, u0, w0, v0] = q ? [(1 + q.px) * 24, (2 + q.py) * 24, (q.w - 2) * 24, (q.h - 3) * 24] : [0, 0, g.W, g.H];
+  for (const [l1, u1, r1, d1] of first || boxes.includes(ALL) || boxes.length > 24 ? [ALL] : boxes) {
+    const l = Math.max(0, l1), u = Math.max(0, u1), w = Math.min(g.W, r1) - l, h = Math.min(g.H, d1) - u; if (w <= 0 || h <= 0) continue;
+    y.drawImage(g.c, l, u, w, h, l, u, w, h);
+    if (g.casts && g.casts.length) {
+      const s = soft(g.W, g.H, l, u, w, h); for (const c of g.casts) { const a = Math.max(l, c.X), b = Math.max(u, c.Y), i = Math.min(l + w, c.X + c.m.width) - a, j = Math.min(u + h, c.Y + c.m.height) - b; if (i > 0 && j > 0) s.drawImage(c.m, a - c.X, b - c.Y, i, j, a, b, i, j); }
+      // inside, it stays on the floor
+      const a = Math.max(l, l0), b = Math.max(u, u0), i = Math.min(l + w, l0 + w0) - a, j = Math.min(u + h, u0 + v0) - b; if (i > 0 && j > 0) { x.globalAlpha = g.deep; y.drawImage(s.canvas, a, b, i, j, a, b, i, j); x.globalAlpha = 1; }
+    }
+    for (const s of g.low || []) laying(x, s, [l, u, l + w, u + h]);
+    if (g.stands) bit(y, g.stands.c, l + EDGE[0], u + EDGE[1], l, u, w, h);
+    if (g.sparks) for (const e of g.sparks) if (e.d > u && e.u < u + h && (e.x + 5) * MAP > l && (e.x - 5) * MAP < l + w) for (const q of e.by) { if (q.k >= 0) y.drawImage(g.c, q.i, q.u, q.j - q.i, q.d - q.u, q.i, q.u, q.j - q.i, q.d - q.u); q.k = -1; q.free = null; }
+  }
+}
+const alias = (q) => { let n = q.name; if (!atlas[n]) { const alt = { "prop/house": "prop/house-" + (["red", "blue", "straw"][(q.x + q.y) % 3]) }[n]; if (alt && atlas[alt]) n = alt; } return n; };
 // Where a thing stands: x, y is its top left tile, w x h its base. Its feet are the middle of the bottom edge.
 function place(q) { return { x: Math.round((q.x + (q.w || 1) / 2) * T), y: Math.round((q.y + (q.h || 1)) * T) - 3 }; }
-function thing(ctx, q, t) { let n = q.name, fr; if (!atlas[n]) { const alt = { "prop/house": "prop/house-" + (["red", "blue", "straw"][(q.x + q.y) % 3]) }[n]; if (alt && atlas[alt]) n = alt; } const A = ACTS[n]; if (A) fr = A[q.act] ?? 0; if (n === "prop/flower") n = "prop/flower-white"; Look.draw(ctx, n, q.x, q.y, { ...q, frame: fr, t: t + q.x * 37 }); }
+function thing(ctx, q, t) { let n = alias(q), fr; const A = ACTS[n]; if (A) fr = A[q.act] ?? 0; if (n === "prop/flower") n = "prop/flower-white"; Look.draw(ctx, n, q.x, q.y, { ...q, frame: fr, t: t + q.x * 37 }); }
 const ACTS = { "prop/lamp": { dead: 0, catching: 1, lit: 3 }, "prop/chest": { shut: 0, shaking: 1, open: 2 }, "prop/gate": { shut: 0, open: 1 }, "prop/lever": { off: 0, on: 1 }, "prop/hum-chest": { shut: 0, open: 1 }, "prop/torch-stand": { dead: 0, lit: 1 }, "prop/candle": { out: 0, lit: 1 }, "prop/brazier": { out: 0, lit: 1 } };
 // Tall grass is one drawn clump, over and over, with its tips leaning on the wind.
 const CLUMP = [".........4..........", "....4....4......4...", "....4...43..4...4...", ".4..43..43..4..43...", ".4...43.43.43..43..4", ".43..43.33.43.43..43", "..43.433.3343.43..43", "..43.333.3333433.43.", "..333.33.3233333.43.", "...33.3323323332433.", "...23322323323323 3.".replace(" ", "3"), "...22322222322322332", "....222212222222223.", "....12221122122222..", ".....111111111122...", "......00110111100...", ".......000.0000....."];

@@ -55,8 +55,9 @@ const fit = () => {
   if (game.view.w === vw && game.view.h === vh && game.ui.scale === scale) return;
   game.view.size(vw, vh);
   game.ui.scale = scale;
-  canvas.style.width = `${vw * scale}px`;
-  canvas.style.height = `${vh * scale}px`;
+  // As many screen pixels as it has dots, a whole number to each. An odd number of units has half a dot over, and a picture squeezed by that much would lose a row.
+  canvas.style.width = `${(canvas.width * p) / dpr}px`;
+  canvas.style.height = `${(canvas.height * p) / dpr}px`;
   game.snapCam();
   // A picture that's changed size has been wiped, so it's drawn again before anybody sees it empty.
   if (game.view.ctx && game.mode && game.mode !== "fight") game.draw();
