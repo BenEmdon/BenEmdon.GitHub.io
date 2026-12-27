@@ -27,6 +27,9 @@ const both = new Proxy(sfx, { get: (o, k) => { const v = k in o ? o[k] : band[k]
 
 // The title comes up as soon as its own pictures are here. The rest follows while you look at it, and whoever's quicker than that waits for it.
 const pictures = [Look.load(), Look.wantBack("title")]; // asked for before anything's drawn
+// And its letters, or a button comes up with no word on it. A line that never brings them doesn't hold the game up for ever.
+const letters = Promise.race([Promise.all(["Small", "Big", "Mid", "Tall", "Huge", "Giant"].map((f) => document.fonts.load(`12px "Dawnspire ${f}"`, "Set off"))), new Promise((ok) => { setTimeout(ok, 6000); })]).catch(() => {});
+pictures.push(letters);
 const rest = Fights.mount(root, { sound: both });
 let here = false; rest.then(() => { here = true; });
 await Promise.all([...pictures, new URLSearchParams(window.location.search).has("moment") ? rest : null]);
