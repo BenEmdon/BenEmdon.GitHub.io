@@ -167,3 +167,7 @@ html, body { margin: 0; height: 100%; background: #17131c; overscroll-behavior: 
 .kit .lf-won .lf-card, .kit.is-tall .lf-won .lf-card { width: calc(var(--d) * 96); min-height: calc(var(--d) * 140); }
 .kit.is-tall .lf-pick--keep .lf-keep, .kit.is-tall .lf-start:not(.lf-bags) .lf-choice { box-sizing: border-box; width: min(100%, calc(var(--d) * 238)); }
 .kit.is-tall .lf-pick--keep .lf-row { padding-left: calc(var(--d) * 6); padding-right: calc(var(--d) * 6); }
+/* A shop on a phone: two across, so a name and what sort of card it is both fit. */
+.kit.is-tall .lf-shop .lf-card { width: calc(var(--d) * 86); }
+/* Three across there's no room for two little pictures and a word: the word already says what the second one does. */
+.kit.is-tall .lf-pick:not(.lf-pick--keep) .lf-row:not(.lf-row--wrap) .lf-card__foot > .lf-pic + .lf-pic { display: none; }

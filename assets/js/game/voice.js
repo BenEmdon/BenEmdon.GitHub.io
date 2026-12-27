@@ -78,7 +78,7 @@ export const BOSS = {
   strawking: [["cross|This is going to get on my nerves.", "cross|Do this, then. Nothing."], ["laugh|Copy that.", "sad|I hope I don't look like that when I fight."]],
   mill: [["shock|Is that flour, or is it bones?", "shock|I only wanted a bit of flour."], ["glad|That's the last of the daily grind.", "sad|It was only going round. Weren't we all?"]],
   bookwyrm: [["shock|Due WHEN?", "cry|I've never been late with a book in my life."], ["glad|I'll read it this time.", "glad|I put them back in order. I had to."]],
-  cellarmother: [["cross|I'm the right size, thank you.", "shock|That's very kind. I've eaten."], ["shock|I'm never dusting a corner again.", "shock|There's lace in my hair. It's not mine."]],
+  cellarmother: [["cross|I've got a coat, thank you.", "shock|That's very kind. I'm quite warm."], ["shock|I'm never dusting a corner again.", "shock|There's lace in my hair. It's not mine."]],
   umber: [["cross|Then who DID?", "shock|Who did, then?"], ["shock|He wasn't angry. He was frightened.", "sad|He wasn't hiding it. He was hiding."]],
   firstwarden: [["shock|(Nobody say tock.)", "shock|I'm so sorry. Go back to sleep."], ["tired|I've got a cog in my collar.", "tired|I think I broke it. I'll pay for it."]],
   gloam: [["cross|I've come for Becalyn. The light's on the way.", "cross|I'm not that brave. I just said I would."]],
