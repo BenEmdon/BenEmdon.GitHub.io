@@ -178,7 +178,7 @@ export class FightView {
   // Under everybody's feet, in a check that thins out towards the edge. up: how far off the ground they are.
   shade(x, y, l, r, up = 0) {
     const w = ((l + r) / 2) * Math.max(0.55, 1 - up / 90);
-    soft(this.ctx, x + (r - l) / 2, y, w * 1.12, "shade0", 1.15 * Math.max(0.4, 1 - up / 60), Math.min(0.26, 9 / w));
+    soft(this.ctx, x + (r - l) / 2, y, w * 1.2, "shade0", 0.34 * Math.max(0.6, 1 - up / 60), Math.min(0.26, 9 / w));
   }
   under(kind, o, id, x, y, up = 0) { if (!fresh(kind, id, o.who, o.more)) return; const b = body(kind, id, o.who, o.more); this.shade(x, y - 1, b.l * 0.92, b.r * 0.92, up); }
 

@@ -626,7 +626,7 @@ MAPS = {
  'hayboar': small('hayboar', [(14, 27, 4, 4), (29, 27, 4, 4)], (20, 42)), 'hive': small('hive', flies=1), 'armour': small('armour', rows=(26, 44), unbg=True), 'mirror': small('mirror', unbg=True), 'barrel': small('barrel', [(8, 25, 8, 9), (28, 25, 8, 9)], (18, 40)), 'ratking': small('ratking', [(24, 11, 4, 4), (32, 11, 4, 4)], (34, 56)),
  'wood-wolf': small('wood-wolf', rows=(24, 40), parts=bramble), 'deadwood': small('deadwood', [(9, 28, 9, 5), (22, 28, 9, 5)], (34, 48)), 'scree': small('scree', [(14, 21, 5, 5), (23, 21, 5, 5)], (8, 18)), 'mossback': small('mossback', [(16, 37, 6, 6), (27, 37, 6, 6)], (10, 34), fill=True), 'menhir': small('menhir', [(16, 48, 3, 5), (27, 48, 3, 5)], (44, 54), fill=True),
  'toadstool': lambda: small('', [(14, 28, 4, 6), (21, 28, 4, 6)], (24, 34), o=toad_(.64))(), 'stag': lambda: small('', rows=(34, 44), o=stag_(.58))(), 'acorns': lambda: small('', [(17, 21, 4, 4, 'a05c2c'), (25, 21, 4, 4, 'a05c2c')], (22, 34), o=acorn_(.76))(), 'idol': lambda: small('', rows=(26, 40), o=idol_(.6, .6))(), 'night-watch': m_watch, 'long-shadow': m_shadow, 'lamp-moths': m_moths,
- 'goose': lambda: m_bird(k=.95), 'gull': lambda: m_bird(k=.72, long=False), 'watcher': m_eye,
+ 'goose': lambda: m_bird(k=.74), 'gull': lambda: m_bird(k=.56, long=False), 'watcher': m_eye,
 }
 def pack():
     I = {}
