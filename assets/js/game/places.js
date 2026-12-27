@@ -130,91 +130,38 @@ export function heap(W, H, mask, { r = 8, seed = 1, calm = 0, lift = () => 0 } =
 
 /* ---------- the title ---------- */
 
+// Two pictures of the same place out of the owner's own scenes: the long road
+// and the tower at the end of it, by day with nobody home, and at night with
+// every lamp lit (tools/dawnspire-art/lift/scenes.py). 1600 by 960 dots, and
+// the tip of the tower's at TIP. The window cuts its piece out.
+const TIP = [800, 330], HIGH = 960;
+const pictures = {};
+const picture = (n) => { if (!pictures[n]) { const im = new Image(); pictures[n] = im; im.dots = true; im.src = new URL(`../../img/game/title-${n}.png?v=k3`, import.meta.url).href; } const im = pictures[n]; return im.complete && im.naturalWidth ? im : null; };
+picture("day"); picture("name");
 // Where everything goes, for a window this size. The page puts its buttons by it too.
-export function titlePlan(w, h) {
-  const tall = h > w * 0.95;
-  const ground = h - Math.round(Math.max(46, Math.min(84, h * 0.2)));
-  const tx = Math.round(w * (tall ? 0.73 : 0.78)); // the tower
-  const logo = tall ? [Math.round(w / 2), Math.round(Math.max(20, h * 0.075))] : [Math.round(Math.max(98, w * 0.31)), Math.round(h * 0.1)];
-  const top = tall ? Math.min(ground - 84, Math.max(logo[1] + 158, ground - 196)) : Math.max(26, ground - 176); // its lamp room
-  const man = { x: Math.round(w * (tall ? 0.24 : 0.27)), r: Math.round(Math.min(tall ? w * 0.27 : 58, 62)) };
-  return { tall, ground, tx, logo, top, man, base: ground - 26 };
+export function titlePlan(w, h, D = 1.5) {
+  const tall = h > w * 0.95, W = Math.ceil(w * D), H = Math.ceil(h * D);
+  const x = Math.round(W * (tall ? 0.5 : 0.68)), y = Math.max(H - (HIGH - TIP[1]), Math.min(TIP[1], tall ? H - 460 : Math.max(26, H - 480)));
+  const logo = tall ? [Math.round(w / 2), Math.round(Math.max(20, h * 0.075))] : [Math.round(Math.max(98, w * 0.27)), Math.round(h * 0.1)];
+  return { tall, logo, W, H, D, at: [x - TIP[0], y - TIP[1]], ground: Math.round((y + 336) / D), tx: Math.round(x / D), top: Math.round(y / D) };
 }
-const wind = (p, w, h, y) => { // the middle of the road, and half its width, at a height
-  const u = Math.max(0, Math.min(1, (y - p.base) / (h - p.base))); const start = p.tx - 2, end = w * (p.tall ? 0.42 : 0.5);
-  return [start + (end - start) * u ** 0.72 + Math.sin(u * 5.6) * w * 0.085 * (1 - u * 0.55), 1.4 + u ** 1.35 * (p.tall ? 21 : 24)];
-};
-
-const kept = new Map();
-const still = (key, fn) => { if (!kept.has(key)) { if (kept.size > 24) kept.clear(); kept.set(key, fn()); } return kept.get(key); };
-
-function dawnspire(s, p) {
-  const { tx, top, base } = p, foot = base + 4;
-  // its wings, low and far down
-  stone(s, tx - 34, foot - 22, 76, 22); stone(s, tx - 32, foot - 40, 17, 24); roof(s, tx - 35, foot - 58, 23, 15); slot(s, tx - 25, foot - 30, false);
-  stone(s, tx + 20, foot - 48, 20, 34); roof(s, tx + 17, foot - 68, 26, 17); slot(s, tx + 28, foot - 36, false);
-  stone(s, tx - 14, top + 22, 28, foot - top - 22); stone(s, tx - 18, top + 18, 36, 8);
-  s.rect(tx - 11, top + 2, 22, 13, "N"); for (const x of [-11, -4, 3, 10]) s.rect(tx + x, top + 2, 1, 13, "v"); s.rect(tx - 13, top + 13, 26, 2, "u"); // the light's out
-  roof(s, tx - 16, top - 16, 32, 18); s.rect(tx, top - 24, 1, 8, "x"); s.rect(tx + 1, top - 24, 7, 4, "G"); s.rect(tx + 6, top - 23, 2, 2, "H");
-  for (let y = top + 34, i = 0; y < foot - 30; y += 24, i += 1) slot(s, tx - 1, y, i === 0);
-  s.rect(tx - 5, foot - 14, 11, 14, "x"); s.oval(tx, foot - 14, 5, 4, "x"); s.rect(tx - 4, foot - 13, 9, 13, "N"); s.oval(tx, foot - 13, 4, 3, "N");
-}
-
-// A hill with one crooked tree on it. Mostly you'd never look twice.
-function pondman(s, x0, y0, r) {
-  const tall = r * 0.86;
-  for (let y = -Math.ceil(tall); y <= 0; y += 1) for (let x = -r; x <= r; x += 1) {
-    const d = (Math.abs(x) / r) ** 2.3 + (Math.abs(y) / tall) ** 2.1; if (d > 1) continue;
-    const edge = (Math.abs(x) / r) ** 2.3 + (Math.abs(y - 1.4) / tall) ** 2.1 > 1;
-    if (edge) s.set(x0 + x, y0 + y, "a"); else s.tone(x0 + x, y0 + y, 0.24 + (x / r) * 0.34 + (y / tall) * 0.34 + 0.32, "bcde", 1);
+// o.lit: how much of the light's on, from 0 to 1. at: how far up the road they are.
+export function title(ctx, t, { w, h, logo = null, hero = null, at = 0.5, lit = 0 }) {
+  const D = ctx.D || 1, p = titlePlan(w, h, D), day = picture("day"), s1 = t / 1000, [X, Y] = p.at;
+  const put = (x, y, c, a = 1, b = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x) / D, Math.round(y) / D, a / D, b / D); };
+  // On a very wide window the ends come round again, turned over.
+  const lay = (im) => { ctx.save(); ctx.drawImage(im, X / D, Y / D); if (X > 0) { ctx.save(); ctx.translate(X / D, 0); ctx.scale(-1, 1); ctx.drawImage(im, 0, Y / D); ctx.restore(); } if (X + 1600 < p.W) { ctx.save(); ctx.translate((X + 3200) / D, 0); ctx.scale(-1, 1); ctx.drawImage(im, 0, Y / D); ctx.restore(); } ctx.restore(); };
+  if (!day) { ctx.fillStyle = "#5a98de"; ctx.fillRect(0, 0, w, h); } else if (lit < 1) lay(day);
+  const night = lit > 0 && picture("night");
+  if (night) lay(night);
+  // Birds round the tower, or its light, and the road's lamps.
+  if (!night) for (let i = 0; i < 5; i += 1) { const a = s1 * (0.16 + i * 0.02) + i * 1.9, x = X + TIP[0] + Math.cos(a) * (70 + i * 16), y = Y + TIP[1] + 34 + Math.sin(a * 1.3) * 18 + i * 5, up = Math.sin(s1 * 7 + i * 2) > 0 ? 1 : -1; put(x - 2, y - up, "#34507c", 2); put(x, y, "#34507c"); put(x + 1, y - up, "#34507c", 2); }
+  else for (let i = 0; i < 26; i += 1) { const a = Math.sin(s1 * 2 + i * 2.4); if (a > 0.5) put(X + 560 + grain(i, 1, 5) * 480, Y + TIP[1] + 130 + grain(i, 2, 5) * 190, a > 0.8 ? "#fff4c0" : "#f0b048"); }
+  // The big rock by the road. Now and then it has a look.
+  const u = s1 % 26, rx = X + TIP[0] + 146, ry = Y + TIP[1] + 306; if (u > 9 && u < 14 && !(u > 11.4 && u < 11.55)) for (const q of [0, 9]) { put(rx + q - 1, ry - 1 - (q ? 2 : 0), "#3c4256", 5, 4); put(rx + q, ry - (q ? 2 : 0), "#ffe9a0", 3, 2); put(rx + q + (u > 11.5 ? 2 : 0), ry - (q ? 2 : 0), "#1a1830", 1, 2); }
+  if (hero) { // The road's middle: up from the bottom of the window, round the bend by the lamps, no further.
+    const y0 = p.H + 10, y1 = Y + TIP[1] + 300, v = Math.max(-0.2, Math.min(1, at)), y = Math.min(v > 0.4 ? p.H - 8 : 1e4, y0 + (y1 - y0) * v), q = Math.max(0, Math.min(1, (y - Y - TIP[1] - 290) / 60)), x = X + TIP[0] + (1 - q) * 4 - q * 66 - 4;
+    hero(ctx, Math.round(x / D), Math.round(y / D), s1);
   }
-  const tx = Math.round(x0 + r * 0.3), ty = Math.round(y0 - tall * 0.93);
-  s.rows(["....gg", "...gg.", "..gg..", ".gg...", ".gh...", "..gh..", "..ggh.", "...gh.", "..ggh.", "..ggh."], tx - 3, ty - 8);
-  for (const [a, b, q] of [[5, -13, 6], [-3, -11, 4], [1, -17, 5]]) for (let j = -q; j <= q; j += 1) for (let i = -q - 1; i <= q + 1; i += 1) if ((i / (q + 1)) ** 2 + (j / (q * 0.8)) ** 2 <= 1) s.tone(tx + a + i, ty + b + j, 0.45 + (i + j * 1.4) / (q * 4), "bcde", 1);
-  // his bell, on a bit of rope
-  const bx = Math.round(x0 - r * 0.52), by = Math.round(y0 - tall * 0.42); s.rows([".g.....", "..g....", "...g...", "...kk..", "..kkkJ.", "..kkkJ.", ".kkkkJJ", "...K..."], bx, by);
-}
-
-export function title(ctx, t, { w, h, logo = null, hero = null, at = 0.5 }) {
-  const p = titlePlan(w, h), key = `${w}x${h}`, s1 = t / 1000;
-  const { ground, man, base } = p, far = (x) => base - 10 - Math.sin(x / 38 + 1) * 6 - Math.sin(x / 17 + 2) * 3;
-  ctx.drawImage(still("sky" + key, () => { const s = new Sheet(w, h); sky(s, base + 6); heapcloud(s, Math.round(w * (p.tall ? 0.3 : 0.6)), base - (p.tall ? 34 : 24), Math.round(w * (p.tall ? 1.05 : 0.46)), Math.round((p.tall ? 0.52 : 0.4) * base), 5); return s.canvas(); }), 0, 0);
-  // clouds, a dot at a time
-  const puff = still("cloud1", () => { const s = new Sheet(28, 9); cloud(s, 12, 6); return s.canvas(); }), n = Math.max(5, Math.round((w * base) / 9000));
-  for (let i = 0; i < n; i += 1) { const y = Math.round(p.tall ? h * 0.05 + grain(i, 2, 7) * base * 0.62 : 6 + grain(i, 2, 7) * base * 0.6); if (y > base * (p.tall ? 0.3 : 0.34)) continue; if (logo && p.tall && y > p.logo[1] - 14 && y < p.logo[1] + 84) continue; const x = Math.floor((grain(i, 1, 7) * (w + 60) + s1 * (0.9 + grain(i, 3, 7))) % (w + 60)) - 30; if (logo && !p.tall && Math.abs(x + 12 - p.logo[0]) < 112 && y > p.logo[1] - 14 && y < p.logo[1] + 84) continue; ctx.drawImage(puff, x, y); }
-  ctx.drawImage(still("far" + key, () => { const s = new Sheet(w, h); hill(s, far, h, "cde", 26); for (let i = 0; i < w / 26; i += 1) { const x = Math.round(i * 26 + grain(i, 4, 3) * 18); if (Math.abs(x - p.tx) > 50) tree(s, x, Math.round(far(x)) + 2, 3 + Math.floor(grain(i, 5, 3) * 2)); } dawnspire(s, p); return s.canvas(); }), 0, 0);
-  // the green he sits on, Wick, and the road coming down through it
-  ctx.drawImage(still("green" + key, () => {
-    const s = new Sheet(w, h);
-    const on = (x, y) => { if (y < base) return false; const [m, q] = wind(p, w, h, y); return Math.abs(x - m) < q; };
-    // the slope the road comes down, right of him
-    for (let x = 0; x < w; x += 1) { const y1 = Math.round(base + 4 + Math.sin(x / 21) * 1.6); for (let y = y1; y < ground + 8; y += 1) if (on(x, y)) road(s, x, y); else if (y === y1) s.set(x, y, "a"); else s.tone(x, y, 0.16 + (y - y1) / 60, "bcd", 1); }
-    const wx = Math.min(w - 20, p.tx + (p.tall ? 20 : 40)); // Wick, at the side of the road
-    [[-12, 15, 15, 9], [p.tall ? 6 : 10, 17, 13, 8], [p.tall ? 99 : 28, 13, 14, 9]].forEach(([a, b, c, d]) => house(s, wx + a, base + b, c, d));
-    return s.canvas();
-  }), 0, 0);
-  // He breathes about twice a minute. Now and then he has a look.
-  const y0 = ground + 2, up = Math.sin(s1 * 0.5) > 0.4 ? 1 : 0, R = man.r;
-  ctx.drawImage(still("man" + key, () => { const s = new Sheet(R * 2 + 24, R + 40); pondman(s, R + 8, R + 38, R); return s.canvas(); }), man.x - R - 8, y0 - R - 38 - up);
-  const dot = (x, y, c, a = 1, b = 1) => { ctx.fillStyle = INK[c]; ctx.fillRect(Math.round(x), Math.round(y), a, b); };
-  const ey = y0 - Math.round(R * 0.5) - up, u = s1 % 26, open = u > 9 && u < 14 && !(u > 11.4 && u < 11.55);
-  for (const x of [man.x - 9, man.x + 5]) if (open) { dot(x - 1, ey - 1, "f", 5, 4); dot(x, ey, "P", 3, 2); dot(x + (u > 11.5 ? 2 : 0), ey, "N", 1, 2); } else dot(x, ey + 1, "f", 4, 1);
-  ctx.drawImage(still("near" + key, () => {
-    const s = new Sheet(w, h);
-    const on = (x, y) => { const [m, q] = wind(p, w, h, y); return Math.abs(x - m) < q; };
-    // the hedge: one heap of clumps, lower and rounder where the road goes through
-    const gapped = (x, y) => Math.abs(x - wind(p, w, h, y)[0]) - wind(p, w, h, y)[1];
-    const line = heap(w, h, (x, y) => (y > ground - 4 - Math.sin(x / 31) * 1.6 - Math.sin(x / 11) * 1 && y < ground + 7 && gapped(x, y) > 8 + Math.max(0, ground + 2 - y) * 1.6 ? 1 : 0), { r: 7, seed: 3, lift: (x, y) => (ground - 1 - y) * 0.028 });
-    for (let y = ground + 8; y < h; y += 1) for (let x = 0; x < w; x += 1) if (on(x, y)) road(s, x, y); else lawn(s, x, y);
-    for (let y = ground - 5; y < ground + 8; y += 1) for (let x = 0; x < w; x += 1) if (on(x, y)) road(s, x, y); else if (!s.px[y * w + x] || Math.abs(x - wind(p, w, h, y)[0]) < wind(p, w, h, y)[1] + 3) lawn(s, x, y);
-    for (let y = ground - 16; y < ground + 14; y += 1) for (let x = 0; x < w; x += 1) { const q = line[y * w + x]; if (q >= 0) s.set(x, y, "fedcba"[q]); else if (y > ground && !on(x, y) && line[(y - 3) * w + x] >= 0 && bayer(x, y) < 9) s.set(x, y, "d"); }
-    meadow(s, ground + 14, h - 3, 5, (x, y) => !on(x, y) && !on(x - 6, y) && !on(x + 6, y));
-    flowers(s, Math.round((w * (h - ground)) / 420), ground + 14, h - 4, 11, (x, y) => !on(x - 3, y) && !on(x + 3, y));
-    const sy = Math.round(ground + (h - ground) * 0.62), [m, q] = wind(p, w, h, sy); sign(s, Math.round(m + q + 9), sy);
-    return s.canvas();
-  }), 0, 0);
-  // smoke from two chimneys, and a paper bird on its way down
-  const b = (s1 % 15) / 15; if (b < 0.62) { const x = p.tx - 4 - b * w * 0.8 + Math.sin(b * 22) * 9, y = p.top + 34 + b * b * (ground - p.top) * 1.3, f = Math.floor(s1 * 7) % 2; dot(x, y, "l", 5, 1); dot(x + 1, y + (f ? -1 : 1), "t", 3, 1); dot(x + 2, y + (f ? -2 : 2), "t", 1, 1); }
-  if (hero) { const y = ground + (h - ground) * (1 - at); hero(ctx, Math.round(wind(p, w, h, y)[0]), Math.round(y), s1); }
-  if (logo) ctx.drawImage(logo, p.logo[0] - (logo.width >> 1), p.logo[1] - 8);
+  const mine = logo && picture("name"); if (mine) ctx.drawImage(mine, p.logo[0] - Math.round(mine.width / D / 2), p.logo[1] - 10);
 }
