@@ -110,34 +110,43 @@
 .lf.is-aiming .lf-hand .lf-card:not(.is-held) { filter: brightness(0.7); }
 
 /* ---------- a card: small in the hand, big when you're choosing ---------- */
-.lf-card { position: relative; display: flex; flex-direction: column; align-items: stretch; width: calc(var(--d) * 72); height: calc(var(--d) * 112); padding: 0; border: calc(var(--d) * 3) solid transparent; background: none; image-rendering: pixelated; color: #fff !important; text-align: center; }
+.lf-card { position: relative; display: flex; flex-direction: column; align-items: stretch; width: calc(var(--d) * 72); height: calc(var(--d) * 112); padding: 0; border: calc(var(--d) * 3) solid transparent; background: var(--bar, #141126); background-clip: padding-box; image-rendering: pixelated; color: var(--nm, #fff2d2) !important; text-align: center; }
+/* The frame lies over everything, with its corner pieces (frame() in kit.js); so do the picture's. */
+.lf-card:not(.k-box)::before { content: ""; position: absolute; inset: calc(var(--d) * -3); z-index: 1; border: calc(var(--d) * 3) solid transparent; border-image: var(--fo) 72 / calc(var(--d) * 9) stretch; pointer-events: none; }
+.lf-card__art::before { content: ""; position: absolute; inset: 0; z-index: 1; border: calc(var(--d) * 1) solid transparent; border-image: var(--fa) 48 / calc(var(--d) * 6) stretch; pointer-events: none; }
+.lf-card__name::before { content: ""; position: absolute; left: 50%; top: calc(var(--d) * -7); z-index: 2; width: calc(var(--d) * 9); height: calc(var(--d) * 9); margin-left: calc(var(--d) * -4.5); background: var(--gem) 0 0 / calc(var(--d) * 9) calc(var(--d) * 9) no-repeat; pointer-events: none; }
 .lf-hand .lf-card { height: var(--high, calc(var(--d) * 97)); } .lf-thrown .lf-card { height: calc(var(--d) * 97); } .lf-thrown .lf-card { width: calc(var(--d) * 50); }
 .lf-card__cost { position: absolute; left: calc(var(--d) * -5); top: calc(var(--d) * 14); z-index: 2; width: calc(var(--d) * 13); height: calc(var(--d) * 13); background: var(--c-sun) 0 0 / calc(var(--d) * 13) calc(var(--d) * 13); image-rendering: pixelated; color: #1c1636; line-height: calc(var(--d) * 13); }
-.lf-card__name { display: grid; place-content: center; flex: 0 0 auto; height: calc(var(--d) * 19); padding: calc(var(--d) * 1) 0 0; line-height: calc(var(--d) * 8); text-wrap: balance; }
-.lf-card.is-up .lf-card__name { color: #c9ffb0; }
-.lf-card__art { flex: 0 0 auto; height: calc(var(--d) * 32); border: solid #1c1636; border-width: calc(var(--d) * 1) 0; background: #1c1636; overflow: hidden; }
-.lf-card__art .lf-pic { display: block; position: relative; left: 50%; margin-left: calc(var(--d) * -24); margin-top: calc(var(--d) * -2); }
-.lf-card__art:has(+ .lf-strip) .lf-pic { margin-top: calc(var(--d) * -6); }
-.lf-up .lf-card__art:has(+ .lf-strip) { height: calc(var(--d) * 44); } .lf-up .lf-card__art:has(+ .lf-strip) .lf-pic { margin-top: calc(var(--d) * -1); }
-.lf-card__foot { display: flex; align-items: center; justify-content: center; gap: calc(var(--d) * 2); flex: 0 0 auto; height: calc(var(--d) * 11); line-height: calc(var(--d) * 10); white-space: nowrap; }
+.lf-card__name { display: grid; place-content: center; flex: 0 0 auto; height: calc(var(--d) * 18); padding: calc(var(--d) * 1) 0 0; line-height: calc(var(--d) * 8); text-wrap: balance; }
+.lf-card.is-up .lf-card__name { color: var(--up, #c9ffb0); }
+/* The picture is 72 by 48 dots, and whatever matters is in the middle 44: a narrow card shows less of the ground beside it. */
+.lf-card__art { position: relative; flex: 0 0 auto; height: calc(var(--d) * 48); background: #0b0a14; box-shadow: 0 calc(var(--d) * -1) 0 var(--lit, #3d50c4); }
+.lf-card__art { clip-path: inset(calc(var(--d) * -1) 0 0); }
+.lf-hand .lf-card__art { height: min(calc(var(--d) * 48), calc(var(--high, calc(var(--d) * 126)) - (var(--d) * 68))); }
+.lf-card__art .lf-pic { display: block; position: absolute; left: 50%; top: 50%; margin: calc(var(--d) * -24) 0 0 calc(var(--d) * -36); }
+.lf-card__art:has(+ .lf-strip) .lf-pic { margin-top: calc(var(--d) * -28); }
+:is(.lf-up, .lf-sheet) .lf-card__art:has(+ .lf-strip) { height: calc(var(--d) * 58); } :is(.lf-up, .lf-sheet) .lf-card__art:has(+ .lf-strip) .lf-pic { margin-top: calc(var(--d) * -29); }
+.lf-card__foot { display: flex; align-items: center; justify-content: center; gap: calc(var(--d) * 2); flex: 0 0 auto; height: calc(var(--d) * 12); padding-bottom: calc(var(--d) * 1); line-height: calc(var(--d) * 10); white-space: nowrap; background: var(--bar, none); box-shadow: inset 0 calc(var(--d) * 1) 0 var(--lit, transparent); }
 /* What it does, each in its own colour: the same colours over the monsters. */
 .lf-fx { display: flex; align-items: center; justify-content: center; gap: calc(var(--d) * 2); color: #1c1636; background: #ffd3c4; }
 .lf-fx b { font: calc(var(--d) * 12)/calc(var(--d) * 12) "Dawnspire Big", monospace; } .lf-fx.is-small { gap: calc(var(--d) * 1); } .lf-fx.is-small b { font: calc(var(--d) * 10)/calc(var(--d) * 10) "Dawnspire Small", monospace; }
 .lf-fx--block { background: #c4e2ff; } .lf-fx--heal { background: #c9f0b4; } .lf-fx--hp { background: #ffdede; } .lf-fx--burn { background: #ffc27a; } .lf-fx--chill { background: #bff0ff; } .lf-fx--shock { background: #dccaff; } .lf-fx--thorns { background: #d5e6a0; } .lf-fx--power { background: #ffb3b3; } .lf-fx--draw { background: #ffffff; } .lf-fx--energy { background: #ffe9a8; }
 .lf-fx.is-more { background: #4fae78; color: #fff; } .lf-fx.is-less b { color: #8b84a8; }
-.lf-strip { position: relative; z-index: 1; flex: 0 0 auto; display: flex; height: calc(var(--d) * 12); margin-top: calc(var(--d) * -12); border-top: calc(var(--d) * 1) solid #1c1636; }
+.lf-strip { position: relative; z-index: 2; flex: 0 0 auto; display: flex; height: calc(var(--d) * 14); margin: calc(var(--d) * -14) 0 0; border: solid var(--ink, #1c1636); border-width: calc(var(--d) * 1) 0; }
 .lf-strip .lf-fx { flex: 1 1 0; } .lf-strip .lf-fx + .lf-fx, .lf-sums .lf-fx + .lf-fx { border-left: calc(var(--d) * 1) solid #1c1636; }
-.lf-card__text { flex: 1 1 auto; min-height: 0; display: grid; place-content: center; padding: 0; border: solid #1c1636; border-width: calc(var(--d) * 1) 0; background: #fff2d2; color: #1c1636; line-height: calc(var(--d) * 8); overflow: hidden; }
+.lf-card__text { flex: 1 1 auto; min-height: 0; display: grid; place-content: center; padding: 0; border: calc(var(--d) * 2) solid transparent; border-image: var(--fp) 48 fill / calc(var(--d) * 6) stretch; color: #1c1636; line-height: calc(var(--d) * 8); overflow: hidden; }
 .lf-card__text em { font-style: normal; color: #655a80; }
 .lf-sums { display: flex; width: calc(var(--d) * 44); height: calc(var(--d) * 27); }
 .lf-hand .lf-card__text:has(.lf-sums) { place-content: stretch; } .lf-hand .lf-sums { width: auto; height: auto; } .lf-hand .lf-sums .lf-fx b { font: calc(var(--d) * 24)/calc(var(--d) * 22) "Dawnspire Big", monospace; } .lf-hand .lf-sums .lf-fx:not(:only-child) b, .lf-hand .lf-sums .is-small b { font: calc(var(--d) * 12)/calc(var(--d) * 12) "Dawnspire Big", monospace; }
 .lf-sums .lf-fx { flex: 1 1 0; flex-direction: column; gap: calc(var(--d) * 1); } .lf-sums--1 .lf-fx { flex-direction: row; gap: calc(var(--d) * 3); }
-.lf-sums:has(+ em) { height: calc(var(--d) * 17); } .lf-sums:has(+ em) .lf-fx { flex-direction: row; } .lf-card__text em { height: calc(var(--d) * 9); line-height: calc(var(--d) * 9); background: #fff2d2; }
+.lf-sums:has(+ em) { height: calc(var(--d) * 17); } .lf-sums:has(+ em) .lf-fx { flex-direction: row; } .lf-card__text em { height: calc(var(--d) * 9); line-height: calc(var(--d) * 9); }
+/* In the hand the number is the thing: on the panel itself, in the colour of what it does. */
+.lf-sums .lf-fx { background: none; } .lf-sums .lf-fx + .lf-fx { border-left-color: var(--shade, #dcc394) !important; } .lf-sums .lf-fx--attack b { color: #8c1c1c; } .lf-sums .lf-fx--block b { color: #1c3c92; } .lf-sums .lf-fx--heal b { color: #1c6434; } .lf-sums .lf-fx.is-more b { color: #1c7a3c; }
 /* One that does something of its own: words on gold, and a star. */
 .lf-hand .lf-card__text { padding-top: calc(var(--d) * 1); }
-.lf-card__text.is-gold { background: var(--k-foil) 0 0 / calc(var(--d) * 16) calc(var(--d) * 16); box-shadow: inset 0 0 0 calc(var(--d) * 1) #f6c54a; image-rendering: pixelated; }
-.lf-card__text.is-ready { animation: lf-foil 1.6s steps(16) infinite; }
-@keyframes lf-foil { to { background-position: calc(var(--d) * 16) calc(var(--d) * 16); } }
+.lf-card__text.is-gold { border-image-source: var(--fg); }
+.lf-card__text.is-ready { animation: lf-foil 0.8s steps(2, jump-none) infinite alternate; }
+@keyframes lf-foil { to { filter: brightness(1.12) saturate(1.3); } }
 .lf-card__star { position: absolute; right: calc(var(--d) * -4); top: calc(var(--d) * -4); z-index: 2; line-height: 0; }
 .lf-card__text.is-ready ~ .lf-card__star { animation: lf-throb 0.4s ease-in-out infinite alternate; }
 .lf-card__x { position: absolute; right: calc(var(--d) * -4); top: calc(var(--d) * 20); z-index: 2; }
@@ -146,7 +155,6 @@
 .lf-card__good { position: absolute; left: 50%; top: calc(var(--d) * -13); transform: translateX(-50%); }
 .lf-card__price { position: absolute; right: calc(var(--d) * -4); bottom: calc(var(--d) * -6); }
 .lf-card--gone { display: grid; place-items: center; color: var(--dim) !important; }
-.k-ring3 .lf-card__art, .k-ring4 .lf-card__art, .k-ring5 .lf-card__art { position: relative; }
 .k-ring3 .lf-card__art::after, .k-ring4 .lf-card__art::after, .k-ring5 .lf-card__art::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--d) * -12); width: calc(var(--d) * 6); background: var(--k-ray) 0 0 / calc(var(--d) * 4) calc(var(--d) * 4); transform: skewX(-20deg); animation: lf-glint 3.4s steps(24) infinite; }
 
 /* ---------- sheets ---------- */

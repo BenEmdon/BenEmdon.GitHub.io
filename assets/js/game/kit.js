@@ -58,50 +58,51 @@ export function box(name, n = 3, { ring = 0, down = false } = {}) {
   }));
 }
 
-/* A card, cut to the shape of what it is, so you can tell them apart before you
-   read a word. How many dots are missing down each column, from the corner in. */
-const SHAPES = {
-  strike: [[7, 6, 5, 4, 3, 2, 1, 0, 0, 0], [7, 6, 5, 4, 3, 2, 1, 0, 0, 0]], // a blade, both ends cut
-  guard: [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0], [9, 7, 6, 5, 4, 3, 2, 1, 1, 0]], // a shield
-  spell: [[8, 6, 4, 3, 2, 2, 1, 1, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 0]], // an arched window
-  summon: [[5, 3, 1, 0, 0, 1, 2, 3, 3, 3], [4, 2, 1, 1, 0, 0, 0, 0, 0, 0]], // two ears
-  artifact: [[6, 6, 6, 3, 3, 3, 0, 0, 0, 0], [6, 6, 6, 3, 3, 3, 0, 0, 0, 0]], // cut like a stone
-  trap: [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 2, 4, 2, 0, 2, 4, 2, 0, 1]], // teeth
-  charm: [[3, 1, 1, 0, 0, 0, 0, 1, 1, 2], [6, 4, 3, 2, 1, 1, 0, 0, 0, 0]], // a heart, near enough
-  potion: [[8, 8, 8, 7, 5, 4, 3, 2, 0, 0], [4, 2, 1, 1, 0, 0, 0, 0, 0, 0]], // a bottle
-  curse: [[3, 1, 2, 0, 1, 0, 2, 0, 1, 0], [2, 4, 1, 3, 0, 1, 0, 2, 0, 1]], // torn
-  junk: [[1, 0, 1, 0, 0, 0, 1, 0, 0, 0], [0, 1, 0, 0, 1, 0, 0, 0, 1, 0]],
+/* A card's frame: one build for all of them (a bar for the name, the picture, a panel for the words and a bar at the
+   foot), carved in a colour of its own for every sort of hurt, with a piece on each corner.
+   line, rail, the rail's lit side, corner piece, its lit side, name bar, name, panel, the panel's shaded corners, a better card's name */
+const CARVED = {
+  fire: ["#1c0808", "#8c2a12", "#d8581c", "#ee8a2c", "#ffd070", "#5a160e", "#ffeccc", "#f6e0ba", "#dcae7c", "#ffd84e"],
+  ice: ["#081030", "#1c3c92", "#4a86e0", "#a8d0f4", "#ffffff", "#142a6c", "#eef8ff", "#e2ecf6", "#b0c8e4", "#b0ffd0"],
+  lightning: ["#0a1026", "#1c4c9c", "#4a86cc", "#f2cc2c", "#fff6a0", "#c6ccd2", "#141a30", "#f2f4e0", "#ccd2b8", "#1a6c34"],
+  growth: ["#160e0a", "#44361c", "#7c7440", "#8a9a44", "#c8cc7c", "#26441e", "#f6f0c8", "#eee4b8", "#ccb87c", "#c6ff8a"],
+  dark: ["#0a0612", "#382460", "#6c50a4", "#8e74c8", "#ccb4f0", "#201238", "#ecdcff", "#cabcd6", "#9c86b2", "#b0ffd0"],
+  crush: ["#12161c", "#4c525a", "#80868c", "#a4a8a8", "#dcdcd0", "#50575e", "#f8f2d8", "#dcd6b8", "#b2aa88", "#d0ffa8"],
+  pierce: ["#0c0c12", "#38343c", "#7a583e", "#a87850", "#dcae80", "#28272f", "#f4e4c8", "#dcc49c", "#b4986c", "#c6ff9a"],
+  plain: ["#121016", "#48464e", "#74727a", "#a8986a", "#e4d8a0", "#36343c", "#f0ecdc", "#d2c8a0", "#a0946a", "#c6ff9a"],
+  bad: ["#0a0408", "#3a182a", "#6c2846", "#8e3e5c", "#c47490", "#200a16", "#f6d6de", "#c2a6ac", "#8e6a76", "#ffd0a0"],
 };
-const EDGE = 10; // dots of corner
+const BAD = [[7, 1], [8, 1], [14, 1], [1, 8], [1, 13], [2, 9], [6, 2], [15, 2]];
+const url = (w, h, put) => { const c = document.createElement("canvas"); c.width = w * FINE; c.height = h * FINE; const x = c.getContext("2d"); put((a, b, k, n = 1, m = 1) => { if (k) { x.fillStyle = k; x.fillRect(a * FINE, b * FINE, n * FINE, m * FINE); } else x.clearRect(a * FINE, b * FINE, n * FINE, m * FINE); }); return `url(${c.toDataURL("image/png")})`; };
 const FINE = 8;
+export const EDGE = 9; // dots of corner on the frame, six on what's inside it
 export function frame(kind, tone, ring = 0) {
   const id = `f${kind}${tone}${ring}`;
   if (made[id]) return made[id];
-  const [T, B] = SHAPES[kind] || SHAPES.junk;
-  const [face, hi, lo] = PAINT[tone] || PAINT.plain;
-  const s = EDGE * 2 + 2;
-  const from = (x) => Math.min(x, s - 1 - x, EDGE - 1);
-  const level = new Int8Array(s * s); // 0 outside, 1 ink, 2 the line inside it, 3 the next, 4 the middle
-  const at = (x, y) => (x < 0 || y < 0 || x >= s || y >= s ? 0 : level[y * s + x]);
-  for (let y = 0; y < s; y += 1) for (let x = 0; x < s; x += 1) level[y * s + x] = y >= T[from(x)] && s - 1 - y >= B[from(x)] ? 4 : 0;
-  for (const n of [1, 2, 3]) {
-    const rim = [];
-    for (let y = 0; y < s; y += 1) for (let x = 0; x < s; x += 1) if (at(x, y) === 4 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => at(x + a, y + b) < n)) rim.push(y * s + x);
-    for (const i of rim) level[i] = n;
-  }
-  const c = document.createElement("canvas");
-  c.width = s * FINE; c.height = s * FINE;
-  const x2 = c.getContext("2d");
-  const line = LINES[ring];
-  for (let y = 0; y < s; y += 1) for (let x = 0; x < s; x += 1) {
-    const l = at(x, y);
-    if (!l) continue;
-    const up = at(x, y - 1) < l || (at(x - 1, y) < l && at(x, y + 1) >= l);
-    const down = at(x, y + 1) < l || at(x + 1, y) < l;
-    x2.fillStyle = l === 1 ? INK : l === 2 ? (line ? (up ? line[0] : line[1]) : up && at(x, y - 1) < l ? hi : down && at(x, y + 1) < l ? lo : face) : l === 3 && ring > 3 ? INK : face;
-    x2.fillRect(x * FINE, y * FINE, FINE, FINE);
-  }
-  return (made[id] = `url(${c.toDataURL("image/png")})`);
+  const [ink, rail, lit, piece, shine, bar, name, page, shade, up] = CARVED[tone] || CARVED.plain, S = EDGE * 2 + 1, better = LINES[ring];
+  const brass = kind === "artifact" ? ["#b08c3c", "#f4dc8c"] : [piece, shine];
+  const out = url(S, S, (dot) => {
+    for (let y = 0; y < S; y += 1) for (let x = 0; x < S; x += 1) {
+      const [u, v] = [Math.min(x, S - 1 - x), Math.min(y, S - 1 - y)], d = Math.min(u, v), k = u + v, low = y > EDGE, far = x > EDGE;
+      if (k < 2) continue;
+      let c = null;
+      if (d === 0 || k === 2) c = ink; else if (d === 1) c = better ? (low || (far && u < v) ? better[1] : better[0]) : low || (far && u < v) ? rail : lit; else if (d === 2) c = better ? rail : ink;
+      if (kind === "junk" || kind === "curse") { if (BAD.some(([p, q]) => (p === x && q === y) || (S - 1 - p === x && S - 1 - q === y))) c = d === 1 ? ink : c; }
+      // the piece on the corner: a square of its own metal, stepped off on the inside
+      if (u < 7 && v < 7 && k > 2 && k < 9 && d > 0) c = k === 8 || (u === 6 || v === 6) ? ink : (low ? k > 5 : k < 5) && !(u > 4 || v > 4) ? brass[1] : u === 1 && v === 1 ? brass[1] : brass[0];
+      if (c) dot(x, y, c);
+    }
+  });
+  const inner = (fill, gilt) => url(13, 13, (dot) => {
+    for (let y = 0; y < 13; y += 1) for (let x = 0; x < 13; x += 1) {
+      const [u, v] = [Math.min(x, 12 - x), Math.min(y, 12 - y)], d = Math.min(u, v), k = u + v;
+      if (fill) dot(x, y, k < 2 ? ink : k === 2 ? rail : v === 0 ? ink : k === 3 || (k < 7 && k > 2 && (x + y) % 2 && d < 3 && d > 0) || (v === 1 && y > 6) ? (gilt ? "#e0a838" : shade) : gilt && k > 3 && (d === 1) ? "#e0a838" : gilt ? "#ffe8a4" : page);
+      else if (v === 0 || k < 2) dot(x, y, ink); else if (k === 2) dot(x, y, d ? rail : lit); else if (k === 3) dot(x, y, ink);
+    }
+  });
+  const gem = kind === "summon" ? [lit, piece, shine] : ring > 3 ? ["#8a3a9c", "#ff8fc0", "#fff0fa"] : ring === 3 ? ["#a86414", "#f6c54a", "#fff6c0"] : null;
+  const jewel = gem ? url(9, 9, (dot) => { for (let y = 0; y < 9; y += 1) for (let x = 0; x < 9; x += 1) { const z = Math.abs(x - 4) + Math.abs(y - 4); if (z < 5) dot(x, y, z === 4 ? ink : z === 3 && (y > 4 || x > 4) ? gem[0] : z < 2 && y < 4 ? gem[2] : x < 4 && y < 5 ? gem[2] : gem[1]); } }) : "none";
+  return (made[id] = `--fo:${out};--fa:${inner(false)};--fp:${inner(true)};--fg:${inner(true, true)};--gem:${jewel};--ink:${ink};--rail:${rail};--lit:${lit};--bar:${bar};--nm:${name};--page:${page};--up:${up};--shade:${shade}`);
 }
 
 /* Small signs of our own, nine dots square. */
@@ -195,7 +196,7 @@ export function kit(root, { k } = {}) {
   root.classList.add("kit");
   root.style.setProperty("--d", `${it.dot}px`);
   // Three things side by side, in whole dots.
-  root.style.setProperty("--third", `${Math.min(76, Math.floor(((r.width || 390) / it.dot - 18) / 3)) * it.dot}px`);
+  root.style.setProperty("--third", `${(Math.min(76, Math.floor(((r.width || 390) / it.dot - 18) / 3)) & ~1) * it.dot}px`);
   root.classList.toggle("is-tall", (r.width || 390) < (r.height || 780) * 1.05);
   return it;
 }

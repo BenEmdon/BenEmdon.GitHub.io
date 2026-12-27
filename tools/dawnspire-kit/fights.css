@@ -110,34 +110,43 @@
 .lf.is-aiming .lf-hand .lf-card:not(.is-held) { filter: brightness(0.7); }
 
 /* ---------- a card: small in the hand, big when you're choosing ---------- */
-.lf-card { position: relative; display: flex; flex-direction: column; align-items: stretch; width: 72d; height: 112d; padding: 0; border: 3d solid transparent; background: none; image-rendering: pixelated; color: #fff !important; text-align: center; }
+.lf-card { position: relative; display: flex; flex-direction: column; align-items: stretch; width: 72d; height: 112d; padding: 0; border: 3d solid transparent; background: var(--bar, #141126); background-clip: padding-box; image-rendering: pixelated; color: var(--nm, #fff2d2) !important; text-align: center; }
+/* The frame lies over everything, with its corner pieces (frame() in kit.js); so do the picture's. */
+.lf-card:not(.k-box)::before { content: ""; position: absolute; inset: -3d; z-index: 1; border: 3d solid transparent; border-image: var(--fo) 72 / 9d stretch; pointer-events: none; }
+.lf-card__art::before { content: ""; position: absolute; inset: 0; z-index: 1; border: 1d solid transparent; border-image: var(--fa) 48 / 6d stretch; pointer-events: none; }
+.lf-card__name::before { content: ""; position: absolute; left: 50%; top: -7d; z-index: 2; width: 9d; height: 9d; margin-left: -4.5d; background: var(--gem) 0 0 / 9d 9d no-repeat; pointer-events: none; }
 .lf-hand .lf-card { height: var(--high, 97d); } .lf-thrown .lf-card { height: 97d; } .lf-thrown .lf-card { width: 50d; }
 .lf-card__cost { position: absolute; left: -5d; top: 14d; z-index: 2; width: 13d; height: 13d; background: var(--c-sun) 0 0 / 13d 13d; image-rendering: pixelated; color: #1c1636; line-height: 13d; }
-.lf-card__name { display: grid; place-content: center; flex: 0 0 auto; height: 19d; padding: 1d 0 0; line-height: 8d; text-wrap: balance; }
-.lf-card.is-up .lf-card__name { color: #c9ffb0; }
-.lf-card__art { flex: 0 0 auto; height: 32d; border: solid #1c1636; border-width: 1d 0; background: #1c1636; overflow: hidden; }
-.lf-card__art .lf-pic { display: block; position: relative; left: 50%; margin-left: -24d; margin-top: -2d; }
-.lf-card__art:has(+ .lf-strip) .lf-pic { margin-top: -6d; }
-.lf-up .lf-card__art:has(+ .lf-strip) { height: 44d; } .lf-up .lf-card__art:has(+ .lf-strip) .lf-pic { margin-top: -1d; }
-.lf-card__foot { display: flex; align-items: center; justify-content: center; gap: 2d; flex: 0 0 auto; height: 11d; line-height: 10d; white-space: nowrap; }
+.lf-card__name { display: grid; place-content: center; flex: 0 0 auto; height: 18d; padding: 1d 0 0; line-height: 8d; text-wrap: balance; }
+.lf-card.is-up .lf-card__name { color: var(--up, #c9ffb0); }
+/* The picture is 72 by 48 dots, and whatever matters is in the middle 44: a narrow card shows less of the ground beside it. */
+.lf-card__art { position: relative; flex: 0 0 auto; height: 48d; background: #0b0a14; box-shadow: 0 -1d 0 var(--lit, #3d50c4); }
+.lf-card__art { clip-path: inset(-1d 0 0); }
+.lf-hand .lf-card__art { height: min(48d, calc(var(--high, 126d) - 68d)); }
+.lf-card__art .lf-pic { display: block; position: absolute; left: 50%; top: 50%; margin: -24d 0 0 -36d; }
+.lf-card__art:has(+ .lf-strip) .lf-pic { margin-top: -28d; }
+:is(.lf-up, .lf-sheet) .lf-card__art:has(+ .lf-strip) { height: 58d; } :is(.lf-up, .lf-sheet) .lf-card__art:has(+ .lf-strip) .lf-pic { margin-top: -29d; }
+.lf-card__foot { display: flex; align-items: center; justify-content: center; gap: 2d; flex: 0 0 auto; height: 12d; padding-bottom: 1d; line-height: 10d; white-space: nowrap; background: var(--bar, none); box-shadow: inset 0 1d 0 var(--lit, transparent); }
 /* What it does, each in its own colour: the same colours over the monsters. */
 .lf-fx { display: flex; align-items: center; justify-content: center; gap: 2d; color: #1c1636; background: #ffd3c4; }
 .lf-fx b { font: 12d/12d "Dawnspire Big", monospace; } .lf-fx.is-small { gap: 1d; } .lf-fx.is-small b { font: 10d/10d "Dawnspire Small", monospace; }
 .lf-fx--block { background: #c4e2ff; } .lf-fx--heal { background: #c9f0b4; } .lf-fx--hp { background: #ffdede; } .lf-fx--burn { background: #ffc27a; } .lf-fx--chill { background: #bff0ff; } .lf-fx--shock { background: #dccaff; } .lf-fx--thorns { background: #d5e6a0; } .lf-fx--power { background: #ffb3b3; } .lf-fx--draw { background: #ffffff; } .lf-fx--energy { background: #ffe9a8; }
 .lf-fx.is-more { background: #4fae78; color: #fff; } .lf-fx.is-less b { color: #8b84a8; }
-.lf-strip { position: relative; z-index: 1; flex: 0 0 auto; display: flex; height: 12d; margin-top: -12d; border-top: 1d solid #1c1636; }
+.lf-strip { position: relative; z-index: 2; flex: 0 0 auto; display: flex; height: 14d; margin: -14d 0 0; border: solid var(--ink, #1c1636); border-width: 1d 0; }
 .lf-strip .lf-fx { flex: 1 1 0; } .lf-strip .lf-fx + .lf-fx, .lf-sums .lf-fx + .lf-fx { border-left: 1d solid #1c1636; }
-.lf-card__text { flex: 1 1 auto; min-height: 0; display: grid; place-content: center; padding: 0; border: solid #1c1636; border-width: 1d 0; background: #fff2d2; color: #1c1636; line-height: 8d; overflow: hidden; }
+.lf-card__text { flex: 1 1 auto; min-height: 0; display: grid; place-content: center; padding: 0; border: 2d solid transparent; border-image: var(--fp) 48 fill / 6d stretch; color: #1c1636; line-height: 8d; overflow: hidden; }
 .lf-card__text em { font-style: normal; color: #655a80; }
 .lf-sums { display: flex; width: 44d; height: 27d; }
 .lf-hand .lf-card__text:has(.lf-sums) { place-content: stretch; } .lf-hand .lf-sums { width: auto; height: auto; } .lf-hand .lf-sums .lf-fx b { font: 24d/22d "Dawnspire Big", monospace; } .lf-hand .lf-sums .lf-fx:not(:only-child) b, .lf-hand .lf-sums .is-small b { font: 12d/12d "Dawnspire Big", monospace; }
 .lf-sums .lf-fx { flex: 1 1 0; flex-direction: column; gap: 1d; } .lf-sums--1 .lf-fx { flex-direction: row; gap: 3d; }
-.lf-sums:has(+ em) { height: 17d; } .lf-sums:has(+ em) .lf-fx { flex-direction: row; } .lf-card__text em { height: 9d; line-height: 9d; background: #fff2d2; }
+.lf-sums:has(+ em) { height: 17d; } .lf-sums:has(+ em) .lf-fx { flex-direction: row; } .lf-card__text em { height: 9d; line-height: 9d; }
+/* In the hand the number is the thing: on the panel itself, in the colour of what it does. */
+.lf-sums .lf-fx { background: none; } .lf-sums .lf-fx + .lf-fx { border-left-color: var(--shade, #dcc394) !important; } .lf-sums .lf-fx--attack b { color: #8c1c1c; } .lf-sums .lf-fx--block b { color: #1c3c92; } .lf-sums .lf-fx--heal b { color: #1c6434; } .lf-sums .lf-fx.is-more b { color: #1c7a3c; }
 /* One that does something of its own: words on gold, and a star. */
 .lf-hand .lf-card__text { padding-top: 1d; }
-.lf-card__text.is-gold { background: var(--k-foil) 0 0 / 16d 16d; box-shadow: inset 0 0 0 1d #f6c54a; image-rendering: pixelated; }
-.lf-card__text.is-ready { animation: lf-foil 1.6s steps(16) infinite; }
-@keyframes lf-foil { to { background-position: 16d 16d; } }
+.lf-card__text.is-gold { border-image-source: var(--fg); }
+.lf-card__text.is-ready { animation: lf-foil 0.8s steps(2, jump-none) infinite alternate; }
+@keyframes lf-foil { to { filter: brightness(1.12) saturate(1.3); } }
 .lf-card__star { position: absolute; right: -4d; top: -4d; z-index: 2; line-height: 0; }
 .lf-card__text.is-ready ~ .lf-card__star { animation: lf-throb 0.4s ease-in-out infinite alternate; }
 .lf-card__x { position: absolute; right: -4d; top: 20d; z-index: 2; }
@@ -146,7 +155,6 @@
 .lf-card__good { position: absolute; left: 50%; top: -13d; transform: translateX(-50%); }
 .lf-card__price { position: absolute; right: -4d; bottom: -6d; }
 .lf-card--gone { display: grid; place-items: center; color: var(--dim) !important; }
-.k-ring3 .lf-card__art, .k-ring4 .lf-card__art, .k-ring5 .lf-card__art { position: relative; }
 .k-ring3 .lf-card__art::after, .k-ring4 .lf-card__art::after, .k-ring5 .lf-card__art::after { content: ""; position: absolute; top: 0; bottom: 0; left: -12d; width: 6d; background: var(--k-ray) 0 0 / 4d 4d; transform: skewX(-20deg); animation: lf-glint 3.4s steps(24) infinite; }
 
 /* ---------- sheets ---------- */

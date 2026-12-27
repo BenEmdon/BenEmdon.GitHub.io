@@ -43,12 +43,12 @@ const tell = (name, ...a) => { try { if (sound && typeof sound[name] === "functi
 const wait = (ms) => new Promise((r) => setTimeout(r, still() ? Math.min(ms, 120) : ms));
 
 // Paint whatever's been asked for since last time.
-function hang() {
+export function hang() {
   if (!fresh.length) return;
   const e = document.createElement("style");
   e.className = "lf-pics";
   e.textContent = fresh.splice(0).map((id) => {
-    if (id.startsWith("frame:")) { const [, k, t, n] = id.split(":"); return `.${frameClass(k, t, n)}{border-image:${frame(k, t, Number(n))} 80 fill / calc(var(--d) * 10) stretch}`; }
+    if (id.startsWith("frame:")) { const [, k, t, n] = id.split(":"); return `.${frameClass(k, t, n)}{${frame(k, t, Number(n))}}`; }
     const c = id.startsWith("wee:") ? portrait({ kind: "foe", id: id.slice(4) }, 84, 66) : id.startsWith("foe:") ? portrait({ kind: "foe", id: id.slice(4) }, 120, 120) : id.startsWith("hero:") ? portrait({ kind: "hero", id: "hero", who: id.slice(5) }, 100, 124) : id.startsWith("kit:") ? sign(id.slice(4)) : id.startsWith("face:") ? somebody(id.slice(5)) : picture(id);
     return `.p-${id.replace(/[^a-z0-9]/gi, "-")}{--w:${c.width};--h:${c.height};background-image:url(${c.toDataURL("image/png")})}`;
   }).join("\n");
@@ -131,7 +131,7 @@ export function cardHtml(c, { tag = "button", attrs = "", cost = null, badge = "
 }
 
 // The one you've picked up: everything it does, in words you can read.
-function bigHtml(c, more) {
+export function bigHtml(c, more) {
   return `<div class="lf-card lf-big ${frameOf(c)} k-${tone(c)}${ring(c)}${c.up ? " is-up" : ""}">${face(c, { ...more, big: true })}</div>`;
 }
 
@@ -1381,7 +1381,7 @@ class Screen {
     this.picked = -1;
     this.lifted = false;
     // Whole dots each, and they overlap when there are a lot.
-    const wide = Math.min(56, Math.max(50, Math.floor((this.wideness - 8) / n)));
+    const wide = Math.min(56, Math.max(50, Math.floor((this.wideness - 8) / n))) & ~1; // even, so the picture sits on whole dots
     this.slot = Math.min(wide + 2, Math.floor((this.wideness - 8 - wide) / Math.max(1, n - 1)));
     this.e.hand.style.setProperty("--wide", `${wide * this.k}px`);
     this.e.hand.style.setProperty("--lap", `${(this.slot - wide) * this.k}px`);

@@ -218,7 +218,7 @@ export function picture(id) { // "card:match", "keep:mug", "type:fire", "small:s
       return c;
     }
     const name = `pic/${kind}-${what}`;
-    if (Look && Look.has && Look.has(name)) { const z = Look.size(name); const c = make(z.w, z.h); Look.pic(c.getContext("2d"), name, 0, 0); return c; }
+    if (Look && Look.has && Look.has(name)) { const z = Look.size(name); const c = z.d ? make(z.d.w, z.d.h) : make(z.w, z.h); Look.pic(c.getContext("2d"), name, 0, 0); return c; }
     // A summon's card shows the summon, as it stands on the field.
     const who = kind === "card" && CARDS[what].icon.startsWith("ally:") && CARDS[what].icon.slice(5);
     if (who && has(artName(who))) {
