@@ -861,7 +861,7 @@ export class MapView {
   halo(p, tick) {
     const { ctx } = this;
     // A cold bowl you've got the lantern for: two embers in it, no more.
-    if (p.under) for (const o of p.things) if (o.name === "torch-stand" && !o.lit && !o.off) { const x = Math.round(o.x * T + 8 - this.cx), y = Math.round((o.y + 1) * T - 3 - 13 - this.cy); ctx.fillStyle = (tick >> 5) % 3 ? "#c4583c" : "#8c3c3c"; ctx.fillRect(x - 3, y, 2, 1); ctx.fillStyle = (tick >> 5) % 3 === 1 ? "#e8904c" : "#8c3c3c"; ctx.fillRect(x + 1, y + 1, 2, 1); }
+    if (p.under || p.glim) for (const o of p.things) if (o.name === "torch-stand" && !o.lit && !o.off) { const x = Math.round(o.x * T + 8 - this.cx), y = Math.round((o.y + 1) * T - 3 - 13 - this.cy); ctx.fillStyle = (tick >> 5) % 3 ? "#c4583c" : "#8c3c3c"; ctx.fillRect(x - 3, y, 2, 1); ctx.fillStyle = (tick >> 5) % 3 === 1 ? "#e8904c" : "#8c3c3c"; ctx.fillRect(x + 1, y + 1, 2, 1); }
     for (const o of p.people) if (!o.off && o.who === "lampsister") {
       const [x, y] = [Math.round(o.x * T + 8 - this.cx), Math.round(o.y * T + 14 - 47 - this.cy + Math.round(Math.sin(tick / 26) * 2))];
       const n = Math.round(Math.sin(tick / 12) + 1);
