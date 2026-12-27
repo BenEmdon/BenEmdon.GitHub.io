@@ -82,6 +82,8 @@ const DIR = { u: "up", d: "down", l: "left", r: "right" };
 const FOE = { sweeper: "broom-robot", pondman: "pond-man", ogre: "dune-ogre", crab: "teapot-crab", sandgolem: "sand-golem", cavewolf: "cave-wolf", woodwolf: "wood-wolf", crow: "storm-crow", boiler: "boiler-golem", longshadow: "long-shadow", nightwatch: "night-watch", lampmoths: "lamp-moths" };
 // A beach with the sea down both sides, right to the way you came in.
 const spit = (p) => p.look === "seaside" && !p.under && p.t[p.h - 2][1] === "S" && p.t[p.h - 2][p.w - 2] === "S";
+// The lantern hangs from their hand from the day it's found, lit up or not.
+const carried = (run) => { const g = inHand(run); return run && run.torch && !g.includes("torch") ? [...g, "torch"] : g; };
 export const mapName = (id) => `map/${FOE[id] || id}`;
 const CASTLE = { halls: ["#14121e", "#35323f", "#63606f", "#7b7888", "#b9b4c4", "#4c4957", "#8f8b9d"], dawnspire: ["#0f0d20", "#241d40", "#3c3462", "#4c4478", "#a8a0d8", "#2c2448", "#544c80"] };
 CASTLE.dawnspire.push(["#3c4c98", "#2c3878", "#a8b8e8"]);
@@ -394,7 +396,7 @@ export class MapView {
     if (!hero.off) {
       const [hx, hy] = g.heroAt();
       const act = hero.act || (hero.go > 0 ? "walk" : tileAt(p, hero.x, hero.y) === "," ? "hide" : "stand");
-      const gear = inHand(run);
+      const gear = carried(run);
       const x = Math.round(hx + PX * T + T / 2);
       const y = Math.round(hy + (PY + 1) * T - 3);
       put(`map/hero-${run && run.who === "her" ? "her" : "him"}`, x, y, { act, dir: DIR[hero.dir], up: hero.up ? 12 : ["treetops", "arches"].includes(p.way) && tileAt(p, hero.x, hero.y) === "I" ? 6 : 0, t: hero.since ? t - hero.since : t, gear, neck: run ? run.neck : undefined, flash: hero.flash > 0 ? "hit" : null }, hero.up ? 9 : 1);
@@ -448,7 +450,7 @@ export class MapView {
       const { run, hero, tick } = g;
       const t = (tick * 1000) / 60;
       x.globalCompositeOperation = "destination-out";
-      const gear = inHand(run);
+      const gear = carried(run);
       Look.draw(x, `map/hero-${run && run.who === "her" ? "her" : "him"}`, hx + T / 2 - cx, hy + T - 3 - cy, { act: hero.go > 0 ? "walk" : "stand", dir: DIR[hero.dir], step: { d: hy, u: -hy, l: -hx, r: hx }[hero.dir], t: hero.since ? t - hero.since : t, gear, neck: run ? run.neck : undefined });
     }
     // What was over the way out gives way to the new ground a dot at a time, and

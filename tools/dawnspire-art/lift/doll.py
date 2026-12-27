@@ -2,7 +2,7 @@
 where two tones meet. Parts go on back to front, and the silhouette gets the darkest tone of whatever it runs along. Feet stand at 0,0; up is negative."""
 import numpy as np
 from scipy import ndimage as nd
-from palette import RAMPS, LIGHTS, rgb
+from palette import RAMPS, LIGHTS, rgb, near
 W, H, CX, FY = 56, 66, 28, 60          # a frame, the middle, and the row under the feet
 R = {k: rgb(v) for k, v in {**RAMPS, **LIGHTS, 'neck': '64202a a83a42 d9594c'}.items()}   # neck: the game swaps these two reds for the colour you pick
 def ramp(*names):
@@ -55,7 +55,7 @@ class Doll:
         """('colour or ramp:n', x, y, w, h) or a list of rows with letters."""
         for c, x, y, *z in what:
             w, h = (z + [1, 1])[:2] if len(z) < 2 else z; c = ramp(c)[0] if ':' in c else rgb(c)[0]
-            j, i = int(round(y + FY)), int(round(x + CX)); s.c[j:j + h, i:i + w] = c; s.a[j:j + h, i:i + w] = True; s.edge[j:j + h, i:i + w] = np.array(c) * .55
+            j, i = int(round(y + FY)), int(round(x + CX)); s.c[j:j + h, i:i + w] = c; s.a[j:j + h, i:i + w] = True; s.edge[j:j + h, i:i + w] = near([np.array(c) * .55])[0]
     def rows(s, x, y, rows, **ink):
         """Dots put down one by one, from a drawing in letters."""
         for j, r in enumerate(rows):

@@ -8,7 +8,7 @@ import { T, Px, painted, LOOKS } from "./ground.js?v=k3";
 
 const BASE = new URL("../../img/game/", import.meta.url);
 const V = "k3";
-const NEW = ["n-people", "n-foes", "n-bosses", "n-pals", "n-fighters", "n-busts", "n-props", "n-gear", "n-icons", "n-cards", "n-scenes"];
+const NEW = ["n-foes", "n-bosses", "n-pals", "n-fighters", "n-busts", "n-props", "n-gear", "n-icons", "n-cards", "n-scenes", "n-people"];
 // How many dots there are to one of the game's units: on the map, in a fight (it depends on the screen), and close up.
 export const FINE = { map: MAP, wee: 2, bust: 1 };
 const fine = (name) => { const f = name.split("/")[0]; return f === "wee" || f === "wee-gear" || f === "big" ? FINE.wee : f === "bust" || f === "fight" ? FINE.bust : FINE.map; };
@@ -112,8 +112,8 @@ export const Look = {
       } else if (act === "walk") fr = Math.floor((t / 1000) * FPS.walk) % 4;
       if (act === "cheer") { const u = (t % 520) / 520; up = Math.round(Math.sin(u * Math.PI) * 5); fr = eight ? (u < 0.5 ? 4 : 8) : u < 0.5 ? 1 : 3; }
       else if (act === "startled") up = Math.round(Math.sin(Math.min(1, t / 260) * Math.PI) * 6);
-      else if (act === "sit") { cut = 5; up = -4; }
-      else if (act === "hide") cut = 9;
+      else if (act === "sit") { if (eight) { fr = 11; up = -1; } else { cut = 5; up = -4; } }
+      else if (act === "hide") cut = eight ? 13 : 9; // there's room under the new ones' feet
     } else if (a.acts) {
       // The hero winds up and strikes, and gets behind their arms: both are made of the poses for casting.
       const own = a.acts.cast && a.acts.wind && (act === "swing" ? [a.acts.wind[0], a.acts.wind[1] + a.acts.cast[1]] : act === "guard" ? a.acts.wind : null);
