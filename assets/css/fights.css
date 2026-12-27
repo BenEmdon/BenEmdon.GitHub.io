@@ -112,9 +112,10 @@
 
 /* ---------- a card: small in the hand, big when you're choosing ---------- */
 .lf-card { position: relative; display: flex; flex-direction: column; align-items: stretch; width: calc(var(--d) * 90); height: calc(var(--d) * 140); padding: 0; border: calc(var(--d) * 4) solid transparent; background: var(--bar, #201830); background-clip: padding-box; image-rendering: pixelated; color: var(--nm, #f6ecd0) !important; text-align: center; }
-/* The frame lies over everything, with its corner pieces (frame() in kit.js); so do the picture's. */
-.lf-card:not(.k-box)::before { content: ""; position: absolute; inset: calc(var(--d) * -4); z-index: 1; border: calc(var(--d) * 4) solid transparent; border-image: var(--fo) 88 / calc(var(--d) * 11) stretch; pointer-events: none; }
-.lf-card__art::before { content: ""; position: absolute; inset: 0; z-index: 1; border: calc(var(--d) * 1) solid transparent; border-image: var(--fa) 64 / calc(var(--d) * 8) stretch; pointer-events: none; }
+/* The frame lies over everything, with its corner pieces (frame() in kit.js); so do the picture's.
+   The clear background is there on purpose: Safari doesn't paint a layer that has nothing but a border picture, and the glint on a special card gives its frame a layer. */
+.lf-card:not(.k-box)::before { content: ""; position: absolute; inset: calc(var(--d) * -4); z-index: 1; border: calc(var(--d) * 4) solid transparent; border-image: var(--fo) 88 / calc(var(--d) * 11) stretch; background: linear-gradient(transparent, transparent); pointer-events: none; }
+.lf-card__art::before { content: ""; position: absolute; inset: 0; z-index: 1; border: calc(var(--d) * 1) solid transparent; border-image: var(--fa) 64 / calc(var(--d) * 8) stretch; background: linear-gradient(transparent, transparent); pointer-events: none; }
 .lf-card__name::before { content: ""; position: absolute; left: 50%; top: calc(var(--d) * -9); z-index: 2; width: calc(var(--d) * 11); height: calc(var(--d) * 11); margin-left: calc(var(--d) * -5); background: var(--gem) 0 0 / calc(var(--d) * 11) calc(var(--d) * 11) no-repeat; pointer-events: none; }
 .lf-hand .lf-card { height: var(--high, calc(var(--d) * 121)); } .lf-thrown .lf-card { height: calc(var(--d) * 121); } .lf-thrown .lf-card { width: calc(var(--d) * 63); }
 .lf-card__cost { position: absolute; left: calc(var(--d) * -6); top: calc(var(--d) * 18); z-index: 2; width: calc(var(--d) * 16); height: calc(var(--d) * 16); background: var(--c-sun) 0 0 / calc(var(--d) * 16) calc(var(--d) * 16); image-rendering: pixelated; color: #17131c; line-height: calc(var(--d) * 16); }
