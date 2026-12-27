@@ -63,6 +63,7 @@ Styles: `assets/css/dawnspire.css`, `fights.css`, `kit.css`. The last two and pa
 - **`experiment/game`** is the whole game, joined and tested. Staging is a copy of it. Start here.
 - `experiment/game-world`, `-fights` and `-music` were worked on side by side. All their finished work is in `experiment/game`. Nothing half-built is waiting on them.
 - `checkpoint/lamplight-keep-1` is the first version.
+- `checkpoint/dawnspire-1` is v0.6.12 (a02e12c), the whole game in its first art style, saved on December 26, 2026. A copy to play is at https://benemdon.github.io/staging/dawnspire-1/dawnspire.html with saves of its own. Leave that branch and that folder alone: `stage.sh` only ever writes to `game/`. **To pick it up again,** branch from the checkpoint.
 
 ## Where it stands, December 26, 2026 (v0.6.12)
 **The new road is in:** it starts in a grey brick castle with a worried king and queen, then a hedge garden, then chapters. Each area ends in its own temple with the boss, then a camp. Lord Umber has his castle on the way. After the tower there's a dark walk home and one last fight.
