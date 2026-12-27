@@ -13,7 +13,7 @@ import { bayer, grain } from "./places.js?v=k3";
 
 // inside: no weather gets in, and the light's painted already. dim: it's dark there anyway. rim: how far over the ground the sky ends.
 export const STAGES = {
-  arches: { area: "forest", rim: 100 }, shore: { area: "seaside", life: "bay", rim: 92 }, dunes: { area: "desert", rim: 134 }, barley: { area: "field", rim: 40 }, hedges: { area: "wick", rim: 90 },
+  arches: { area: "forest", rim: 100 }, shore: { area: "seaside", life: "bay", rim: 92 }, dunes: { area: "desert", rim: 134 }, barley: { area: "field", rim: 40 }, hedges: { area: "wick", rim: 74 },
   vault: { area: "cellars", inside: true, dim: true }, blue: { area: "cave", inside: true, dim: true }, wall: { area: "cellars", inside: true, dim: true },
   great: { area: "halls", inside: true }, spire: { area: "dawnspire", inside: true, dim: true }, "temple-wardens": { area: "dawnspire", inside: true, dim: true },
   hill: { area: "field", inside: true, dim: true }, // the last fight, on the way home
