@@ -11,7 +11,7 @@ K = 1
 def fine(k, w=100, h=90):
     """The same drawing with k times the dots each way: X and Y stay in the small one's units, everything's drawn afresh on the finer dots."""
     global W, H, X, Y, BY, K
-    K, W, H = k, w * k, h * k; Y, X = np.mgrid[:H, :W]; BY = np.tile(BAY, (H // 4 + 1, W // 4 + 1))[:H, :W] - .5
+    K, W, H = k, int(round(w * k)), int(round(h * k)); Y, X = np.mgrid[:H, :W]; BY = np.tile(BAY, (H // 4 + 1, W // 4 + 1))[:H, :W] - .5
     if k != 1: X, Y = (X + .5) / k - .5, (Y + .5) / k - .5
 R = {k: [np.array(hexc(c)[:3]) for c in v.split()] for k, v in {**RAMPS, **LIGHTS}.items()}
 def ramp(s):
@@ -36,7 +36,7 @@ def blob(o, m, to, base=.5, puff=3.5, k=1.6, line=True, dith=0, extra=0, only=No
     if not isinstance(m, np.ndarray): m = area(m)
     if only is not None: m = m & only
     if not m.any(): return m
-    big = np.pad(m.astype(float), 12 * K, mode='edge'); g = nd.gaussian_filter(big, puff * K); gy, gx = np.gradient(g); s = (gx * .62 + gy * .78)[12 * K:-12 * K, 12 * K:-12 * K] * K; v = base + s * k * puff * .9 + extra
+    n_ = int(12 * K); big = np.pad(m.astype(float), n_, mode='edge'); g = nd.gaussian_filter(big, puff * K); gy, gx = np.gradient(g); s = (gx * .62 + gy * .78)[n_:-n_, n_:-n_] * K; v = base + s * k * puff * .9 + extra
     put(o, m, v, to, dith)
     if line: r = ramp(to); e = rim(m); o[..., :3][e] = r[0] if line is True else hexc(line)[:3]
     return m

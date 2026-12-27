@@ -48,10 +48,14 @@ def play(k, q):
 
 def queen():
     o = full('becalyn'); L, c, h, m = LCH(o); star = (Y > 74) & (X > 42) & (X < 58) & (h > 66) & (c > 9); face = area([(38, 43), (46, 40), (50, 33), (54, 40), (62, 43), (62, 55), (55, 64), (45, 64), (38, 55)], False); neck = (np.abs(X - 50) < np.where(Y < 74, 8, 14)) & (Y > 62) & (Y < 86) & (L > 64)
-    teal = m & (h > 130) & (h < 250) & (Y > 60); trim_ = m & (h > 62) & (c > 9) & (Y > 60); hair = m & ~face & ~teal & ~trim_ & ~neck & ~((np.abs(X - 50) < np.where(Y < 74, 8, 14)) & (Y > 60) & (L > 60)); hair &= ~((h > 66) & (c > 11) & (Y > 52) & (Y < 64)); o = recolour(o, hair, '34323e 545362 74748a 9496a6 b2b4c0 ccced6 e6e6ea', (1, 99.5)); o = recolour(o, teal, '2a0a12 4c1018 721c22 962a2c b43e38 cc5c4c')
-    for sx in (35, 65): S_ = '545362 74748a 9496a6 b2b4c0 ccced6'; x = sx - 1 if sx > 50 else sx; d = 1 if sx > 50 else -1; [strand(o, [(x + a, 20), (x + a + d * 2, 27), (x + a + d * 3, 34)], (2.4, 3, 2), S_, b, amp=0) for a, b in ((0, .5), (-d * 3, .62))]
-    q_ = (LCH(o)[0] > 80) & ((X < 34) | (X > 66)) & (Y < 42); o[..., :3][q_ & (o[..., 3] > 0)] = hexc('9496a6')[:3]
-    G = '5c3010 8c5418 bc8428 e0b04c f4d488 fff0c0'; locks(o, [([(44, 74), (50, 79), (56, 74)], (1.2, 1.4, 1.2))], G, .7); blob(o, ((X - 50) / 3.2) ** 2 + ((Y - 81) / 3.8) ** 2 <= 1, '4c1018 962a2c d85c4c f8b8a0', .6); two(o, strand, [(41, 78), (45, 85), (48, 91)], (1.6, 1.8, 1.8), G, .62)
+    teal = m & (h > 130) & (h < 250) & (Y > 60); trim_ = m & (h > 62) & (c > 9) & (Y > 60); hair = m & ~face & ~teal & ~trim_ & ~neck & ~((np.abs(X - 50) < np.where(Y < 74, 8, 14)) & (Y > 60) & (L > 60)); hair &= ~((h > 66) & (c > 11) & (Y > 52) & (Y < 64)); o = recolour(o, hair, '34303a 544e58 76707a 989298 b4aeb0 ccc6c6 e4dedc', (1, 99.5)); o = recolour(o, teal, '28060e 3c0c16 54121c 6a1420 881c28 a62c32')
+    for sx in (35, 65): S_ = '544e58 76707a 989298 b4aeb0 ccc6c6'; x = sx - 1 if sx > 50 else sx; d = 1 if sx > 50 else -1; [strand(o, [(x + a, 20), (x + a + d * 2, 27), (x + a + d * 3, 34)], (2.4, 3, 2), S_, b, amp=0) for a, b in ((0, .5), (-d * 3, .62))]
+    q_ = (LCH(o)[0] > 80) & ((X < 34) | (X > 66)) & (Y < 42); o[..., :3][q_ & (o[..., 3] > 0)] = hexc('989298')[:3]
+    G = '5c3010 8c5418 bc8428 e0b04c f4d488 fff0c0'; RD = '28060e 48101a 6a1420 881c28 a62c32 c4483e'          # her gown closes at the throat: a stood-up collar, gold edges, a gold clasp
+    front = area([(41, 65), (59, 65), (63, 72), (72, 80), (74, 99), (26, 99), (28, 80), (37, 72)], False) & (~hair | (np.abs(X - 50) < 10 + (Y > 84) * 2) & (Y > 67) | (np.abs(X - 50) < 14) & (Y > 72) & (LCH(o)[0] > 72)); b = np.zeros_like(o); blob(b, area([(40, 65), (60, 65), (64, 72), (80, 80), (82, 99), (18, 99), (20, 80), (36, 72)], False), RD, .56, puff=7, line=None); o[front] = b[front]
+    for q, v in (([(44, 74), (40, 82), (38, 92)], .3), ([(56, 74), (60, 82), (62, 92)], .24), ([(41, 74), (36, 83), (34, 92)], .74), ([(47, 80), (45, 86), (45, 92)], .7)): t = np.zeros_like(o); strand(t, q, (.8, 1.5, .8), RD, v, line=False, amp=0); k = (t[..., 3] > 0) & front; o[k] = t[k]
+    for q in ([(41, 66), (46, 68.6), (50, 69.4), (54, 68.6), (59, 66)], [(37.5, 73), (43, 76.4), (50, 78), (57, 76.4), (62.5, 73)], [(50, 69), (50, 80), (50, 92)]): t = np.zeros_like(o); strand(t, q, (1.1, 1.3, 1.1) if len(q) < 4 else (1, 1.3, 1.3, 1.3, 1), G, .64, amp=0); k = (t[..., 3] > 0) & front; o[k] = t[k]
+    blob(o, ((X - 50) / 3.4) ** 2 + ((Y - 78) / 3.4) ** 2 <= 1, G, .66); dots(o, ('881c28', 49, 77, 3, 3), ('e07060', 49, 77, 1, 1))
     cr(o, 18, 15, G, '962a2c e07060'); 
     sh = 'e8a888'; [shadeface(o, a, sh) for a in (((X == 40) | (X == 41)) & (Y == 55), ((X == 59) | (X == 60)) & (Y == 55))]
     E1 = E(37, 44, 'ssSSSSSSSss', '.KKKKKKKKKs', 'KKwi*PiwwKs', 'ssWIPPIwwss', 'sssSjjSssss', 'ssssssSSsss', 'sssssssssss'); E2 = E(54, 44, 'ssSSSSSSSss', 'sKKKKKKKKK.', 'sKwwi*PiwKK', 'sswwIPPIWss', 'sssssSjjSss', 'sssSSssssss', 'sssssssssss')
@@ -84,16 +88,19 @@ def beardy(o, y0, y1, half, to, chin=62, seed=2, gap=None, base=.58):
 def tash(o, x, y, w, to, drop=4, thick=2.2, base=.62): 
     for s in (-1, 1): strand(o, [(x, y), (x + s * w * .5, y + .6), (x + s * w, y + drop)], (thick * .7, thick, .5), to, base - .05 * s, amp=0)
 def king():
-    o = full('hero-him'); o = widen(o, 1); L, c, h, m = LCH(o); hair = m & (Y < 64) & ~polys([(38, 42), (47, 40), (50, 32), (56, 32), (62, 42), (62, 54), (54, 64), (44, 64), (37, 54)]) & ~((L > 40) & (h < 58) & (Y > 44) & (c > 9)); hair |= m & (Y > 38) & (Y < 62) & ((X < 36) | (X > 64)); o = recolour(o, hair, GREY, (1, 99)); o[64:] = 0
-    G = '30303c 4c4e5c 6e7280 9094a0 b0b4bc ced0d4 e8e8e8'; b = np.zeros_like(o); p.torso(b, '101a38 1a2a54 284074 3c5c94 587cb0 7c9cc8', top=69, wide=42, base=.5); g = area([(41, 66), (59, 66), (62, 92), (38, 92)], False); blob(b, g, '5c3010 8c5418 b47c28 d4a040 ecc870', .5); 
-    for j in range(70, 90, 5):
-        for i in (43, 50, 57): dots(b, ('fff0c0', i + (j // 5 % 2) * 3 - 1, j, 1, 1), ('8c5418', i + (j // 5 % 2) * 3 - 1, j + 1, 1, 1))
-    F = '6c5a5c 9c8884 c4b4a8 e0d4c4 f4ece0 fffaf0'; q = [(43, 64), (33, 65), (23, 71), (17, 80), (15, 96), (34, 96), (37, 84), (41, 74), (47, 69)]; fluff(b, q, F, 3); fluff(b, mi(q), F, 4, .56); k = b[..., 3] > 0; mm = o[..., 3] > 0; o[k & ~mm] = b[k & ~mm]
+    G = '2a262c 443e46 605860 7c747a 989094 b2aaac cac2c2'
+    o = full('hero-him'); o = widen(o, 1); L, c, h, m = LCH(o); hair = m & (Y < 64) & ~polys([(38, 42), (47, 40), (50, 32), (56, 32), (62, 42), (62, 54), (54, 64), (44, 64), (37, 54)]) & ~((L > 40) & (h < 58) & (Y > 44) & (c > 9)); hair |= m & (Y > 38) & (Y < 62) & ((X < 36) | (X > 64)); o = recolour(o, hair, G, (1, 99)); o[64:] = 0; q = polys([(39, 38), (50, 30), (62, 38), (62, 44), (39, 44)]) & ~hair & m & (h > 20) & (L < 74); o[..., :3][q] = hexc('fccc90')[:3]
+    b = np.zeros_like(o); p.torso(b, '0c1430 14224c 1c3468 284884 3c62a0 5880b8', top=69, wide=42, base=.5); g = area([(41, 66), (59, 66), (62, 92), (38, 92)], False); blob(b, g, '4c2a10 7c4c18 a87024 c8942c e4bc50', .5); 
+    rng = np.random.default_rng(9)                                      # gold brocade: little curls of light and dark thread
+    for j in range(68, 90, 3):
+        for i in range(39 + (j // 3 % 2) * 2, 62, 4): x = i + int(rng.integers(0, 2)); c_ = g[min(89, j), min(99, x)]; dots(b, *((('f0cc6c', x, j, 2, 1), ('e4bc50', x + 1, j + 1, 1, 1), ('6c4014', x - 1, j + 1, 1, 1), ('7c4c18', x, j + 2, 2, 1)) if c_ else ()))
+    b[(Y > 66) & g & p.rim(g), :3] = hexc('4c2a10')[:3]
+    F = '6a5054 947478 b4989a ccb4b4 dfccca f0e4e0'; q = [(43, 64), (33, 65), (23, 71), (17, 80), (15, 96), (34, 96), (37, 84), (41, 74), (47, 69)]; fluff(b, q, F, 3); fluff(b, mi(q), F, 4, .56); k = b[..., 3] > 0; mm = o[..., 3] > 0; o[k & ~mm] = b[k & ~mm]
     two(o, lambda o, q, *a, **k: strand(o, q, *a, **k), [(37, 34), (33, 46), (34, 58), (30, 68)], (3, 4.4, 4, 1.4), G, .5, amp=0); two(o, strand, [(38, 40), (36, 50), (37, 60)], (2, 2.6, 1), G, .62, amp=0)
-    beardy(o, 52, 80, 13.5, G); cr(o, 21, 16, '5c3010 8c5418 bc8428 e0b04c f4d488 fff0c0', '284074 7ca4d8')
+    beardy(o, 52, 74, 13.5, G, 63); cr(o, 21, 16, '5c3010 8c5418 bc8428 e0b04c f4d488 fff0c0', 'a01c28 f07860')
     def over(o, mood): tash(o, 50, 55, 11, G, 5, 2.6, .7); [dots(o, ('d88860', x, 51, 3, 1)) for x in (38, 58)]; dots(o, ('d08050', 47, 53, 6, 1), ('b86840', 47, 54, 2, 1), ('b86840', 51, 54, 2, 1)); [strand(o, q, (1, 1.7, .8), G, .5, amp=0) for q in ([(36, 43), (41, 40.5), (46, 42)], [(63, 43), (58, 40.5), (53, 42)])]; return o
     E1 = E(36, 43, 'ssSSSSSSss', '.KKKKKKKKs', 'sKwi*PiwKs', 'ssWIPPIwss', 'sssSSSSsss', 'ssSssssSss'); E2 = E(52, 43, 'ssSSSSSSss', 'sKKKKKKKK.', 'sKwi*PiwKs', 'sswIPPIWss', 'sssSSSSsss', 'ssSssssSss')
-    return P(o, [E1, E2], 'dc9060|K2c1c1c w fff4e8 W dcc8bc i 24406c I 4c74a4 j 84a8cc P 101a2c * ffffff d 7c2c28 m b05040 l d87860', (50, 60), E(46, 58, '.........', '..ddddd..', '..mmmmm..'), over, fur='9094a0')
+    return P(o, [E1, E2], 'dc9060|K2c1c1c w fff4e8 W dcc8bc i 24406c I 4c74a4 j 84a8cc P 101a2c * ffffff d 7c2c28 m b05040 l d87860', (50, 60), E(46, 58, '.........', '..ddddd..', '..mmmmm..'), over, fur='7c747a')
 def bakerparts(o):
     """Masks on the baker's drawing: hair, headband, bow, dress."""
     L, c, h, m = LCH(o); facep = area([(39, 45), (44, 43), (50, 41), (60, 43), (61, 50), (58, 58), (51, 64), (44, 61), (38, 54)], False); neck = area([(39, 60), (56, 60), (57, 72), (59, 77), (41, 78), (40, 70)], False)
