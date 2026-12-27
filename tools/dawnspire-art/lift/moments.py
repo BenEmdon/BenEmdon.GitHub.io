@@ -204,10 +204,14 @@ def road_():
 def pools(): return [lum(pane(), 146, 404, 128 + 6 * np.sin(f * 1.57), ('f0a850',), .34) for f in range(4)]
 def arms_(f, n, k=1.): o = pane(); [tent(o, 240 + dx, 250 + dy, a, L * k, f, n, 8, 1.7, '080818', None, i) for i, (dx, dy, a, L) in enumerate(((-22, 20, 2.7, 150), (22, 24, .45, 150), (-26, 70, 3.1, 170), (26, 74, .05, 170), (-24, 120, 2.6, 150), (24, 118, .6, 150), (-14, 150, 2.0, 110), (14, 152, 1.1, 110)))]; return o
 def eye_(op, look_=0., slit=9):
-    o = pane(); Y, X = np.mgrid[:H, :W]; cx, cy, w = 240, 168, 88; u = (X - cx) / w; hh = 54 * op * np.clip(1 - np.abs(u) ** 2.2, 0, 1); m = (np.abs(Y - cy) < hh) & (np.abs(u) < 1); v = .95 - np.hypot(u * .8 + .12, (Y - cy) / 70 + .1) * .9; lay(o, m, tone((H, W), v, '6c4460 a4809c d4bcd0 f0e4ec fffaf8', .9)); ix = cx + look_ * 34
-    for a in range(14): t = a / 14 * 2 * np.pi; x, y = cx + np.cos(t) * 88, cy + np.sin(t) * 50; [o.__setitem__((int(y + (cy - y) * q / 30), int(x + (cx - x) * q / 30 + np.sin(q * .7 + a) * 2)), hexc('c02c3c')) for q in range(3, 15) if m[int(y + (cy - y) * q / 30), int(x + (cx - x) * q / 30 + np.sin(q * .7 + a) * 2)]]
-    d = np.hypot(X - ix, Y - cy); lay(o, m & (d < 36), tone((H, W), 1.02 - d / 40 + .12 * np.sin(np.arctan2(Y - cy, X - ix) * 22), '3c0410 7c0c1c c4182c f03c38 fc8058', .7)); lay(o, m & (d >= 34) & (d < 37), np.array(hexc('24040c')[:3])); lay(o, m & (np.abs(X - ix) < slit * np.sqrt(np.clip(1 - ((Y - cy) / 30) ** 2, 0, 1))), np.array(hexc('08020a')[:3])); lay(o, m & (np.hypot(X - ix + 13, Y - cy + 14) < 5), np.array([255, 250, 248]))
-    e = nd.binary_dilation(m, iterations=3) & ~m; o[e] = hexc('1a0c24'); return o
+    """Hers, as it is in the fight: bone, shaded by the lid, veined at the corners; a red iris, dark at the top, with a slit in it."""
+    o = pane(); Y, X = np.mgrid[:H, :W]; cx, cy, w = 240, 168, 88; u = (X - cx) / w; hh = 54 * op * np.clip(1 - np.abs(u) ** 2.2, 0, 1); m = (np.abs(Y - cy) < hh) & (np.abs(u) < 1); ix = cx + look_ * 34; top = np.clip((Y - (cy - hh)) / 26, 0, 1)
+    v = (.98 - np.hypot(u * .62 + .1, (Y - cy) / 84 - .06) * .8) * (.5 + .5 * top); lay(o, m, tone((H, W), v, '5c3418 8f7a5e b59c78 d3bd94 ead9b4 f6ecd0', .7))
+    for a in range(12): # at the corners, where it's sore
+        t = (0 if a % 2 else np.pi) + (a // 2 - 2.5) * .24; x, y = cx + np.cos(t) * 88, cy + np.sin(t) * 50
+        for q in range(2, 26): i, j = int(x + (cx - x) * q / 74), int(y + (cy - y) * q / 74 + np.sin(q * .6 + a) * 1.6); o[j, i] = hexc('b44a40') if m[j, i] and q % 9 else o[j, i]
+    d = np.hypot(X - ix, Y - cy); an = np.arctan2(Y - cy, X - ix); lay(o, m & (d < 37), tone((H, W), (.92 - np.abs(d - 22) / 40 + .10 * np.sin(an * 17) * (d > 12)) * (.55 + .45 * np.clip((Y - cy + 34) / 44, 0, 1)), '3c141c 64202a 8e2f32 b44a40 ff4a38', .6)); lay(o, m & (d >= 34) & (d < 38), np.array(hexc('2b1a18')[:3])); lay(o, m & (np.abs(X - ix) < slit * np.sqrt(np.clip(1 - ((Y - cy) / 32) ** 2, 0, 1))), np.array(hexc('17131c')[:3])); lay(o, m & (np.hypot(X - ix + 13, Y - cy + 13) < 4.6), np.array(hexc('f6ecd0')[:3]))
+    e = nd.binary_dilation(m, iterations=3) & ~m; o[e] = hexc('17131c'); lid = nd.binary_dilation(m, iterations=9) & ~nd.binary_dilation(m, iterations=5) & (Y < cy); o[lid] = np.array([hexc('35323f'), hexc('4b4a58')], np.uint8)[((X + Y) % 2 * (np.abs(X - cx) < 46)).astype(int)][lid]; return o
 PURP = ('140c20', '2c2040', '463464', '6c5494')
 # ---- better
 def field(sky_, y, x=400, sx=400, k=(1, 1, 1)):
@@ -441,6 +445,7 @@ def boss(name, act):
     return out, J['ax'], J['ay']
 def c5():
     s = np.load(NPY + 'stage-sky-night.npy'); b = pane(); b[:300] = light(s[90:390, 380:860], (.95, .66, 1.15), 1.0); hl = np.load(NPY + 'stage-hill.npy')[250:470, 40:520]; b[230:450][:210] = light(hl[:210], (.66, .5, .86)); m = np.tile(BAY, (8, W // 4)); k = np.arange(32)[:, None] / 32 < m; b[230:262][k] = light(s[320:352, 380:860], (.95, .66, 1.15), 1.0)[k]; rd = light(quilt(even(pict('89')[286:336, 130:300]), W, 60, n=36, lap=12), (.6, .55, .86)); b[380:440] = np.where((np.tile(BAY, (15, W // 4)) < np.arange(60)[:, None] / 18)[..., None], rd, b[380:440])
+    b[140:200, 160:204] = b[140:200, 116:160] # the moon's behind her
     glow(b, 240, 200, 240, (130, 80, 190), .6); B, ax, ay = boss('wee/becalyn', 'idle'); shade_(b, 244, 354, 90); fr = []
     for f in range(8): o = pane(); stick(o, B[f], 240 - ax, 354 - ay); fr.append(o)
     who = {}; g = (.8, .74, .95)
