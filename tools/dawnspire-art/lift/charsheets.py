@@ -1,6 +1,6 @@
 """The lineups: the same twelve people in every size, on one ground, under one light. `python3 charsheets.py OUT_DIR`"""
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import charsys as C
+import charsys as C, charbust
 from lift import *
 from PIL import ImageDraw, ImageFont
 BG = (91, 112, 118); SHADE = (72, 90, 97); FLOOR = (100, 122, 126)
@@ -34,7 +34,7 @@ def marked(c, at, words, path, up):
 def get(kind, who, sc=1.): return trim(C.final(kind, who, sc)[0])
 def old(w):
     """The close-up that's in the game now."""
-    e = J['bust/' + BUST.get(w, w)]; q = e['q'][0]; s = np.array(Image.open(G + e['s'] + '.png').convert('RGBA')); o = np.zeros((90, 100, 4), np.uint8); o[q[5]:q[5] + q[3], q[4]:q[4] + q[2]] = s[q[1]:q[1] + q[3], q[0]:q[0] + q[2]]; return o
+    e = J['bust/' + BUST.get(w, w)]; q = e['q'][0]; s = np.array(Image.open(G + e['s'] + '.png').convert('RGBA')); o = np.zeros((90, 100, 4), np.uint8); o[q[5]:q[5] + q[3], q[4]:q[4] + q[2]] = s[q[1]:q[1] + q[3], q[0]:q[0] + q[2]]; return charbust.loved(o, w)
 def cells(B, cols, edge=(60, 76, 82)):
     n = -(-len(B) // cols); c = np.zeros((n * 98 + 6, cols * 104 + 6, 3), np.uint8) + np.array(edge, np.uint8); at = []
     for i, o in enumerate(B): x, y = 6 + (i % cols) * 104, 6 + (i // cols) * 98; c[y:y + 90, x:x + 98] = BG; a = c[y:y + 90, x - 1:x + 99]; m = o[..., 3] > 0; a[m] = o[m][:, :3]; at.append((o, x, y + 82))
@@ -68,7 +68,6 @@ def mini(w):
 if __name__ == '__main__':
     D = sys.argv[1]; p = lambda n: os.path.join(D, 'new-style-' + n + '.png'); n = len(C.WHO)
     from concurrent.futures import ProcessPoolExecutor as E
-    import charbust
     G = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../assets/img/game/'); J = json.load(open(G + 'n-busts.json'))
     with E(4) as ex: R = {k: list(ex.map(get, [k[0]] * n, C.WHO, [k[1]] * n)) for k in (('side', 1.), ('fight', 1.), ('side', C.NEAR), ('side', C.FAR))}; new = dict(zip(charbust.SRC, ex.map(charbust.get, charbust.SRC)))
     c, at = cells([new[w] if w in new else old(w) for w in C.WHO], 4); save(c, p('63-lineup-talking'), 4)

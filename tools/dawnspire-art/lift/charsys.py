@@ -18,7 +18,7 @@ SRC = {
     ('fight', 'her'): ('113', (240, 380, 700, 1100), 38, 160, 626, 195, 1), ('fight', 'him'): ('109', (40, 380, 520, 1040), 15, 176, 634, 245, 1),
     ('fight', 'becalyn'): ('111', (1000, 390, 1420, 1160), 10, 168, 746, 178, 1), ('fight', 'knight'): ('93', (450, 520, 960, 1290), 18, 192, 742, 215, 1),
     ('fight', 'queen'): ('91', (200, 450, 620, 1220), 66, 206, 750, 155, 1), ('fight', 'pip'): ('99', (530, 640, 990, 1320), 18, 205, 648, 190, 1), ('fight', 'smith'): ('12', (0, 335, 365, 1055), 20, 172, 700, 215, 0),
-    ('fight', 'bard'): ('12', (465, 315, 790, 1055), 88, 232, 720, 155, 0), ('fight', 'cook'): ('17', (695, 430, 1160, 1190), 65, 178, 735, 195, 0),
+    ('fight', 'bard'): ('12', (465, 315, 790, 1055), 88, 232, 720, 155, 1), ('fight', 'cook'): ('17', (695, 430, 1160, 1190), 65, 178, 735, 195, 0),
     ('fight', 'lamp'): ('20', (360, 425, 790, 1060), 15, 155, 620, 265, 1), ('fight', 'baker'): ('18', (430, 485, 880, 1320), 35, 205, 825, 210, 0),
     ('fight', 'wizard'): ('51', (25, 310, 740, 860), 70, 200, 525, 275, 1), ('fight', 'maid'): ('100', (80, 670, 700, 1500), 18, 190, 806, 320, 1)}
 WHO = ['her', 'him', 'becalyn', 'smith', 'bard', 'cook', 'lamp', 'knight', 'queen', 'maid', 'wizard', 'pip']; MORE = ['baker']   # the row, and who's drawn but not in it
@@ -135,7 +135,7 @@ def smooth(v, a, b): t = np.clip((v - a) / (b - a), 0, 1); return t * t * (3 - 2
 def grade(o, who, kind='side'):
     """Every sheet was painted under its own lamp: warm tones slide until the skin is one of the three."""
     L = cie(o[..., :3]); h = hue(L); d = np.array(SKIN[WEARS[who]], float) - np.array(CHEEK.get((kind, who)) or CHEEK[who], float); w = smooth(L[..., 0], 25, 70) * smooth(h, 10, 30) * (1 - smooth(h, 92, 108)); L += .6 * d[None, None] * w[..., None]; cr = smooth(L[..., 0], 66, 82) * smooth(h, 76, 86) * (np.hypot(L[..., 1], L[..., 2]) < 46); L[..., 2] *= 1 - .3 * cr      # white cloth is white
-    if who == 'wizard': q = (h < -40) & (L[..., 0] < 60); L[q] *= (1, .5, .8); L[..., 0][q] = L[..., 0][q] * 1.12 + 2          # his blue was the loudest thing in the row
+    if who == 'wizard': q = (h < -40) & (L[..., 0] < 60); L[q] *= (1, .5, .8); L[..., 0][q] = L[..., 0][q] * 1.3 + 3          # his blue was the loudest thing in the row
     o = o.copy(); o[..., :3] = np.round(unlab(L)); return o
 def form(m, R):
     """How each dot faces the light from the upper left: from 1 (towards it) to -1."""
@@ -176,9 +176,8 @@ FACE = {
         ('near', 'wizard'): ((-2, 4), (4, 3), -10, (-3, 7), (5, -6), (1, 4, -4, 'smirk'), 2), }
 # faces set dot by dot: first column (from the middle of the head), first row (up from the chin), then the rows. K D I the eye, W its white, m t d skin from light to deep, c cheek, r L lips, b brow, g v n greys
 PATCH = {
-('side', 'wizard'): (-3, -9, 'mmmmmmmm bbbmmmbb mmbmmbmm KKKmmKKm WDImmDIm mmmmtmmt mmmddmmt .mmmmtt.'),
-('fight', 'bard'): (-3, -10, '..bbmmmbbb .mmmmmmmmm .KKKmmKKK. .WDDmmDDW. .mIImmIIm. cmmmmtmmmc .mWWWWWmm. .mmrrrmmm. ..mmmmmm..'),
-('fight', 'lamp'): (-5, -8, '.mmmmmmm. KKKmmmKKm .DDmmmDDK .DImmmDIm cmmmtmmmc .mmmmmmm. ..mmccmm.'),
+('side', 'wizard'): (-3, -10, '.mmmmmmm. bbmmmmmbb mmbbmbbmm mmmmmmmmt mKKKmKKKt mWIDmWIDt mmmmtmmtt KmmmmmmqK KmmddddKK KKmmmmtKK KKKttKKKK'),
+('near', 'wizard'): (-4, -13, '.mmmmmmmmmm. bbbmmmmmmbbb mmbbbmmbbbmm mmmmbmmbmmmt mmmmmmmmmmtt mKKKKmKKKKtt mWIDWmWIDWtt mmtttmmtttmt mmmmmttmmmtt KmmmmmmmmqtK KmmmmmmmddtK KKmddddddmKK KKKmmmmttKKK KKKKtttKKKKK'),
 ('side', 'her'): (-4, -8, '.mmmmmmmm .KKmmmKKm KDDmmmDDK .DImmmDI. .cmmmtmmcm ..mmmmmmm. ...mmrrm..'),
 ('side', 'him'): (-5, -9, '....mmbbb. KKKmmmKKKm WDDmmmDDWm mttmmmttmm mmmmtmmmmm cmmmmmmmcm mmmmmmmdm. .mmmdddmm.'),
 ('side', 'becalyn'): (-5, -8, '..KKmmmKK.. .KDDmmmDDK. .WDDmmmDDW. .mIImmmIIm. mcmmmtmmmcm .mmmmmmmmm. ..mmmrrmm..'),
@@ -188,10 +187,10 @@ PATCH = {
 ('side', 'maid'): (-4, -8, '....mKKm KKmmmDDK DDmmmIIm IImtmmmm mcmmmmmc mmmmmdm. .mrrrmm.'),
 ('side', 'pip'): (-4, -10, '.....bbb. bbbmmmmm. .KKmmKKmm .DWmmDWmm .DDmmDDmm .IImmIIcm cmmtmmmcm mmdmmmdmm .mmdddmm.'),
 ('side', 'bard'): (-5, -10, '..bbmmmbbb .mmmmmmmmm .KKKmmKKK. .WDDmmDDW. .mIImmIIm. cmmmmtmmmc .mWWWWWmm. .mmrrrmmm. ..mmmmmm..'),
-('fight', 'bard'): (-3, -11, '.bb..bbb.. .......... .KKmmKKKm. WDDmmDDWm. mIImmIImm. mmmtmmmmm. cmmmmmmmc. .mdWWWdmm. .mmrrrmmm. ..mmmmmm..'),
+('fight', 'bard'): (-4, -11, 'bbb..bb. ........ KKKmmKKm mWDDmWDD mmIImmII mmmmmtmm ccmmmmmc mmdWWWdm mmmrrrm. .mmmmm..'),
 ('near', 'bard'): (-6, -14, '..bbb..bbb... ............. ..KKKmmKKK... ..WDDmmDDW... ..mDDmmDDm... ..mIImmIIm... .mmmmmmmmmm.. .mmmmtmmmmm.. .ccmmmmmmcc.. ..mdWWWWdmm.. ..mmrrrrmmm.. ...mmmmmmm...'),
 ('side', 'lamp'): (-4, -8, '.mmmmmmm. KKKmmmKKm .DDmmmDDK .DImmmDIm cmmmtmmmc .mmmmmmm. ..mmccmm.'),
-('fight', 'lamp'): (-5, -7, '.KKmmmKKm. KDDmmmDDKm .IImmmIIm. .cmmmtmmcm ..mmmmmdm. ..mmrrmm..'),
+('fight', 'lamp'): (-5, -8, '.mmmmmmm. mKKKmmKKK mmDDmmmDD mmDImmmDI mmmmmmmmt mcmmmmtmc tmmmmrrmt .tmmmmmt. ..tttttt.'),
 ('fight', 'cook'): (0, -8, '.KKKmmKKm KWDDmmDWm .mIImmIm. .mmmmmm.. .cmmmmt.. ..mmmLLm. ...mmLL..'),
 ('fight', 'her'): (3, -9, 'tMMMMt MbbbMt MKKKMM KWDDMM MWDDMM tMIIMM cMMMMM tcMMdd'),
 ('fight', 'him'): (0, -10, 'mbbbb mmmmm mKKKm mWDDm mmIIm mmmmm cmmmm mmmdd'),
@@ -205,7 +204,7 @@ PATCH = {
 ('near', 'becalyn'): (-6, -9, '..KKtmmmtKK.. .KWDWmmmWDWK. mWDImmmmmDIWm mmIImmmmmIImm mmmmmmmmmmmmm mccmmmtmmmccm .mmmmmmmmdmm. ..mmmmrrrmm..'),
 ('near', 'cook'): (-4, -12, '.bbb....bb .......... .KKKKmmmKK .KWDDmmmDW ..mIImmmIm ..tttmmmtm ...mmmmtm. .ccmmmmtm. ..mmmmmLL. ..mmmmLLL. ...mmmmLL.'),
 ('near', 'knight'): (-5, -10, 'gggmmmmgggg. .KKKmmmKKK.. .tWDmmmDWt.. .mttmmmttm.. mmmmttmmmmm. .cmmcctmmcm. .vvvvvvvvvv. vvvgqqqgvvv.'),
-('near', 'queen'): (-6, -11, '..ggg..ggg.. mmmmmmmmmmmm mmKKtmmtKKmm mKWDWmmWDWKm mmDImmmmDImm mmttmmmmttmm mmmmmtmmmmmm .ccmmmmmmcc. ..mmmmmmmmm. ...mdLLdmm..'),
+('near', 'queen'): (-6, -12, '.mggmmmmggm. mgmmmmmmmmgm mmmmmmmmmmmm mKKKKmmKKKKm mKDWDmmDWDKm mmDDImmDDImm mmtttmmtttmm mmmmmmtmmmmm .cmmmmmmmmc. ..mmmLLmmm.. ...mmddmm...'),
 ('near', 'maid'): (-5, -10, '......mmmm mKKtmmtKKm KWDWmmWDWK WDImmmmDIW mIImmmmIIm mmmmtmmmmm cmmmmmmmcc mmmmmmdmm. .mmrrrmmm.'),
 ('near', 'pip'): (-6, -12, '.......bbbb.. ............. .KKKmmmKKK... KDWDmmmDWDK.. WDDDmmmDDDWm. mIIImmmIIImm. mmmmmmmmmmmmm mmmmmtmmmmmmm cmmmmmmmmmcc. mmmdmmmmmdmm. ..mmdddddmmm.')}
 FAREYES = {'her': ((-3, 2), (3, 2)), 'him': ((-4, 2), (1, 2)), 'becalyn': ((-3, 2), (2, 2)), 'cook': ((-3, 3), (3, 1)), 'knight': ((-3, 2), (2, 2)), 'queen': ((-3, 2), (1, 2)), 'maid': ((-4, 2), (1, 2)), 'pip': ((-4, 3), (1, 3))}
@@ -277,27 +276,17 @@ def features(o, kind, who, up, half, scale=1.):
         for x in range(lx, lx + lw): dot(x, e - brow + (1 if who == 'wizard' and x > lx + 1 else 0), K if who in ('smith', 'wizard') else D)
         for x in range(rx, rx + rw): dot(x, e - brow - 0, K if who in ('smith', 'wizard') else D)
     return o
-def helmet(o, q, up, half, sc):
-    """The old knight's helmet: a polished dome and a raised visor with slots, or it's taken for his hair."""
-    o = o.copy(); H, W = o.shape[:2]; Y, X = np.mgrid[:H, :W]; x, y = (X - half) / sc, (Y - up) / sc; L = cie(o[..., :3]); m = (o[..., 3] > 0) & ~q & (y < -9.4) & (x > -8) & (x < 9.5) & (np.hypot(L[..., 1], L[..., 2]) < 16)
-    v = .56 + .5 * (-(x - 1.5) * .62 - (y + 11) * .55) / 9.5; r = np.array([hexc(c)[:3] for c in '3c3a44 65616a 8f8a90 b6afb2 dcd4d0 f8f0e8'.split()]); o[..., :3][m] = r[np.clip((v * 6).astype(int), 0, 5)][m]
-    def bar(x0, x1, y0, y1, c): k = m & (X >= half + int(round(x0 * sc))) & (X <= half + int(round(x1 * sc))) & (Y >= up + int(round(y0 * sc))) & (Y <= up + int(round(y1 * sc))); o[..., :3][k] = hexc(c)[:3]
-    bar(-6, 5, -14, -14, '3c3a44'); bar(-6, 5, -10, -10, 'dcd4d0') ; 
-    for a in (-4, -2, 0, 2): bar(a, a, -12.6, -11, '24222c')
-    return o
 GOLD = ['..a..', '.bab.', 'aabaa', '.aba.', 'b...b']; HEART = ['.kk.kk.', 'kabkaak', 'kaaaaak', '.kaaak.', '..kak..', '...k...']
 def full(kind, who, scale=1.):
     o, up, half, q = base(kind, who, scale)
-    if (kind, who) == ('side', 'knight') and scale >= 1: o = helmet(o, q, up, half, scale)
     if who == 'cook' and scale == 1:
         stamp(o, GOLD, half - (11 if kind == 'side' else 8), up - (17 if kind == 'side' else 16), dict(a='ffd45c', b='c8801c'))
-        if kind == 'side': o[up - 12:up - 3, half + 7:half + 18] = 0; stamp(o, HEART, half + 8, up - 11, dict(k='6c1430', a='e8587c', b='ffc0cc'))
+        if kind == 'side': o[up - 13:up - 3, half + 7:half + 18] = 0; stamp(o, HEART, half + 8, up - 11, dict(k='6c1430', a='e8587c', b='ffc0cc'))
     return features(o, kind, who, up, half, scale), up, half, q
 PAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'charsys-colours.json')
 def snap(o, cols, q=None):
     L = cie(o[..., :3]); m = (o[..., 3] > 0) & (True if q is None else q); P = cie(np.array(cols, float)); d = ((L[m][:, None] - P[None]) ** 2 * np.array([1., 1.25, 1.25])).sum(-1); o = o.copy(); o[..., :3][m] = np.array(cols)[d.argmin(1)]; return o
 # ---- light and magic: drawn on the dots, only in the fight poses
-BOOK = ['...a.....b...a..', '.....a..bcb.....', '..b....abcba..a.', '....a..bccb.....', '.kk....abba..kk.', 'kwwkkk.kbbk.kkwk', 'kwwwwwkkwkkwwwwk', 'kvwwwwwwkwwwwwvk', 'kvvvwwwwkwwwvvvk', 'kvavvvvwkwvvvavk', '.kkvvvvvkvvvvkk.', '...kkkvvkvvkk...', '......kkkkk.....']
 STAR = ['....a....', '....a....', '...aba...', '..abcba..', 'aabccca aa'.replace(' ', '')[:9], '..abcba..', '...aba...', '....a....', '....a....']; PLUS = ['.a.', 'aba', '.a.']; NOTE = ['..kkkk.', '..kaak.', '..kakkk', '..kak..', 'kkkak..', 'kaaak..', 'kaaak..', '.kkk...']
 def stamp(o, rows, x, y, ink):
     for j, r in enumerate(rows):
@@ -307,8 +296,7 @@ def magic(o, who, up):
     o = np.pad(o, ((0, 0), (0, 16), (0, 0))); m = o[..., 3] > 0; xs = np.where(m.any(0))[0]; r = xs.max(); top = lambda x0, x1: int(np.where(m[:, x0:x1].any(1))[0].min()); G = dict(a='e8a02c', b='ffd45c', c='fffaf0')
     if who == 'becalyn': t = top(r - 9, r - 1); stamp(o, STAR, r - 9, t - 12, G); stamp(o, PLUS, r - 14, t - 6, dict(a='ffd45c', b='fffaf0')); stamp(o, PLUS, r + 1, t - 14, dict(a='ffd45c', b='fffaf0'))
     if who == 'bard': t = top(r - 8, r); stamp(o, NOTE, r - 5, t - 12, dict(k='4c2410', a='ffd45c')); stamp(o, NOTE, r + 4, t - 4, dict(k='4c2410', a='ffd45c'))
-    if who == 'cook': stamp(o, HEART, r - 7, up - 11, dict(k='6c1430', a='e8587c', b='ffc0cc')); stamp(o, PLUS, r + 1, up - 15, dict(a='e8587c', b='ffc0cc')); stamp(o, PLUS, r - 11, up - 8, dict(a='e8587c', b='ffc0cc')); stamp(o, BOOK, r - 14, up + 9, dict(k='0c0e1c', w='f0d8a8', v='28346a', a='e8a02c', b='ffd45c', c='fffaf0'))
-    if who == 'lamp': t = top(r - 8, r); [stamp(o, PLUS, r + dx, t + dy, dict(a='9ce0d4', b='fffaf0')) for dx, dy in ((3, -4), (5, 9), (1, 21))]
+    if who == 'cook': stamp(o, HEART, r - 7, up - 11, dict(k='6c1430', a='e8587c', b='ffc0cc')); stamp(o, PLUS, r + 1, up - 15, dict(a='e8587c', b='ffc0cc')); stamp(o, PLUS, r - 11, up - 8, dict(a='e8587c', b='ffc0cc'))
     return o
 ALL = WHO + MORE
 def learn(k=100):
@@ -337,7 +325,12 @@ def specks(o, keep, near=13):
         o = q
     return o
 def final(kind, who, scale=1., fx=True):
-    import json; o, up, half, q = full(kind, who, scale); cols = json.load(open(PAL)); f = np.zeros(o.shape[:2], bool); h = int(HEAD[who] * scale); f[up - int(h * .6):up, half - h // 2:half + h // 2] = True; o = specks(snap(o, cols), f | q); return (magic(o, who, up) if fx and kind == 'fight' and scale == 1 else o), up, half, q
+    import json, charhand; o, up, half, q = full(kind, who, scale); cols = json.load(open(PAL)); f = np.zeros(o.shape[:2], bool); h = int(HEAD[who] * scale); f[up - int(h * .6):up, half - h // 2:half + h // 2] = True; o = specks(snap(o, cols), f | q)
+    if fx and kind == 'fight' and scale == 1: n = o.shape[1]; o = magic(o, who, up); q = np.pad(q, ((0, 0), (0, o.shape[1] - n)))
+    if scale < 1: return o, up, half, q
+    n, u0, h0 = o.shape, up, half; o, up, half, k = charhand.hand(o, up, half, kind, who, scale, cols); a, b = up - u0, half - h0; Q = np.zeros(o.shape[:2], bool); Q[a:a + n[0], b:b + n[1]] = q
+    if (kind, who) == ('side', 'wizard') or (scale > 1.2 and who == 'knight'): o = patch(o, 'near' if scale > 1.2 else kind, who, up, half); o = snap(o, cols)
+    return o, up, half, Q | k
 def base(kind, who, scale=1., lit=True):
     o, up, half = dots(kind, who, scale, k=56)
     o = grade(o, who, kind); R = max(6, 9 * scale); a = o

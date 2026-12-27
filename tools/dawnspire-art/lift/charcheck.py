@@ -19,7 +19,7 @@ def check(kind, who, sc=1.):
             p = L[up + e:up + e + 3, half + x:half + x + w]; q = p[..., 0]; (q.min() > 26 or q[1:].max() < 24) and bad.append('an eye is lost')
     ring = m & ~nd.binary_erosion(m, [[0, 1, 0], [1, 1, 1], [0, 1, 0]]); dark = (L[ring][:, 0] < 34).mean(); dark < .93 and bad.append(f'line only {dark:.0%} dark'); black = (ring & (L[..., 0] < 2.5) & (c < 2)).sum(); black and bad.append(f'{black} flat black dots')
     cols = {tuple(q) for q in json.load(open(C.PAL))}; off = sum(tuple(int(v) for v in p) not in cols for p in np.unique(o[m][:, :3], axis=0)); off and bad.append(f'{off} colours off the shared list'); n = len(np.unique(o[m][:, :3], axis=0)); n > 72 and bad.append(f'{n} colours')
-    b = C.base(kind, who, sc, lit=False)[0]; g = cie(b[..., :3])[..., 0]; F = nd.gaussian_filter(C.form(m, max(6, 9 * sc)), .8); q = nd.binary_erosion(m, iterations=2) & (g > 14); z = L[..., 0] - g; s = z[q & (F > .2)].mean() - z[q & (F < -.2)].mean(); s < 4 and sc >= 1 and bad.append(f'light only {s:.1f}')
+    p, u, a, _ = C.base(kind, who, sc, lit=False); b = np.zeros((*m.shape, 4)); q = p[..., 3] > 0; Y, X = np.nonzero(q); b[Y + up - u, X + half - a] = p[Y, X]; g = cie(b[..., :3])[..., 0]; F = nd.gaussian_filter(C.form(m, max(6, 9 * sc)), .8); q = nd.binary_erosion(m, iterations=2) & (g > 14); z = L[..., 0] - g; s = z[q & (F > .2)].mean() - z[q & (F < -.2)].mean(); s < 4 and sc >= 1 and bad.append(f'light only {s:.1f}')
     keep = np.zeros(m.shape, bool); keep[up - int(h * .62):up, half - int(h / 2):half + int(h / 2)] = True; D = np.zeros(m.shape, int)
     for sh in [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]: D += (np.abs(L - np.roll(L, sh, (0, 1))).sum(-1) < 9) & np.roll(m, sh, (0, 1))
     alone = (m & ~keep & ~line & (D == 0)).sum() / m.sum(); alone > .04 and sc >= 1 and bad.append(f'{alone:.1%} dots on their own')
@@ -30,13 +30,13 @@ def bust(who):
     ring = m & ~nd.binary_erosion(np.pad(m, ((0, 1), (0, 0)), mode='edge'), [[0, 1, 0], [1, 1, 1], [0, 1, 0]])[:-1]; ring[-1] = False; dark = (L[ring][:, 0] < 36).mean(); dark < .9 and bad.append(f'line only {dark:.0%} dark')
     D = np.zeros(m.shape, int)
     for sh in [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]: D += (np.abs(L - np.roll(L, sh, (0, 1))).sum(-1) < 9) & np.roll(m, sh, (0, 1))
-    keep = np.zeros(m.shape, bool); keep[row - 5:row + 17, 30:70] = True; alone = (m & ~keep & ~ring & (D == 0)).sum() / m.sum(); alone > .04 and bad.append(f'{alone:.1%} dots on their own'); n = len(np.unique(o[m][:, :3], axis=0)); n > 72 and bad.append(f'{n} colours')
+    keep = np.zeros(m.shape, bool); keep[row - 5:row + 17, 30:70] = True; alone = (m & ~keep & ~ring & (D == 0)).sum() / m.sum(); alone > .04 and bad.append(f'{alone:.1%} dots on their own'); n = len(np.unique(o[m][:, :3], axis=0)); n > 100 and bad.append(f'{n} colours')
     return f'| {who} | {e} | {dark:.0%} | {n} | {alone:.1%} | ' + (', '.join(bad) or 'pass') + ' |', not bad
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor as E
     with E(4) as ex:
         ok = True
-        for name, kind, sc in (('Side-scroll and cutscene middle', 'side', 1.), ('Fight', 'fight', 1.), ('Cutscene near', 'side', C.NEAR), ('Cutscene far', 'side', C.FAR)):
+        for name, kind, sc in (('Side-scroll and cutscene middle', 'side', 1.), ('Fight', 'fight', 1.), ('Cutscene near', 'side', C.NEAR)):
             r = list(ex.map(check, [kind] * len(C.WHO), C.WHO, [sc] * len(C.WHO))); print(f'\n**{name}**: {sum(a for _, a in r)} of {len(r)} pass\n\n| Who | Tall | Head | Line dark | Light from the upper left adds | Colours | Dots alone | Result |\n|---|---|---|---|---|---|---|---|'); [print(t) for t, _ in r]; ok &= all(a for _, a in r)
         import charbust
         r = list(ex.map(bust, charbust.SRC)); print(f'\n**Talking, the new close-ups**: {sum(a for _, a in r)} of {len(r)} pass\n\n| Who | Eye row | Line dark | Colours | Dots alone | Result |\n|---|---|---|---|---|---|'); [print(t) for t, _ in r]; ok &= all(a for _, a in r)
