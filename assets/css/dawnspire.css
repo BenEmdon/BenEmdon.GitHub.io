@@ -38,12 +38,13 @@ html, body { margin: 0; height: 100%; background: #17131c; overscroll-behavior: 
 .dw-mine p { margin: 0; color: #f6ecd0; max-width: none; }
 .dw-mine b { display: block; color: #e8c878; font: calc(var(--d) * 12)/calc(var(--d) * 12) "Dawnspire Small", monospace; }
 .dw-mine .dw-bust { left: auto; right: calc(var(--d) * 4); transform: scaleX(-1); }
-/* After a run: where you woke up, or what became of it all, with you beside it and your words under both. */
-.dw-sheet.is-over.has-mine .dw-woke { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: calc(var(--d) * 250); min-height: calc(var(--d) * 94); margin: 0 auto; padding: 0 calc(var(--d) * 104) calc(var(--d) * 4) calc(var(--d) * 2); text-align: left; }
-.dw-sheet.is-over.has-mine .dw-woke h2 { padding: 0; margin: 0 0 calc(var(--d) * 4); background: none; text-align: left; }
-.dw-sheet.is-over.has-mine .dw-woke p { margin: 0 0 calc(var(--d) * 4); text-align: left; text-wrap: pretty; }
-.dw-sheet.is-over .dw-mine { margin-top: 0; }
-@media (max-height: 520px) { .dw-sheet.is-over.has-mine .dw-woke { min-height: 0; padding-right: 0; } .dw-sheet.is-over .dw-mine .dw-bust { display: none; } }
+/* After a run: where you woke up, or what became of it all, the whole width of the page, and then you, beside your own words. */
+.dw-sheet.is-over.has-mine .dw-woke { box-sizing: border-box; width: 100%; max-width: calc(var(--d) * 250); margin: 0 auto; padding: calc(var(--d) * 2) 0 calc(var(--d) * 6); }
+.dw-sheet.is-over.has-mine .dw-woke h2 { padding: 0; margin: 0 0 calc(var(--d) * 3); background: none; text-wrap: balance; }
+.dw-sheet.is-over.has-mine .dw-woke p { max-width: none; margin: 0 0 calc(var(--d) * 3); text-wrap: balance; }
+.dw-sheet.is-over .dw-mine { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; min-height: calc(var(--d) * 92); margin-top: 0; padding-right: calc(var(--d) * 104); }
+.dw-sheet.is-over .dw-mine .dw-bust { bottom: 0; right: calc(var(--d) * 2); }
+@media (max-height: 520px) { .dw-sheet.is-over .dw-mine { min-height: 0; padding-right: calc(var(--d) * 8); } .dw-sheet.is-over .dw-mine .dw-bust { display: none; } }
 .dw-close { display: block; width: calc(var(--d) * 128); height: calc(var(--d) * 104); margin: 0 auto calc(var(--d) * 5); image-rendering: pixelated; box-shadow: 0 0 0 calc(var(--d) * 1) var(--ink), 0 0 0 calc(var(--d) * 2) #e8c878, 0 0 0 calc(var(--d) * 4) var(--ink); }
 .dw-banner { position: absolute; z-index: 4; left: 50%; bottom: calc(var(--d) * 6); transform: translateX(-50%); width: max-content; max-width: min(calc(var(--d) * 250), calc(100% - (var(--d) * 13))); margin: 0; padding: calc(var(--d) * 1) calc(var(--d) * 6) calc(var(--d) * 2); text-align: center; text-wrap: balance; pointer-events: none; animation: dw-pop 0.14s steps(3); }
 .dw-banner em { display: block; margin: calc(var(--d) * 1) 0; font-style: normal; color: #a0b0c0; }
@@ -57,6 +58,8 @@ html, body { margin: 0; height: 100%; background: #17131c; overscroll-behavior: 
 .dw.is-moment .dw-stage { overflow: visible; position: static; }
 .dw.is-moment .dw-words { bottom: max(calc(var(--d) * 11), env(safe-area-inset-bottom)); }
 .dw-words b { display: block; color: #e8c878; font: calc(var(--d) * 12)/calc(var(--d) * 14) "Dawnspire Small", monospace; }
+/* Over a picture a name gets a small dark plate, so it reads on anything. */
+.dw.is-moment .dw-words b { width: max-content; max-width: 100%; margin: 0 auto calc(var(--d) * 3); padding: 0 calc(var(--d) * 4) calc(var(--d) * 1); background: #18142c; box-shadow: 0 0 0 calc(var(--d) * 1) #6a5030; }
 .dw-words span { display: block; animation: dw-pop 0.14s steps(3); }
 
 .dw-name { font: calc(var(--d) * 30)/calc(var(--d) * 33) "Dawnspire Huge", monospace; text-align: center; color: #e8c878; }

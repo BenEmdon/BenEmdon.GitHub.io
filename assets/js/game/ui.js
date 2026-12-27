@@ -373,7 +373,7 @@ export class UI {
     this.sheet(`<div class="dw-woke"><h2>${lost ? esc(o.wake) : E.name}</h2>${lost ? "" : E.lines.map((l) => `<p>${esc(l)}</p>`).join("")}</div>
       ${mine ? `<div class="dw-mine"><p><b>You</b>${esc(mine[1])}</p></div>` : ""}${F.levelBar(o.won)}
       <dl class="dw-stats">${rows.map(([k, v]) => `<div class="k-box k-night${typeof v === "string" ? " is-words" : ""}"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
-      <p class="dw-hint">This road's word is <b>${esc(o.word)}</b>.${o.odd ? ` ${esc(o.odd)}, that day.` : ""}</p>
+      <p class="dw-hint">This road's word is <b>${esc(o.word)}</b>.${o.odd ? ` ${esc(o.odd)}` : ""}</p>
       <div class="lf-foot"><button type="button" class="lf-btn lf-btn--go" data-act="0" data-first>${lost ? "Try again" : "New run"}</button><button type="button" class="lf-btn" data-act="1">Same road again</button><button type="button" class="lf-btn lf-btn--sm" data-act="2">Copy a link</button><button type="button" class="lf-btn lf-btn--sm" data-act="3">Copy log</button><button type="button" class="lf-btn lf-btn--sm" data-act="4">Title</button></div>`, null, mine ? "is-over has-mine" : "is-over");
     const g = this.game;
     // One tap and you're choosing a bag again.

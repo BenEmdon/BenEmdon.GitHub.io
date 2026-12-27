@@ -52,10 +52,10 @@ const HOURS = [null, "day", "sunset", "night", "deep", "dawn"];
 export const HOUR_WORD = { day: "afternoon", sunset: "sunset", night: "night", deep: "midnight", dawn: "nearly dawn" };
 
 export const ODD = {
-  market: { name: "Market day", line: "Every town's got one more thing to sell." },
-  goose: { name: "The goose is out", line: "Nobody's saying whose goose." },
-  washing: { name: "Washing day", line: "Sheets on every line. You could hide behind those." },
-  asleep: { name: "Everybody's tired", line: "Half of them have nodded off. Shh." },
+  market: { name: "Market day", was: "It was market day.", line: "Every town's got one more thing to sell." },
+  goose: { name: "The goose is out", was: "The goose was out.", line: "Nobody's saying whose goose." },
+  washing: { name: "Washing day", was: "It was washing day.", line: "Sheets on every line. You could hide behind those." },
+  asleep: { name: "Everybody's tired", was: "Everybody was tired.", line: "Half of them have nodded off. Shh." },
 };
 
 // What the sky's doing in each place. The seed deals one, and never the same

@@ -508,6 +508,8 @@ export const nameOf = (id) => (FOES[id] ? FOES[id].name : id);
 // The bar you fill with every run, and whatever that brings. `won` is what levels.js worked out.
 export function levelBar(won) {
   const first = won.steps[0];
+  // Story mode is for the story. Say so, and don't draw a bar that isn't going anywhere.
+  if (!won.worth.rows.length) return `<div class="lf-level"><div class="lf-level__why"><span>Story mode doesn't count towards your level. You're still level <b>${first.level}</b>.</span></div></div>`;
   return `<div class="lf-level"><div class="lf-level__top"><b class="lf-level__n k-tag k-sun">${first.level}</b><span class="lf-level__bar"><i style="transform:scaleX(${first.from.toFixed(3)})"></i></span><span class="lf-level__add">+${won.worth.all}</span></div>
     <div class="lf-level__why">${won.worth.rows.map(([what, n]) => `<span>${esc(what)} <b>${n}</b></span>`).join("")}</div>
     <div class="lf-level__found">Cards that can turn up: <b>${found(won.level).cards}</b> of ${found().cards}</div><div class="lf-level__new"></div></div>`;

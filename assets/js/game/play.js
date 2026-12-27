@@ -863,6 +863,7 @@ export class Game {
       if (!rode && this.arrive()) return;
     }
     const way = this.keys[this.keys.length - 1] || null;
+    if (this.lingers(way)) return;
     if (way) { this.step(way, true); return; }
     const g = this.goal;
     if (!g) return;
@@ -927,7 +928,7 @@ export class Game {
     h.fy = h.y;
     h.x = x;
     h.y = y;
-    h.pace = p.follow ? 15 : this.running ? RUN : WALK; // nobody hurries, going home
+    h.pace = p.follow ? (this.ui.speech ? 26 : 15) : this.running ? RUN : WALK; // nobody hurries, going home
     h.go = h.pace;
     // A floor that was only ever going to take it once.
     if (C.tileAt(p, h.fx, h.fy) === "%") { p.gone.push(h.fy * p.w + h.fx); this.noise("crumble"); this.puff(h.fx, h.fy, "#b89060", 8); }
@@ -1286,8 +1287,17 @@ export class Game {
     const p = this.place;
     const h = this.hero;
     if (p.follow) return;
-    p.follow = { who: "becalyn", x: h.x, y: Math.min(p.h - 1, h.y + 1), dir: "u", w: 1, h: 1, follow: true, fx: h.x, fy: h.y + 1, go: 0, pace: WALK, trail: [[h.x, h.y]], said: -99, told: 0 };
+    p.follow = { who: "becalyn", x: h.x, y: Math.min(p.h - 1, h.y + 1), dir: "u", w: 1, h: 1, follow: true, fx: h.x, fy: h.y + 1, go: 0, pace: WALK, trail: [[h.x, h.y]], said: -99, told: Math.min(S.HOMEWARD.length - 1, S.HOMEWARD.filter(([at]) => 1 - h.y / (p.h - 2) > at + 0.1).length) }; // come back halfway and she carries on from there
     p.people.push(p.follow);
+  }
+
+  // Going home you hear her out: you stand and wait for the end of it before you're far enough for the next, and you don't leave the road till she's stopped walking. A tap on her words still goes on.
+  lingers(way) {
+    const p = this.place, f = p.follow, h = this.hero, to = this.path && this.path[0];
+    if (!f || !(way ? way === "u" : this.goal && to && to[1] < h.y)) return false;
+    const L = S.HOMEWARD, next = h.y - 1;
+    if (this.ui.speech ? 1 - next / (p.h - 2) >= (L[f.told] || [0.97])[0] : next <= (p.exits[0] || { y: 0 }).y && !(f.off && this.tick - f.off > 110)) { h.dir = h.y < f.y && this.ui.speech ? "d" : "u"; return true; }
+    return false;
   }
 
   // Funny first. Then less. Then there's only one of you walking.
@@ -1315,9 +1325,9 @@ export class Game {
       f.told += 1;
       if (f.told === 3) this.noise("rustle");
       if (f.told === 4) this.band("energy", 0);
-      if (f.told === L.length) { f.stay = true; f.dir = "d"; }
+      if (f.told === L.length) { f.stay = this.tick; f.dir = "d"; }
     }
-    if (f.stay && !f.off && h.y < f.y - 6) { f.off = true; this.band("scene", null); this.ui.toast(S.HOMEWARD_STILL); }
+    if (f.stay && !f.off && !this.ui.speech && (h.y < f.y - 4 || this.tick - f.stay > 420)) { f.off = this.tick; this.band("scene", null); this.ui.toast(S.HOMEWARD_STILL); }
   }
 
   // It's out of her. And then you really do go home.
