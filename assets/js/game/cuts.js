@@ -17,7 +17,7 @@ export function TITLE(view, g) {
   Look.title(ctx, (g.tick * 1000) / 60, { w, h, logo: true, hero: (c, x, y) => Look.draw(c, `map/hero-${past.who === "him" ? "him" : "her"}`, x, y, { act: "stand", dir: "up", t: 0, neck: past.neck }) });
   // The buttons sit under the name, wherever that landed.
   const p = Look.titlePlan(w, h), key = `${w}x${h}`;
-  if (g.ui && g.ui.root && g.ui.titledAt !== key + g.ui.scale) { g.ui.titledAt = key + g.ui.scale; g.ui.root.style.setProperty("--tx", `${p.logo[0] * g.ui.scale}px`); g.ui.root.style.setProperty("--ty", `${(p.logo[1] + 50) * g.ui.scale}px`); }
+  if (g.ui && g.ui.root && g.ui.titledAt !== key + g.ui.scale) { g.ui.titledAt = key + g.ui.scale; g.ui.root.style.setProperty("--tx", `${p.logo[0] * g.ui.scale}px`); g.ui.root.style.setProperty("--ty", `${p.menu * g.ui.scale}px`); }
   view.fade(g.fade || 0);
 }
 

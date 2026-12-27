@@ -142,9 +142,11 @@ export const titleHere = () => Promise.all(["day", "name"].map((n) => pictures[n
 // Where everything goes, for a window this size. The page puts its buttons by it too.
 export function titlePlan(w, h, D = 1.5) {
   const tall = h > w * 0.95, W = Math.ceil(w * D), H = Math.ceil(h * D);
-  const x = Math.round(W * (tall ? 0.5 : 0.68)), y = Math.max(H - (HIGH - TIP[1]), Math.min(TIP[1], tall ? H - 460 : Math.max(26, H - 480)));
   const logo = tall ? [Math.round(w / 2), Math.round(Math.max(20, h * 0.075))] : [Math.round(Math.max(98, w * 0.27)), Math.round(h * 0.1)];
-  return { tall, logo, W, H, D, at: [x - TIP[0], y - TIP[1]], ground: Math.round((y + 336) / D), tx: Math.round(x / D), top: Math.round(y / D) };
+  const x = Math.round(W * (tall ? 0.5 : 0.68)); let y = Math.max(H - (HIGH - TIP[1]), Math.min(TIP[1], tall ? H - 460 : Math.max(26, H - 480)));
+  // A short phone hasn't room for the name, the buttons and the tower one under another. The tower stands between them, then.
+  const between = tall && y < (logo[1] + 150) * D; if (between) y = Math.max(H - (HIGH - TIP[1]), Math.round((logo[1] + 50) * D));
+  return { tall, logo, menu: between ? Math.round((y + 128) / D) : logo[1] + 50, W, H, D, at: [x - TIP[0], y - TIP[1]], ground: Math.round((y + 336) / D), tx: Math.round(x / D), top: Math.round(y / D) };
 }
 // o.lit: how much of the light's on, from 0 to 1. at: how far up the road they are.
 export function title(ctx, t, { w, h, logo = null, hero = null, at = 0.5, lit = 0 }) {
