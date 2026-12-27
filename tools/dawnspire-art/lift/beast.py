@@ -197,7 +197,7 @@ FX,FY=40,78
 def umber_body():
     W,H=190,196; ft=H-6
     s=Sculpt(W,H,7); X,Y=s.X,s.Y; s.point=(FX,FY,34,150,.52); T=.0
-    n=noise(H,W,5,3); warm=lambda l,far=44:(s.paint(l,WARM,(np.hypot(X-FX,(Y-FY)*.9)<far+(np.tile(BAYER,(H//4+1,W//4+1))[:H,:W]-8)*.9),0.))
+    n=noise(H,W,5,3); warm=lambda l,far=34:(s.paint(l,WARM,(np.hypot(X-FX,(Y-FY)*.9)<far+(np.tile(BAYER,(H//4+1,W//4+1))[:H,:W]-8)*.9),0.))
     ragged=lambda y0,a=7,per=9.,ph=0: Y<y0-a*np.abs(((X+ph)/per)%2-1)**1.4*1.6+(n-.5)*7
     # the back of the coat, blown out behind
     tr=s.layer(LIN,[('b',bez([(92,112,12),(118,140,17),(150,168,14)]))],z=-8,tint=-.2,cut=ragged(182,9,10))
@@ -208,7 +208,7 @@ def umber_body():
     boot=s.layer('17131c 241f2b 35323f 4b4a58',[('b',[(64,184,6),(54,187,5),(44,189,3.4)])],z=-1); boot2=s.layer('17131c 241f2b 35323f 4b4a58',[('b',[(92,185,6),(82,188,5),(72,190,3.2)])],z=-2,tint=-.1)
     # far arm, reaching
     fa=s.layer(COAT,[('b',bez([(66,70,10),(48,80,8.5),(30,74,7)]))],z=-1,tint=-.02); 
-    cuff=s.layer(LIN,[('b',[(38,78,7),(30,75,8.4),(25,74,8.8)])],z=0,tint=.05); dk=(np.hypot((X-22.5)/3.4,(Y-73)/6.4)<1)&cuff.m; cuff.V=np.where(dk,.04,cuff.V)
+    cuff=s.layer(LIN,[('b',[(38,78,7),(30,75,8.4),(25,74,8.8)])],z=0,tint=.05); dk=(np.hypot((X-22.5)/3.4,(Y-73)/6.4)<1)&cuff.m; cuff.V=np.where(dk,.04,cuff.V); dk0=dk
     # torso, bent forward, waistcoat and belt
     to=s.layer(COAT,[('e',82,80,20,27,-14),('e',86,62,17,15,-10)],k=5,z=4,deep=6)
     ve=s.layer(LIN,[('b',bez([(66,64,5),(66,82,7),(72,100,6)]))],z=5,cut=X<74+(Y-64)*.12,tint=-.02); s.bands(ve,lambda X,Y:1.2*((np.abs(X-67-(Y-64)*.1)<.9)&((Y-60)%7<2))-.8*((np.abs(X-68.6-(Y-64)*.1)<.7)),.3)
@@ -225,19 +225,14 @@ def umber_body():
     hang=s.layer(COAT,[('b',bez([(74,102,9),(70,116,8),(68,130,4)]))],z=19,cut=ragged(134,7,6,4)); 
     nc=s.layer(LIN,[('b',[(64,99,8.6),(56,97,10),(52,96,10.4)])],z=21,tint=.05); dk=(np.hypot((X-49.5)/3.6,(Y-95)/7.6)<1)&nc.m; nc.V=np.where(dk,.04,nc.V)
     for l in (na,hang): [s.bands(l,lambda X,Y,i=i: -np.exp(-(((X-92+i*8)+(Y-90)*.5)/1.5)**2)+.6*np.exp(-(((X-95+i*8)+(Y-90)*.5)/1.7)**2),.18) for i in range(4)]
-    for l in (fr,fa,to,m2,m1,co,na,hang,b2): warm(l,{id(b2):20}.get(id(l),46)); s.grain(l,int(l.z)+30,.10,5)
+    for l in (fr,fa,to,m2,m1,co,na,hang,b2): warm(l,{id(b2):16}.get(id(l),34)); s.grain(l,int(l.z)+30,.10,5)
     for l,fl in ((fr,lambda x,y:((x-80)*.012,1)),(b2,lambda x,y:((x-88)*.02,1)),(m2,lambda x,y:(.4,1)),(m1,lambda x,y:(.4,1)),(to,(.2,1)),(na,(-.6,.8)),(hang,(-.1,1)),(fa,(-.5,1))): s.fur(l,fl,15,6,2.6,int(l.z)+40,.13,out=False)
     for l in (fr,fa,to,m2,m1,co,na,hang,b2,op): l.V=np.where(l.m,l.V*(.66 if l not in (fr,b2) else .84)+.02,l.V)
     s.bands(co,lambda X,Y:-1.*(np.abs((Y+(X-60)*.5)%9-4)<.8),.12)
     s.paint(fr,TRIM,(np.abs(X-(72-(Y-104)*.215))<1.6)&(n>.30),-.12); s.paint(fr,TRIM,(fr.m&~nd.shift(fr.m.astype(np.uint8),(-5,0),order=0).astype(bool))&(n>.42)&(Y>150),-.2); s.paint(b2,TRIM,(b2.m&~nd.shift(b2.m.astype(np.uint8),(-4,-2),order=0).astype(bool))&(n>.5)&(Y>140),-.3)
     for l in (ve,cuff,nc): l.V*=.82
-    L1=[[(70,22),(92,17),(116,30),(136,54)],[(74,24),(94,26),(112,46),(124,80)],[(74,28),(92,36),(104,60),(110,98)],[(72,30),(84,44),(93,68),(95,108)],[(70,20),(94,10),(122,18),(148,40)],[(68,24),(79,36),(84,56),(81,88)]]
-    for k_,(ids,z) in enumerate((((4,0,1),9),((2,3,5),24))):
-        m=[]
-        for i in ids:
-            for dx,dy,rr in ((0,0,1),(4,7,.72),(-3,5,.6)):
-                a,b_,c,d=L1[i]; r=2.3; m.append(('b',bez([(*a,r*1.9*rr),(b_[0]+dx*.5,b_[1]+dy*.5,r*2.6*rr),(c[0]+dx,c[1]+dy,r*1.9*rr),(d[0]+dx*2,d[1]+dy*2,.7)],9)))
-        h=s.layer(HAIR,m,k=1.6,z=z,deep=5,ao=.07,tint=-.16 if k_==0 else -.10,line='241f2b'); s.fur(h,along(*[L1[i] for i in ids]),15,3.6,1.9,5+k_,.25,out=False)
+    s.paint(cuff,TRIM,(X<29.5-np.abs(Y-73)*.12)&~dk0,-.05); s.paint(nc,TRIM,(X<57-np.abs(Y-95)*.14)&~dk,-.05)
+    for l,c in ((cuff,33),(nc,61)): s.bands(l,lambda X,Y,c=c:-np.exp(-((X-c-3.5-(Y-90)*.12)/1.3)**2)-.8*np.exp(-((X-c-10+(Y-90)*.1)/1.4)**2)+.7*np.exp(-((X-c-1-(Y-90)*.12)/1.2)**2)+.6*np.exp(-((X-c-7.5)/1.3)**2),.17)
     return s
 def umber_head(s):
     X,Y=s.X,s.Y
@@ -246,9 +241,6 @@ def umber_head(s):
     no=s.layer(PALE,[('b',bez([(61,32,2.4),(56,39,3.2),(53,45,2.8)])),('e',60,42,4,6)],k=2,z=38.5,tint=-.06,line='452b22')
     cheek=s.layer(PALE,[('b',[(58,44,2.4),(68,42,3),(74,40,2.4)])],z=39,cut=f.m,edge=False,tint=0)
     s.bands(f,lambda X,Y:-np.exp(-(((X-66)/6)**2+((Y-49)/3.4)**2))-.9*np.exp(-(((X-62)/5)**2+((Y-38)/2.4)**2)),.5); f.V*=.9
-    for i,(a,b_,c,d) in enumerate((((72,20),(60,22),(56,32),(57,42)),((76,20),(66,24),(65,34),(70,44)),((80,22),(74,28),(75,40),(78,56)))):
-        h=s.layer(HAIR,[('b',bez([(*a,4),(*b_,3.4),(*c,2.4),(*d,.7)],9))],z=42+i,line='241f2b',deep=2); h.V+=np.where(((X*.8-Y*.3+i*2)%4)<1.1,-.13,.03)
-    cap=s.layer(HAIR,[('e',74,21,13,8,-6)],z=41,line='241f2b',deep=3); cap.V+=np.where(((X*.5+Y*1.1)%4.2)<1.1,-.13,.03)
 def hands(o):
     k=dict(k='241f2b',a='8f7a7e',b='dcc0b0',c='f6e0d0',d='57406e')
     # far hand, fingers spread, towards you

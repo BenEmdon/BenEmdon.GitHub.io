@@ -1,7 +1,8 @@
-"""Keepsakes: his from 65, 66 and 61 in their own dots, with one dark line round each in its own colour. The rest are ours (draw.mjs), drawn to sit beside them."""
+"""Keepsakes: his from 66 and 61 in their own dots, those of 65 drawn again (keep65.py), with one dark line round each in its own colour. The rest are ours (draw.mjs), drawn to sit beside them."""
 import numpy as np
 from scipy import ndimage as nd
 from lift import sheet, lab, redot, figures, trim, few
+from keep65 import ALL12
 from cards import phase, twice, lum, whole, SHEET, dotted
 def rim(o, force=False):
     """One dark line round it, unless it's got one."""
@@ -14,22 +15,13 @@ def rim(o, force=False):
             near = [o[Y, X, :3].astype(float) for Y, X in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)) if 0 <= Y < H and 0 <= X < W and on[Y, X] and L[Y, X] >= (0 if force else 50)]
             if near: c = np.mean(near, 0); m = c.mean(); c = (m + (c - m) * 1.25) * .27 + np.array([4, 2, 12]); out[y, x] = [*np.clip(c, 0, 255).astype(int), 255]
     return trim(out)
-def smaller(o, f):
-    """A few dots fewer each way: every new dot takes the colour most of its square has."""
-    h, w = o.shape[:2]; H, W = int(round(h * f)), int(round(w * f)); N = 6; u = (np.arange(N) + .5) / N; ys = np.clip(((np.arange(H)[:, None] + u) / f).astype(int), 0, h - 1); xs = np.clip(((np.arange(W)[:, None] + u) / f).astype(int), 0, w - 1); out = np.zeros((H, W, 4), np.uint8)
-    for y in range(H):
-        for x in range(W):
-            q = o[np.ix_(ys[y], xs[x])].reshape(-1, 4); on = q[:, 3] > 0
-            if on.mean() < .5: continue
-            v, n = np.unique(q[on], axis=0, return_counts=True); out[y, x] = v[n.argmax()]
-    return out
 def his_keeps():
     out = {}
-    for n, s, names in (('65', 16.0, 'mug thimble copper coin lens slippers shell matchbox cube thread thistle candle'), ('66', 9.7, 'spoon treats wing cork trapmap halo jester crown rose candles drum ledger')):
+    out.update({k: f() for k, f in ALL12.items()}) # 65, drawn again at this size
+    for n, s, names in (('66', 9.7, 'spoon treats wing cork trapmap halo jester crown rose candles drum ledger'),):
         a = sheet(n); (sx, ox), (sy, oy) = phase(a[60:1500, 40:1560], s, 1), phase(a[60:1500, 40:1560], s, 0)
         for k, b in zip(names.split(), figures(n)):
             o = redot(n, b, own=((sx, ox + 40, 1), (sy, oy + 60, 1)), pad=1, k=30)
-            if n == '65': i_ = nd.distance_transform_edt(o[..., 3] == 0, return_distances=False, return_indices=True); p = twice(o[..., :3][i_[0], i_[1]]); m = np.dstack([o[..., 3]] * 3); m = twice(m)[..., 0]; o = smaller(np.dstack([p, np.where(m > 0, 255, 0).astype(np.uint8)]), .68)
             out[k] = rim(o)
     # on their dark cards: what isn't the ground is the thing
     for k, i, thr, cut in (('pilot', 0, 50, None), ('skeleton', 1, 52, None), ('glassheart', 2, 58, None), ('hourglass', 3, 50, None), ('hat', 4, 0, 'hat'), ('handmirror', 5, 0, 'mirror')):

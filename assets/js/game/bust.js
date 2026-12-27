@@ -15,15 +15,13 @@ const NEAR = { laugh: ["glad"], cry: ["sad"], shock: ["surprised"], surprised: [
 function mood(acts, m) { if (!acts || acts[m]) return m; for (const n of NEAR[m] || []) if (acts[n]) return n; return "idle"; }
 // Which drawing, and where the top of the head is in it, for the ones that aren't cut to size already.
 export function drawing(o) {
-  const id = o.who || o.lead || (o.cargo || o.state ? "sand-merchant" : "");
+  let id = o.who || o.lead || (o.cargo || o.state ? "sand-merchant" : "");
+  if (id === "gloam") id = "wizard"; // the same man, close up
   if (Look.has(`bust/${id}`)) return { name: `bust/${id}`, x: 50, top: 0, talk: "talk" };
   const wee = [artName(id), `wee/${id}`].find((n) => Look.has(n));
   if (wee) return { name: wee, x: 46, top: null, flip: true, talk: "trick" };
   return null;
 }
-// How far down to start on somebody with a house on their back, and how far along when the face isn't in the middle.
-const LOWER = { "wee/landlord": 46, "wee/gloam": 4, "wee/mill": 78, "wee/bookwyrm": 10 };
-const ALONG = { "wee/bookwyrm": 41, "wee/cellarmother": 14 };
 const tops = new Map();
 // The first row and the middle of a figure from the fights, measured once.
 function measure(name) {
@@ -54,7 +52,7 @@ export function paint(c, o, { talking = false, t = 0 } = {}) {
   // Small ones stand on the edge of the box; tall ones are cut off by it. The new ones have two dots to a unit, so they go down dot for dot at twice the size.
   const D = s.d && s.d.d ? 2 : 1, w = BW / D, h = BH / D;
   x.save(); x.scale(D, D);
-  Look.draw(x, q.name, Math.round(w / 2 + (m.mid - m.ax)) - (ALONG[q.name] || 0), m.tall < h - 4 ? h + 1 : Math.round(4 / D) + m.ay - m.top - (LOWER[q.name] || 0), { act, t, flip: true });
+  Look.draw(x, q.name, Math.round(w / 2 + (m.mid - m.ax)), m.tall < h - 4 ? h + 1 : Math.round(4 / D) + m.ay - m.top, { act, t, flip: true });
   x.restore();
   thin(x);
   return true;

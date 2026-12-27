@@ -95,6 +95,9 @@ def shut(o, *eyes, line='1a1428'):
     q = o.copy()
     for x, y, w, h, *lid in eyes:
         ring = o[max(0, y - 2):y + h + 2, max(0, x - 2):x + w + 2].reshape(-1, 4); ring = ring[ring[:, 3] > 0]; L = lab(ring[:, :3])[:, 0]; c = hexc(lid[0])[:3] if lid and lid[0] else np.median(ring[(L >= np.percentile(L, 25)) & (L <= np.percentile(L, 80))][:, :3], 0) if len(ring) > 6 else [90, 80, 90]
+        if w >= 9 and h >= 7: # a big one: a round lid with light on top of it, coming down to a curved line
+            Y, X = np.mgrid[0:h, 0:w]; u, v = (X - (w - 1) / 2) / (w / 2 + .3), (Y - (h - 1) / 2) / (h / 2 + .3); e = np.hypot(u, v) < 1; low_ = .34 - .5 * u * u; a = q[y:y + h, x:x + w]; e &= a[..., 3] > 0; c = np.array(c, float); b = (np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w] + .5) / 16 - .5
+            k = (-v - .35 * u) + .25 * b; a[e, :3] = np.clip(c, 0, 255); a[e & (k > .42), :3] = np.clip(c * 1.28 + 6, 0, 255); a[e & (k < -.2), :3] = c * .76; a[e & (np.abs(v - low_) < 1.05 / (h / 2)), :3] = hexc(line)[:3]; continue
         m = q[y:y + h, x:x + w, 3] > 0; q[y:y + h, x:x + w][m, :3] = c; r = y + min(h - 1, R(h * .6)); n = q[r, x:x + w, 3] > 0; q[r, x:x + w][n, :3] = hexc(line)[:3]
     return q
 def edge(m): return m & ~nd.binary_erosion(m)
@@ -167,7 +170,7 @@ def sheets(name, items, own=('wee/', 'big/'), wide=1024):
     """Writes the drawings: a picture each for the ones in a fight (they load when they're wanted), one between them for the rest, and one list.
        items: {key: (frames, ax, ay, acts, extra)}."""
     import json, os; from PIL import Image; from lift import OUT, Pack; from dress import dress
-    items = {k: (dress(k.split("/")[-1], v[0]), *v[1:]) for k, v in items.items()}
+    items = {k: (dress("map-twokings" if k == "map/twokings" else k.split("/")[-1], v[0]), *v[1:]) for k, v in items.items()}
     def lay(sheet, group):
         P = Pack(sheet); P.name = sheet; cells = {}; at = {}
         for key, (fr, *_ ) in group.items():

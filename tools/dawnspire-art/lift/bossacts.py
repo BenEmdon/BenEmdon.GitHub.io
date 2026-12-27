@@ -128,9 +128,9 @@ def _umber():
 def umber():
     s, L, head = _umber(); X0, Y0 = 60, 26; W, H = 300, 222; ft = Y0 + 190; by = {}; 
     from beast import FX, FY
-    na = [l for l in L if l.z in (19, 20, 21)]; fa = [l for l in L if l.z in (-1, 0) and l.V[60:90, 10:40].any() and l.m[60:90, 10:45].sum() > 150 and not l.m[120:, :].any()]; hair = [l for l in L if l.z in (9, 24)]; skirt = [l for l in L if l.z in (-8, -6)]; rest = [l for l in L if l not in na and l not in fa and l not in hair and l not in skirt and l not in head]
-    pl = lambda o: put(o, H, W, X0, Y0); G = {k: pl(s.only(*v)) for k, v in dict(na=na, fa=fa, back=[hair[0]], hair=[hair[1]], skirt=skirt, rest=rest).items()}
-    hd = eye(s.only(*head)); G['head'] = pl(hd); hs = hd.copy(); text(hs, 55, 34, ['kkkk    ', 'bccccc  ', ' kkkkkk ', '  bbbb  '], dict(k='452b22', b='8f7a7e', c='dcc0b0')); G['shut'] = pl(hs); blank = np.zeros((s.h, s.w, 4), np.uint8); hnd = hands(blank.copy()); far_ = hnd.copy(); far_[78:] = 0; near_ = hnd.copy(); near_[:78] = 0; G['fh'] = pl(far_); G['nh'] = pl(near_)
+    na = [l for l in L if l.z in (19, 20, 21)]; fa = [l for l in L if l.z in (-1, 0) and l.V[60:90, 10:40].any() and l.m[60:90, 10:45].sum() > 150 and not l.m[120:, :].any()]; skirt = [l for l in L if l.z in (-8, -6)]; rest = [l for l in L if l not in na and l not in fa and l not in skirt and l not in head]
+    pl = lambda o: put(o, H, W, X0, Y0); G = {k: pl(s.only(*v)) for k, v in dict(na=na, fa=fa, skirt=skirt, rest=rest).items()}
+    from locks import umber_hair; bk, dn_, br = umber_hair(); G['back'], G['hair'] = pl(bk), pl(dn_); ear = [l for l in head if l.z == 40]; face = [l for l in head if l.z != 40]; bare_ = eye(s.only(*face)); hd = over(over(bare_, br), s.only(*ear)); G['head'] = pl(hd); hs = bare_.copy(); text(hs, 55, 34, ['kkkk    ', 'bccccc  ', ' kkkkkk ', '  bbbb  '], dict(k='452b22', b='8f7a7e', c='dcc0b0')); G['shut'] = pl(over(over(hs, br), s.only(*ear))); blank = np.zeros((s.h, s.w, 4), np.uint8); hnd = hands(blank.copy()); far_ = hnd.copy(); far_[78:] = 0; near_ = hnd.copy(); near_[:78] = 0; G['fh'] = pl(far_); G['nh'] = pl(near_)
     ve = pl(np.repeat((next(l for l in L if l.z == 5).m)[..., None].astype(np.uint8), 4, 2))[..., 0] > 0; Y, X = np.mgrid[0:H, 0:W]; b = (np.tile(BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W] + .5) / 16; sx, sy = X0 + 90, Y0 + 72; fx, fy = X0 + 60, Y0 + 72
     def fire(o, x, y, ph, big=1.):
         q = o.copy()

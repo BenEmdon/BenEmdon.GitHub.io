@@ -476,24 +476,32 @@ def coil(o, a, b, r=5.2, ink=('10131e', '2c3850', '54688a', '9cb0c4')):
 @boss
 def captain():
     WHITE = ('34343e', '62626e', '9a9aa2', 'ccc8c4', 'f2ece0'); P = {}
-    def beard(o, x, y, l, w=7, sw=0):
-        c = Clay(o.shape[1], o.shape[0], 3)
-        for i in range(-3, 4): c.limb(curve([(x + i * w / 3.4, y + abs(i) * .4, 2.4), (x + i * w / 3. + sw * .4, y + l * .5, 2.2), (x + i * w / 5 + sw, y + l * (1 - abs(i) * .11), .9)], 4), ('7c7884', 'b0acb0', 'd8d4d0', 'fbf8f0'), z=6 - abs(i))
-        c.limb(curve([(x - w, y - 1, 1.5), (x - w * .4, y - 1.6, 2.2), (x, y - .4, 1.6), (x + w * .4, y - 1.6, 2.2), (x + w, y - 1, 1.5)], 4), ('7c7884', 'b0acb0', 'd8d4d0', 'fbf8f0'), z=12); return over(o, c.done(line='3c3844', check=.2, rough=.1, inner=1.6))
+    from locks import lock
+    BE = '656674 84868f a5a6a6 c7c5bb e4e0d2 f6ecd0'
+    def beard(o, x, y, l, w=7, sw=0, shut_=0):
+        """The dark under his hat with his eyes in it, then a moustache and a long beard, lock by lock."""
+        o = o.copy(); yy, xx = np.mgrid[0:o.shape[0], 0:o.shape[1]]; d = ((xx - x) / (w + 1.4)) ** 2 + ((yy - y - 2) / 6.4) ** 2 < 1; o[d & (yy >= y - 2)] = hexc('17131c'); lb, n_ = nd.label((np.abs(xx - x) < w + 3) & (yy > y - 13) & (yy < y) & (light(o) > 44) & (o[..., 3] > 0)) # what glinted there before
+        for i in range(1, n_ + 1): m = lb == i; o[m] = hexc('17131c') if m.sum() < 16 else o[m]
+        for ex in (x - 5, x + 2):
+            if shut_: o[y + 1, ex:ex + 3] = hexc('566680')
+            else: o[y:y + 2, ex:ex + 4] = hexc('cad6dc'); o[y, ex + (3 if ex < x else 0)] = hexc('17131c')
+        for i, (k, v) in enumerate(((-3, .42), (3, .36), (-2, .56), (2, .48), (-1, .66), (1, .58), (0, .7))): lock(o, [(x + k * 2., y + 6), (x + k * 2.5 + sw * .3, y + 5 + l * .45), (x + k * .9 + sw, y + 7 + l * (1.02 - abs(k) * .13))], 2.7, BE, v=v, seed=i, split=1, line='4b4a58')
+        for k, v in ((-1, .82), (1, .72)): lock(o, [(x + k * .6, y + 6), (x + k * 4.4, y + 5.8), (x + k * 7.4, y + 8.6), (x + k * 9, y + 12.4)], 2.2, BE, v=v, seed=9 + k, split=0, line='4b4a58')
+        return o
     face = dict(block=(58, 41, 24), stand=(33, 31, 22), cover=(31, 31, 20), hurt=(41, 37, 22)); feet = dict(block=72, stand=34, cover=34, hurt=60); H, W, L_, T_ = 151, 280, 100, 44
     for k, b in CB.items():
         o = unpink_(rimfix(redot('21', b, size=3.7, k=44), PINK_)); r, g, bl = (o[..., i].astype(int) for i in range(3)); coat = (g >= r) & (bl <= g + 9) & (np.abs(r - g) < 40) & (chroma(o) < 16) & (light(o) > 17); hh = o.shape[0]
         steel_ = nd.uniform_filter(((bl > g + 9) & (o[..., 3] > 0)).astype(float), 5) > .42; x_ = np.arange(o.shape[1])[None]; y_ = np.arange(hh)[:, None]; bl_ = ((x_ < 15) & (y_ > 84) if k != 'block' else np.zeros_like(coat)) | dict(block=(y_ < 62) | (x_ < 40) & (y_ < 97), stand=(y_ < 44) | poly(o.shape, (37, 54), (54, 52), (66, 49), (74, 56), (72, 84), (58, 106), (41, 90), (37, 70)), cover=(y_ < 44) | poly(o.shape, (39, 28), (52, 26), (64, 21), (75, 30), (74, 56), (62, 79), (45, 66), (39, 44)), hurt=(y_ < 50) | poly(o.shape, (57, 62), (72, 53), (90, 55), (97, 64), (96, 88), (84, 105), (65, 92), (57, 74)))[k]; o = inkby(o, coat & ~steel_ & ~bl_, *WHITE, hi=84 if k == 'stand' else 97)
         if k == 'block': o[poly(o.shape, (3, 112), (0, 106), (38, 80), (46, 78), (52, 90), (46, 98), (34, 102))] = 0; o[76:120, :25] = 0; o = tidy(o)
         P[k] = place_(o, T_ + H, W, L_ - feet[k] + 34, T_ + H - hh)
-    at = lambda k, x, y: (x + L_ - feet[k] + 34, y + T_ + H - dict(block=151, stand=139, cover=138, hurt=118)[k]); bd = lambda k, sw=0: beard(P[k], *at(k, *face[k][:2]), face[k][2], sw=sw); ft = T_ + H - 1; low = lambda o, n: drop(o, n, T_ + 70, T_ + 128); ln = lambda o, n: lean(o, n, foot=ft, top=ft - 139)
+    at = lambda k, x, y: (x + L_ - feet[k] + 34, y + T_ + H - dict(block=151, stand=139, cover=138, hurt=118)[k]); bd = lambda k, sw=0, shut_=0: beard(P[k], *at(k, *face[k][:2]), face[k][2], sw=sw, shut_=shut_); ft = T_ + H - 1; low = lambda o, n: drop(o, n, T_ + 70, T_ + 128); ln = lambda o, n: lean(o, n, foot=ft, top=ft - 139)
     def cp(o, k, ph, x0=(18, 40), hang=((4, 118), (70, 124), (84, 112), (62, 44))): # his red cape, behind
         (a, b), = [x0]; pts = [at(k, a, 40), at(k, b + 12, 40), *[at(k, x + (2.4 * sin(ph + i * .2)), y) for i, (x, y) in enumerate(hang[::-1])]]; m = poly(o.shape, *[(R(x), R(y)) for x, y in pts]); q = np.zeros_like(o); yy, xx = np.mgrid[0:o.shape[0], 0:o.shape[1]]; b_ = np.tile(BAYER, (o.shape[0] // 4 + 1, o.shape[1] // 4 + 1))[:o.shape[0], :o.shape[1]] / 16 - .5; v = .5 + .34 * np.sin((xx - pts[0][0]) * .24 + (yy - pts[0][1]) * -.03 + sin(ph) * 1.2); t = np.clip(((v + b_ * .4) * 4).astype(int), 0, 3)
         for i, c in enumerate(('4a0e18', '7c1c26', 'a83038', 'cc4a48')): q[m & (t == i)] = hexc(c)
         q[m & ~nd.binary_erosion(m)] = hexc('2a0a10'); return over(q, o)
     bh = ((30, 122), (110, 128), (124, 104), (104, 60)); hand = at('block', 44, 88)
     swing = lambda deg, n=70: bez(bd('block', 3), *hand, deg, n)
-    fr = dict(idle=[low(cp(bd('stand', 1.6 * sin(i / 8)), 'stand', i / 8), R(1 - cos(i / 8))) for i in range(8)], wind=[low(cp(bd('cover'), 'cover', .2), 3), ln(low(cp(swing(-62), 'block', .4, (60, 76), bh), 4), 6)], attack=[slide(cp(swing(-120), 'block', .5, (60, 76), bh), -4), slide(ln(cp(swing(176, 78), 'block', .6, (60, 76), bh), -8), -10), slide(ln(low(cp(swing(150, 74), 'block', .7, (60, 76), bh), 3), -6), -10), low(cp(bd('stand'), 'stand', .9), 2)], hurt=[slide(ln(cp(bd('hurt', 4), 'hurt', .2, (36, 54), ((20, 108), (92, 112), (104, 90), (86, 44))), 6), 6), slide(cp(bd('hurt'), 'hurt', .4, (36, 54), ((20, 108), (92, 112), (100, 90), (84, 44))), 3)], trick=[low(cp(bd('cover'), 'cover', .2), 4), slide(cp(swing(-90, 74), 'block', .5, (60, 76), bh), 4, -4), low(cp(bd('cover'), 'cover', .8), 1)])
+    fr = dict(idle=[low(cp(bd('stand', 1.6 * sin(i / 8), int(i == 6)), 'stand', i / 8), R(1 - cos(i / 8))) for i in range(8)], wind=[low(cp(bd('cover'), 'cover', .2), 3), ln(low(cp(swing(-62), 'block', .4, (60, 76), bh), 4), 6)], attack=[slide(cp(swing(-120), 'block', .5, (60, 76), bh), -4), slide(ln(cp(swing(176, 78), 'block', .6, (60, 76), bh), -8), -10), slide(ln(low(cp(swing(150, 74), 'block', .7, (60, 76), bh), 3), -6), -10), low(cp(bd('stand'), 'stand', .9), 2)], hurt=[slide(ln(cp(bd('hurt', 4), 'hurt', .2, (36, 54), ((20, 108), (92, 112), (104, 90), (86, 44))), 6), 6), slide(cp(bd('hurt'), 'hurt', .4, (36, 54), ((20, 108), (92, 112), (100, 90), (84, 44))), 3)], trick=[low(cp(bd('cover'), 'cover', .2), 4), slide(cp(swing(-90, 74), 'block', .5, (60, 76), bh), 4, -4), low(cp(bd('cover'), 'cover', .8), 1)])
     tw = lambda o, ph: sparks(o, hand[0], hand[1] - 70, ph, ('ffffff', 'cfe8ff', '9cb8e0'), 14, 34, 20, 8)
     fr['ult'] = [cp(swing(-90, 60), 'block', .1, (60, 76), bh), tw(slide(cp(swing(-90, 80), 'block', .3, (60, 76), bh), 0, -5), .3), tw(slide(cp(swing(-90, 84), 'block', .5, (60, 76), bh), 0, -7), .7), slide(ln(cp(swing(170, 80), 'block', .8, (60, 76), bh), -8), -8)]
     hu = cp(bd('hurt'), 'hurt', .4, (36, 54), ((20, 108), (92, 112), (100, 90), (84, 44))); d_ = lambda n: drop(hu, n, T_ + H - 100, T_ + H - 8); fr['fall'] = [slide(ln(hu, 8), 6), slide(d_(24), 6), slide(d_(52), 6), slide(dust(d_(80), ft, L_ - 10, L_ + 90, .5), 6)]
@@ -642,13 +650,13 @@ MB = {}
 def mb(f): MB[f.__name__[2:].replace('_', '-')] = f; return f
 @mb
 def b_twokings():
-    o = his('twokings'); W = o.shape[1]; l = lambda s, q, ph: over(slide(part(q, s.box(-20, -30, W // 2 + 20 - 1, 200)), 0, -R(1.4 * max(0, sin(ph)))), slide(part(q, ~s.box(-20, -30, W // 2 + 20 - 1, 200)), 0, -R(1.4 * max(0, -sin(ph))))); return msmall(o, parts=l, rows=(o.shape[0] - 14, o.shape[0] - 4))
+    from mapbosses import kings_m; o = kings_m(); W = o.shape[1]; l = lambda s, q, ph: over(slide(part(q, s.box(-20, -30, W // 2 + 20 - 1, 200)), 0, -R(1.4 * max(0, sin(ph)))), slide(part(q, ~s.box(-20, -30, W // 2 + 20 - 1, 200)), 0, -R(1.4 * max(0, -sin(ph))))); return msmall(o, parts=l, rows=(o.shape[0] - 14, o.shape[0] - 4))
 @mb
-def b_strawking(): o = his('strawking'); return msmall(o, parts=lambda s, q, ph: wave(q, s.box(-10, 16, 28, 44) | s.box(o.shape[1] - 18, 16, 28, 44), 1.3, 20, -ph, s.T + 40, s.T + 18))
+def b_strawking(): from mapbosses import straw_m; o = straw_m(); return msmall(o, parts=lambda s, q, ph: wave(q, s.box(-10, 16, 28, 44) | s.box(o.shape[1] - 18, 16, 28, 44), 1.3, 20, -ph, s.T + 40, s.T + 18))
 @mb
-def b_mill(): return msmall(his('mill'), rows=(60, 78))
+def b_mill(): from mapbosses import mill_m; return msmall(mill_m(), rows=(49, 56))
 @mb
-def b_tangle(): o = map_eyes('tangle', his('tangle')); return msmall(o, [(22, 31, 12, 10, '1c6034'), (46, 31, 13, 10, '1c6034')], (20, 70), parts=lambda s, q, ph: wave(q, s.box(-10, 50, 110, 60), 1.4, 16, -ph, s.T + 56, s.T + 84))
+def b_tangle(): from mapbosses import tangle_m; o = tangle_m(); return msmall(o, [(22, 31, 12, 10, '1c6034'), (46, 31, 13, 10, '1c6034')], (20, 70), parts=lambda s, q, ph: wave(q, s.box(-10, 50, 110, 60), 1.4, 16, -ph, s.T + 56, s.T + 84))
 @mb
 def b_pond_man(): return msmall(map_eyes('pond-man', his('pond-man')), [(26, 23, 9, 8, '3c8c28'), (47, 23, 9, 8, '3c8c28')], (12, 40))
 @mb
@@ -679,7 +687,7 @@ def b_landlord(): return tapes('landlord', 82)
 @mb
 def b_undertow(): return tapes('undertow', 78)
 @mb
-def b_asker(): return tapes('asker', 72)
+def b_asker(): from mapbosses import asker_m; return msmall(asker_m())
 @mb
 def b_cellarmother(): return tapes('cellarmother', 68)
 def maps_(): return {k: f() for k, f in MB.items()}

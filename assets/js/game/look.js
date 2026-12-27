@@ -10,7 +10,7 @@ import { flame } from "./flame.js?v=k3";
 
 const BASE = new URL("../../img/game/", import.meta.url);
 const V = "k3";
-const NEW = ["n-foes", "n-bosses", "n-pals", "n-fighters", "n-busts", "n-props", "n-gear", "n-icons", "n-cards", "n-scenes", "n-people"];
+const NEW = ["n-foes", "n-bosses", "n-pals", "n-fighters", "n-busts", "n-lairs", "n-props", "n-gear", "n-icons", "n-cards", "n-scenes", "n-people"];
 // How many dots there are to one of the game's units: on the map, in a fight (it depends on the screen), and close up.
 const T = 16;
 export const FINE = { map: MAP, wee: 2, bust: 1 };

@@ -487,7 +487,7 @@ def pack():
     from lift import Pack, OUT
     here = os.path.dirname(os.path.abspath(__file__)); js = "import('" + here + "/../../../assets/js/game/cards.js').then((K) => console.log(JSON.stringify(Object.fromEntries(Object.entries(K.CARDS).map(([i, c]) => [i, c.icon])))))"
     icons = json.loads(subprocess.run(['node', '-e', js], check=True, capture_output=True, text=True).stdout); src = open(here + '/draw.mjs').read(); own = {l.split('"')[1] for l in src.split('\n') if l.strip().startswith('"card:')}
-    P = mine([k for k in icons if k not in HIS], icons, own); z = Pack('n-cards')
+    P = mine([k for k in icons if k not in HIS], icons, own); import beastcards; P.update({k: f() for k, f in beastcards.CARDS.items()}); z = Pack('n-cards')
     for k in icons:
         a = settle(his(k)) if k in HIS else settle(P[k], False); z.add('pic/card-' + k, [np.dstack([a, np.full(a.shape[:2], 255, np.uint8)])], 0, 0, 's')
     z.write(1021); few_colours(OUT + 'n-cards.png'); print(len(icons), 'cards', os.path.getsize(OUT + 'n-cards.png') // 1024, 'KB')

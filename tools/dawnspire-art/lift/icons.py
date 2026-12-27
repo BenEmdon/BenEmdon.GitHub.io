@@ -1,6 +1,6 @@
 """The small marks: nine dots inside a dark line of their own colour. 1 to 5 is dark to light of the first paint, A to E of the second."""
 import numpy as np
-from keeps import rim, smaller
+from keeps import rim
 T = dict(steel='566680 7789a0 a0b0c0 cad6dc e4e0d2', gold='8a5424 b57c34 d4a24c e8c878 f4e2ae', red='64202a 8e2f32 b44a40 cf7460 e2a48c', ember='8e2f32 b44a40 ff9a30 ffd048 fff4b0', ice='26345c 587aa8 86a6c8 b8cfde e4e0d2', leaf='263d2c 3a5a38 567a48 7c9c5c a4ba7a',
          purple='38284c 57406e 7c6290 a68cb0 ccb8cc', bark='452b22 63402c 855a3a a67a50 c49c70', stone='4b4a58 656674 84868f a5a6a6 c7c5bb', bone='8f7a5e b59c78 d3bd94 ead9b4 f6ecd0', blue='26345c 3a5282 587aa8 86a6c8 b8cfde', wine='3c141c 5a2c44 86485e b47080 d8a0a0', shade='14101e 241c34 382e4c 544868 84789a', pink='86284e c04a72 ea7e94 ffb2b2 ffe6da')
 M = {
