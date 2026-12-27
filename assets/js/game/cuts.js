@@ -266,13 +266,13 @@ function page(view, cut, g) {
   if (Drawn.COMIC[cut.page]) { Drawn.COMIC[cut.page](view, { panel: cut.panel, age: cut.age, all: cut.all, who: (g.run || {}).who || g.past.who, fade: g.fade }); return; }
   const { ctx, w, h } = view;
   // What you were looking at goes a dot at a time.
-  if (cut.panel > 1 && cut.age < 20 && (old.page !== cut.page || old.panel !== cut.panel)) { const c = (old.c ||= document.createElement("canvas")); [c.width, c.height] = [w, h]; c.getContext("2d").drawImage(view.canvas, 0, 0); }
+  if (cut.panel > 1 && cut.age < 20 && (old.page !== cut.page || old.panel !== cut.panel)) { const c = (old.c ||= document.createElement("canvas")); [c.width, c.height] = [view.canvas.width, view.canvas.height]; c.dots = true; c.getContext("2d").drawImage(view.canvas, 0, 0); }
   old.page = cut.page; old.panel = cut.panel;
   PLAIN[cut.page](view, cut, g);
   const left = 16 - Math.floor(cut.age / 1.4);
-  if (cut.panel > 1 && left > 0 && old.c && old.c.width === w && view.sieve) {
-    const c = (old.mix ||= document.createElement("canvas")); if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
-    const x = c.getContext("2d"); x.globalCompositeOperation = "copy"; x.drawImage(old.c, 0, 0); x.globalCompositeOperation = "destination-in"; x.fillStyle = view.sieve(x, left); x.fillRect(0, 0, w, h);
+  if (cut.panel > 1 && left > 0 && old.c && old.c.width === view.canvas.width && view.sieve) {
+    const c = (old.mix ||= document.createElement("canvas")); if (c.width !== old.c.width || c.height !== old.c.height) [c.width, c.height] = [old.c.width, old.c.height]; c.dots = true;
+    const x = c.getContext("2d"); x.globalCompositeOperation = "copy"; x.drawImage(old.c, 0, 0); x.globalCompositeOperation = "destination-in"; x.fillStyle = view.sieve(x, left); x.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(c, 0, 0);
   }
 }

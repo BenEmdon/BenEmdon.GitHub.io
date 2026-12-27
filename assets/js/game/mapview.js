@@ -7,6 +7,7 @@
   somebody's looking, the wind, the tide, and the way you're going.
 */
 
+import { dense, sheetOf, MAP } from "./dense.js?v=k3";
 import { spare, rehearse, bits } from "./slack.js?v=k3";
 import { closeup } from "./bust.js?v=k3";
 import { Look } from "./look.js?v=k3";
@@ -108,16 +109,19 @@ const dusk = []; // the dark coming in, a dot at a time
 export class MapView {
   constructor(canvas) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext("2d");
-    this.w = canvas.width;
-    this.h = canvas.height;
+    canvas.dots = true;
+    this.ctx = dense(canvas.getContext("2d"), MAP);
+    this.w = Math.round(canvas.width / MAP);
+    this.h = Math.round(canvas.height / MAP);
   }
 
   size(w, h) {
     this.w = w;
     this.h = h;
-    if (this.canvas.width !== w) this.canvas.width = w;
-    if (this.canvas.height !== h) this.canvas.height = h;
+    const [W, H] = [Math.ceil(w * MAP), Math.ceil(h * MAP)];
+    if (this.canvas.width !== W) this.canvas.width = W;
+    if (this.canvas.height !== H) this.canvas.height = H;
+    this.ctx.home();
   }
 
   // The room as the art wants it: kinds, with some more of the same all round.
@@ -200,7 +204,7 @@ export class MapView {
   }
 
   // The title picture at this window's size, ready for when it's wanted.
-  warm() { const c = document.createElement("canvas"); c.width = this.w; c.height = this.h; Look.title(c.getContext("2d"), 0, { w: c.width, h: c.height }); }
+  warm() { const [, x] = sheetOf(this.w, this.h); Look.title(x, 0, { w: this.w, h: this.h }); }
 
   // Draw a room nobody's in yet, a bit at a time, so everything in it's painted by the time you are. True when it's done.
   rehearse(g, p, ms) {
@@ -232,7 +236,7 @@ export class MapView {
   }
 
   // What's on the screen, kept, for sliding away.
-  snap() { const c = document.createElement("canvas"); c.width = this.w; c.height = this.h; c.getContext("2d").drawImage(this.canvas, 0, 0); return c; }
+  snap() { const [c, x] = sheetOf(this.w, this.h); x.drawImage(this.canvas, 0, 0); return c; }
 
 
   draw(g) {
@@ -434,9 +438,9 @@ export class MapView {
     const { ctx, w, h, cx, cy } = this;
     const at = (g.place.h - 1) * T - cy; // where one stops and the other starts
     if (at >= h + 6) return;
-    const c = (this.under2 ||= document.createElement("canvas"));
-    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    const x = c.getContext("2d");
+    if (!this.under2 || this.under2.w !== w || this.under2.h !== h) { const [c, x] = sheetOf(w, h); this.under2 = { c, x, w, h }; }
+    const { c, x } = this.under2;
+    x.setTransform(1, 0, 0, 1, 0, 0);
     x.globalCompositeOperation = "source-over";
     x.clearRect(0, 0, w, h);
     x.drawImage(sl.old, Math.round(sl.x - cx), Math.round(sl.y - cy));
@@ -997,15 +1001,15 @@ export class MapView {
 
   // From one place to the next, the dark comes in from the edges to whoever it's about, and goes out again the same way.
   iris(n, x, y) {
-    const { ctx, w, h } = this, D = "#0b0a14", X = Math.max(0, Math.min(w, x)), Y = Math.max(0, Math.min(h, y));
+    const { ctx, w, h } = this, [W2, H2] = [Math.ceil(w * MAP), Math.ceil(h * MAP)], D = "#0b0a14", X = Math.max(0, Math.min(w, x)), Y = Math.max(0, Math.min(h, y));
     if (n >= 16) { ctx.fillStyle = D; ctx.fillRect(0, 0, w, h); return; }
     if (!eyes || eyes.w !== w || eyes.h !== h) eyes = { w, h, at: [] };
     if (!eyes.at[n]) { // one quarter of it, and the other three are the same turned over
-      const c = document.createElement("canvas"); c.width = w; c.height = h; const k = c.getContext("2d"), I = k.createImageData(w, h), d = new Uint32Array(I.data.buffer), band = 54, R = (1 - n / 16) ** 1.35 * (Math.hypot(w, h) * 0.72 + band) - band * 0.3;
-      for (let j = 0; j < h; j += 1) { // nothing inside the ring, everything outside it, and dot by dot only in between
-        const from = R > j ? Math.floor(Math.sqrt(R * R - j * j)) : 0, F = R + band, full = F > j ? Math.min(w, Math.ceil(Math.sqrt(F * F - j * j))) : 0;
-        for (let i = from; i < full; i += 1) if ((Math.sqrt(i * i + j * j) - R) / band * 16 > bayer(i, j)) d[j * w + i] = 0xff140a0b;
-        if (full < w) d.fill(0xff140a0b, j * w + full, (j + 1) * w);
+      const c = document.createElement("canvas"); c.width = W2; c.height = H2; c.dots = true; const k = c.getContext("2d"), I = k.createImageData(W2, H2), d = new Uint32Array(I.data.buffer), band = 81, R = (1 - n / 16) ** 1.35 * (Math.hypot(W2, H2) * 0.72 + band) - band * 0.3;
+      for (let j = 0; j < H2; j += 1) { // nothing inside the ring, everything outside it, and dot by dot only in between
+        const from = R > j ? Math.floor(Math.sqrt(R * R - j * j)) : 0, F = R + band, full = F > j ? Math.min(W2, Math.ceil(Math.sqrt(F * F - j * j))) : 0;
+        for (let i = from; i < full; i += 1) if ((Math.sqrt(i * i + j * j) - R) / band * 16 > bayer(i, j)) d[j * W2 + i] = 0xff140a0b;
+        if (full < W2) d.fill(0xff140a0b, j * W2 + full, (j + 1) * W2);
       }
       k.putImageData(I, 0, 0); eyes.at[n] = c;
     }

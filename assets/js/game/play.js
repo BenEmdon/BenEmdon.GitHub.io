@@ -11,6 +11,7 @@
   it, kept in this browser and nowhere else.
 */
 
+import { dense, MAP } from "./dense.js?v=k3";
 import { ready as fetchMoment } from "./comic.js?v=k3";
 import { Look } from "./look.js?v=k3";
 import * as E from "./events.js?v=k3";
@@ -422,11 +423,11 @@ export class Game {
     h.off = true;
     const { canvas } = view;
     const old = document.createElement("canvas");
-    old.width = w0 + lean * 2; old.height = h0;
-    view.canvas = old; view.ctx = old.getContext("2d"); view.w = old.width;
+    view.canvas = old; view.w = w0 + lean * 2; old.width = Math.ceil(view.w * MAP); old.height = Math.ceil(h0 * MAP); old.dots = true;
+    const pen = view.ctx; view.ctx = dense(old.getContext("2d"), MAP);
     this.cam.x = was[0] - lean;
     this.still = true;
-    try { this.draw(); } finally { this.still = false; view.canvas = canvas; view.ctx = canvas.getContext("2d"); view.w = w0; }
+    try { this.draw(); } finally { this.still = false; view.canvas = canvas; view.ctx = pen; view.w = w0; }
     this.enter(next, true);
     h.off = false;
     h.dir = "u";

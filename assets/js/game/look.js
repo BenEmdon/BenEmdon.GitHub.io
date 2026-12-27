@@ -1,5 +1,6 @@
 // The Long Road to Dawnspire: everything you can see goes through here.
 // Drawings live in assets/img/game (sheets + atlas.json). A name with no drawing yet gets a plain stand-in.
+import { MAP } from "./dense.js?v=k3";
 import { enough, rest } from "./slack.js?v=k3";
 import * as Places from "./places.js?v=k3";
 import { PAINT, back } from "./backs.js?v=k3";
@@ -7,6 +8,10 @@ import { T, Px, painted, LOOKS } from "./ground.js?v=k3";
 
 const BASE = new URL("../../img/game/", import.meta.url);
 const V = "k3";
+const NEW = ["n-people", "n-foes", "n-bosses", "n-pals", "n-busts", "n-props", "n-gear", "n-icons"];
+// How many dots there are to one of the game's units: on the map, in a fight (it depends on the screen), and close up.
+export const FINE = { map: MAP, wee: 2, bust: 1 };
+const fine = (name) => { const f = name.split("/")[0]; return f === "wee" || f === "wee-gear" || f === "big" ? FINE.wee : f === "bust" ? FINE.bust : FINE.map; };
 let atlas = {}, sheets = {}, ready = null;
 const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const image = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
@@ -78,11 +83,9 @@ export const Look = {
   load() {
     return (ready ||= (async () => {
       atlas = await (await fetch(new URL("atlas.json?v=" + V, BASE))).json();
-      // The sheet test: the elf from the owner's picture stands in for the heroine (elf.png, made by tools/dawnspire-art/sheet).
-      const elf = await (await fetch(new URL("elf.json?v=" + V, BASE))).json();
-      for (const k of Object.keys(atlas)) if (k.startsWith("wee-gear/hero-her-")) delete atlas[k]; // hats and capes are cut to the old figure
-      Object.assign(atlas, elf);
-      if (new URLSearchParams(location.search).has("tall")) atlas["map/hero-her"] = atlas["map/elf-tall"];
+      // The new drawings, laid over the old list as they're done. Each is made of the picture's own dots (d: 1, see dense.js).
+      const lists = await Promise.all(NEW.map((n) => fetch(new URL(n + ".json?v=" + V, BASE)).then((r) => (r.ok ? r.json() : {}), () => ({}))));
+      for (const l of lists) Object.assign(atlas, l);
       const names = [...new Set(Object.values(atlas).filter((a) => a.k !== "b").map((a) => a.s))];
       await Promise.all(names.map(fetchSheet));
     })());
@@ -90,7 +93,7 @@ export const Look = {
   // Fight figures are big, so each comes in when it's first wanted. Ask early: Look.want(["fight/vulture", ...]) resolves when they're here.
   want: (names) => Promise.all(names.flatMap((n) => { const a = atlas[n]; return a ? [fetchSheet(a.s), ...(n.startsWith("wee/hero-") ? [fetchSheet("wee-gear")] : [])] : []; })),
   has: (name) => !!atlas[name],
-  size(name) { const a = atlas[name]; if (a) return { w: a.w, h: a.h, ax: a.ax, ay: a.ay }; return standIn(name); },
+  size(name) { const a = atlas[name]; if (a && a.d) { const k = fine(name); return { w: Math.ceil(a.w / k), h: Math.ceil(a.h / k), ax: Math.round(a.ax / k), ay: Math.round(a.ay / k), d: a }; } if (a) return { w: a.w, h: a.h, ax: a.ax, ay: a.ay }; return standIn(name); },
   // How long an act runs, in ms
   long(name, act) { const a = atlas[name], r = a && a.acts && a.acts[act]; const n = r ? r[1] : { wind: 2, attack: 4, swing: 4, cast: 4, hurt: 2, fall: 4, trick: 3, ult: 4 }[act] || 4; return Math.round((n / ((r && r[2]) || FPS[act] || 8)) * 1000); },
   draw(ctx, name, x, y, o = {}) {
@@ -115,6 +118,13 @@ export const Look = {
     if (typeof o.frame === "number") fr = Math.min((a.k === "p" ? 4 : a.f) - 1, o.frame);
     const put = (b, tint) => {
       if (!sheets[b.s]) { fetchSheet(b.s); return; }
+      if (b.d) { // one of the new ones, dot for dot
+        const n = b.k === "p" ? row * 4 + fr : fr, [qx, qy, qw, qh, ox, oy] = b.q[Math.min(n, b.q.length - 1)], im = tint ? tinted(b.s, tint) : sheets[b.s], k = fine(name), low = Math.min(qh, Math.max(0, b.h - Math.round(cut * k) - oy));
+        if (low <= 0) return;
+        if (ctx.stamp) ctx.stamp(im, qx, qy, qw, low, x, y - up, ox - b.ax, oy - b.ay, flip);
+        else { ctx.save(); ctx.translate(x, y - up); ctx.scale((flip ? -1 : 1) / k, 1 / k); ctx.drawImage(im, qx, qy, qw, low, ox - b.ax, oy - b.ay, qw, low); ctx.restore(); }
+        return;
+      }
       if (b.q) { // trimmed frames
         const [qx, qy, qw, qh, ox, oy] = b.q[Math.min(fr, b.q.length - 1)], im = tint ? tinted(b.s, tint) : sheets[b.s];
         if (flip) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(im, qx, qy, qw, qh, ox - b.ax, y - b.ay + oy, qw, qh); ctx.restore(); }
@@ -219,7 +229,7 @@ export const Look = {
   // The title picture, painted at whatever size it's given (places.js). o: { w, h, logo, hero }.
   title(ctx, t = 0, o = {}) { Places.title(ctx, t, { w: 480, h: 320, ...o, logo: o.logo ? bigPic("logo") : null }); },
   titlePlan: Places.titlePlan,
-  pic(ctx, name, x, y, o = {}) { const a = atlas[name]; if (a) { ctx.drawImage(sheets[a.s], a.x + (o.frame || 0) * a.w, a.y, a.w, a.h, x, y, a.w, a.h); return true; } const s = standIn(name); let n = 0; for (const c of name) n = (n * 31 + c.charCodeAt(0)) % 360; ctx.fillStyle = `hsl(${n} 35% 42%)`; ctx.fillRect(x, y, s.w, s.h); ctx.fillStyle = `hsl(${n} 45% 62%)`; ctx.fillRect(x + (s.w >> 2), y + (s.h >> 2), s.w >> 1, s.h >> 1); return false; },
+  pic(ctx, name, x, y, o = {}) { const a = atlas[name]; if (a && a.d) { const [qx, qy, qw, qh, ox, oy] = a.q[o.frame || 0], im = sheets[a.s]; if (ctx.stamp) ctx.stamp(im, qx, qy, qw, qh, x, y, ox, oy); else ctx.drawImage(im, qx, qy, qw, qh, x + ox, y + oy, qw, qh); return true; } if (a) { ctx.drawImage(sheets[a.s], a.x + (o.frame || 0) * a.w, a.y, a.w, a.h, x, y, a.w, a.h); return true; } const s = standIn(name); let n = 0; for (const c of name) n = (n * 31 + c.charCodeAt(0)) % 360; ctx.fillStyle = `hsl(${n} 35% 42%)`; ctx.fillRect(x, y, s.w, s.h); ctx.fillStyle = `hsl(${n} 45% 62%)`; ctx.fillRect(x + (s.w >> 2), y + (s.h >> 2), s.w >> 1, s.h >> 1); return false; },
 };
 // The shine: a band of light crossing a thing from the lower left to the upper right, only where the thing is.
 let cloth = null;

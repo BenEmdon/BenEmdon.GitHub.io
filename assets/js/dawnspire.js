@@ -42,10 +42,11 @@ const fit = () => {
   const dpr = window.devicePixelRatio || 1;
   // A big window shows more of the place, not bigger dots: about a whole room.
   const big = w > 900 && h > 600 && !was;
-  const n = Math.max(1, big ? Math.max(Math.ceil((w * dpr) / 584), Math.floor(Math.min((w * dpr) / 352, (h * dpr) / 256))) : Math.floor(Math.min((w * dpr) / 180, (h * dpr) / 192)));
-  const scale = n / dpr;
+  // The picture has three dots where the words have two, so its dots stay whole on the screen too.
+  const n = 1.5 * Math.max(1, Math.floor(0.05 + (1 / 1.5) * (big ? Math.max((w * dpr) / 584, Math.min((w * dpr) / 352, (h * dpr) / 256)) : Math.min((w * dpr) / 180, (h * dpr) / 192))));
+  const scale = n / dpr, k = Math.max(1, Math.floor(n + 0.01));
   // The words are made of the same dots. A fight has its own, so they come back after it.
-  if (!root.querySelector(".lf") && root.style.getPropertyValue("--d") !== `${scale}px`) kit(root, { k: n });
+  if (!root.querySelector(".lf") && root.style.getPropertyValue("--d") !== `${k / dpr}px`) kit(root, { k });
   [w, h] = [stage.clientWidth, stage.clientHeight];
   game.ui.wide = w;
   game.ui.tall = h;

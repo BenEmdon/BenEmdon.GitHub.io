@@ -13,7 +13,7 @@ export const [BW, BH] = [92, 76];
 export function drawing(o) {
   const id = o.who || o.lead || (o.cargo || o.state ? "sand-merchant" : "");
   if (id === "becalyn") return { name: "fight/becalyn", x: 44, top: 0, flip: true, talk: "talk" };
-  if (id === "hero-her") return { name: "bust/elf", x: 43, top: 0, talk: "talk" };
+  if (id === "hero-her") return { name: `fight/${id}`, x: 44, top: 0, flip: true, talk: "talk" };
   if (id === "hero-him") return { name: `fight/${id}`, x: 44, top: 0, flip: true, talk: "talk" };
   if (Look.has(`bust/${id}`)) return { name: `bust/${id}`, x: 43, top: 0, talk: "talk" };
   const wee = [artName(id), `wee/${id}`].find((n) => Look.has(n));
