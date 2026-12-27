@@ -467,7 +467,11 @@ def u3():
     for k in ('her', 'him'): a = closer(k, ('arch' if 0 else 'open', 'smile', .7)); who[k] = [at(a[i], 356, 452 if k == 'her' else 468) for i in range(4)]
     return sheet_('cure-3', dict(back=[b], face=[L(sq, i) for i in range(4)], laugh=[L(la, 0), at(mouth_, cx, 448)], glad=[L(gl, i) for i in range(4)], grass=blades(130, 404, 452, 5, (12, 30)), **who)), {}
 def h2():
-    b = hall(); b = light(b, (.9, .9, .92)); import biglift; k = biglift.king(); c = pane(); x, y = 236, 372; h = big.hand(); stick(c, big.teacup(1.4), x - 28, y - 34); stick(c, h, x + 22, y - 32); stick(c, big.hand(), x - 80, y - 26, True); return sheet_('home-2', dict(back=[b], king=[on_(k, 240, 456)], cup=[c], steam=steam(x - 2, y - 32))), {}
+    b = hall(); b = light(b, (.9, .9, .92)); import biglift; k = biglift.king(); c = pane(); x, y = 236, 372; h = big.hand(); 
+    for sx in (0, 1):                                                              # sleeves that come from his shoulders, wide at the elbow
+        m_ = lambda q: [(470 - u, v) for u, v in q] if sx else q; RB = '0c1430 14224c 1c3468 284884 3c62a0 5880b8'
+        poly(c, m_([(146, 322), (164, 330), (184, 350), (208, 352), (212, 366), (206, 384), (188, 398), (166, 404), (146, 396), (140, 360)]), RB, lambda u, v: np.clip((.86 if not sx else .62) - v * .5 - .10 * np.sin((u if not sx else 1 - u) * 13 + v * 5), .05, .98), .3, '0c1430')
+    stick(c, big.teacup(1.4), x - 28, y - 34); stick(c, h, x + 22, y - 32); stick(c, big.hand(), x - 80, y - 26, True); return sheet_('home-2', dict(back=[b], king=[on_(k, 240, 456)], cup=[c], steam=steam(x - 2, y - 32))), {}
 def h3():
     b = hall(); k, _ = kingly(); q = QUEEN(); T = 384; fa = [on_(k, 186, 408)] * 4; mo = [on_(q, 296, 408)] * 4; g1_, bl = body('bec_glad'), body('bec_glad').copy(); e = bl[11:15]; L = lab(e[..., :3]); m = (L[..., 1] < -4) & (e[..., 3] > 0); e[m] = hexc('63402c'); gl = [on_(g1_, 240, 408), on_(bob(g1_), 240, 409)] + [on_(bl, 240, 408 + (f > 1)) for f in range(4)]
     t = pane(); Y, X = np.mgrid[:H, :W]; m = (Y >= T - 10) & (Y < T); lay(t, m, tone((H, W), .9 - (Y - T + 10) / 18 + .2 * np.sin(X * .05 + Y * 1.9), '452b22 63402c 855a3a a67a50', .8)); m = Y >= T; lay(t, m, tone((H, W), .8 - (Y - T) / 90 + .16 * np.sin(X * .21), '3c141c 64202a 8e2f32 b44a40', .8)); dots(t, ('2b1a18', 0, T - 11, W, 1), ('e8c878', 0, T, W, 2), ('2b1a18', 0, T + 2, W, 1), ('d4a24c', 0, 428, W, 2))

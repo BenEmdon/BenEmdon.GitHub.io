@@ -65,8 +65,8 @@ def all_():
     c, a = cuts('pond-man'); m = lambda n: gap(c[0], 12, 92, 46, n, low=72, bow=6); A['pondman'] = dict(idle=[c[0], c[2]], talk=[m(7), m(2)], blink=[c[6]])
     c, a = cuts('strawking'); m = lambda n: gap(c[0], 37, 70, 65, n, low=78); A['strawking'] = dict(idle=[c[0], c[2]], talk=[m(5), m(1)])
     c, a = cuts('twokings'); m = lambda n: gap(c[0], 36, 53, 64, n, low=68, bow=2); A['twokings'] = dict(idle=[c[0], c[2]], talk=[m(3), c[0]], blink=[c[6]])
-    c, a = cuts('umber'); m = lambda n: gap(c[0], 66, 74, 52, n, low=61); A['umber'] = dict(idle=[c[0], c[2]], talk=[m(2), c[0]], blink=[c[6]])
-    out = {k: {n: [sides(seams(f)) for f in v] for n, v in x.items()} for k, x in A.items()}; out['captain'] = captain(); return out
+    import borrow; u = borrow.play('umber', borrow.umber())   # looking at you, not at his own hair
+    out = {k: {n: [sides(seams(f)) for f in v] for n, v in x.items()} for k, x in A.items()}; out['captain'] = captain(); out['umber'] = dict(idle=[u['idle']], talk=[u['talk'], u['talk2']], blink=[u['blink']], cross=[u['cross']], shock=[u['shock']]); return out
 if __name__ == '__main__':
     A = all_()
     if sys.argv[1] == 'look': show([x.get(n, x['idle'])[i] for x in A.values() for n, i in (('idle', 0), ('talk', 0), ('blink', 0))], '/tmp/mon_lairs.png', 3, cols=6, gap=3)
@@ -74,7 +74,7 @@ if __name__ == '__main__':
         from palette import calm; z = Pack('n-lairs')
         for k, x in A.items():
             F, acts = [], {}
-            for n, fps in (('idle', 1.6), ('talk', 6), ('blink', 0), ('cross', 0)):
+            for n, fps in (('idle', 1.6), ('talk', 6), ('blink', 0), ('cross', 0), ('shock', 0)):
                 if n in x: acts[n] = [len(F), len(x[n])] + ([fps] if fps else []); F += x[n]
             z.add('bust/' + k, F, 50, 90, 'b', acts)
         z.write(1021)

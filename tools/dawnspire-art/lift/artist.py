@@ -18,10 +18,21 @@ def shape(st, rows, dy=0):
         for i, c in enumerate(r):
             if c != '.' and 0 <= off + i < w and 0 <= k + j < n: base[k + j][off + i] = c
     return (x, y, [''.join(q) for q in base])
-ARCH = ['..KKKK..', '.KKKKKK.', 'KK....KK', 'K......K']; WIDE = ['.KKKKKK.', 'KKwwwwKK', 'Kww*PwwK', 'KwwPPwwK', '.wwwwww.', '..SSSS..']; SWIRL = ['.KKKKKK.', 'KwwwwwwK', 'KwIIIIwK', 'KwIwwIwK', 'KwIIIIwK', '.wwwwww.', '..SSSS..']
+def wide(st, rows=None):
+    """Shocked: the lid up a row, the whole of the iris showing with white all round it."""
+    x, y, r = st; w = max(map(len, r)); r = [q.ljust(w, '.') for q in r]; t = next(j for j, q in enumerate(r) if 'K' in q);
+    f = [i for i in range(w) if any(q[i] == 'K' for q in r)]; off = max(0, min(w - 8, (f[0] + f[-1] + 1) // 2 - 4)); out = [['.'] * w for _ in range(max(len(r), t + 7) + 1)]
+    for j, q in enumerate(r):
+        for i, c in enumerate(q):
+            if c != '.' and (j or 'K' not in q): out[j + 1][i] = 's'
+    for j, q in enumerate(rows or WIDE):
+        for i, c in enumerate(q):
+            if c != '.' and off + i < w: out[t + j][off + i] = c
+    return (x, y - 1, [''.join(q) for q in out])
+ARCH = ['..KKKK..', '.KKKKKK.', 'KK....KK', 'K......K']; WIDE = ['.KKKKKK.', 'KwwwwwwK', 'KwiPPiwK', '.wi*Piw.', '.wIIjIw.', '..wwww..', '..SSSS..']; GLAZED = ['.KKKKKK.', 'KKKKKKKK', 'KwIIIIwK', '.wIjjIw.', '.wIIIIw.', '..wjjw..', '..SSSS..']
 GT, LT = ['KKK.....', '..KKKK..', '....KKKK', '..KKKK..', 'KKK.....'], ['.....KKK', '..KKKK..', 'KKKK....', '..KKKK..', '.....KKK']
 MOUTH = dict(a=OPEN[0], b=OPEN[1], grit=['sssssssss', 'sdddddddd', 'sdtdtdtds', 'sdddddddd', 'sssssssss'], frown=['sssssssss', 'ssdddddss', 'sdsssssds', 'sssmmmsss', 'sssssssss'], smile=['sssssssss', 'sdsssssds', 'ssdddddss', 'sssmmmsss', 'sssssssss'], flat=['sssssssss', 'sssssssss', 'ssddddddd', 'sssSSSsss', 'sssssssss'], oh=['sssdddsss', 'ssdooodss', 'ssdooodss', 'ssdrrrdss', 'sssdddsss'])
-def ink_(k, o): return dict(r='c8584c', o='4a1016', t='fff2e4', l='e88870', m='d8705c') | inks(k) | {'s': skin(o)}
+def ink_(k, o): return dict(r='c8584c', o='4a1016', t='fff2e4', l='e88870', m='d8705c') | {'j': inks(k).get('I', '8c7060'), 'i': '4a3428', 'I': '8c7060'} | inks(k) | {'s': skin(o)}
 def jaw(o, L, s, x, y):
     """The dots that are his face around the mouth: skin and lips, and nothing past the edge of the cheek."""
     d = np.sqrt(((L - lab(s)) ** 2).sum(-1)); m = np.zeros((H, W), bool); sk = (d < 13) & (o[..., 3] > 0)
@@ -75,10 +86,10 @@ def frames(k):
     for n, o in zip(MOOD.get(k, ()), R[1:]):
         if n: F[n] = o
     if k in ('smith', 'osk', 'old-knight', 'peddler'):
-        o = F['idle']; F['glad'] = eyes_(k, mouth_(k, o, 'smile'), lambda s, i: shape(s, ARCH)) if k != 'osk' else eyes_(k, o, lambda s, i: shape(s, ARCH)); F['sad'] = brows_(k, eyes_(k, mouth_(k, o, 'frown'), lambda s, i: half_(s)), 'sad'); F['shock'] = eyes_(k, mouth_(k, o, 'oh'), lambda s, i: shape(s, WIDE)); F['cross'] = brows_(k, mouth_(k, o, 'frown'), 'cross')
+        o = F['idle']; F['glad'] = eyes_(k, mouth_(k, o, 'smile'), lambda s, i: shape(s, ARCH)) if k != 'osk' else eyes_(k, o, lambda s, i: shape(s, ARCH)); F['sad'] = brows_(k, eyes_(k, mouth_(k, o, 'frown'), lambda s, i: half_(s)), 'sad'); F['shock'] = eyes_(k, mouth_(k, o, 'oh'), lambda s, i: wide(s)); F['cross'] = brows_(k, mouth_(k, o, 'frown'), 'cross')
     if k in ('hero-her', 'hero-him', 'becalyn'):
         o = F['idle']; F['laugh'] = eyes_(k, F['glad'], lambda s, i: shape(s, ARCH)); F['cry'] = tears(k, eyes_(k, F['sad'], lambda s, i: shut_(s))); F['cross'] = brows_(k, mouth_(k, o, 'frown'), 'cross'); F['tired'] = eyes_(k, mouth_(k, o, 'flat'), lambda s, i: half_(s)); F['hit'] = eyes_(k, mouth_(k, o, 'grit'), lambda s, i: shape(s, GT if i == 0 else LT))
-        F['dizzy'] = dizzy() if k == 'hero-her' else eyes_(k, F['shock'], lambda s, i: shape(s, SWIRL))
+        F['dizzy'] = dizzy() if k == 'hero-her' else eyes_(k, F['shock'], lambda s, i: wide(s, GLAZED if i else [q if j < 2 else q.replace('wIIIIw', 'IIIIww').replace('wIjjIw', 'IjjIww').replace('wjjw', 'jjww') for j, q in enumerate(GLAZED)]))
         for m in ('glad', 'sad', 'shock', 'tired', 'cross', 'cry'): F[m + '+a'] = F[m] if m in ('glad', 'shock') else mouth_(k, F[m], 'a'); F[m + '+b'] = mouth_(k, F[m], 'b')
     if k in ('hero-him', 'smith', 'osk', 'old-knight'): F = {m: nopink(o) for m, o in F.items()}
     if k == 'old-knight': F = {m: aged(o, m) for m, o in F.items()}
