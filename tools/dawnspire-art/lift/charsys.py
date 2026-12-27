@@ -198,7 +198,7 @@ PATCH = {
 ('fight', 'maid'): (0, -8, 'mKKKm mWDDm mmDDm mmIIm cmmmm mmmrr mmmmm'),
 ('fight', 'pip'): (3, -9, 'mbbbmm mKKKmm mDWDmm mDDDmm mmIImm cmmmmm mmmmmd mmmddm'),
 ('near', 'her'): (-5, -10, '.........mmmm. ..KKtmmmmtKKm. .KWDWmmmmWDWK. .WDImmmmmmDIW. ..IImmmmmmII.. .mmmmmmmmmmmm. ..cmmmmtmmmcm. ..ccmmmmmmcc.. ...mmmrrrmm...'),
-('near', 'him'): (-6, -12, '......bbbb... bbbbmmmmmmmmm mKKKmmmmKKKKm KWDDmmmmDDWKm mWDDmmmmDDWmm mmIImmmmIImmm mmmmmmmmmmmmm ccmmmtmmmmccm mmmmmttmmmmmm mmmmmmmmmdmm. .mmmddddmmmm.'),
+('near', 'him'): (-6, -12, '......bbbb... bbbbmmmmmmmmm mKKKmmmmKKKKm KWDDmmmmDDWKm mWDDmmmmDDWmm mmIImmmmIImmm mmmmmmmmmmmmm ccmmmtmmmmccm mmmmmttmmmmmm mmmmmmmmdmmm. .mmmddddmmmm.'),
 ('near', 'becalyn'): (-6, -9, '..KKtmmmtKK.. .KWDWmmmWDWK. mWDImmmmmDIWm mmIImmmmmIImm mmmmmmmmmmmmm mccmmmtmmmccm .mmmmmmmmdmm. ..mmmmrrrmm..'),
 ('near', 'cook'): (-4, -12, '.bbb....bb .......... .KKKKmmmKK .KWDDmmmDW ..mIImmmIm ..tttmmmtm ...mmmmtm. .ccmmmmtm. ..mmmmmLL. ..mmmmLLL. ...mmmmLL.'),
 ('near', 'knight'): (-5, -10, 'gggmmmmgggg. .KKKmmmKKK.. .tWDmmmDWt.. .mttmmmttm.. mmmmttmmmmm. .cmmcctmmcm. .vvvvvvvvvv. vvvgqqqgvvv.'),
