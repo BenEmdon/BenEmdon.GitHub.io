@@ -71,7 +71,7 @@ export const BOSS = {
   landlord: [["cross|You can have what's in my socks.", "shock|I'll wipe them! I'm wiping them!"], ["cross|I'm not paying that one either.", "sad|I did leave some sand. By the door."]],
   captain: [["laugh|Nobody. You're doing very well.", "glad|Me. Shall I go out and come in again?"], ["glad|At ease.", "sad|He saluted all the way down."]],
   undertow: [["cross|I've only just got dry.", "shock|Is it cold? It looks cold."], ["tired|There's a fish in my boot. Hello.", "tired|I'd like a towel, please. A big one."]],
-  tangle: [["cross|I've got a knife and no patience.", "shock|I'll keep to the path. Where's the path?"], ["hit|Thorns. Everywhere. Don't ask.", "glad|It only wanted a trim."]],
+  tangle: [["cross|I've got sharp elbows and no patience.", "shock|I'll keep to the path. Where's the path?"], ["hit|Thorns. Everywhere. Don't ask.", "glad|It only wanted a trim."]],
   pondman: [["shock|Hills don't do that.", "shock|I had my picnic on him."], ["tired|Night, then.", "glad|Sleep well. Sorry about the crumbs."]],
   asker: [["cross|Is it a man? It's always a man.", "shock|Can I use my fingers?"], ["glad|I was guessing.", "shock|What did I say?"]],
   twokings: [["tired|Shall I come back when you've decided?", "shock|Do I bow twice?"], ["glad|See? Taking turns.", "glad|There. That's nicer, isn't it?"]],
