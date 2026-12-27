@@ -173,6 +173,14 @@ export class FightView {
   }
 
   rect(x, y, w, h, k) { this.ctx.fillStyle = col(k); this.ctx.fillRect(x, y, w, h); }
+  // A speck with some light in it, n dots across: a bead has a bright corner, and from five up it's a little star.
+  bead(x, y, n, k, lit = "bone4") {
+    const { ctx, D } = this, z = 1 / D, [X, Y] = [Math.round(x * D) / D, Math.round(y * D) / D], p = (a, b, w, h, c) => { ctx.fillStyle = col(c); ctx.fillRect(X + a * z, Y + b * z, w * z, h * z); };
+    if (n < 3) { p(0, 0, n, n, k); return; }
+    if (n === 3) { p(-1, 0, 3, 1, k); p(0, -1, 1, 3, k); return; }
+    if (n === 4) { p(-1, -2, 2, 4, k); p(-2, -1, 4, 2, k); p(-1, -1, 1, 1, lit); return; }
+    const r = n >> 1, q = Math.max(1, Math.round(n / 5)); p(-r, 0, r * 2 + 1, 1, k); p(0, -r, 1, r * 2 + 1, k); p(-q, -q, q * 2 + 1, q * 2 + 1, k); p(-q + 1, 0, q * 2 - 1, 1, lit); p(0, -q + 1, 1, q * 2 - 1, lit);
+  }
   dot(x, y, n, k) { const z = n / this.D; this.ctx.fillStyle = col(k); this.ctx.fillRect(x, y, z, z); } // n dots across, whatever they're worth
 
   // Under everybody's feet, in a check that thins out towards the edge. up: how far off the ground they are.
@@ -213,9 +221,9 @@ export class FightView {
 
     for (const b of m.beams) { // something thrown, and what it leaves behind it
       const t = 1 - b.left / b.for;
-      for (let n = 11; n >= 0; n -= 1) { const u = Math.max(0, t - n * 0.035); const x = b.x0 + (b.x1 - b.x0) * u; const y = b.y0 + (b.y1 - b.y0) * u - Math.sin(u * Math.PI) * b.arc; if (n) soft(ctx, x, y, 9 - n * 0.55, b.k[Math.min(b.k.length - 1, 1 + (n >> 2))], 1 - n * 0.07); else { soft(ctx, x, y, 14, b.k[Math.min(b.k.length - 1, 2)], 0.6); this.rect(x - 2, y - 3, 5, 7, b.k[0]); this.rect(x - 3, y - 2, 7, 5, b.k[0]); } }
+      for (let n = 11; n >= 0; n -= 1) { const u = Math.max(0, t - n * 0.035); const x = b.x0 + (b.x1 - b.x0) * u; const y = b.y0 + (b.y1 - b.y0) * u - Math.sin(u * Math.PI) * b.arc; if (n) soft(ctx, x, y, 9 - n * 0.55, b.k[Math.min(b.k.length - 1, 1 + (n >> 2))], 1 - n * 0.07); else { soft(ctx, x, y, 14, b.k[Math.min(b.k.length - 1, 2)], 0.6); soft(ctx, x, y, 5.5, b.k[1] || b.k[0], 1.6); soft(ctx, x, y, 3.6, b.k[0], 2); this.bead(x - 1, y - 1, 5, "bone4"); } }
     }
-    for (const p of m.sparks) { this.rect(p.x, p.y, p.big ? 3 : 2, p.big ? 3 : 2, p.k); }
+    for (const p of m.sparks) this.bead(p.x, p.y, (p.big ? 5 : 3) + (this.D > 1.5 ? 0 : -1), p.k);
     if (m.fx.length || m.ult) {
       const { buf } = this.fx;
       buf.px.fill(0);
@@ -256,39 +264,46 @@ export class FightView {
     const on = !s.under && (OVER[s.hour] || (s.weather === "rain" ? "#dce4f2" : null));
     if (on || s.dark) { ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = s.dark ? "#b8bce4" : on; ctx.fillRect(-8, -8, w + 16, h + 16); ctx.globalCompositeOperation = "source-over"; }
     if (s.weather === "rain") this.fall(tick + 40, 1, at);
-    if (s.weather === "snow") for (let n = 0; n < w / 5; n += 1) { const v = 0.35 + ((n * 7) % 10) / 14; this.rect((((n * 53 + tick * v * 0.4 + Math.sin(tick / 30 + n) * 6) % w) + w) % w, (n * 37 + tick * v) % h, v > 0.8 ? 2 : 1, v > 0.8 ? 2 : 1, "bone4"); }
-    if (s.weather === "wind") for (let n = 0; n < w / 9; n += 1) { const v = 3 + ((n * 7) % 10) / 4; this.rect(((n * 61 + tick * v) % (w + 20)) - 10, ((n * 43) % h) + Math.sin(tick / 9 + n) * 3, 3 + (n % 4), 1, m.area === "desert" ? "floor4" : "bone4"); }
-    if (s.weather === "fog") { this.bank(tick * 0.3, h - 26, 0.34); this.bank(300 - tick * 0.2, at.floor + 6, 0.2); };
-  }
-
-  // Rain, in slanted strokes, and where it lands.
-  fall(tick, k, at) {
-    const { ctx, w, h } = this;
-    ctx.fillStyle = k < 1 ? "rgba(150,186,226,.5)" : "rgba(206,228,246,.8)";
-    for (let n = 0; n < (w * k) / 3; n += 1) {
-      const v = 6 + ((n * 7) % 10) / 3;
-      const y = ((n * 71 + tick * v) % (h + 20)) - 10;
-      const x = (((n * 47 - tick * v * 0.25) % w) + w) % w;
-      for (let j = 0; j < 3; j += 1) ctx.fillRect(Math.round(x - j * 0.6), Math.round(y - j * 2), 1, 2);
+    const { D } = this, z = 1 / D;
+    if (s.weather === "snow") for (let n = 0; n < w / 3; n += 1) { const v = 0.35 + ((n * 7) % 10) / 14; this.bead((((n * 53 + tick * v * 0.4 + Math.sin(tick / 30 + n) * 6) % w) + w) % w, (n * 37 + tick * v) % h, v > 0.95 ? 5 : v > 0.8 ? 3 : v > 0.55 ? 2 : 1, v > 0.6 ? "bone4" : "ice4"); }
+    if (s.weather === "wind") for (let n = 0; n < w / 7; n += 1) { // a streak that's thick at the front and dots at the back
+      const v = 3 + ((n * 7) % 10) / 4, x = ((n * 61 + tick * v) % (w + 40)) - 20, y = ((n * 43) % h) + Math.sin(tick / 9 + n) * 3, long = (8 + (n % 5) * 4) * D;
+      ctx.fillStyle = col(m.area === "desert" ? "floor4" : "bone4"); for (let i = 0; i < long; i += 1) if (1 - i / long > (bayer(i, n * 5) + 0.5) / 16) ctx.fillRect(x - i * z, y + Math.sin(i / 9 + n) * 0.6, z, z);
     }
-    for (let n = 0; n < (w * k) / 14; n += 1) { const u = (tick + n * 11) % 16; const c = Math.floor((tick + n * 11) / 16) + n * 13; const x = (c * 97) % w; const y = at.floor + ((c * 57) % Math.max(1, h - at.floor)); ctx.fillRect(Math.round(x - u / 4), y, Math.max(1, Math.round(u / 2)), 1); }
+    if (s.weather === "fog") { this.bank(tick * 0.3, h - 26, 0.62); this.bank(300 - tick * 0.2, at.floor + 6, 0.26); }
   }
 
-  // A bank of fog, in dots.
+  // Rain, in slanted strokes a dot wide, the far ones thinner, and a ring where each one lands.
+  fall(tick, k, at) {
+    const { ctx, w, h, D } = this, z = 1 / D;
+    for (let n = 0; n < (w * k) / 2.4; n += 1) {
+      const v = 6 + ((n * 7) % 10) / 3, near = k === 1 && n % 4 === 0, long = Math.round((near ? 9 : 5 + (n % 3)) * D);
+      const y = ((n * 71 + tick * v) % (h + 20)) - 10, x = (((n * 47 - tick * v * 0.25) % w) + w) % w;
+      for (const c of [0, 1]) { ctx.fillStyle = col(c ? (k < 1 ? "blue3" : "ice3") : near ? "bone4" : k < 1 ? "ice2" : "ice4"); for (let j = 0; j < long; j += 1) if ((j < long * 0.35) === !c && (c ? 1 - j / long : 1) > (bayer(j, n) + 0.5) / 16) ctx.fillRect(x + j * 0.27 * z, y - j * z, z, z); }
+    }
+    for (let n = 0; n < (w * k) / 9; n += 1) {
+      const T = tick + n * 11, u = (T % 18) / 18, c = Math.floor(T / 18) + n * 13, x = (c * 97) % w, y = at.floor + ((c * 57) % Math.max(1, h - at.floor)), R = (1 + u * 5) * D;
+      ctx.fillStyle = col(k < 1 ? "ice2" : "ice4"); for (let i = 0; i < 18; i += 1) if (1.05 - u > (bayer(i, c) + 0.5) / 16) ctx.fillRect(x + Math.cos(i * 0.35) * R * z, y + Math.sin(i * 0.35) * R * 0.34 * z, z, z);
+      if (u < 0.3) { ctx.fillStyle = col("bone4"); ctx.fillRect(x - 2 * z, y - (3 + u * 12) * z, z, z); ctx.fillRect(x + 2 * z, y - (2 + u * 16) * z, z, z); }
+    }
+  }
+
+  // A bank of fog: clouds of dots, one behind the other, thinner at the top.
   bank(x0, y, a) {
-    const { ctx, w } = this;
-    ctx.fillStyle = `rgba(214,222,236,${a})`;
-    for (let x = -8; x < w + 8; x += 2) { const t = 13 + Math.sin((x + x0) / 31) * 8 + Math.sin((x - x0) / 13) * 4; for (let j = -Math.round(t); j < t; j += 2) if ((x / 2 + j / 2) % 2 === 0 || Math.abs(j) < t - 5) ctx.fillRect(x, Math.round(y + j), 2, 2); }
+    const { ctx, w } = this, W = w + 120;
+    for (let n = 0; n < W / 26; n += 1) { const x = ((((n * 26 + x0 * (0.7 + (n % 3) * 0.2)) % W) + W) % W) - 60, r = 30 + ((n * 37) % 20); soft(ctx, x, y + Math.sin(n * 2.1) * 9, r * 1.5, n % 3 ? "stone4" : "ice4", a * (0.42 + ((n * 5) % 4) * 0.06), 0.4); }
   }
 
+  // The tide: see-through in a check at the top, thick at the bottom, with the light running about on it.
   tide(m, tick, at) {
-    const { ctx, w, h } = this;
+    const { ctx, w, h, D } = this, z = 1 / D;
     const up = Math.min(1, m.water / 5);
     m.level = (m.level || 0) + (up - (m.level || 0)) * 0.05;
-    const y0 = h - m.level * (h - at.floor) * 0.9;
-    ctx.fillStyle = "rgba(60,120,170,.5)";
-    ctx.fillRect(-8, y0, w + 16, h - y0 + 8);
-    for (let x = -8; x < w + 8; x += 1) { const y = Math.round(y0 + Math.sin(x / 15 + tick / 14) * 2 + Math.sin(x / 6 - tick / 9)); ctx.fillStyle = col("ice4"); ctx.fillRect(x, y, 1, 2); }
+    const y0 = Math.round((h - m.level * (h - at.floor) * 0.9) * D) / D, deep = h - y0;
+    const top = (x) => Math.sin(x / 15 + tick / 14) * 2 + Math.sin(x / 6 - tick / 9);
+    for (let j = 0; j < 8; j += 1) fill(ctx, j < 3 ? "teal2" : j < 6 ? "teal1" : "teal0", 6 + j * 1.1, -8, y0 + 2 + (j * deep) / 8, w + 16, deep / 8 + z);
+    for (let n = 0; n < (w * deep) / 260; n += 1) { const y = y0 + 4 + ((n * 37) % 97) / 97 * (deep - 4), long = (5 + (n % 5) * 3) * (0.6 + (y - y0) / deep), x = ((n * 53 + Math.sin(tick / 22 + n) * 9 + tick * 0.15) % (w + 20)) - 10, v = 0.5 + 0.5 * Math.sin(tick / 12 + n * 1.7); if (v > 0.35) { ctx.fillStyle = col(v > 0.8 ? "ice4" : "ice3"); for (let i = 0; i < long * D; i += 1) if (Math.sin((i / (long * D)) * Math.PI) * v * 1.2 > (bayer(i, n) + 0.5) / 16) ctx.fillRect(x + i * z, y, z, z); } }
+    for (let i = -8 * D; i < (w + 8) * D; i += 1) { const x = i * z, y = Math.round((y0 + top(x)) * D) / D, foam = 1 + Math.round((1 + Math.sin(x / 9 - tick / 17)) * 1.6); ctx.fillStyle = col("teal2"); if ((i & 1) === 0) ctx.fillRect(x, y, z, 4); ctx.fillStyle = col("ice3"); ctx.fillRect(x, y + foam * z, z, 2 * z); ctx.fillStyle = col("bone4"); ctx.fillRect(x, y, z, foam * z); }
   }
 
   foe(m, f, i, at, tick) {
@@ -296,6 +311,7 @@ export class FightView {
     const [ax, wy] = at.foes[Math.min(i, at.foes.length - 1)]; const bx = f.heap ? f.heap.x - 24 : ax; // he stands in front of what's left of it
     f.stood = f.stood === undefined ? wy : f.stood + (wy - f.stood) * 0.2;
     const by = Math.round(f.stood);
+    if (f.fine !== this.D) { f.fine = this.D; f.tall = 0; }
     if (f.shown === undefined) f.shown = bx;
     f.shown += (bx - f.shown) * 0.2;
     const x0 = f.shown;
@@ -377,12 +393,12 @@ export class FightView {
     f.tall = f.tall || body("foe", f.id).tall || tall;
     f.top = by + lift - (deep && !a ? Math.round(f.tall * 0.34) : f.tall);
     f.mid = by + lift - Math.round(f.tall * (deep && !a ? 0.12 : 0.5));
-    if (m.lit && f.type === "dark") for (let n = 0; n < 10; n += 1) { const z = n * 0.63 + tick / 40; this.rect(x0 + Math.cos(z) * 34, f.mid + Math.sin(z) * f.tall * 0.55, 2, 2, n % 2 ? "glow4" : "gold4"); }
+    if (m.lit && f.type === "dark") for (let n = 0; n < 10; n += 1) { const z = n * 0.63 + tick / 40; this.bead(x0 + Math.cos(z) * 34, f.mid + Math.sin(z) * f.tall * 0.55, n % 2 ? 5 : 4, n % 2 ? "glow4" : "gold4"); }
     if (f.solid) this.block(f, x0, by + lift);
     if (f.guard && !OWN.has(f.id)) this.board(x0 - Math.round(body("foe", f.id).l) - 5, by + lift - Math.round(f.tall * 0.72), Math.round(f.tall * 0.62), tick);
     if (!f.gone) this.ills(f, x0, by + lift, f.tall, tick);
     if (f.asleep && tick % 70 < 60) for (let n = 0; n < 2; n += 1) { const u = ((tick + n * 35) % 70) / 70; this.word("z", x0 + 14 + u * 16, f.top + 6 - u * 16); }
-    if (f.charge > 0) for (let n = 0; n < 26; n += 1) { const u = ((tick * 1.4 + n * 17) % 64) / 64; const z = n * 2.4 + tick / 90; const r = (1 - u) * 78 + 6; const c = hue(f.type); const s = u > 0.6 ? 3 : 2; this.rect(x0 + Math.cos(z) * r, f.mid + Math.sin(z) * r * 0.8, s, s, c[n % 3 ? 1 : 0]); }
+    if (f.charge > 0) for (let n = 0; n < 26; n += 1) { const u = ((tick * 1.4 + n * 17) % 64) / 64; const z = n * 2.4 + tick / 90; const r = (1 - u) * 78 + 6; const c = hue(f.type); for (let j = 3; j > 0; j -= 1) this.bead(x0 + Math.cos(z - j * 0.04) * (r + j * 2), f.mid + Math.sin(z - j * 0.04) * (r + j * 2) * 0.8, 1, c[2]); this.bead(x0 + Math.cos(z) * r, f.mid + Math.sin(z) * r * 0.8, u > 0.6 ? 7 : u > 0.3 ? 5 : 3, c[n % 3 ? 1 : 0]); }
     for (let n = 0; n < (f.eaten || 0) && n < 4; n += 1) { const z = tick / 30 + n * 1.6; this.rect(x0 + Math.cos(z) * 8 - 1, f.mid + Math.sin(z) * 5, 4, 4, "gold4"); this.rect(x0 + Math.cos(z) * 8, f.mid + Math.sin(z) * 5 + 1, 2, 2, "bone4"); }
   }
 
@@ -402,8 +418,23 @@ export class FightView {
 
   // The shield it's behind, if it's behind one.
   board(x, y, h, tick) {
-    const b = (tick >> 5) % 2; const w = Math.max(7, Math.round(h * 0.42));
-    this.rect(x - 1, y + b, w + 2, h, "ink"); this.rect(x, y + 1 + b, w, h - 2, "steel2"); this.rect(x, y + 1 + b, 2, h - 2, "steel3"); this.rect(x + w - 2, y + 1 + b, 2, h - 2, "steel1"); this.rect(x + (w >> 1) - 1, y + (h >> 1) - 1 + b, 3, 3, "steel4");
+    const { ctx, D } = this, H = Math.round(h * D), W = Math.round(H * 0.8), key = `${W},${H}`;
+    this.boards = this.boards || new Map();
+    if (!this.boards.has(key)) { // planks with an iron rim, studs, and a boss in the middle that's seen some use
+      const c = make(W + 2, H + 2), x$ = c.getContext("2d"), wide = (v) => (v < 0.42 ? 1 : Math.sqrt(Math.max(0, 1 - ((v - 0.42) / 0.58) ** 2))) * (W / 2), rim = Math.max(3, Math.round(W * 0.09));
+      const edge = (i, j) => { const v = j / H, half = wide(v), side = half - Math.abs(i - W / 2), below = v > 0.42 ? (H * 0.42 + Math.sqrt(Math.max(0, 1 - ((i - W / 2) / (W / 2)) ** 2)) * H * 0.58 - j) * 0.8 : 99; return Math.min(side, j, below); };
+      for (let j = 0; j <= H; j += 1) for (let i = 0; i <= W; i += 1) {
+        const e = edge(i, j); if (e < 0) continue;
+        const b = (bayer(i, j) + 0.5) / 16, lit = 0.62 - (i / W - 0.4) * 0.5 - (j / H - 0.4) * 0.42 + (grain(i, j, 3) - 0.5) * 0.16, pick = (K, v) => K[Math.max(0, Math.min(K.length - 1, Math.floor((v + (b - 0.5) * 0.24) * K.length)))];
+        const d = Math.hypot(i - W / 2, (j - H * 0.42) * 1.02) / (W * 0.17), stud = e > rim * 0.3 && e < rim * 0.95 && (Math.floor((i + j * 1.3) / (W * 0.2)) + 9) % 2 === 0 && Math.abs(((i + j * 1.3) % (W * 0.2)) - W * 0.1) < 1.6;
+        let k;
+        if (e < 1.2) k = "ink"; else if (d < 1) k = d > 0.86 ? "steel0" : pick(["steel1", "steel2", "steel3", "steel4"], lit + 0.36 - Math.hypot(i - W * 0.46, j - H * 0.39) / (W * 0.34)); else if (e < rim) k = stud ? "steel4" : pick(["steel0", "steel1", "steel2", "steel3"], lit + (e < 2.4 ? 0.2 : 0)); else if (e < rim + 1.2) k = "bark0";
+        else { const plank = Math.floor(i / (W * 0.21)), seam = i % Math.round(W * 0.21) === 0; k = seam ? "bark0" : pick(["bark1", "bark2", "bark3", "copper3"], lit * 0.9 + (grain(plank, 1, 4) - 0.5) * 0.24 + (grain(i, j >> 3, 9) - 0.5) * 0.3); if (d < 1.5 && i > W / 2 && j > H * 0.42 && b < 0.5) k = "bark0"; }
+        x$.fillStyle = col(k); x$.fillRect(i, j, 1, 1);
+      }
+      c.dots = true; if (this.boards.size > 20) this.boards.clear(); this.boards.set(key, c);
+    }
+    ctx.stamp(this.boards.get(key), 0, 0, W + 2, H + 2, x, y + Math.sin(tick / 26) * 1.2);
   }
 
 
@@ -419,10 +450,10 @@ export class FightView {
     m.hx = x; m.hy = y; m.tall = tall;
     this.under("hero", { who: m.who }, "hero", x + push, y);
     one(this.ctx, { kind: "hero", id: "hero", who: m.who, gear: m.gear, neck: m.neck, act: a ? a.act : "idle", t: a ? ms : tick * 16.67, blink: tick % 170 < 6, tint: a && a.act === "hurt" && a.age < 4 ? "red3" : null }, x + push, y);
-    if (m.lit) for (let n = 0; n < 22; n += 1) { const v = ((tick + n * 9) % 46) / 46; this.rect((n * 47) % w, h - v * 34, v < 0.5 ? 4 : 2, v < 0.5 ? 4 : 2, v < 0.3 ? "glow4" : v < 0.6 ? "ember4" : "ember2"); }
+    if (m.lit) for (let n = 0; n < 22; n += 1) { const v = ((tick + n * 9) % 46) / 46; this.bead((n * 47) % w + Math.sin(v * 6 + n) * 3, h - v * 40, v < 0.3 ? 5 : v < 0.6 ? 4 : 2, v < 0.3 ? "glow4" : v < 0.6 ? "ember4" : "ember2"); }
     const me = m.me || {};
     for (const [n, k1, k2, up] of [[me.burn, "ember4", "ember2", 1], [me.chill, "ice4", "ice3", 0], [me.shock, "gold4", "purple4", 1], [me.power, "red4", "red3", 1]]) {
-      for (let i = 0; i < Math.min(8, n || 0); i += 1) { const v = ((tick + i * 13) % 52) / 52; this.rect(x - 11 + ((i * 7 + (n || 0) * 3) % 22), up ? y - v * tall : y - tall + v * tall, 2, 3, v < 0.5 ? k1 : k2); }
+      for (let i = 0; i < Math.min(8, n || 0); i += 1) { const v = ((tick + i * 13) % 52) / 52; this.bead(x - 11 + ((i * 7 + (n || 0) * 3) % 22) + Math.sin(v * 7 + i) * 2, up ? y - v * tall : y - tall + v * tall, v < 0.25 ? 5 : v < 0.6 ? 4 : 2, v < 0.5 ? k1 : k2); }
     }
   }
 
@@ -454,15 +485,24 @@ export class FightView {
 
   ills(f, x, y, tall, tick) {
     if (f.burn) { // real fire, licking up it from the ground, and the smoke it makes
-      const b = body("foe", f.id); const n = Math.min(7, 2 + Math.ceil(f.burn / 2)); const wide = (b.l + b.r) * 0.72;
+      const b = body("foe", f.id); const n = Math.min(6, 2 + Math.ceil(f.burn / 3)); const wide = (b.l + b.r) * 0.72;
       for (let k = 0; k < 4; k += 1) { const t = ((tick + k * 23) % 92) / 92; soft(this.ctx, x + Math.sin(k * 2.4 + t * 3) * wide * 0.28, y - tall * 0.6 - t * (tall * 0.5 + 16), 5 + t * 8, k % 2 ? "shade3" : "stone1", (1 - t) * Math.min(0.8, 0.35 + f.burn * 0.05)); }
-      for (let k = 0; k < n; k += 1) { const u = n === 1 ? 0.5 : k / (n - 1); const up = [0, 0.34, 0.12, 0.5, 0.2, 0.42, 0.06][k]; flame(this.ctx, x - wide / 2 + u * wide, y + 2 - up * tall, tick + k * 11, 0.7 + ((k * 5) % 4) * 0.16 + Math.min(0.5, f.burn * 0.04)); }
-      for (let k = 0; k < 4; k += 1) { const t = ((tick + k * 17) % 48) / 48; this.rect(x + Math.sin(k * 3 + t * 5) * wide * 0.4, y - 8 - t * (tall + 12), 1, 1, t < 0.5 ? "ember4" : "ember2"); }
+      for (let k = 0; k < n; k += 1) { const u = n === 1 ? 0.5 : k / (n - 1); const up = [0, 0.34, 0.12, 0.5, 0.2, 0.42, 0.06][k]; flame(this.ctx, x - wide / 2 + u * wide, y + 2 - up * tall, tick + k * 11, (0.5 + ((k * 5) % 4) * 0.2 + Math.min(0.4, f.burn * 0.03)) * Math.min(1.2, 0.55 + tall / 110)); }
+      for (let k = 0; k < 4; k += 1) { const t = ((tick + k * 17) % 48) / 48; this.bead(x + Math.sin(k * 3 + t * 5) * wide * 0.4, y - 8 - t * (tall + 12), t < 0.4 ? 3 : 2, t < 0.5 ? "ember4" : "ember2"); }
     }
-    if (f.chill) for (let n = 0; n < Math.min(10, 3 + f.chill); n += 1) { const t = (tick + n * 19) % 70; const a = Math.round(x + ((n * 13) % 60) - 30 + Math.sin(t / 9 + n) * 3); const b = Math.round(y - tall + (t / 70) * tall); this.rect(a - 2, b, 5, 1, "ice3"); this.rect(a, b - 2, 1, 5, "ice3"); this.rect(a, b, 1, 1, "bone4"); }
-    if (f.shock && (tick >> 2) % 9 < 3) { let a = x + ((tick * 7) % 50) - 25; let b = y - tall; for (let n = 0; n < 8; n += 1) { const c = a + ((n * 11 + tick) % 13) - 6; for (let k = 0; k < 4; k += 1) this.rect(a + ((c - a) * k) / 4, b + (tall / 9) * (k / 4), 2, 3, "gold4"); a = c; b += tall / 9; } }
-    if (f.stun) for (let n = 0; n < 4; n += 1) { const z = tick / 14 + n * 1.57; const a = Math.round(x + Math.cos(z) * 22); const b = Math.round(y - tall - 2 + Math.sin(z) * 5); this.rect(a - 1, b, 3, 1, "gold4"); this.rect(a, b - 1, 1, 3, "gold4"); }
-    if (f.thorns) for (let n = 0; n < Math.min(9, f.thorns + 2); n += 1) { const z = Math.PI + (n / 8) * Math.PI; const a = x + Math.cos(z) * 38; const b = y - 4 + Math.sin(z) * 10; for (let k = 0; k < 6; k += 1) this.rect(a + Math.cos(z) * k, b - k, 2, 2, k > 3 ? "leaf4" : "leaf1"); }
+    const { ctx, D } = this, z = 1 / D, b = body("foe", f.id), wide = Math.min(90, (b.l + b.r) * 0.8);
+    if (f.chill) for (let n = 0; n < Math.min(12, 4 + f.chill); n += 1) { const t = ((tick + n * 19) % 70) / 70; this.bead(x + (((n * 13) % 60) / 60 - 0.5) * wide + Math.sin(t * 8 + n) * 3, y - tall + t * tall, n % 3 === 0 ? 7 : n % 3 === 1 ? 5 : 3, n % 2 ? "ice3" : "ice4"); }
+    if (f.shock && (tick >> 2) % 9 < 4) { // it runs over them: a line that breaks in the middle, and then each half of it
+      const s = (tick >> 2) * 7 + (f.uid || 0) * 3; for (let q = 0; q < 2; q += 1) {
+        let P = [[x + (grain(s, q, 3) - 0.5) * wide, y - tall * (0.7 + grain(s, q, 4) * 0.3)], [x + (grain(s, q, 5) - 0.5) * wide, y - tall * grain(s, q, 6) * 0.3]];
+        for (let d = 0, a = tall * 0.2; d < 4; d += 1, a *= 0.55) P = P.flatMap((p, i) => (i ? [[(P[i - 1][0] + p[0]) / 2 + (grain(i, d, s + q) - 0.5) * a * 2, (P[i - 1][1] + p[1]) / 2 + (grain(d, i, s + q) - 0.5) * a], p] : [p]));
+        for (const [c, o] of [["purple3", 1], ["gold4", 0]]) { ctx.fillStyle = col(c); for (let i = 1; i < P.length; i += 1) { const [[a, e], [g, h]] = [P[i - 1], P[i]], n = Math.max(1, Math.ceil(Math.max(Math.abs(g - a), Math.abs(h - e)) * D)); for (let k = 0; k < n; k += 1) ctx.fillRect(a + ((g - a) * k) / n - o * z, e + ((h - e) * k) / n - o * z, (1 + o * 2) * z, (1 + o * 2) * z); } }
+      }
+    }
+    if (f.stun) for (let n = 0; n < 5; n += 1) { const q = tick / 14 + n * 1.257; this.bead(x + Math.cos(q) * Math.min(34, 12 + wide * 0.3), y - tall - 3 + Math.sin(q) * 5, Math.sin(q) > 0 ? 9 : 5, "gold4"); }
+    if (f.thorns) for (let n = 0; n < Math.min(11, f.thorns + 3); n += 1) { // brambles round their feet, curling out
+      const way = n % 2 ? 1 : -1, x0 = x + way * wide * (0.2 + ((n * 7) % 10) / 24), long = (16 + ((n * 5) % 7) * 2) * D; for (const back of [1, 0]) for (let i = 0; i < long; i += 1) { const v = i / long, a = v * 1.5 + n * 0.3, X = x0 + way * (Math.sin(a) * v * 14 + v * 4), Y = y - Math.sin(v * 2.5) * (9 + (n % 3) * 4), r = Math.max(1, Math.round((1 - v) * 1.7 * D)); if (back) { ctx.fillStyle = col("leaf0"); ctx.fillRect(X - z, Y - z, (r + 2) * z, (r + 2) * z); continue; } ctx.fillStyle = col(i & 1 ? "leaf2" : "leaf3"); ctx.fillRect(X, Y, r * z, r * z); if (i % Math.round(7 * D) === Math.round(3 * D)) { ctx.fillStyle = col("red3"); ctx.fillRect(X, Y - 3 * z, z, 3 * z); ctx.fillStyle = col("bone4"); ctx.fillRect(X, Y - 4 * z, z, z); } }
+    }
   }
 
   // Two spare pages, the size of the picture, for cutting shapes out of.
@@ -491,7 +531,7 @@ export class FightView {
 
   // What's on them shows on them: frost creeping up from the feet, a glow where they're burning.
   coat(f, o, x, y, tall, tick) {
-    if (f.solid) { this.over$(o, x, y, tall, "ice2", () => 9); this.over$(o, x, y, tall, "ice4", (v) => (v > 0.8 ? 5 : 2)); return; }
+    if (f.solid) { this.over$(o, x, y, tall, "ice2", () => 5); this.over$(o, x, y, tall, "ice4", (v) => (v > 0.8 ? 4 : 1)); return; }
     if (f.chill) { const up = Math.min(1, 0.16 + f.chill * 0.09); this.over$(o, x, y, tall, "ice3", (v) => (up - v) * 22 + 1); if (f.chill > 2) this.over$(o, x, y, tall, "ice4", (v) => (up * 0.45 - v) * 18); }
     if (f.burn) this.over$(o, x, y, tall, "ember2", (v) => (0.5 - v) * 9 + Math.sin(tick / 9) * 1.4);
   }
@@ -500,10 +540,21 @@ export class FightView {
   block(f, x, y) {
     const b = body("foe", f.id); const { ctx } = this;
     const [l, t, wide, high] = [Math.round(x - b.l * 0.86 - 4), Math.round(f.top - 4), Math.round((b.l + b.r) * 0.86 + 8), Math.round(f.tall + 7)];
-    fill(ctx, "ice3", 5, l, t, wide, high);
-    fill(ctx, "ice2", 7, l + wide - 7, t + 2, 7, high - 2); fill(ctx, "ice2", 8, l, t + high - 6, wide, 6);
-    this.rect(l + 2, t - 1, wide - 4, 1, "ice4"); this.rect(l - 1, t + 2, 1, high - 4, "ice4"); this.rect(l + wide, t + 2, 1, high - 4, "ice1"); this.rect(l + 2, t + high, wide - 4, 1, "ice1");
-    for (const [a, b2, n] of [[6, 7, 12], [10, 7, 6], [wide - 13, high - 22, 9]]) for (let k = 0; k < n; k += 1) this.rect(l + a + (k >> 2), t + b2 + n - k, 2, 1, "bone4");
+    const { D } = this, [W, H] = [Math.round(wide * D), Math.round(high * D)], key = `ice${W},${H}`;
+    this.boards = this.boards || new Map();
+    if (!this.boards.has(key)) { // cut corners, a lit face and a dark one, cracks and bubbles in it, and you can see who's inside
+      const c = make(W, H), x$ = c.getContext("2d"), cut = Math.round(Math.min(W, H) * 0.09), side = Math.round(W * 0.16), lid = Math.round(H * 0.07);
+      for (let j = 0; j < H; j += 1) for (let i = 0; i < W; i += 1) {
+        const e = Math.min(i, j, W - 1 - i, H - 1 - j, i + j - cut, W - 1 - i + j - cut * 1.6, W - 1 - i + H - 1 - j - cut); if (e < 0) continue;
+        const b = (bayer(i, j) + 0.5) / 16, streak = Math.abs(((i * 1.2 + j) % (W * 1.1)) - W * 0.2) < W * 0.026 || Math.abs(((i * 1.2 + j) % (W * 1.1)) - W * 0.27) < W * 0.008, crack = Math.abs(Math.sin(i / 17 + Math.sin(j / 9) * 1.1) * 26 + (j - H * 0.6)) < 0.9 && i > W * 0.3 && i < W * 0.75, low = j / H; let k = null;
+        if (e < 1.2) k = i + j < (W + H) * 0.55 ? "bone4" : "ice1"; else if (e < 3) k = i + j < (W + H) * 0.5 ? "ice4" : "ice2";
+        else if (crack) k = "bone4"; else if (j < lid) k = b < 0.62 ? "ice4" : null; else if (i > W - side) k = b < 0.55 + low * 0.2 ? "ice2" : b > 0.94 ? "ice1" : null; else if (streak) k = b < 0.6 ? "bone4" : null;
+        else { const v = 0.1 + low * 0.26 + (grain(i >> 2, j >> 2, 6) - 0.5) * 0.2; k = b < v ? (low > 0.75 && b < v * 0.6 ? "ice2" : "ice3") : null; }
+        if (!k) continue; x$.fillStyle = col(k); x$.fillRect(i, j, 1, 1);
+      }
+      c.dots = true; this.boards.set(key, c);
+    }
+    ctx.stamp(this.boards.get(key), 0, 0, W, H, l, t);
     void y;
   }
 

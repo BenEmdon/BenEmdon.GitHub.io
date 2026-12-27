@@ -78,7 +78,7 @@ const MOVE = {
 // Dust going out along the ground both ways.
 function dust(ctx, x, y, u, w) {
   if (u >= 1) return;
-  for (let i = 0; i < 14; i += 1) { const s = i % 2 ? 1 : -1, far = (14 + r(i, 1) * 30 + (1 - (1 - u) ** 2) * (40 + r(i, 2) * Math.min(150, w * 0.4))) * s; soft(ctx, x + far, y - 3 - r(i, 3) * 12 - u * 16, 7 + r(i, 4) * 9 + u * 6, i % 3 ? "paper2" : "paper3", 1.1 * (1 - u), 0.7); }
+  for (let i = 0; i < 26; i += 1) { const s = i % 2 ? 1 : -1, far = (10 + r(i, 1) * 30 + (1 - (1 - u) ** 2) * (40 + r(i, 2) * Math.min(150, w * 0.4))) * s; soft(ctx, x + far, y - 2 - r(i, 3) * 16 * (0.4 + u) - u * 12, 5 + r(i, 4) * 8 + u * 6, ["paper2", "paper3", "paper1"][i % 3], (0.5 + r(i, 5) * 0.35) * (1 - u), 0.7); }
 }
 
 export function bigOne(ctx, id, look, o) {
