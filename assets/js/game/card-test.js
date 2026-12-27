@@ -15,3 +15,4 @@ Fights.hang(s);
 // what doesn't fit
 window.tight = () => [...s.querySelectorAll(".lf-card")].flatMap((c) => [...c.querySelectorAll(".lf-card__name, .lf-card__text, .lf-card__foot, .lf-strip")].filter((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).map((e) => `${c.getAttribute("aria-label") || c.textContent.slice(0, 20)} : ${e.className} ${e.scrollWidth}x${e.scrollHeight} in ${e.clientWidth}x${e.clientHeight}`.slice(0, 200)));
 document.body.dataset.done = 1;
+if (q.has("keeps")) { s.innerHTML = `<div class="lf-sheet__in"><div class="lf-keeps">${Object.values(K.KEEPS).map((k) => `<div class="k-box k-cream lf-keep">${Fights.pic(`keep:${k.icon}`)}<b>${k.name}</b><span>${k.text}</span></div>`).join("")}</div></div>`; Fights.hang(s); }

@@ -10,9 +10,6 @@ import { BIG, bigOne } from "./bigones.js?v=k3";
 import { Surface, paint, tables, IDX, bayer } from "./pixels.js?v=k3";
 import { draw, drawPal, PALS } from "./beasts.js?v=k3";
 import { drawSmall, setHero } from "./people.js?v=k3";
-import { thing, panel } from "./pictures.js?v=k3";
-import { CARDS } from "./cards.js?v=k3";
-import { small, WORK } from "./icons.js?v=k3";
 import { dense, sheetOf } from "./dense.js?v=k3";
 
 let Look = null;
@@ -206,30 +203,13 @@ export function ground(area, w, h, floor) {
 
 /* ---------- pictures for cards and small marks ---------- */
 
-export function picture(id) { // "card:match", "keep:mug", "type:fire", "small:sword"
+export function picture(id) { // "card:match", "keep:mug", "work:brazier", "small:fire", "kit:heart": every one is in the atlas
   return kept(`pic${id}`, () => {
-    const [kind, what, extra] = id.split(":");
-    if (kind === "work" && has(`plain/${CARDS[what].icon}`)) { const c = make(18, 18); Look.pic(c.getContext("2d"), `plain/${CARDS[what].icon}`, 0, 0); return c; }
-    if (kind === "work" && WORK[what]) { // a dark edge all round, so it reads on any ground
-      const [cols, rows] = WORK[what]; const set = cols.split(" "); const g = rows.split("\n"); const c = make(13, 13); const x = c.getContext("2d");
-      const on = (i, j) => g[j] && g[j][i] && g[j][i] !== "."; x.fillStyle = "#1c1636";
-      for (let j = -1; j < 12; j += 1) for (let i = -1; i < 12; i += 1) if (!on(i, j) && (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1))) x.fillRect(i + 1, j + 1, 1, 1);
-      for (let j = 0; j < 11; j += 1) for (let i = 0; i < 11; i += 1) if (on(i, j)) { x.fillStyle = set[g[j][i] - 1]; x.fillRect(i + 1, j + 1, 1, 1); }
-      return c;
-    }
-    const name = `pic/${kind}-${what}`;
-    if (Look && Look.has && Look.has(name)) { const z = Look.size(name); const c = z.d ? make(z.d.w, z.d.h) : make(z.w, z.h); Look.pic(c.getContext("2d"), name, 0, 0); return c; }
-    // A summon's card shows the summon, as it stands on the field.
-    const who = kind === "card" && CARDS[what].icon.startsWith("ally:") && CARDS[what].icon.slice(5);
-    if (who && has(artName(who))) {
-      const c = stamp(panel(what, 48, 34, true));
-      const b = body("pal", who, null, 3);
-      if (Look.size(nameOf("pal", who, null, 3)).d) return c; // cards have a painting of their own
-      Look.draw(c.getContext("2d"), nameOf("pal", who, null, 3), 24 + Math.round((b.l - b.r) / 2), Math.min(32, 17 + Math.round(b.tall / 2) + 3), { act: "idle", t: 0 });
-      return c;
-    }
-    const s = kind === "card" ? panel(what) : kind === "keep" ? thing(extra ? `${what}:${extra}` : what, 0.42) : kind === "mini" ? thing(extra ? `${what}:${extra}` : what, 0.22) : small(what);
-    return s ? stamp(s) : make(9, 9);
+    const name = `pic/${id.replace(/:/g, "-")}`;
+    if (!has(name) || !Look.size) return make(9, 9);
+    const z = Look.size(name), c = make((z.d || z).w, (z.d || z).h);
+    Look.pic(c.getContext("2d"), name, 0, 0);
+    return c;
   });
 }
 // Somebody's portrait for a sheet, standing still.

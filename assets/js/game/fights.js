@@ -21,12 +21,12 @@ import { found } from "./levels.js?v=k3";
 import * as Log from "./log.js?v=k3";
 import { FightView, layout, enough, roomy, tops, hue } from "./fightview.js?v=k3";
 import { loadLook, want, picture, long, portrait, somebody, load, fineAt, setFine } from "./figures.js?v=k3";
-import { kit, count, kick, Lean, tips, frame, sign, PAINT } from "./kit.js?v=k3";
+import { kit, count, kick, Lean, tips, frame, PAINT } from "./kit.js?v=k3";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const el = (tag, cls = "", html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
 // A small picture, by name. Each is painted once and shared from then on.
-const pic = (id, cls = "") => { if (!pics.has(id)) { pics.add(id); fresh.push(id); } return `<i class="lf-pic p-${id.replace(/[^a-z0-9]/gi, "-")} ${cls}"></i>`; };
+export const pic = (id, cls = "") => { if (!pics.has(id)) { pics.add(id); fresh.push(id); } return `<i class="lf-pic p-${id.replace(/[^a-z0-9]/gi, "-")} ${cls}"></i>`; };
 const pics = new Set();
 const fresh = [];
 const TYPE_NO = Object.fromEntries(K.KINDS_OF_HURT.map((t, i) => [t, i]));
@@ -49,7 +49,7 @@ export function hang() {
   e.className = "lf-pics";
   e.textContent = fresh.splice(0).map((id) => {
     if (id.startsWith("frame:")) { const [, k, t, n] = id.split(":"); return `.${frameClass(k, t, n)}{${frame(k, t, Number(n))}}`; }
-    const c = id.startsWith("wee:") ? portrait({ kind: "foe", id: id.slice(4) }, 84, 66) : id.startsWith("foe:") ? portrait({ kind: "foe", id: id.slice(4) }, 120, 120) : id.startsWith("hero:") ? portrait({ kind: "hero", id: "hero", who: id.slice(5) }, 100, 124) : id.startsWith("kit:") ? sign(id.slice(4)) : id.startsWith("face:") ? somebody(id.slice(5)) : picture(id);
+    const c = id.startsWith("wee:") ? portrait({ kind: "foe", id: id.slice(4) }, 84, 66) : id.startsWith("foe:") ? portrait({ kind: "foe", id: id.slice(4) }, 120, 120) : id.startsWith("hero:") ? portrait({ kind: "hero", id: "hero", who: id.slice(5) }, 100, 124) : id.startsWith("face:") ? somebody(id.slice(5)) : picture(id);
     return `.p-${id.replace(/[^a-z0-9]/gi, "-")}{--w:${c.width};--h:${c.height};background-image:url(${c.toDataURL("image/png")})}`;
   }).join("\n");
   document.head.append(e);
@@ -446,7 +446,7 @@ async function wheel(list, i, run) {
   const x = c.getContext("2d");
   const all = list.reduce((n, [w]) => n + w, 0);
   let a = 0;
-  const parts = list.map(([w, e], n) => { const from = a; a += (w / all) * Math.PI * 2; return { from, to: a, tone: PAINT[WEDGE[n % WEDGE.length]], sign: wheelSign(e).startsWith("kit:") ? sign(wheelSign(e).slice(4)) : picture(wheelSign(e)), e }; });
+  const parts = list.map(([w, e], n) => { const from = a; a += (w / all) * Math.PI * 2; return { from, to: a, tone: PAINT[WEDGE[n % WEDGE.length]], sign: picture(wheelSign(e)), e }; });
   const draw = (turn) => {
     const img = x.createImageData(112, 112);
     for (let y = 0; y < 112; y += 1) for (let u = 0; u < 112; u += 1) {
