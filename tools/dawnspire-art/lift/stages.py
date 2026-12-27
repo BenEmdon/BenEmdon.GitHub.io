@@ -226,12 +226,16 @@ def hill():
     off = ~w & (d > crest + 6); strew(q, TUFT, 240, dict(a='567a48', b='3a5a38', c='18261f'), 7, off); strew(q, STONE, 26, dict(a='656674', b='4b4a58', c='35323f', d='241f2b'), 4, off & ~nd.binary_dilation(w, iterations=5)); strew(q, G.FLOWER, 60, dict(a='a0b0c0', b='cad6dc', c='263d2c'), 5, off)
     q = G.settle_(q, 'slate leaf moss blue ink stone wood gold', 'lantern')
     # smoke off the top of the tower, in clumps, each lit from underneath by what's burning
-    r = np.random.default_rng(6); sm = []
-    for i in range(17): u = i / 16.; sm.append((tx + 6 + u * 118 + r.uniform(-7, 7) * (1 + u), T - 2 - u ** .7 * 104 + r.uniform(-8, 8) * (1 + u), 7 + u * 21 + r.uniform(-2, 2)))
-    for x_, y_, z_ in sm[::-1]:
-        k = giants.oval(H_, W_, x_, y_, z_ * 1.25, z_) | giants.oval(H_, W_, x_ - z_ * .8, y_ + z_ * .3, z_ * .7, z_ * .6) | giants.oval(H_, W_, x_ + z_ * .7, y_ + z_ * .25, z_ * .75, z_ * .62); far_ = (y_ - (T - 106)) / 106.; v = giants.light(k, z_, (-.45, .5)) * .8 + giants.clumps(H_, W_, int(x_), 3, 2) * .06; giants.lay(q, k, v, ('18203c', '2a3548', '3d4b60', '566680') if far_ < .72 else ('2a3548', '3d4b60', '566680', '7789a0'), .3, None)
-    B = bay(H_, W_); fire = np.hypot((X - tx), (Y - (T + 2)) * 1.1); dark = spire | ((np.abs(X - tx) < 9) & (Y > T + 4) & (lab(q[..., :3])[..., 0] < 42))
-    for rad, c_ in ((60, '452b22'), (38, '8a5424'), (22, 'd4a24c'), (13, 'ffd048'), (7, 'fff4b0')): k = (fire < rad) & ((1 - fire / rad) * (.9 if rad > 30 else 1.3) > B + .06) & ~dark; q[k, :3] = rgb(c_)[0]
+    r = np.random.default_rng(6); sm = [] # one plume, straight up at first and leaning over as it goes
+    for i in range(11): u = i / 10.; sm.append((tx + 1 + u ** 1.7 * 50 + (-1) ** i * (1.5 + 7 * u), T - 14 - u ** 1.05 * 108, 4.5 + u ** .8 * 15 + (i % 3 == 1) * 2))
+    for i, (x_, y_, z_) in list(enumerate(sm))[::-1]:
+        s_ = (-1) ** i; k = giants.oval(H_, W_, x_, y_, z_ * 1.1, z_) | giants.oval(H_, W_, x_ + s_ * z_ * .85, y_ + z_ * r.uniform(-.1, .5), z_ * r.uniform(.45, .7), z_ * r.uniform(.4, .6)) | giants.oval(H_, W_, x_ - s_ * z_ * .7, y_ - z_ * r.uniform(-.1, .4), z_ * r.uniform(.4, .6), z_ * r.uniform(.4, .55)); v = giants.light(k, z_, (-.35, .75)) * .84 + giants.clumps(H_, W_, int(x_), 3, 2) * .05
+        giants.lay(q, k, v, ('452b22', '6b4e42', 'a0704a', 'd49a5c') if i < 2 else ('453a40', '6b5a58', '8f7a72', 'b59c8a') if i < 4 else ('34405a', '4b5a74', '6c7f98', '93a6ba'), .25, None)
+    B = bay(H_, W_); fire = np.hypot((X - tx), (Y - (T + 6)) * 1.1); dark = spire | ((np.abs(X - tx) < 9) & (Y > T + 4) & (lab(q[..., :3])[..., 0] < 42))
+    for rad, c_ in ((60, '452b22'), (38, '8a5424'), (22, 'd4a24c'), (13, 'ffd048')): k = (fire < rad) & ((1 - fire / rad) * (.9 if rad > 30 else 1.3) > B + .06) & ~dark; q[k, :3] = rgb(c_)[0]
+    # the lamp room itself: a roof, glass with the fire behind it, a rail round it
+    from sculpt import text
+    text(q, tx - 8, T - 7, ['        k        ', '        k        ', '       kbk       ', '      kkbbk      ', '     kkkbbbk     ', '    kkkkbbbbk    ', '   kkkkkkbbbbk   ', '  kkkkkkkkkkkkk  ', '  ooykyywyykyoo  ', '  oyykywwwykyyo  ', '  oyykwwwwwkyyo  ', '  oyykwwwwwkyyo  ', '  ooykywwwykyoo  ', '  oookoyyyokooo  ', ' kkkkkkkkkkkkkkk ', ' k k k k k k k k ', ' bbbbbbbbbbbbbbb ', '  kkkkkkkkkkkkk  '], dict(k='17131c', b='3d4b60', o='ff9a30', y='ffd048', w='fff4b0'))
     for xx, y in ((-78, 80), (76, 76), (-215, 92), (212, 90), (-400, 84), (420, 86)): lamplight(q, cx + xx, LINE + y, 52)
     for xx, y in ((-78, 80), (76, 76), (-215, 92), (212, 90), (-400, 84), (420, 86)): post(q, cx + xx, LINE + y)
     return q

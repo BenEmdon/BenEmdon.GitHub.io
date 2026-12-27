@@ -347,7 +347,8 @@ export class FightView {
       if (u <= d) {
         u = Math.floor((u * 4) / W); d = Math.min(H - 1, Math.floor((d * 4 + 3) / W));
         for (let y = u; y <= d; y += 1) { const o = y * W; let i = 0; while (i < l && !buf.px[o + i]) i += 1; if (i < l) l = i; i = W - 1; while (i > r && !buf.px[o + i]) i -= 1; if (i > r) r = i; }
-        for (let y = u; y <= d; y += 1) for (let i = y * W + l, e = y * W + r; i <= e; i += 1) { const v = buf.px[i]; px[i] = v ? LIT[v] : 0; }
+        const thin = m.ult && m.ult.id === "umber" ? 0xd4ffffff : 0xffffffff; // lights out, and you can still just make out the room
+        for (let y = u; y <= d; y += 1) for (let i = y * W + l, e = y * W + r; i <= e; i += 1) { const v = buf.px[i]; px[i] = v ? LIT[v] & thin : 0; }
         this.octx.putImageData(this.img, 0, 0, l, u, r - l + 1, d - u + 1);
         ctx.stamp(this.over, l, u, r - l + 1, d - u + 1, 0, 0, l, u);
       }
@@ -372,7 +373,7 @@ export class FightView {
     const tint = HOUR[s.under ? "under" : s.hour];
     if (tint) { ctx.fillStyle = tint; ctx.fillRect(-8, -8, w + 16, h + 16); }
     if (s.weather === "rain") { ctx.fillStyle = "rgba(28,40,84,.24)"; ctx.fillRect(-8, -8, w + 16, h + 16); this.fall(tick, 0.55, at); }
-    if (s.weather === "fog") { for (let n = 0; n < 3; n += 1) this.bank(tick * (0.1 + n * 0.05) + n * 90, at.floor - 52 + n * 26, n % 2 ? 0.22 : 0.3); }
+    if (s.weather === "fog") { this.mist(m, tick, at.floor - 34, 0, 0.5); this.mist(m, tick, at.floor + 2, 1, 0.8); this.mist(m, tick, at.line + 6, 2, 1); }
   }
 
   front(m, tick, at) {
@@ -389,7 +390,6 @@ export class FightView {
       const v = 3 + ((n * 7) % 10) / 4, x = ((n * 61 + tick * v) % (w + 40)) - 20, y = ((n * 43) % h) + Math.sin(tick / 9 + n) * 3, long = (8 + (n % 5) * 4) * D;
       ctx.fillStyle = col(m.area === "desert" ? "floor4" : "bone4"); for (let i = 0; i < long; i += 1) if (1 - i / long > (bayer(i, n * 5) + 0.5) / 16) ctx.fillRect(x - i * z, y + Math.sin(i / 9 + n) * 0.6, z, z);
     }
-    if (s.weather === "fog") { this.bank(tick * 0.3, h + 14, 0.26); this.bank(300 - tick * 0.2, at.line + 14, 0.16); }
   }
 
   // Rain, in slanted strokes a dot wide, the far ones thinner, and a ring where each one lands.
@@ -407,10 +407,15 @@ export class FightView {
     }
   }
 
-  // A bank of fog: clouds of dots, one behind the other, thinner at the top.
-  bank(x0, y, a) {
-    const { ctx, w } = this, W = w + 120;
-    for (let n = 0; n < W / 26; n += 1) { const x = ((((n * 26 + x0 * (0.7 + (n % 3) * 0.2)) % W) + W) % W) - 60, r = 30 + ((n * 37) % 20); soft(ctx, x, y + Math.sin(n * 2.1) * 9, r * 1.5, n % 3 ? "#a0b0c0" : "#cad6dc", a * (0.42 + ((n * 5) % 4) * 0.06), 0.4); }
+  // Fog: low patches with gaps between them, in two greys of the place itself, drifting along behind everybody's legs.
+  // A patch is whole in the middle and comes apart in a few dots at its edge. Nothing of it is ever as light as they are.
+  mist(m, tick, y, row, k) {
+    const { ctx, w, D } = this, far = row === 0, s = m.sky || {}, dim = s.dark || ["night", "gloom", "deep", "dusk"].includes(s.hour);
+    const two = dim ? ["#3d4b60", "#566680"] : m.area === "forest" ? ["#44746a", "#6c9a8a"] : ["#7789a0", "#a0b0c0"], key = `mist${two[0]}${row}`; this.boards = this.boards || new Map();
+    if (!this.boards.has(key)) this.boards.set(key, [0, 1, 2].map((n) => { const W = 150 + n * 46, H = far ? 26 : 30 + n * 5; return pixels(W, H, (i, j) => { const u = (i / W) * 2 - 1, v = j / H, up = 0.34 + (Math.sin(i / 19 + n * 2.3 + row) * 0.5 + Math.sin(i / 8.3 + n + row * 3) * 0.24) * 0.3, e = Math.min((1 - Math.abs(u)) * 2.4, (v - up * (0.5 + u * u)) * 4.2, (1 - v) * 3.4 + Math.sin(i / 13 + n) * 0.3), b = (bayer(i, j) + 0.5) / 16; return e < b * 0.7 ? null : col(v < up + 0.2 + b * 0.12 ? two[1] : two[0]); }); }));
+    const all = this.boards.get(key), W = w * D + 420; ctx.save(); ctx.globalAlpha = 0.34 * k + 0.12;
+    for (let n = 0; n < Math.ceil(W / 230); n += 1) { const c = all[(n + row) % 3], X = Math.round((((n * 230 + row * 97 + tick * (0.1 + row * 0.06)) % W) + W) % W) - 210; ctx.stamp(c, 0, 0, c.width, c.height, 0, 0, X, Math.round(y * D) - c.height + ((n * 7) % 3) * 4); }
+    ctx.restore();
   }
 
   // The tide: see-through in a check at the top, thick at the bottom, with the light running about on it.
@@ -639,11 +644,12 @@ export class FightView {
   }
 
   ills(f, x, y, tall, tick) {
-    if (f.burn) { // real fire, licking up it from the ground, and the smoke it makes
-      const b = body("foe", f.id); const n = Math.min(6, 2 + Math.ceil(f.burn / 3)); const wide = (b.l + b.r) * 0.72;
-      for (let k = 0; k < 4; k += 1) { const t = ((tick + k * 23) % 92) / 92; soft(this.ctx, x + Math.sin(k * 2.4 + t * 3) * wide * 0.28, y - tall * 0.6 - t * (tall * 0.5 + 16), 5 + t * 8, k % 2 ? "shade3" : "stone1", (1 - t) * Math.min(0.8, 0.35 + f.burn * 0.05)); }
-      for (let k = 0; k < n; k += 1) { const u = n === 1 ? 0.5 : k / (n - 1); const up = [0, 0.34, 0.12, 0.5, 0.2, 0.42, 0.06][k]; flame(this.ctx, x - wide / 2 + u * wide, y + 2 - up * tall, tick + k * 11, (0.5 + ((k * 5) % 4) * 0.2 + Math.min(0.4, f.burn * 0.03)) * Math.min(1.2, 0.55 + tall / 110)); }
-      for (let k = 0; k < 4; k += 1) { const t = ((tick + k * 17) % 48) / 48; this.bead(x + Math.sin(k * 3 + t * 5) * wide * 0.4, y - 8 - t * (tall + 12), t < 0.4 ? 3 : 2, t < 0.5 ? "ember4" : "ember2"); }
+    if (f.burn) { // real fire: at the feet and up the two sides, so you can always see who's burning, and a little smoke
+      const b = body("foe", f.id), wide = Math.min(118, (b.l + b.r) * 0.74), n = Math.min(5, 2 + Math.ceil(f.burn / 5)), size = Math.min(0.78, 0.42 + tall / 420) + Math.min(0.12, f.burn * 0.01);
+      for (let k = 0; k < 3; k += 1) { const t = ((tick + k * 31) % 92) / 92; soft(this.ctx, x + (k - 1) * wide * 0.36 + Math.sin(k * 2.4 + t * 3) * 4, y - tall * 0.5 - t * (tall * 0.4 + 16), 4 + t * 6, k % 2 ? "shade3" : "stone1", (1 - t) * 0.42); }
+      for (let k = 0; k < n; k += 1) { const u = n === 1 ? 0.5 : k / (n - 1), end = k === 0 || k === n - 1; flame(this.ctx, x - wide / 2 + u * wide, y + (end ? -1 : 3), tick + k * 11, size * (end ? 1.12 : 0.72 + ((k * 5) % 3) * 0.08)); }
+      if (f.burn > 5) flame(this.ctx, x + ((tick >> 6) & 1 ? 1 : -1) * wide * 0.44, y - tall * 0.34, tick + 40, size * 0.66);
+      for (let k = 0; k < 4; k += 1) { const t = ((tick + k * 17) % 48) / 48; this.bead(x + (k % 2 ? 1 : -1) * wide * (0.3 + t * 0.14), y - 8 - t * (tall * 0.8 + 12), t < 0.4 ? 3 : 2, t < 0.5 ? "ember4" : "ember2"); }
     }
     const { ctx, D } = this, z = 1 / D, b = body("foe", f.id), wide = Math.min(90, (b.l + b.r) * 0.8);
     if (f.chill) for (let n = 0; n < Math.min(12, 4 + f.chill); n += 1) { const t = ((tick + n * 19) % 70) / 70; this.bead(x + (((n * 13) % 60) / 60 - 0.5) * wide + Math.sin(t * 8 + n) * 3, y - tall + t * tall, n % 3 === 0 ? 7 : n % 3 === 1 ? 5 : 3, n % 2 ? "ice3" : "ice4"); }
@@ -691,7 +697,7 @@ export class FightView {
   coat(f, o, x, y, tall, tick) {
     if (f.solid) { this.over$(o, x, y, tall, "ice2", () => 5); this.over$(o, x, y, tall, "ice4", (v) => (v > 0.8 ? 4 : 1)); return; }
     if (f.chill) { const up = Math.min(1, 0.16 + f.chill * 0.09); this.over$(o, x, y, tall, "ice3", (v) => (up - v) * 22 + 1); if (f.chill > 2) this.over$(o, x, y, tall, "ice4", (v) => (up * 0.45 - v) * 18); }
-    if (f.burn) this.over$(o, x, y, tall, "ember2", (v) => (0.5 - v) * 9 + Math.sin(tick / 9) * 1.4);
+    if (f.burn) this.over$(o, x, y, tall, "ember2", (v) => (0.13 - v) * 60 + Math.sin(tick / 9) * 1.4);
   }
 
   // Frozen through: a block of ice with them in it.

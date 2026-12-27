@@ -756,10 +756,13 @@ class Screen {
     });
     const { hand } = this.e;
     const over = (e) => { const b = e.target.closest("[data-hand]"); return b && hand.contains(b) ? b : null; };
+    // Somebody tapping through the pictures before a fight isn't playing cards yet: their first tap after a breath counts.
+    let last = performance.now(), ready = false;
+    root.addEventListener("pointerdown", () => { const t = performance.now(); if (t - last > 650) ready = true; last = t; }, true);
     hand.addEventListener("pointerdown", (e) => {
       const b = over(e);
       this.keyed = false;
-      if (!b || this.locked) return;
+      if (!b || this.locked || !ready) return;
       this.drag = { i: Number(b.dataset.hand), b, x: e.clientX, y: e.clientY, on: false, touch: e.pointerType !== "mouse", was: this.picked === Number(b.dataset.hand) };
       try { hand.setPointerCapture(e.pointerId); } catch { /* fine without */ }
     });
@@ -1223,10 +1226,10 @@ class Screen {
         });
         return 12 + late;
       }
-      case "charge": { const o = foe(e.uid); act(o, "trick"); noise("gather"); voice(o.id, "g"); this.say(`${o.name} is gathering something`, `Do ${e.n} damage before it lands and it's half as big.`); return 50; }
+      case "charge": { const o = foe(e.uid); act(o, "trick"); noise("gather"); voice(o.id, "g"); this.say(`${o.name} is gathering something`, `${e.n} damage before it lands halves it.`); return 50; }
       case "paid": { const o = foe(e.uid); noise("coins", 6); noise("fizzle"); this.pop(o, "Paid in full. For now.", "is-good"); return 30; }
       case "broken": { const o = foe(e.uid); noise("fizzle"); shake(10); act(o, "hurt"); this.pop(o, "Broken!", "is-super"); return 26; }
-      case "ult": { const o = foe(e.uid); act(o, "ult"); m.ult = { id: e.name === "All of Its Arms" ? "arms" : o.id, uid: o.uid, age: 0, for: 102 }; noise("ult", 0, o.id); shake(24); this.say(e.name, e.broken ? "Half as big as it wanted to be." : ""); this.after(48, () => { shake(26); flash(12); }); return 62; }
+      case "ult": { const o = foe(e.uid); act(o, "ult"); m.ult = { id: e.name === "All of Its Arms" ? "arms" : o.id, uid: o.uid, age: 0, for: 102 }; noise("ult", 0, o.id); shake(24); this.say(e.name, e.broken ? "Half as big as it wanted to be." : ""); this.after(48, () => { shake(26); if (o.id !== "umber") flash(12); }); return 62; }
       case "rage": { const o = foe(e.uid); act(o, "trick"); noise("rage"); voice(o.id, "a"); shake(18); flash(8, "red3"); this.spray(o.x, o.mid, 50, ["red3", "red2", "ember3"], { speed: 2.4, up: 1, g: -0.01 }); this.say(`${o.name} has had enough`); tell("energy", 2); return 46; }
       case "hex": noise("curse"); m.dark = 0.4; this.spray(me.x, me.mid, 36, ["purple3", "purple2", "shade1"], { speed: 1.2, up: 0.8, g: -0.02, life: 50 }); this.curse(e.id); return 74;
       case "curse": { noise({ burn: "ember", chill: "glass", shock: "zap" }[e.what] || "deposit"); if (e.what !== "less") boom(me, { burn: "fire", chill: "ice", shock: "lightning" }[e.what], {}); this.pop(me, e.what === "less" ? `${e.n} card short next turn` : `${e.what} ${e.n}`, "is-bad"); return 14; }
@@ -1351,18 +1354,23 @@ class Screen {
       // What you've found out about it, and an empty place for each thing you haven't.
       const sign = (t, cls, tip) => (found.includes(t) ? `<span class="lf-dot k-${t} ${cls}" data-tip="${K.TYPES[t].name} ${tip}">${pic(`small:${t}`)}</span>` : `<span class="lf-dot lf-dot--not ${cls}" data-tip="Something you haven't found yet">?</span>`);
       this.put(foot.children[2], [...weak.map((t) => sign(t, "is-weak", "hits it twice as hard")), ...tough.map((t) => sign(t, "is-tough", "only half hurts it"))].join(""));
+      const eye = o.front ? `<span class="lf-mark k-tag ${o.front === "her" ? "k-glass" : "k-mint"}" data-tip="${o.front === "her" ? "That's Becalyn holding it. Hits don't count now. 12 block, healing or the lantern gets through to her." : "Now. Hit it."}">${o.front === "her" ? "eye shut" : "eye open"}</span>` : "";
       const chip = (html, tip, k = "k-glass") => `<span class="lf-mark k-tag ${k}" data-tip="${esc(tip)}">${html}</span>`;
       const ahead = calm && real ? f.ahead(real) : [];
-      this.put(foot.children[3], this.marks(o) +
-        (ahead.length > 1 ? `<span class="lf-ahead" data-tip="${esc(real.def.clockwork ? "Its whole round, in order. Hurt it enough on the turn a move's due and that move comes off for good." : "Wound up: this is what's coming, soonest first.")}">${ahead.slice(1).map((q) => `<span class="k-tag ${["ult", "charge"].includes(q.icon) ? "k-coral" : "k-glass"}">${esc(q.short || "…")}</span>`).join("")}</span>` : "") +
+      this.put(foot.children[3], eye + this.marks(o) +
+        (ahead.length > 1 && live.length === 1 ? `<span class="lf-mark k-tag ${["ult", "charge"].includes(ahead[1].icon) ? "k-coral" : "k-glass"}" data-tip="${esc(real.def.clockwork ? "Its whole round, in order. Hurt it enough on the turn a move's due and that move comes off for good." : "Wound up: this is what's coming, soonest first.")}">then ${esc(ahead.slice(1, 3).map((q) => q.short || "?").join(", "))}</span>` : "") +
         (o.jam > 0 && real && (real.def.jams || (real.def.clockwork && real.def.turns.length - (real.gone || []).length > 1)) ? chip(`${real.def.jams ? "jam" : "break"}: ${o.jam}`, real.def.jams ? `${o.jam} more damage this turn jams the sails. It stops, and starts slowly again.` : `${o.jam} more damage this turn and the part it's about to use comes off for good.`, "k-coral") : "") +
         (o.ripples > 0 ? chip(`${o.ripples} ${o.ripples === 1 ? "ripple" : "ripples"}`, "Every card you play makes one, and they all come back.") : "") +
         (o.stage ? chip(`${o.stage} of 3`, ["", "Arms folded. They don't unfold by themselves: Crush and Pierce are good at them.", "Arms loose. It hits harder every time round.", "Becalyn's in there, pulling back. Hit it while the eye's open."][o.stage]) : "") +
-        (o.front ? chip(o.front === "her" ? "eye shut" : "eye open", o.front === "her" ? "That's Becalyn holding it. Hits don't count now. 12 block, healing or the lantern gets through to her." : "Now. Hit it.", o.front === "her" ? "k-glass" : "k-mint") : "") +
         (o.open ? chip("open", "Takes a lot more this turn.", "k-mint") : "") +
         (o.faded ? chip("faded", "Half there. Takes half, until it charges.") : "") + (o.charge > 0 ? `<span class="lf-mark k-tag k-coral lf-mark--charge">break: ${o.charge}</span>` : "") + (o.coat ? `<span class="lf-mark k-tag k-glass" data-tip="${o.coat === "lit" ? "He takes half as much again and hits softly" : "He takes a quarter less and hits hard"}">${o.coat === "lit" ? "lit side: hit him" : "dark side: block"}</span>` : "") + (o.wary ? `<span class="lf-mark k-tag k-glass" data-tip="He takes half from this type until you hit him with another">ready for ${K.TYPES[o.wary].name}</span>` : "") + (o.holding ? `<span class="lf-mark k-tag k-glass" data-tip="Hurt him enough and you get it back">has ${o.holding} ${o.holding === 1 ? "card" : "cards"}</span>` : ""));
       p.setAttribute("aria-label", `${o.name}, ${o.hp} of ${o.max} HP. ${plan ? plan.text : ""}${about}`);
     });
+    // Nobody's bar or number runs off the side, and nothing under a big one goes in behind the gold line.
+    { const box = this.e.stage.getBoundingClientRect(), s = this.s, feet = live.map((o) => this.plates.get(o.uid)).filter(Boolean).map((p) => p.children[2]);
+      for (const e of feet) e.style.translate = "";
+      const move = feet.map((e) => { const a = [e, ...e.querySelectorAll(".k-bar b, .lf-mark")].map((q) => q.getBoundingClientRect()).filter((r) => r.width), r = Math.max(...a.map((q) => q.right)), b = Math.max(...a.map((q) => q.bottom)); return [Math.min(0, Math.floor((box.right - 2 * s - r) / s) * s), Math.min(0, Math.floor((box.bottom - 2 * s - b) / s) * s)]; });
+      feet.forEach((e, i) => { const [x, y] = move[i]; if (x || y) e.style.translate = `${x}px ${y}px`; }); }
     const pals = m.pals.filter((o) => !o.gone);
     pals.forEach((o, i) => {
       let p = this.plates.get(o.uid);
@@ -1531,6 +1539,7 @@ class Screen {
     if (!warn && said) html = said.html;
     this.put(this.e.note, html);
     this.e.note.className = `lf-note${!warn && said && said.tone ? ` is-${said.tone}` : ""}`;
+    if (this.e.note.scrollHeight > this.e.note.clientHeight + 1) this.e.note.classList.add("is-long");
   }
 
   end() { this.gone = true; cancelAnimationFrame(this.frame); window.removeEventListener("resize", this.onsize); window.removeEventListener("keydown", this.onkey); clearTimeout(this.lineTimer); this.root.remove(); }

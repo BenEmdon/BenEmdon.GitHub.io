@@ -81,9 +81,11 @@
 .lf-end { flex: 0 0 auto; margin-left: auto; min-height: calc(var(--d) * 30); }
 .lf-end.is-ready { animation: lf-ready 0.6s steps(2) infinite alternate; }
 /* The one place for words, between the picture and the cards. */
-.lf-note { position: relative; z-index: 1; flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: calc(var(--d) * 18); padding: 0 calc(var(--d) * 5); line-height: calc(var(--d) * 13); text-align: center; color: #f6ecd0; }
+.lf-note { position: relative; z-index: 1; flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; min-height: calc(var(--d) * 18); padding: 0 calc(var(--d) * 5); line-height: calc(var(--d) * 13); text-align: center; color: #f6ecd0; }
 .lf-note.is-loud b { display: block; font: calc(var(--d) * 15)/calc(var(--d) * 16) "Dawnspire Big", monospace; color: var(--sun); } .lf-note.is-loud b:has(+ span) { font: calc(var(--d) * 12)/calc(var(--d) * 13) "Dawnspire Small", monospace; } .lf-note.is-loud span { display: block; color: #cad6dc; }
 .lf-note.is-sun { color: var(--sun); } .lf-note.is-bad { color: #e2a48c; } .lf-note.is-fire { color: #dc9a74; } .lf-note.is-ice { color: #b8cfde; } .lf-note.is-lightning { color: #e8c878; } .lf-note.is-growth { color: #a4ba7a; } .lf-note.is-dark { color: #a68cb0; } .lf-note.is-crush { color: #f0c09c; } .lf-note.is-pierce { color: #9ec0ac; }
+/* More than there's room for goes down over the tops of the cards, on a dark strip, and never up behind the picture. */
+.lf-note.is-long { z-index: 70; pointer-events: none; } .lf-note.is-long > * { box-sizing: border-box; width: calc(100% + (var(--d) * 10)); padding: calc(var(--d) * 1) calc(var(--d) * 8) calc(var(--d) * 2); background: #17131c; }
 .lf-note b { color: var(--sun); } .lf-note .is-warn { color: #e2a48c; }
 
 /* The hand. Each card sways a little on its own, and that's only a transform. */
@@ -139,6 +141,7 @@
 .lf-hand .lf-card__text:has(.lf-sums) { place-content: stretch; } .lf-hand .lf-sums { width: auto; height: auto; } .lf-hand .lf-sums .lf-fx b { font: calc(var(--d) * 30)/calc(var(--d) * 28) "Dawnspire Huge", monospace; } .lf-hand .lf-sums .lf-fx:not(:only-child) b, .lf-hand .lf-sums .is-small b { font: calc(var(--d) * 15)/calc(var(--d) * 15) "Dawnspire Big", monospace; }
 .lf-sums .lf-fx { flex: 1 1 0; flex-direction: column; gap: calc(var(--d) * 1); } .lf-sums--1 .lf-fx { flex-direction: row; gap: calc(var(--d) * 4); }
 .lf-sums:has(+ em) { height: calc(var(--d) * 21); } .lf-sums:has(+ em) .lf-fx { flex-direction: row; } .lf-card__text em { height: calc(var(--d) * 11); line-height: calc(var(--d) * 11); }
+.lf-hand .lf-sums:has(+ em) .lf-fx b { font: calc(var(--d) * 15)/calc(var(--d) * 17) "Dawnspire Big", monospace; } .lf-hand .lf-sums:has(+ em) { height: calc(var(--d) * 18); }
 .lf-hand .lf-sums:has(+ em):has(.lf-fx + .lf-fx) { height: calc(var(--d) * 31); } .lf-hand .lf-sums:has(+ em):has(.lf-fx + .lf-fx) .lf-fx { flex-direction: column; gap: calc(var(--d) * 1); }
 /* In the hand the number is the thing: on the panel itself, in the colour of what it does. */
 .lf-sums .lf-fx { background: none; } .lf-sums .lf-fx + .lf-fx { border-left-color: var(--shade, #dcc096) !important; } .lf-sums .lf-fx--attack b { color: #8e2f32; } .lf-sums .lf-fx--block b { color: #3a5282; } .lf-sums .lf-fx--heal b { color: #3a5a38; } .lf-sums .lf-fx.is-more b { color: #567a48; }
@@ -302,9 +305,10 @@
 
 /* A full hand: only the left of each card shows, so that's where its number goes. */
 .lf-hand.is-tight .lf-sums--1 { justify-content: flex-start; } .lf-hand.is-tight .lf-sums--1 .lf-fx { flex: none; flex-direction: column; width: calc(var(--d) * 31); gap: 0; }
+.lf-hand.is-tight .lf-card:not(:last-child) .lf-sums:has(+ em) { height: calc(var(--d) * 27); } .lf-hand.is-tight .lf-card:not(:last-child) .lf-card__text em { width: calc(var(--d) * 31); height: calc(var(--d) * 20); line-height: calc(var(--d) * 10); white-space: normal; text-align: center; justify-self: start; align-self: start; }
 .lf-hand.is-tight .lf-card:not(:last-child) .lf-card__foot { justify-content: flex-start; padding-left: calc(var(--d) * 2); }
 /* On the roof there are four of them, and two rows is as far down as they should come. */
-.kit .lf-tools:has([data-do="holdup"]:not([hidden])) { max-width: 98%; }
+.kit .lf-tools:has([data-do="holdup"]:not([hidden])), .kit .lf-tools:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) { max-width: 98%; }
 /* A boss with a whole round to show keeps it on one line, wider than its own plate: under that there is no more picture. */
 .lf--boss .lf-foe .lf-marks:has(.lf-ahead) { flex-wrap: nowrap; left: -40%; right: -40%; }
 

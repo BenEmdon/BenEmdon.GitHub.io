@@ -117,8 +117,8 @@ export const FOES = {
     rage: [hit(22, { name: "isn't pleased" }), hit(8, { times: 3, name: "taps her claws" }), hit(18, { hex: "doubt", name: "asks why you came" })],
   },
   // Both or neither. One's up again in two turns if the other's still standing.
-  twokings: { name: "The Gold King", both: "The Two Kings", plate: "Gold King", type: "crush", weak: ["crush", "dark"], tough: ["fire"], boss: true, hp: 60, pair: true, twin: "twoking", turns: [hit(8), { ward: 6, name: "stands in front of his brother" }, hit(4, { times: 3 }), hit(10)] },
-  twoking: { name: "The Blue King", plate: "Blue King", type: "ice", weak: ["growth", "lightning"], tough: ["ice"], boss: true, hp: 60, pair: true, turns: [{ chill: 2, name: "says something cold" }, hit(10), { rally: 1, name: "counts to two" }, hit(13)] },
+  twokings: { name: "The Gold King", both: "The Two Kings", plate: "Gold", type: "crush", weak: ["crush", "dark"], tough: ["fire"], boss: true, hp: 60, pair: true, twin: "twoking", turns: [hit(8), { ward: 6, name: "stands in front of his brother" }, hit(4, { times: 3 }), hit(10)] },
+  twoking: { name: "The Blue King", plate: "Blue", type: "ice", weak: ["growth", "lightning"], tough: ["ice"], boss: true, hp: 60, pair: true, turns: [{ chill: 2, name: "says something cold" }, hit(10), { rally: 1, name: "counts to two" }, hit(13)] },
   // Copycat. Whatever you do last, he does next.
   strawking: { name: "The Straw King", type: "growth", weak: ["fire", "pierce"], tough: ["growth", "dark"], boss: true, hp: 130, copies: true, turns: [hit(8)] },
   // Faster and faster, till you jam it.
