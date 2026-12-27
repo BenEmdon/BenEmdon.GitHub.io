@@ -6,3 +6,17 @@ The title, three ways (a: bright morning, b: dawn with the lamp lit, c: closer a
 4. `python3 screens.py`: how phones and wide windows cut it, with the name, the button and the credit.
 
 Scratch files go to OUT.
+
+## Round two: d (late afternoon), e (dusk), f (moonlight)
+
+What the first title's sky did that round one's didn't:
+- Three flat blues, and between each pair 42 rows of one regular 4 by 4 pattern (one dot in sixteen, eighth, quarter, checker and back), with only ten flat rows left over. The pattern is the sky, not the seam.
+- Its dots were big: 2 to 3 css pixels. Round one's were 1.33 on a phone, so the pattern melted.
+- Its clouds were small but had one clear shape each, a lit top and a flat foot. Round one's were white blobs with no belly.
+
+So here one dot is 2 css pixels everywhere (picture, name, button, words), tones only ever meet through that pattern, and the clouds have a front, a shaded back and a direction: they wind round the tower's top.
+
+1. `python3 who.py`: the heroine, as before.
+2. `python3 pictures.py def`: the pictures, 640 by 422 dots. No model: the tower is drawn wall by wall round a bent middle line. `dither.py` holds the parts (pattern, clouds, whirl, walls, roofs, land, trees, mist).
+3. `python3 frames.py out-folder old-title.png`: phone, phone in a browser, wide window, and the sheet with all three. `name-letters.png` is the name at a phone's width.
+4. `python3 moving.py out.gif`: d, moving. The storm turns by one arm, so the loop closes.
