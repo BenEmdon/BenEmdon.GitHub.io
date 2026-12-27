@@ -57,7 +57,7 @@ const MOVE = {
     if (!part(t, 0.06, 1)) return;
     const x = Math.round(w + 30 - go * (w + 30 - hx + 20) - part(t, HIT, 1) * 150), y = Math.round(h + 8 + sink * (h + 40) + Math.sin(t * 26) * 2);
     for (let i = Math.ceil((w - x) / (460 / D)); i >= 0; i -= 1) { ctx.save(); ctx.translate((i * 460) / D, 0); draw("wave", x, y, i ? f + 3 : f); ctx.restore(); }
-    if (t > HIT && t < 0.78) for (let i = 0; i < 34; i += 1) { const u = part(t, HIT + r(i, 8) * 0.05, 0.7 + r(i, 9) * 0.08); if (!u || u >= 1) continue; const a = (0.1 + r(i, 5) * 0.8) * Math.PI, v = 40 + r(i, 6) * 90, z = Math.round((1 - u) * (2 + r(i, 7) * 4)); ctx.fillStyle = ["#f6ecd0", "#cad6dc", "#8cc4c0"][i % 3]; const X = hx + 10 + Math.cos(a) * v * u, Y = h - 60 - Math.sin(a) * v * 1.3 * u + u * u * 120; ctx.fillRect(X, Y, Math.max(1, z / 2), Math.max(1, z)); }
+    if (t > HIT && t < 0.78) for (let i = 0; i < 34; i += 1) { const u = part(t, HIT + r(i, 8) * 0.05, 0.7 + r(i, 9) * 0.08); if (!u || u >= 1) continue; const a = (0.1 + r(i, 5) * 0.8) * Math.PI, v = 40 + r(i, 6) * 90, z = Math.round((1 - u) * (2 + r(i, 7) * 4)); ctx.fillStyle = ["#f6ecd0", "#cad6dc", "#a0b0c0"][i % 3]; const X = hx + 10 + Math.cos(a) * v * u, Y = h - 60 - Math.sin(a) * v * 1.3 * u + u * u * 120; ctx.fillRect(X, Y, Math.max(1, z / 2), Math.max(1, z)); }
     if (sink) for (let i = 0; i < 4; i += 1) fill(ctx, i % 2 ? "blue3" : "ice3", 7 * (1 - part(t, 0.7 + i * 0.05, 1)), 0, h - 14 - i * 11 + Math.round(Math.sin(tick / 9 + i) * 2), w, 3); // what it leaves on the sand
   },
   // He's gone up. It gets dark, and there's a smell of ponds.

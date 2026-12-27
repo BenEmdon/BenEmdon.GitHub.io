@@ -7,8 +7,8 @@ from PIL import Image, ImageDraw
 from lift import OUT, hexc, show
 BAY = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + .5) / 16 - .5
 INK = '17131c'
-CRAB = ('3c141c', '64202a', '8e2f32', 'b44a40', 'cf7460', 'd4a24c'); BRIAR = ('17131c', '18261f', '263d2c', '3a5a38', '567a48', '7c9c5c'); FROG = ('18261f', '263d2c', '3a5a38', '567a48', '7c9c5c'); BELLY = ('263d2c', '3a5a38', '567a48', '7c9c5c', 'b3b076', 'd3cf9a')
-STEEL = ('35323f', '656674', '84868f', 'a5a6a6', 'cad6dc', 'f6ecd0'); GOLD = ('452b22', '8a5424', 'a67a50', 'd4a24c', 'e8c878'); GRIP = ('2b1a18', '452b22', '63402c', '8a5424'); SEA = ('16283c', '1f3c58', '2a5470', '2f6f86', '4d95a0', '8cc4c0')
+CRAB = ('3c141c', '64202a', '8e2f32', 'b44a40', 'cf7460', 'd4a24c'); BRIAR = ('17131c', '18261f', '263d2c', '3a5a38', '567a48', '7c9c5c'); FROG = ('18261f', '263d2c', '3a5a38', '567a48', '7c9c5c'); BELLY = ('263d2c', '3a5a38', '567a48', '7c9c5c', 'a4ba7a', 'ccd4a0')
+STEEL = ('35323f', '656674', '84868f', 'a5a6a6', 'cad6dc', 'f6ecd0'); GOLD = ('452b22', '8a5424', 'a67a50', 'd4a24c', 'e8c878'); GRIP = ('2b1a18', '452b22', '63402c', '8a5424'); SEA = ('18203c', '26345c', '3a5282', '587aa8', '86a6c8', 'b8cfde')
 
 def smooth(pts, closed=False, n=16):
     p = [np.array(q, float) for q in pts]; p = [p[-1]] + p + [p[0], p[1]] if closed else [2 * p[0] - p[1]] + p + [2 * p[-1] - p[-2]]; out = []
@@ -117,8 +117,8 @@ def earth():
     out = []; W, H = 116, 46
     for f in range(2):
         o = np.zeros((H, W, 4), np.uint8); n = clumps(H, W, 60 + f, 3, 2); r = np.random.default_rng(f + 3)
-        for i, (x, y, rx, ry) in enumerate(((58, 45, 50, 14), (34, 46, 24, 17 + f * 3), (80 - f * 6, 46, 26, 20 - f * 4), (56, 47, 26, 15))): m = oval(H, W, x, y, rx, ry); m |= oval(H, W, x, y, rx + 3, ry + 2) & (n > .4); lay(o, m, light(m, 12) * .8 + n * .08, ('2b1a18', '452b22', '63402c', '8a6244'), .25)
-        for i in range(7): x, y, z = r.integers(14, 102), r.integers(32, 44), r.uniform(3, 6); m = poly(H, W, [(x - z, y + z * .5), (x - z * .5, y - z * .6), (x + z * .6, y - z * .5), (x + z, y + z * .4)], False); lay(o, m, light(m, z) * .9 + .05, ('2b1a18', '63402c', '8a6244', 'a88460'), 0)
+        for i, (x, y, rx, ry) in enumerate(((58, 45, 50, 14), (34, 46, 24, 17 + f * 3), (80 - f * 6, 46, 26, 20 - f * 4), (56, 47, 26, 15))): m = oval(H, W, x, y, rx, ry); m |= oval(H, W, x, y, rx + 3, ry + 2) & (n > .4); lay(o, m, light(m, 12) * .8 + n * .08, ('2b1a18', '452b22', '63402c', '855a3a'), .25)
+        for i in range(7): x, y, z = r.integers(14, 102), r.integers(32, 44), r.uniform(3, 6); m = poly(H, W, [(x - z, y + z * .5), (x - z * .5, y - z * .6), (x + z * .6, y - z * .5), (x + z, y + z * .4)], False); lay(o, m, light(m, z) * .9 + .05, ('2b1a18', '63402c', '855a3a', 'a67a50'), 0)
         out.append(o)
     return out, 58, 44, {}
 
@@ -169,7 +169,7 @@ def sword():
     grip = poly(H, W, [(84, 26), (106, 26), (108, 100), (82, 100)], False); band = ((Y + (X - cx) * .5) // 9 % 2 == 0); lay(o, grip, light(grip, 12) * .8 + np.where(band, .12, -.14), GRIP, 0)
     m = poly(H, W, [(12, 88), (30, 96), (62, 98), (95, 92), (128, 98), (160, 96), (178, 88), (184, 104), (166, 116), (124, 122), (95, 132), (66, 122), (24, 116), (6, 104)]); lay(o, m, light(m, 14) * .92 + clumps(H, W, 7, 3, 2) * .05, GOLD, .2)
     for x in (14, 176): k = oval(H, W, x, 101, 13, 13); lay(o, k, light(k, 13) + .04, GOLD, 0)
-    k = oval(H, W, cx, 16, 17, 15); lay(o, k, light(k, 15) + .04, GOLD, 0); k = poly(H, W, [(95, 96), (108, 110), (95, 126), (82, 110)], False); v = np.where(X + Y < 200, .9, .4) - np.where(X > 95, .25, 0); lay(o, k, v, ('3c141c', '8e2f32', 'b44a40', 'e88a6c'), 0)
+    k = oval(H, W, cx, 16, 17, 15); lay(o, k, light(k, 15) + .04, GOLD, 0); k = poly(H, W, [(95, 96), (108, 110), (95, 126), (82, 110)], False); v = np.where(X + Y < 200, .9, .4) - np.where(X > 95, .25, 0); lay(o, k, v, ('3c141c', '8e2f32', 'b44a40', 'cf7460'), 0)
     return [o], cx, 498, {}
 
 # ---- the tide: a wall of water leaning left. Three clear bands, lines of light that follow the curl, foam at the lip and nowhere else.
@@ -206,7 +206,7 @@ def wave():
             for x, y, L in ((16, 196, 24 + k * 3), (27, 186, 12), (41, 172, 20 - k * 3), (62, 160, 9), (9 - k, 232 + k * 5, 3)): spray |= tube(H, W, [(x, y - 14), (x - 3, y), (x - 4, y + L)], (7, 5.5, 2.2))[0] if L > 4 else oval(H, W, x, y, 4, 5)
             foam |= spray
         out_ = foam | nd.binary_dilation(foam, iterations=2) & ~m & (n > -.3); foam = nd.binary_opening(out_, iterations=1)
-        d = nd.distance_transform_edt(foam); low = foam & ~np.roll(foam, -4, 0); mid = foam & ~np.roll(foam, -8, 0) & ~low; o[foam] = hexc('f6ecd0'); o[foam & (n > .9) & (d > 4)] = hexc('cad6dc'); o[mid] = hexc('cad6dc'); o[low] = hexc('8cc4c0')
+        d = nd.distance_transform_edt(foam); low = foam & ~np.roll(foam, -4, 0); mid = foam & ~np.roll(foam, -8, 0) & ~low; o[foam] = hexc('f6ecd0'); o[foam & (n > .9) & (d > 4)] = hexc('cad6dc'); o[mid] = hexc('cad6dc'); o[low] = hexc('a0b0c0')
         e = m & ~foam & ~nd.binary_erosion(m, border_value=1); o[e] = hexc(SEA[1]); out.append(o)
     return out, 40, 512, {}
 # ---- Becalyn's own eye, growing where it is: the flat bands and the split red of the one in her face, eight sizes, in the dark skin it sits in.
@@ -217,7 +217,7 @@ def stare():
         lens = lambda a, b, dy=0: np.abs(Y - dy) < b * np.clip(1 - np.abs(X / a) ** 2.1, 0, 1)
         k = 2.5 + f * 1.3; skin = lens(R + k * 3.2, h + k * 2.4); o[skin & (n * .8 + (np.hypot(X, Y * 1.6) / (R + k * 3) < 1) * 1.2 > .1)] = hexc('17131c'); fold = skin & lens(R + k * 2.6, h + k * 1.7, -k * .3) & ~lens(R + k * 2.2, h + k * 1.1, -k * .1) & (Y < 0) & (np.abs(X) < R * .8); o[fold] = hexc('35323f')
         if f > 2: f2 = lens(R + k * 2.4, h + k * 1.5, k * .2) & ~lens(R + k * 2.1, h + k * .95, k * .2) & (Y > 0) & (np.abs(X) < R * .55); o[f2 & skin] = hexc('241f2b')
-        e = lens(R, h); shade = np.array([hexc(c) for c in ('8f5a4e', 'cf7460', 'dc9a74', 'ead9b4')], np.uint8); q = 2.95 - np.maximum(0, (X / R) * 1.5 + .1) * 1.4 - np.maximum(0, -Y / h) * 1.5 - np.maximum(0, -X / R - .5) * 2; q -= (Y < -h * .46 + np.abs(X) * .1) * .6; o[e] = shade[np.clip(q, 0, 3).astype(int)][e]
+        e = lens(R, h); shade = np.array([hexc(c) for c in ('a67a50', 'cf7460', 'dc9a74', 'ead9b4')], np.uint8); q = 2.95 - np.maximum(0, (X / R) * 1.5 + .1) * 1.4 - np.maximum(0, -Y / h) * 1.5 - np.maximum(0, -X / R - .5) * 2; q -= (Y < -h * .46 + np.abs(X) * .1) * .6; o[e] = shade[np.clip(q, 0, 3).astype(int)][e]
         ix = -R * .16; ir = ((X - ix) / (R * .40)) ** 2 + (Y / (h * 1.02)) ** 2; rim = max(1.4, R * .045); I = e & (ir < 1); o[I] = hexc('3c141c'); inn = e & (((X - ix) / (R * .40 - rim)) ** 2 + (Y / (h * 1.02 - rim)) ** 2 < 1); o[inn] = hexc('8e2f32')
         spoke = np.sin(np.arctan2(Y, X - ix) * 11 + np.sin(np.hypot(X - ix, Y) * .3)) * .16; o[inn & (Y / h + spoke * (R > 24) > -.22)] = hexc('b44a40'); o[inn & (Y / h + spoke * (R > 24) + .1 * np.abs(X - ix) / (R * .4) > .06)] = hexc('ff4a38')
         o[inn & (np.abs(X - ix) < R * .085 * np.clip(1.25 - np.abs(Y / h), 0, 1) + .6)] = hexc('17131c')
