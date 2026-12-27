@@ -673,18 +673,21 @@ class Screen {
   fit() {
     // The picture in a fight is drawn at half this size, so it has to halve evenly: the biggest phones take the size below.
     let { k, dot } = kit(host); if (k > 3 && k & 1) ({ k, dot } = kit(host, { k: k - 1 }));
+    { const b = host.getBoundingClientRect(), r = window.devicePixelRatio || 1, up = k + 1; if (b.width > b.height * 1.05 && up / r <= 2 && (b.height * r) / up >= 304 && (b.width * r) / up > 540) ({ k, dot } = kit(host, { k: up })); } // with the cards beside the button there's room for bigger dots than elsewhere
     // The picture gets the top, and the cards get the rest.
     const box = host.getBoundingClientRect();
     const all = Math.floor((box.height || 844) / dot);
     const wideOne = Math.floor((box.width || 390) / dot) > 425;
     let stage = Math.max(182, Math.min(wideOne ? 336 : 324, Math.round(all * 0.5)));
-    if (wideOne) stage = Math.max(150, Math.min(stage, all - 200)); // a short window still has room for the button under the cards
+    const short = wideOne && all < 372 && box.width / dot > 540; this.sides = short ? 250 : 0; // a low window has the button beside the cards
+    this.root.classList.toggle("is-short", short);
+    if (wideOne) stage = Math.max(150, Math.min(stage, all - (short ? 166 : 200)));
     // On a computer with a plain screen nobody likes to step back, so the picture grows downwards for the biggest ones.
     this.huge = this.huge || GIANT(this.m.foes) || this.m.foes.some((o) => o.id === "twokings");
     const low = this.huge && k <= 4 && wideOne;
     if (low) stage = Math.max(stage, Math.min(318, all - 200));
     this.root.style.setProperty("--stage", `${stage * dot}px`);
-    this.high = Math.max(116, Math.min(wideOne ? 140 : 156, all - stage - 72));
+    this.high = Math.max(116, Math.min(wideOne ? 140 : 156, all - stage - (short ? 36 : 72)));
     this.root.style.setProperty("--high", `${this.high * dot}px`);
     this.root.classList.toggle("is-wide", wideOne);
     const r = this.e.stage.getBoundingClientRect();
@@ -1398,8 +1401,8 @@ class Screen {
     this.picked = -1;
     this.lifted = false;
     // Whole dots each, and they overlap when there are a lot.
-    const wide = Math.min(70, Math.max(62, Math.floor((this.wideness - 10) / n))) & ~1; // even, so the picture sits on whole dots
-    this.slot = Math.min(wide + 2, Math.floor((this.wideness - 10 - wide) / Math.max(1, n - 1)));
+    const wide = Math.min(70, Math.max(62, Math.floor((this.wideness - 10 - this.sides) / n))) & ~1; // even, so the picture sits on whole dots
+    this.slot = Math.min(wide + 2, Math.floor((this.wideness - 10 - this.sides - wide) / Math.max(1, n - 1)));
     this.e.hand.style.setProperty("--wide", `${wide * this.k}px`);
     this.e.hand.classList.toggle("is-tight", this.slot < 47); // so many that they cover each other: the numbers move to the side that shows
     this.e.hand.style.setProperty("--lap", `${(this.slot - wide) * this.k}px`);

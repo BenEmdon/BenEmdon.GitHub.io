@@ -4,7 +4,8 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 U = 100  # one dot
-SIZES = {"small": dict(em=12, bold=False), "big": dict(em=15, bold=True), "huge": dict(em=30, bold=False)}
+SIZES = {"small": dict(em=12, bold=False), "big": dict(em=15, bold=True), "huge": dict(em=30, bold=False),
+         "mid": dict(em=24, bold=False), "tall": dict(em=48, bold=False), "giant": dict(em=60, bold=False)}
 
 def outlines(dots):
     """Every edge between a dot and nothing, joined up into loops."""
@@ -47,7 +48,7 @@ def build(name, spec, out):
     s = SIZES[name]; em = s["em"] * U; cap = spec["cap"]
     order = [".notdef", "space", "nbsp"]; cmap = {32: "space", 160: "nbsp"}; pens = {}; wide = {}
     blank = TTGlyphPen(None).glyph()
-    space = {"small": 4, "big": 5, "huge": 10}[name]
+    space = {"small": 4, "big": 5, "huge": 10, "mid": 8, "tall": 16, "giant": 20}[name]
     for g in order: pens[g] = blank; wide[g] = (space * U, 0)
     for ch, (first, rows) in spec["glyphs"].items():
         g = f"u{ord(ch):04X}"; order.append(g); cmap[ord(ch)] = g
@@ -64,7 +65,7 @@ def build(name, spec, out):
             pen.moveTo(tuple(v * U for v in loop[0]))
             for p in loop[1:]: pen.lineTo(tuple(v * U for v in p))
             pen.closePath()
-        pens[g] = pen.glyph(); wide[g] = ((w + (2 if name == "huge" else 1)) * U, 0)
+        pens[g] = pen.glyph(); wide[g] = ((w + {"huge": 2, "mid": 2, "tall": 4, "giant": 4}.get(name, 1)) * U, 0)
     up, down = (cap + 1) * U, (s["em"] - cap - 1) * U
     fb = FontBuilder(em, isTTF=True); fb.setupGlyphOrder(order); fb.setupCharacterMap(cmap); fb.setupGlyf(pens)
     fb.setupHorizontalMetrics({g: (wide[g][0], pens[g].xMin if hasattr(pens[g], "xMin") else 0) for g in order})
@@ -78,14 +79,16 @@ def build(name, spec, out):
     f.flavor = "woff2"; f.save(f"{out}/dawnspire-{name}.woff2"); f.flavor = None; f.save(f"/tmp/dawnspire-{name}.ttf")
     print(name, len(order) - 3, "letters")
 
-def twice(spec):
-    """Every letter of big, twice as many dots each way, with the corners of its curves cut off."""
+def twice(spec, bold=True):
+    """Every letter of one, twice as many dots each way, with the corners of its curves cut off."""
     out = dict(cap=spec["cap"] * 2, glyphs={})
     for ch, (first, rows) in spec["glyphs"].items():
-        w = max(map(len, rows)); g = [[False] * (w + 1) for _ in rows]
+        w = max(map(len, rows)) - (0 if bold else 1); g = [[False] * (w + 1) for _ in rows]
         for j, row in enumerate(rows):
             for i, c in enumerate(row):
-                if c == "#": g[j][i] = g[j][i + 1] = True
+                if c == "#":
+                    g[j][i] = True
+                    if bold: g[j][i + 1] = True
         at = lambda x, y: 0 <= y < len(g) and 0 <= x < w + 1 and g[y][x]; new = []
         for y in range(len(g)):
             a, b = [], []
@@ -99,4 +102,7 @@ def twice(spec):
 
 if __name__ == "__main__":
     for n, sp in read(__file__.replace("build.py", "letters.txt")).items(): build(n, sp, sys.argv[1])
-    build("huge", twice(read(__file__.replace("build.py", "letters.txt"))["big"]), sys.argv[1])
+    was = read(__file__.replace("build.py", "letters.txt")); huge = twice(was["big"]); mid = twice(was["small"], False)
+    build("huge", huge, sys.argv[1])
+    # The signs in a fight are lettered in the picture's own dots, two (or four) to one of the kit's.
+    build("mid", mid, sys.argv[1]); build("tall", twice(mid, False), sys.argv[1]); build("giant", twice(huge, False), sys.argv[1])

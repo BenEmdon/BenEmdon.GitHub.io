@@ -62,7 +62,6 @@
 .lf-thrown { position: absolute; bottom: -38d; margin-left: -31d; pointer-events: none; animation: lf-thrown 0.32s ease-in both; }
 .lf-cursed { position: absolute; left: 50%; top: 46%; pointer-events: none; text-align: center; animation: lf-cursed 1.5s ease-in-out both; }
 .lf-cursed b { display: block; margin-top: 4d; font: 15d/17d "Dawnspire Big", monospace; color: #d8a0a0; }
-.kit.is-tall 
 .lf-desk { position: relative; flex: 1 1 0; display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; padding: 6d 5d 4d; background: #18203c var(--k-veil) 0 6d / 48d 24d; image-rendering: pixelated; border-top: 1d solid #17131c; box-shadow: inset 0 1d 0 #e8c878, inset 0 2d 0 #b57c34, inset 0 4d 0 #8a5424, inset 0 5d 0 #17131c; }
 .lf-desk::before { content: ""; position: absolute; left: 0; right: 0; top: 5d; height: 8d; background: var(--k-fade) 0 0 / 4d 8d; transform: scaleY(-1); image-rendering: pixelated; pointer-events: none; }
 .lf-me { position: relative; display: flex; align-items: center; gap: 5d; }
@@ -304,3 +303,39 @@
 /* A full hand: only the left of each card shows, so that's where its number goes. */
 .lf-hand.is-tight .lf-sums--1 { justify-content: flex-start; } .lf-hand.is-tight .lf-sums--1 .lf-fx { flex: none; flex-direction: column; width: 31d; gap: 0; }
 .lf-hand.is-tight .lf-card:not(:last-child) .lf-card__foot { justify-content: flex-start; padding-left: 2d; }
+/* On the roof there are four of them, and two rows is as far down as they should come. */
+.kit .lf-tools:has([data-do="holdup"]:not([hidden])) { max-width: 98%; }
+/* A boss with a whole round to show keeps it on one line, wider than its own plate: under that there is no more picture. */
+.lf--boss .lf-foe .lf-marks:has(.lf-ahead) { flex-wrap: nowrap; left: -40%; right: -40%; }
+
+/* ---------- signs in the picture ---------- */
+/* What stands in the picture itself (what they're up to, their HP, their names, the marker) is drawn in the picture's own dots,
+   --p, two or four of them to a dot of the buttons and cards under it. fit() in fights.js sets --p, --d and --t; tools/dawnspire-art/lift/signs.py draws the pictures. */
+.lf-fine { --cut: calc(var(--p) * 3); --t1: 12d/13d "Dawnspire Mid", monospace; --t2: 15d/15d "Dawnspire Huge", monospace; font: var(--t1); }
+.lf-fine.is-far { --t1: 12d/13d "Dawnspire Tall", monospace; --t2: 15d/15d "Dawnspire Giant", monospace; }
+.lf-fine.is-near { --t2: 12d/15d "Dawnspire Mid", monospace; }
+.lf-fine .lf-plan b, .lf-fine .lf-cast b, .lf-fine .k-bar.is-out b, .lf-fine .lf-learnt b { font: var(--t2); }
+.lf.lf--boss .lf-fine .lf-foe .lf-foe__name { height: 13d; line-height: 14d; margin-bottom: 2d; background: #241f2b; box-shadow: 0 0 0 calc(var(--p) * 1) #17131c, 0 calc(var(--p) * -1) 0 calc(var(--p) * 1) #a0b0c0, 0 0 0 calc(var(--p) * 2) #566680, 0 calc(var(--p) * 1) 0 calc(var(--p) * 2) #17131c, 0 calc(var(--p) * -1) 0 calc(var(--p) * 2) #17131c, calc(var(--p) * 1) 0 0 calc(var(--p) * 2) #17131c, calc(var(--p) * -1) 0 0 calc(var(--p) * 2) #17131c; }
+.lf--boss .lf-fine .is-pair .k-bar { flex-basis: calc(100% - 38d); margin-right: 28d; }
+.lf-fine .lf-foe__name, .lf-fine .lf-dot--not, .lf-fine .lf-ahead .k-tag, .lf-fine .lf-mark { font: var(--t1); }
+.lf-fine .k-tag { border: 0; background: linear-gradient(var(--hi) 0 calc(var(--p) * 1), var(--face) 0 calc(100% - (var(--p) * 1)), var(--lo) 0); box-shadow: 0 calc(var(--p) * 1) 0 0 #17131c, 0 calc(var(--p) * -1) 0 0 #17131c, calc(var(--p) * 1) 0 0 0 #17131c, calc(var(--p) * -1) 0 0 0 #17131c; }
+.lf-fine .lf-plan { min-height: 0; background: linear-gradient(#f6ecd0 0 calc(var(--p) * 1), #ead9b4 0 calc(100% - (var(--p) * 2)), #d3bd94 0); box-shadow: 0 0 0 calc(var(--p) * 1) #2b1a18, 0 calc(var(--p) * -1) 0 calc(var(--p) * 2) #e8c878, 0 0 0 var(--cut) #8a5424, 0 calc(var(--p) * 1) 0 var(--cut) #17131c, 0 calc(var(--p) * -1) 0 var(--cut) #17131c, calc(var(--p) * 1) 0 0 var(--cut) #17131c, calc(var(--p) * -1) 0 0 var(--cut) #17131c; }
+.lf-fine .lf-plan.k-coral { background: linear-gradient(#cf7460 0 calc(var(--p) * 1), #b44a40 0 calc(100% - (var(--p) * 2)), #8e2f32 0); }
+.lf-fine .lf-friend .lf-plan { background: #17131c; box-shadow: none; }
+.lf-fine .lf-cast { box-shadow: 0 0 0 calc(var(--p) * 1) #17131c, 0 calc(var(--p) * -1) 0 calc(var(--p) * 2) #cad6dc, 0 0 0 var(--cut) #566680, 0 calc(var(--p) * 1) 0 var(--cut) #17131c, 0 calc(var(--p) * -1) 0 var(--cut) #17131c, calc(var(--p) * 1) 0 0 var(--cut) #17131c, calc(var(--p) * -1) 0 0 var(--cut) #17131c; height: 18d; padding: 0 4d; }
+.lf-fine .lf-plan b { position: relative; top: 2d; }
+.lf-fine .lf-marks { gap: 2d; }
+.lf-fine .k-bar { border: 0; height: 5d; margin-top: 2d; margin-left: 2d; background: #241f2b; box-shadow: 0 0 0 calc(var(--p) * 1) #17131c, 0 calc(var(--p) * -1) 0 calc(var(--p) * 1) #a0b0c0, 0 0 0 calc(var(--p) * 2) #566680, 0 calc(var(--p) * 1) 0 calc(var(--p) * 2) #17131c, 0 calc(var(--p) * -1) 0 calc(var(--p) * 2) #17131c, calc(var(--p) * 1) 0 0 calc(var(--p) * 2) #17131c, calc(var(--p) * -1) 0 0 calc(var(--p) * 2) #17131c; }
+.lf-fine .k-bar i { border: 0; background: linear-gradient(var(--hi) 0 calc(var(--p) * 2), var(--face) 0 calc(100% - (var(--p) * 3)), var(--lo) 0); }
+.lf-fine .k-bar em { background-size: calc(var(--p) * 4) calc(var(--p) * 4); }
+.lf-fine .k-bar.is-out b { top: -5d; margin-left: 4d; line-height: 15d; text-shadow: calc(var(--p) * 1) 0 #17131c, calc(var(--p) * -1) 0 #17131c, 0 calc(var(--p) * 1) #17131c, 0 calc(var(--p) * -1) #17131c, calc(var(--p) * 1) calc(var(--p) * 1) #17131c, calc(var(--p) * -1) calc(var(--p) * 1) #17131c, calc(var(--p) * 1) calc(var(--p) * -1) #17131c, calc(var(--p) * -1) calc(var(--p) * -1) #17131c, 0 calc(var(--p) * 2) #17131c; }
+.lf-fine .lf-pic { width: 13d; height: 11d; margin: 0 -1d; background: url("../img/game/n-signs.png?v=k4") calc(var(--at) * -13 * var(--d)) 0 / 273d 11d no-repeat; image-rendering: pixelated; }
+.lf-fine.is-far .lf-pic, .lf-fine.is-far .lf-here { background-image: url("../img/game/n-signs-2.png?v=k4"); }
+.lf-fine .lf-dot .lf-pic { margin: 1d auto 0; }
+.lf-fine .lf-here { width: 13d; height: 11d; margin: -11d 0 0 -6.5d; background: url("../img/game/n-signs.png?v=k4") -260d 0 / 273d 11d no-repeat; image-rendering: pixelated; }
+.lf-fine .p-kit-attack,.lf-fine .p-small-attack,.lf-fine .p-small-sword { --at: 0; } .lf-fine .p-small-ult { --at: 1; } .lf-fine .p-small-block { --at: 2; } .lf-fine .p-small-power,.lf-fine .p-small-charge { --at: 3; } .lf-fine .p-small-fire { --at: 4; } .lf-fine .p-small-ice { --at: 5; } .lf-fine .p-small-lightning { --at: 6; } .lf-fine .p-small-dark { --at: 7; } .lf-fine .p-small-growth { --at: 8; } .lf-fine .p-small-crush { --at: 9; } .lf-fine .p-small-pierce { --at: 10; } .lf-fine .p-small-thorns { --at: 11; } .lf-fine .p-small-heal,.lf-fine .p-small-heart { --at: 12; } .lf-fine .p-small-stun { --at: 13; } .lf-fine .p-small-odd { --at: 14; } .lf-fine .p-kit-card,.lf-fine .p-small-card { --at: 15; } .lf-fine .p-small-call { --at: 16; } .lf-fine .p-small-junk,.lf-fine .p-small-curse,.lf-fine .p-small-page { --at: 17; } .lf-fine .p-small-up { --at: 18; } .lf-fine .p-small-down { --at: 19; }
+
+/* A low, wide window: the energy and the button stand either side of the cards and not under them, so nothing runs off the bottom. */
+.kit .lf.is-short .lf-me { position: absolute; left: 8d; right: 8d; bottom: 10d; width: auto; max-width: none; margin: 0; pointer-events: none; } .lf.is-short .lf-me > * { pointer-events: auto; }
+.lf.is-short .lf-hp { flex: 0 0 92d; } .lf.is-short .lf-end { position: relative; z-index: 2; }
+.lf.is-short .lf-note { min-height: 14d; }

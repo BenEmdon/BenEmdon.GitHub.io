@@ -30,7 +30,7 @@ function want(file) {
 }
 // Which of the skies: by the hour, unless the weather's covered it.
 const SKY = { day: "day", dawn: "dawn", sunset: "sunset", dusk: "dusk", night: "night", gloom: "night", deep: "night" };
-const above = (now) => { const hour = (now && now.hour) || "day", s = SKY[hour] || "day"; return `sky-${s !== "night" && now && (now.weather === "rain" || now.weather === "fog") ? "rain" : s}`; };
+const above = (now) => { const hour = (now && now.hour) || "day", s = SKY[hour] || "day"; return `sky-${s !== "night" && now && (now.weather === "rain" || now.weather === "fog" || now.weather === "snow") ? "rain" : s}`; };
 
 // By the look of the room first, then the kind of place, then the part of the country.
 const HOME = { forest: "arches", seaside: "shore", wreck: "shore", desert: "dunes", field: "barley", halls: "great", cellars: "vault", spire: "spire", dawnspire: "spire", cave: "blue", ruins: "wall", wick: "hedges", roof: "roof" };

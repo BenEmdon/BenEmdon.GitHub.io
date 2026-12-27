@@ -20,7 +20,9 @@ export const fineAt = (n) => { const px = Math.max(1, Math.ceil(n / 2)); return 
 export const setFine = (D) => { FINE.wee = D; };
 export const finer = () => FINE.wee;
 let backdrop = null; // the old painted places, until the new ones land
-export async function loadLook() {
+let looking = null;
+export const loadLook = () => (looking ||= getLook()); // asked twice, everybody waits for the same one
+async function getLook() {
   if (Look !== null) return;
   try { ({ backdrop } = await import("./scenes.js?v=k3")); } catch { backdrop = null; }
   try { const m = await import("./look.js?v=k3"); Look = m.Look || m; if (m.FINE) ({ FINE } = m); if (Look.load) await Look.load(); await import("./stages.js?v=k3"); if (Look.want) await Look.want(["wee/cat"]); } catch { Look = false; }

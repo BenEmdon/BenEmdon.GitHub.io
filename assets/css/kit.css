@@ -6,6 +6,9 @@
 @font-face { font-family: "Dawnspire Small"; src: url("../fonts/dawnspire-small.woff2?v=k3") format("woff2"); font-display: block; }
 @font-face { font-family: "Dawnspire Big"; src: url("../fonts/dawnspire-big.woff2?v=k3") format("woff2"); font-display: block; }
 @font-face { font-family: "Dawnspire Huge"; src: url("../fonts/dawnspire-huge.woff2?v=k3") format("woff2"); font-display: block; }
+@font-face { font-family: "Dawnspire Mid"; src: url("../fonts/dawnspire-mid.woff2?v=k3") format("woff2"); font-display: block; }
+@font-face { font-family: "Dawnspire Tall"; src: url("../fonts/dawnspire-tall.woff2?v=k3") format("woff2"); font-display: block; }
+@font-face { font-family: "Dawnspire Giant"; src: url("../fonts/dawnspire-giant.woff2?v=k3") format("woff2"); font-display: block; }
 
 .kit { --d: 2px; --ink: #17131c; --cream: #f6ecd0; font: calc(var(--d) * 12)/calc(var(--d) * 13) "Dawnspire Small", ui-monospace, monospace; letter-spacing: 0; font-synthesis: none; font-variant-ligatures: none; text-rendering: geometricPrecision; -webkit-font-smoothing: none; -webkit-tap-highlight-color: transparent; }
 .kit *, .kit *::before, .kit *::after { box-sizing: border-box; font-weight: 400; }

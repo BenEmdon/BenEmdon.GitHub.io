@@ -29,15 +29,18 @@ export const near = (c) => PAL[nearest(lab(...c))];
 export const nearAll = (c) => ALL[nearest(lab(...c), ALAB)]; // the bright ones too, for magic and fire
 
 // A painted place back onto the palette, after the hour's been through it: every dot one of the two nearest, in a check.
-const two = new Map(); // 5 bits of each, to [one, the other, how many in sixteen]
-export function settle(px, w, h) {
+const two = [new Map(), new Map()], FAR = [999, 999, 999],  WARM = new Set(["plum", "rose", "red", "skin"].flatMap((k) => RAMPS[k].split(" ").slice(k === "red" ? 0 : 1).map((h) => pack(rgb(h))))); // 5 bits of each, to [one, the other, how many in sixteen]
+const COLD = ALL.map((c, i) => (WARM.has(pack(c)) ? FAR : ALAB[i]));
+// cold: a night, where nothing goes purple or pink.
+export function settle(px, w, h, cold = false, air = null) {
+  const kept = two[cold ? 1 : 0];
   for (let y = 0, i = 0; y < h; y += 1) for (let x = 0; x < w; x += 1, i += 1) {
-    const c = px[i]; if (!(c >>> 24)) continue;
-    const key = ((c >> 3) & 31) | ((c >> 6) & 0x3e0) | ((c >> 9) & 0x7c00); let t = two.get(key);
+    const c = px[i]; if (!(c >>> 24) || (air && air[i])) continue;
+    const key = ((c >> 3) & 31) | ((c >> 6) & 0x3e0) | ((c >> 9) & 0x7c00); let t = kept.get(key);
     if (!t) {
-      const l = lab((c & 248) + 4, ((c >> 8) & 248) + 4, ((c >> 16) & 248) + 4), a = nearest(l, ALAB), A = ALAB[a]; let e = 1e9; t = [pack(ALL[a]), pack(ALL[a]), 0];
-      for (let j = 0; j < ALAB.length; j += 1) { if (j === a) continue; const d = ALAB[j].map((v, n) => v - A[n]), q = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, u = Math.max(0, Math.min(0.5, (d[0] * (l[0] - A[0]) + d[1] * (l[1] - A[1]) + d[2] * (l[2] - A[2])) / q)), off = (l[0] - A[0] - u * d[0]) ** 2 + (l[1] - A[1] - u * d[1]) ** 2 + (l[2] - A[2] - u * d[2]) ** 2 + 0.12 * q; if (off < e) { e = off; t = [t[0], pack(ALL[j]), u * 11 < 1.7 ? 0 : u * 11]; } }
-      two.set(key, t);
+      const l = lab((c & 248) + 4, ((c >> 8) & 248) + 4, ((c >> 16) & 248) + 4), a = nearest(l, cold ? COLD : ALAB), A = ALAB[a]; let e = 1e9; t = [pack(ALL[a]), pack(ALL[a]), 0];
+      for (let j = 0; j < ALAB.length; j += 1) { if (j === a || (cold && COLD[j][0] > 900)) continue; const d = ALAB[j].map((v, n) => v - A[n]), q = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, u = Math.max(0, Math.min(0.5, (d[0] * (l[0] - A[0]) + d[1] * (l[1] - A[1]) + d[2] * (l[2] - A[2])) / q)), off = (l[0] - A[0] - u * d[0]) ** 2 + (l[1] - A[1] - u * d[1]) ** 2 + (l[2] - A[2] - u * d[2]) ** 2 + 0.12 * q; if (off < e) { e = off; t = [t[0], pack(ALL[j]), u * 11 < 1.7 ? 0 : u * 11]; } }
+      kept.set(key, t);
     }
     px[i] = B[((y & 3) << 2) | (x & 3)] + 0.5 < t[2] ? t[1] : t[0];
   }
@@ -79,13 +82,13 @@ export function lightOf(name, sky, inside) {
   const s = sky || {}, out = !inside && !s.under, hour = out ? s.hour || "day" : s.dark ? "gloom" : "day", wet = out ? s.weather || "" : "", key = `${name}|${hour}|${wet}`;
   if (!made.has(key)) {
     const p = PLACES[name] || { tint: [1, 1, 1], edge: "f6ecd0", k: 0.3, dark: "35323f" }, H = HOURS[hour] || [1, 1, 1], W = WET[wet] || [1, 1, 1], tint = p.tint.map((v, i) => v * H[i] * W[i]), [edge, k] = RIM[hour] || [p.edge, wet === "rain" || wet === "fog" ? p.k * 0.6 : p.k];
-    const through = (h) => near(rgb(h).map((v, i) => Math.min(255, v * H[i] * W[i])));
+    const cold = ["night", "gloom", "deep"].includes(hour), through = (h, k = 1) => { const c = rgb(h), v = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return near(c.map((n, i) => Math.min(255, (cold ? n + (v - n) * 0.62 : n) * H[i] * W[i] * k))); };
     const long = out ? LONG[hour] || 1 : 1, soft = !!wet && wet !== "wind", sun = p.sun || [0.4, -0.14], low = long > 2 ? 0.6 : 1;
     const way = (side, skew, near) => ({ side, soft, skew: Math.max(-1.35, Math.min(1.35, skew * long)), near: near * low });
     const all = p.lamps && !(out && false) ? null : way(sun[0] < 0 ? -1 : 1, sun[0], sun[1]);
     // Which way the light falls on somebody this many dots to the right of the middle.
     const from = (x) => { if (all) return all; const l = p.lamps.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)), d = x - l; return way(d < 0 ? -1 : 1, Math.max(-0.7, Math.min(0.7, d / 90)), p.near); };
-    made.set(key, { from, key, tint, edge: rgb(edge), k, dark: `rgb(${through(p.dark)})`, tuck: p.tuck ? [p.tuck[0], ...p.tuck.slice(1).map((h) => `rgb(${through(h)})`)] : null });
+    made.set(key, { from, key, tint, edge: rgb(edge), k, dark: `rgb(${through(p.dark, cold ? 0.5 : 1)})`, tuck: p.tuck ? [p.tuck[0], ...p.tuck.slice(1).map((h) => `rgb(${through(h, cold ? 0.72 : 1)})`)] : null });
   }
   return made.get(key);
 }
