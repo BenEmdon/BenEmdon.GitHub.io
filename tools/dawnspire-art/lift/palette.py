@@ -32,6 +32,18 @@ def scene(o, lights=True, mix=.9):
         q = (d ** 2).sum(2); t = np.where(q > 0, (d * v[:, None]).sum(2) / np.maximum(q, 1e-6), 0); e = ((v[:, None] - np.clip(t, 0, .5)[..., None] * d) ** 2).sum(2) + .06 * q; j = e.argmin(1)
         A[s:s + 4096] = np.stack([i, j], 1); T[s:s + 4096] = np.clip(t[np.arange(len(i)), j], 0, .5) * mix
     th = np.tile(B4, (h // 4 + 1, w // 4 + 1))[:h, :w].ravel(); pick = np.where(th < T[inv], A[inv, 1], A[inv, 0]); o[..., :3] = P[pick].reshape(h, w, 3); return o
+def view(o, lights=True, keep=None, flat=3.2):
+    """A painted view on the palette with dots only where the paint was smooth (skies, water, glow): everywhere else a dot takes its nearest colour, so leaves and stones stay clean shapes. keep: only these ramps."""
+    from scipy import ndimage as nd
+    o = np.array(o).copy(); h, w = o.shape[:2]; P = np.concatenate([rgb(RAMPS[k]) for k in keep]) if keep else CALM; P = np.concatenate([P, GLOW]) if lights else P; LP = _l(P) * np.array([1., 1.08, 1.08])
+    big = np.stack([nd.uniform_filter(o[..., i].astype(float), 5) for i in range(3)], -1); a = o[..., :3].astype(float); g = a @ [.3, .59, .11]; sd = np.sqrt(np.maximum(nd.uniform_filter(g * g, 5) - nd.uniform_filter(g, 5) ** 2, 0)); soft = sd < flat * 2.2
+    a = np.where(soft[..., None], big, a); u, inv = np.unique((a // 3 * 3 + 1).astype(int).reshape(-1, 3), axis=0, return_inverse=True); inv = inv.ravel(); A = np.empty((len(u), 2), int); T = np.empty(len(u))
+    for s in range(0, len(u), 4096):
+        l = _l(u[s:s + 4096]) * np.array([1., 1.08, 1.08]); D = ((l[:, None] - LP[None]) ** 2).sum(2); i = D.argmin(1); d = LP[None] - LP[i][:, None]; v = l - LP[i]; q = (d ** 2).sum(2); t = np.where(q > 0, (d * v[:, None]).sum(2) / np.maximum(q, 1e-6), 0); e = ((v[:, None] - np.clip(t, 0, .5)[..., None] * d) ** 2).sum(2) + .1 * q; j = e.argmin(1); A[s:s + 4096] = np.stack([i, j], 1); T[s:s + 4096] = np.clip(t[np.arange(len(i)), j], 0, .5)
+    th = np.tile(B4, (h // 4 + 1, w // 4 + 1))[:h, :w].ravel(); k = T[inv]; k = np.where(k < .13, 0, np.round(k * 8) / 8) * soft.ravel(); r = P[np.where(th < k, A[inv, 1], A[inv, 0])].reshape(h, w, 3)
+    for _ in range(1):  # a dot by itself among a smooth lot goes with them
+        c = r[..., 0] << 16 | r[..., 1] << 8 | r[..., 2]; same = sum((np.roll(c, s_, x) == c) for s_ in (1, -1) for x in (0, 1)); n = np.roll(r, 1, 1); lone = (same == 0) & ~soft & (np.roll(c, 1, 1) == np.roll(c, -1, 1)) & (np.roll(c, 1, 0) == np.roll(c, 1, 1)); r[lone] = n[lone]
+    o[..., :3] = r; return o
 def off(o):
     """How many of a drawing's dots aren't on the palette."""
     o = np.array(o); m = o[..., 3] > 0 if o.shape[2] == 4 else np.ones(o.shape[:2], bool); s = {tuple(c) for c in ALL}; u, n = np.unique(o[m][:, :3], axis=0, return_counts=True)

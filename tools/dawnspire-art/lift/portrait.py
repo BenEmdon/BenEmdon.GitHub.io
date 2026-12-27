@@ -7,12 +7,18 @@ W, H = 100, 90
 Y, X = np.mgrid[:H, :W]
 BAY = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 + 1 / 32
 BY = np.tile(BAY, (H // 4 + 1, W // 4 + 1))[:H, :W] - .5
+K = 1
+def fine(k, w=100, h=90):
+    """The same drawing with k times the dots each way: X and Y stay in the small one's units, everything's drawn afresh on the finer dots."""
+    global W, H, X, Y, BY, K
+    K, W, H = k, w * k, h * k; Y, X = np.mgrid[:H, :W]; BY = np.tile(BAY, (H // 4 + 1, W // 4 + 1))[:H, :W] - .5
+    if k != 1: X, Y = (X + .5) / k - .5, (Y + .5) / k - .5
 R = {k: [np.array(hexc(c)[:3]) for c in v.split()] for k, v in {**RAMPS, **LIGHTS}.items()}
 def ramp(s):
     """'wood' or 'wood:1:5' or codes with spaces."""
     if ' ' in s: return np.array([hexc(c)[:3] for c in s.split()])
     p = s.split(':'); r = R[p[0]]; return np.array(r[int(p[1]):int(p[2])] if len(p) > 1 else r)
-blank = lambda: np.zeros((H, W, 4), np.uint8)
+def blank(): return np.zeros((H, W, 4), np.uint8)
 def put(o, m, v, to, dith=0):
     r = ramp(to); i = np.clip(np.floor(np.clip(v + BY * dith / len(r), 0, .999) * len(r)), 0, len(r) - 1).astype(int); o[..., :3][m] = r[i[m]] if np.ndim(v) else r[int(i.flat[0])]; o[..., 3][m] = 255; return m
 def curve(pts, n=14, closed=False):
@@ -23,20 +29,20 @@ def curve(pts, n=14, closed=False):
     if not closed: out.append(p[-2])
     return np.array(out)
 def area(pts, smooth=True):
-    q = curve(pts, 10, True) if smooth else np.array(pts, float); i = Image.new('1', (W * 4, H * 4 + 160)); ImageDraw.Draw(i).polygon([(x * 4 + 2, y * 4 + 2) for x, y in q], fill=1); a = np.array(i)[:H * 4].astype(float); return a.reshape(H, 4, W, 4).mean((1, 3)) >= .5
+    q = curve(pts, 10, True) if smooth else np.array(pts, float); i = Image.new('1', (W * 4, H * 4 + 160)); ImageDraw.Draw(i).polygon([((x * K + (K - 1) / 2) * 4 + 2, (y * K + (K - 1) / 2) * 4 + 2) for x, y in q], fill=1); a = np.array(i)[:H * 4].astype(float); return a.reshape(H, 4, W, 4).mean((1, 3)) >= .5
 def rim(m): return m & ~nd.binary_erosion(m, border_value=1)
 def blob(o, m, to, base=.5, puff=3.5, k=1.6, line=True, dith=0, extra=0, only=None):
     """A thing with body: lit from the upper left, darker away from it, with its own dark line round."""
     if not isinstance(m, np.ndarray): m = area(m)
     if only is not None: m = m & only
     if not m.any(): return m
-    big = np.pad(m.astype(float), 12, mode='edge'); g = nd.gaussian_filter(big, puff); gy, gx = np.gradient(g); s = (gx * .62 + gy * .78)[12:-12, 12:-12]; v = base + s * k * puff * .9 + extra
+    big = np.pad(m.astype(float), 12 * K, mode='edge'); g = nd.gaussian_filter(big, puff * K); gy, gx = np.gradient(g); s = (gx * .62 + gy * .78)[12 * K:-12 * K, 12 * K:-12 * K] * K; v = base + s * k * puff * .9 + extra
     put(o, m, v, to, dith)
     if line: r = ramp(to); e = rim(m); o[..., :3][e] = r[0] if line is True else hexc(line)[:3]
     return m
 def strand(o, pts, w, to, base=.5, band=None, amp=.35, k=.34, line=True, clip=None):
     """A lock of hair along a line, w thick at each point. band: (row, height) where the light falls across it."""
-    c = curve(pts, 16); r = np.interp(np.linspace(0, 1, len(c)), np.linspace(0, 1, len(w)), w); d = np.sqrt((X[..., None] - c[:, 0]) ** 2 + (Y[..., None] - c[:, 1]) ** 2) - r; i = d.argmin(-1); m = np.take_along_axis(d, i[..., None], -1)[..., 0] <= 0
+    seg = max(np.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:])); c = curve(pts, int(max(16, seg * 1.4) * K)); r = np.interp(np.linspace(0, 1, len(c)), np.linspace(0, 1, len(w)), w); d = np.sqrt((X[..., None] - c[:, 0]) ** 2 + (Y[..., None] - c[:, 1]) ** 2) - r; i = d.argmin(-1); m = np.take_along_axis(d, i[..., None], -1)[..., 0] <= 0
     if clip is not None: m &= clip
     q = r[i] + .01; dx, dy = (X - c[i, 0]) / q, (Y - c[i, 1]) / q; v = base + k * (-dx * .75 - dy * .45) - .12 * (dx ** 2 + dy ** 2)
     if band: v = v + amp * np.exp(-((Y - band[0] - .12 * (X - 50) * np.sign(50 - X) * -1) / band[1]) ** 2)
@@ -63,7 +69,7 @@ def head(o, shape='lady', skin='fair', cx=50, neck=7, ears=True, turn=1, fringe=
         for sx in (-1, 1):
             e = ((X - cx - sx * (w + .6)) / 3.6) ** 2 + ((Y - 47.5) / 5.4) ** 2 <= 1; o[..., 3][e] = 255; o[..., :3][e] = hexc(k[3])[:3]; i = ((X - cx - sx * (w + .8)) / 1.6) ** 2 + ((Y - 47.5) / 3) ** 2 <= 1; o[..., :3][i] = hexc(k[2])[:3]; o[..., :3][rim(e)] = hexc(k[1])[:3]
     o[..., 3][m] = 255; o[..., :3][m] = hexc(k[4])[:3]
-    e = nd.distance_transform_edt(m); side = m & (X > cx) & (e < 3.4) & (Y > 38); o[..., :3][side] = hexc(k[3])[:3]; low = m & (Y > 58) & (e < 2.6); o[..., :3][low] = hexc(k[3])[:3]
+    e = nd.distance_transform_edt(m) / K; side = m & (X > cx) & (e < 3.4) & (Y > 38); o[..., :3][side] = hexc(k[3])[:3]; low = m & (Y > 58) & (e < 2.6); o[..., :3][low] = hexc(k[3])[:3]
     top = m & (Y < fringe + 3); o[..., :3][top] = hexc(k[3])[:3]; o[..., :3][rim(m)] = hexc(k[1])[:3]; return m
 
 # ---- eyes, brows, mouths. Drawn for the left eye in the picture, outer corner on the left; the right one is the same turned over
@@ -144,9 +150,10 @@ def quiet(o, least=3, keep=None):
             r = np.concatenate([pad[y:y + 3, x:x + 3].ravel() for y, x in zip(ys, xs)]); r = r[(r != v) & (r >= 0)]
             if len(r): u, c = np.unique(r, return_counts=True); g = int(u[c.argmax()]); out[ys, xs, :3] = (g >> 16, g >> 8 & 255, g & 255)
     return out
-def torso(o, to, wide=39, top=70, neck=9, cx=50, base=.55, folds=((-24, 5, 2), (-13, -3, 2), (12, 3, 2), (25, -5, 2)), **kw):
+def torso(o, to, wide=39, top=70, neck=9, cx=50, base=.55, bot=98, folds=((-24, 5, 2), (-13, -3, 2), (12, 3, 2), (25, -5, 2)), **kw):
     """Shoulders that run off the bottom edge."""
-    p = [(cx - neck, top - 5), (cx - neck - 7, top - 1), (cx - wide + 9, top + 2), (cx - wide + 2, top + 9), (cx - wide - 1, 98), (cx + wide + 1, 98), (cx + wide - 2, top + 9), (cx + wide - 9, top + 2), (cx + neck + 7, top - 1), (cx + neck, top - 5)]
+    p = [(cx - neck, top - 5), (cx - neck - 7, top - 1), (cx - wide + 9, top + 2), (cx - wide + 2, top + 9), (cx - wide - 1, bot), (cx + wide + 1, bot), (cx + wide - 2, top + 9), (cx + wide - 9, top + 2), (cx + neck + 7, top - 1), (cx + neck, top - 5)]
+    if bot > 98: p[4:6] = [(cx - wide - .6, top + 24), (cx - wide - 2, top + 50), (cx - wide - 3, bot), (cx + wide + 3, bot), (cx + wide + 2, top + 50), (cx + wide + .6, top + 24)]
     ex = np.zeros((H, W))
     for f, lean, w in folds: d = X - (cx + f + (Y - top - 8) * lean / 20); on_ = Y > top + 5 + abs(f) % 5; ex += on_ * np.where(np.abs(d) < 1, -.24, np.where((d <= -1) & (d > -1 - w), .12, 0))
     ex -= .10 * (X > cx + 14) + .1 * (X > cx + 28) + .22 * (X < cx - wide + 6); return blob(o, area(p), to, base, extra=ex, **kw)
@@ -154,4 +161,4 @@ def fur(o, pts, to, n=1.0, seed=1, base=.62):
     """A furry edge: tufts along the outline."""
     rng = np.random.default_rng(seed); c = curve(pts, 10, True); d = np.hypot(*np.diff(np.vstack([c, c[:1]]), axis=0).T); t = np.cumsum(d); q = c[np.searchsorted(t, np.arange(0, t[-1], 4.2 * n)) % len(c)]; m = area(pts)
     for x, y in q: r = 2.4 + rng.random(); m |= (X - x) ** 2 + (Y - y) ** 2 <= r * r
-    ex = .16 * np.sin(X * 1.1 + np.sin(Y * .9) * 1.7) * np.cos(Y * .8 + X * .25); return blob(o, m, to, base, extra=ex, k=1.3)
+    ex = nd.gaussian_filter(rng.standard_normal((H, W)), (1.6 * K, .8 * K)) * .5 * K if K > 1 else .16 * np.sin(X * 1.1 + np.sin(Y * .9) * 1.7) * np.cos(Y * .8 + X * .25); return blob(o, m, to, base, extra=ex, k=1.3)
