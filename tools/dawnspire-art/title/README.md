@@ -28,3 +28,5 @@ The tower is the one first drawn: straight up, grey stone, royal blue roofs and 
 1. `python3 round3.py gh`: the pictures.
 2. `python3 pages3.py out-folder`: both side by side, and each at full size.
 3. `python3 moving3.py work-folder`, then `python3 moving3.py work-folder gif out.gif`: g, moving.
+
+G again, with hills and forest (100): `woods.py` draws three layers of far hills, wood on all of them, the castle's own hill and the trees in front. Trees are sprites (`crown`, `fir`) in flat tones, smaller and paler with distance, and go behind the walls. Everything over row 277, the tower and the girl are G as Ben picked it, dot for dot. H still uses the old land.

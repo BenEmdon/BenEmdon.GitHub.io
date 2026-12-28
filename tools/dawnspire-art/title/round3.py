@@ -2,6 +2,7 @@
 `python3 round3.py gh` writes pic-g.png and pic-h.png, 640 by 422 dots. t: the moment, 0 to 1, for the moving one."""
 import sys
 import pictures as Q
+import woods
 from dither import *
 T, FT = 430, 300
 Q.PAL.update(
@@ -105,9 +106,11 @@ def boulder(o, x, foot, a, K, lt, m):
     r = np.random.default_rng(x); k = (np.abs(X - x) <= a * (1 - .5 * np.clip((foot - Y) / a, 0, 1) ** 2)) & (Y <= foot) & (Y > foot - a * 1.05); cut_ = X - x - (foot - Y) * .3 * lt - r.integers(-1, 2); g = np.where(cut_ * lt > 0, 3, 1); g = np.where((foot - Y) > a * .72, 4, g); g = np.where((Y == foot) | (k & ~np.roll(k, 1 if lt > 0 else -1, 1)), 0, g); o[k] = K[g][k]
 def near(o, P, v, t):
     G, RD, LF = P['grass'], P['road'], P['leaf']; L = dict(g=(-.7, -.6, .5), h=(.5, -.5, .4))[v]
-    c = crest((0, 338), (120, 326), (240, 336), (330, 338), (400, 336), (470, 332), (540, 328), (639, 334)) + wob(6, (1.2, 80)); hh = Y - c[None]; m2 = land(o, c, G, 2.9 + .8 * np.sin((X + 40) / 52.) - hh / 22., n=8, least=6)
-    road(o, [(400, 352, 13), (440, 346, 9), (474, 341, 6.4), (472, 336, 5.), (460, 333, 4.2)], m2, RD, lambda f: 2.2 + f * .1)
-    for x, y, h, s in ((322, 344, 26, 1), (308, 347, 34, 2), (290, 346, 26, 3), (500, 338, 24, 4), (514, 341, 34, 5), (530, 338, 26, 6), (120, 332, 20, 7), (136, 336, 28, 8), (24, 342, 32, 9), (4, 344, 40, 10), (600, 336, 26, 11), (622, 340, 36, 12), (210, 338, 24, 13)): tree(o, x, y, h, s, LF, P['bark'], L)
+    if v == 'g': m2 = woods.front(o, P, t)
+    else:
+        c = crest((0, 338), (120, 326), (240, 336), (330, 338), (400, 336), (470, 332), (540, 328), (639, 334)) + wob(6, (1.2, 80)); hh = Y - c[None]; m2 = land(o, c, G, 2.9 + .8 * np.sin((X + 40) / 52.) - hh / 22., n=8, least=6)
+        road(o, [(400, 352, 13), (440, 346, 9), (474, 341, 6.4), (472, 336, 5.), (460, 333, 4.2)], m2, RD, lambda f: 2.2 + f * .1)
+        for x, y, h, s in ((322, 344, 26, 1), (308, 347, 34, 2), (290, 346, 26, 3), (500, 338, 24, 4), (514, 341, 34, 5), (530, 338, 26, 6), (120, 332, 20, 7), (136, 336, 28, 8), (24, 342, 32, 9), (4, 344, 40, 10), (600, 336, 26, 11), (622, 340, 36, 12), (210, 338, 24, 13)): tree(o, x, y, h, s, LF, P['bark'], L)
     c = crest((0, 334), (90, 338), (200, 346), (300, 350), (400, 351), (470, 347), (560, 344), (639, 348)) + wob(8, (1., 60)); hh = Y - c[None]; m3 = land(o, c, G, 4.35 + .5 * np.sin(X / 47. + 2.2) - np.maximum(hh, 0) ** .85 / 15., n=8, least=6)
     rd, far = road(o, [(-20, 344, 12), (60, 347, 15), (150, 354, 18), (240, 358, 20), (310, 358, 19), (360, 355, 16), (400, 351, 13), (420, 348, 11)], m3 | m2, RD, lambda f: 2.4 + f * .075)
     lawn = m3 & ~nd.binary_dilation(rd, iterations=3); lip = m3 & ~np.roll(m3, 1, 0) & ~rd; o[lip] = G[5]; Q.grass(o, lawn, P, 70, 362, 5, t); Q.flowers(o, lawn.copy(), [(486, 366, 26, 9, 26), (560, 372, 40, 14, 40), (314, 376, 14, 12, 10), (130, 392, 60, 16, 20), (20, 380, 30, 20, 16)], P, 4, hx(dict(g='fffdf2 f8d060 f49a90 fff0a0', h='f8b0a0 f8d070 c07898 fff0b0')[v]))
@@ -117,15 +120,17 @@ def clouds(o, P, v, t):
     lt = dict(g=(-.62, -.70, .34), h=(-.45, -.75, .4))[v]; far, mid = int(round(SPAN / 2 * t)), int(round(SPAN * t))
     for n, x, y, f in (('bit', 14, 292, 0), ('small', 64, 286, 1), ('bit', 40, 270, 1)):
         for i in range(-1, 6): puff(o, n, x + i * SPAN // 2 + far , y, P['pale'], lt, bool(f))
-    puff(o, 'great', T + 2, 272, P['puff'], lt, deep=.3)
-    for n, x, y, f in (('small', 326, 130, 0), ('wide', 338, 204, 0), ('bit', 490, 124, 1), ('tall', 80, 250, 1), ('broad', 196, 268, 0), ('wide', 60, 190, 0), ('small', 250, 200, 1), ('wide', 590, 210, 1), ('tall', 620, 286, 0)): puff(o, n, x, y, P['puff'], lt, bool(f), over=True) if not t else [puff(o, n, x + mid - i * SPAN, y, P['puff'], lt, bool(f), over=True) for i in (0, 1) if 300 < x < 510]
+    puff(o, 'great', T + 2, 272, P['puff'], lt)
+    for n, x, y, f in (('small', 326, 130, 0), ('wide', 338, 204, 0), ('bit', 490, 124, 1), ('tall', 80, 250, 1), ('broad', 196, 268, 0), ('wide', 60, 190, 0), ('small', 250, 200, 1), ('wide', 590, 210, 1), ('tall', 620, 286, 0)): puff(o, n, x, y, P['puff'], lt, bool(f)) if not t else [puff(o, n, x + mid - i * SPAN, y, P['puff'], lt, bool(f)) for i in (0, 1) if 300 < x < 510]
 def scene(v, t=0.):
     P = pal(v); o = np.zeros((H, W, 3)); S = P['sky']; n = len(S) - 1
     paint(o, Y >= 0, S, np.interp(Y, dict(g=(0, 96, 176, 246, 306), h=(0, 80, 150, 206, 256, 306))[v], np.arange(n + 1) * .9999), n=16)
     clouds(o, P, v, t)
-    c = crest((0, 306), (120, 296), (260, 308), (380, 303), (520, 308), (639, 296)); land(o, c + wob(3, (2, 90)), P['far'], np.clip((Y - 300) / 12., 0, 1.9), n=8)
+    if v == 'g': woods.day(o, P, t * 6)
+    else: c = crest((0, 306), (120, 296), (260, 308), (380, 303), (520, 308), (639, 296)); land(o, c + wob(3, (2, 90)), P['far'], np.clip((Y - 300) / 12., 0, 1.9), n=8)
     pulse = np.round(1.5 + 1.5 * np.sin(6.283 * 4 * t)); halo(o, T, 178, 21 + 2 * pulse, P['lamp'][1]); a, m, L = tower(P, -1. if v == 'g' else -.9, glow=.75 + .15 * pulse, sway=t * 8); o[m] = a[m]
-    hill(o, P, v); near(o, P, v, t * 6)
+    woods.castle_hill(o, P, t * 6, boulder, m) if v == 'g' else hill(o, P, v)
+    near(o, P, v, t * 6)
     for i, (x, y, big) in enumerate(((398, 150, 1), (385, 163, 0), (459, 144, 1), (473, 157, 0), (402, 176, 1), (468, 186, 0), (392, 214, 0))): f = ('up', 'mid', 'dn', 'mid')[int(np.floor((t * 54 + i * .37) * 4 + 1e-6)) % 4]; crow(o, x + 5 * np.sin(6.283 * 5 * t + i), y + 3 * np.cos(6.283 * 5 * t + i), ('' if big else 's_') + f, P['crow'][0])
     if v == 'h': Q.lamplit(o, P, 60, 18); Q.her(o, 350, 356, P, dark=.6, rim=hx('fcb878')[0], tint=(.76, .56, .68))
     else: Q.her(o, 350, 356, P)
